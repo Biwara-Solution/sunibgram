@@ -40,6 +40,8 @@ func SeedDev(db *gorm.DB) {
 	seedDevEngagement(db, users, threadIDs)
 	seedDevEvents(db, users, communities)
 	seedDevChats(db, users)
+	seedDevAdminData(db, users)
+	db.Model(&usermodel.User{}).Where("email LIKE ?", "%@binus.ac.id").Update("onboarding_completed", true)
 
 	log.Println("dev seeder: demo data seeding complete")
 }
@@ -135,6 +137,9 @@ func seedDevFollows(db *gorm.DB, users map[string]usermodel.User) {
 		{"gilang.hi", "dina.hi"}, {"jihan.hi", "bella.hi"},
 		{"devin.hi", "irfan.hi"}, {"hana.hi", "chermiese"},
 		{"Octa.hi", "irfan.hi"}, {"bella.hi", "jihan.hi"},
+		{"devin.hi", "bella.hi"}, {"devin.hi", "hana.hi"}, {"devin.hi", "dina.hi"}, {"devin.hi", "jihan.hi"}, {"devin.hi", "chermiese"},
+		{"bella.hi", "devin.hi"}, {"dina.hi", "devin.hi"}, {"hana.hi", "devin.hi"}, {"gilang.hi", "devin.hi"},
+		{"Octa.hi", "bella.hi"}, {"Octa.hi", "hana.hi"}, {"Octa.hi", "dina.hi"}, {"Octa.hi", "aldi.hi"},
 	}
 	for _, e := range edges {
 		f, ok1 := users[e.follower]
