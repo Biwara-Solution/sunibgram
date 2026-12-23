@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
-import { User } from 'lucide-react';
+import { User } from '@/components/ui/icons';
 import * as THREE from 'three';
 
 type Person = { name: string; lon: number; lat: number };

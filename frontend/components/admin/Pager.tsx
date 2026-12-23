@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
 
 interface PagerProps {
   page: number;
@@ -48,7 +48,7 @@ export function Pager({ page, totalPages, total, onChange }: PagerProps) {
           onClick={() => onChange(Math.max(1, page - 1))}
           aria-label="Previous page"
         >
-          <ChevronLeft size={15} strokeWidth={2.2} />
+          <ChevronLeft size={15} />
           <span>Prev</span>
         </button>
         {entries.map((entry, i) =>
@@ -77,7 +77,7 @@ export function Pager({ page, totalPages, total, onChange }: PagerProps) {
           aria-label="Next page"
         >
           <span>Next</span>
-          <ChevronRight size={15} strokeWidth={2.2} />
+          <ChevronRight size={15} />
         </button>
       </div>
     </nav>

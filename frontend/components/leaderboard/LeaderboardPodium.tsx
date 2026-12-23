@@ -34,7 +34,7 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
           opacity: 0.25,
         }}
       >
-        <div style={{ width: avatarSize, height: avatarSize, borderRadius: '50%', background: 'var(--bg-subtle)' }} />
+        <div style={{ width: avatarSize, height: avatarSize, borderRadius: '50%', background: 'var(--raise)' }} />
         <div style={{ marginTop: 8, height: 16 }} />
         <div
           style={{
@@ -43,7 +43,7 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
             width: '100%',
             maxWidth: 110,
             borderRadius: '12px 12px 0 0',
-            background: 'var(--bg-subtle)',
+            background: 'var(--raise)',
           }}
         />
       </div>
@@ -53,16 +53,16 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
   const pedestalBg = isFirst
     ? 'var(--text)'
     : hovered
-      ? 'var(--bg-hover)'
-      : 'var(--bg-subtle)';
+      ? 'var(--hover)'
+      : 'var(--raise)';
   const pedestalColor = isFirst ? 'var(--bg)' : 'var(--text)';
   const ringColor = isFirst
     ? hovered
       ? 'var(--text)'
-      : 'var(--border-strong)'
+      : 'var(--ctl)'
     : hovered
       ? 'var(--text)'
-      : 'var(--border)';
+      : 'var(--line)';
 
   return (
     <div
@@ -118,7 +118,7 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
         >
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name}</span>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{user.username}</div>
+        <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{user.username}</div>
       </button>
       <div
         style={{
@@ -128,7 +128,7 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
           maxWidth: 110,
           borderRadius: '12px 12px 0 0',
           background: pedestalBg,
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
           borderBottom: 'none',
           display: 'flex',
           alignItems: 'flex-start',
@@ -156,8 +156,8 @@ export function LeaderboardPodium({ top3, onSelect }: LeaderboardPodiumProps) {
         alignItems: 'flex-end',
         gap: 12,
         padding: '28px 16px 0',
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
+        background: 'var(--raise)',
+        border: '1px solid var(--line)',
         borderRadius: 16,
         overflow: 'hidden',
       }}

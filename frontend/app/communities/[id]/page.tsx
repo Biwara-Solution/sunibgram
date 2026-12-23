@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search } from '@/components/ui/icons';
 import { CommunityDetailSkeleton } from '@/components/community/CommunityDetailSkeleton';
 import { CommunityHeader } from '@/components/community/CommunityHeader';
 import { CommunityAboutTab } from '@/components/community/CommunityAboutTab';
@@ -15,7 +15,7 @@ import { EditCommunityModal } from '@/components/community/EditCommunityModal';
 import { DangerConfirmModal } from '@/components/shared/DangerConfirmModal';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MediaGrid } from '@/components/shared/MediaGrid';
-import { ThreadCard } from '@/components/thread/ThreadCard';
+import { PostCard } from '@/components/post/PostCard';
 import {
   useCommunity,
   useCommunityMembers,
@@ -35,8 +35,6 @@ import {
   useDeleteCommunity,
   usePinCommunity,
   useUnpinCommunity,
-  usePinCommunityThread,
-  useUnpinCommunityThread,
 } from '@/hooks/useCommunityMutations';
 import { useAuthStore } from '@/stores/authStore';
 import type { CommunityRole } from '@/lib/services/communities';
@@ -98,8 +96,6 @@ export default function CommunityDetailPage() {
   const deleteMutation = useDeleteCommunity();
   const pinCommunityMutation = usePinCommunity(communityId);
   const unpinCommunityMutation = useUnpinCommunity(communityId);
-  const pinThreadMutation = usePinCommunityThread(communityId);
-  const unpinThreadMutation = useUnpinCommunityThread(communityId);
 
   if (!isValidId) {
     return <EmptyState title="Community not found" subtitle="Invalid community ID." />;
@@ -227,9 +223,8 @@ export default function CommunityDetailPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
           padding: '14px 16px',
           display: 'flex',
           alignItems: 'center',
@@ -301,7 +296,7 @@ export default function CommunityDetailPage() {
       {activeTab === 'latest' && (
         <>
           {latestQuery.isLoading && (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading…
             </div>
           )}
@@ -309,15 +304,7 @@ export default function CommunityDetailPage() {
             <EmptyState title="No posts yet" subtitle="Be the first to post in this community." />
           )}
           {(latestQuery.data?.data ?? []).slice().sort((a, b) => (b.pinned_by_admin ? 1 : 0) - (a.pinned_by_admin ? 1 : 0)).map((t) => (
-            <ThreadCard
-              key={t.id}
-              thread={t}
-              communityRole={effectiveCommunityRole}
-              onPinThread={(id) => pinThreadMutation.mutate(id)}
-              onUnpinThread={(id) => unpinThreadMutation.mutate(id)}
-              pinningThread={pinThreadMutation.isPending || unpinThreadMutation.isPending}
-              inCommunityContext
-            />
+            <PostCard key={t.id} post={t} inCommunity communityAdmin={effectiveCommunityRole === 'ADMIN'} />
           ))}
         </>
       )}
@@ -326,7 +313,7 @@ export default function CommunityDetailPage() {
       {activeTab === 'top' && (
         <>
           {topQuery.isLoading && (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading…
             </div>
           )}
@@ -334,15 +321,7 @@ export default function CommunityDetailPage() {
             <EmptyState title="No posts yet" subtitle="Top posts will appear here." />
           )}
           {(topQuery.data?.data ?? []).slice().sort((a, b) => (b.pinned_by_admin ? 1 : 0) - (a.pinned_by_admin ? 1 : 0)).map((t) => (
-            <ThreadCard
-              key={t.id}
-              thread={t}
-              communityRole={effectiveCommunityRole}
-              onPinThread={(id) => pinThreadMutation.mutate(id)}
-              onUnpinThread={(id) => unpinThreadMutation.mutate(id)}
-              pinningThread={pinThreadMutation.isPending || unpinThreadMutation.isPending}
-              inCommunityContext
-            />
+            <PostCard key={t.id} post={t} inCommunity communityAdmin={effectiveCommunityRole === 'ADMIN'} />
           ))}
         </>
       )}
@@ -351,7 +330,7 @@ export default function CommunityDetailPage() {
       {activeTab === 'media' && (
         <>
           {mediaQuery.isLoading && (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading…
             </div>
           )}
@@ -376,7 +355,7 @@ export default function CommunityDetailPage() {
       {activeTab === 'requests' && isAdmin && (
         <>
           {requestsQuery.isLoading && (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading…
             </div>
           )}

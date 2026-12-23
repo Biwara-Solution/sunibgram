@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from '@/components/ui/icons';
 import { useTrendingHashtags } from '@/hooks/useHashtags';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ReportTrendModal, type AnchorRect } from '@/components/hashtags/ReportTrendModal';
@@ -21,9 +21,9 @@ export function TrendingHashtagsTab() {
       <div>
         {Array.from({ length: 10 }, (_, i) => (
           <div key={i} style={{ padding: '8px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div className="h-2.5 w-24 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
-            <div className="h-3.5 w-40 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
-            <div className="h-2.5 w-16 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
+            <div className="h-2.5 w-24 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
+            <div className="h-3.5 w-40 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
+            <div className="h-2.5 w-16 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
           </div>
         ))}
       </div>
@@ -51,8 +51,8 @@ export function TrendingHashtagsTab() {
             margin: '8px 12px',
             padding: '10px 12px',
             borderRadius: 12,
-            background: 'var(--bg-subtle)',
-            color: 'var(--text-secondary)',
+            background: 'var(--raise)',
+            color: 'var(--sec)',
             fontSize: 13,
             lineHeight: 1.4,
           }}
@@ -84,18 +84,18 @@ export function TrendingHashtagsTab() {
             cursor: 'pointer',
             textAlign: 'left',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
         >
           <div style={{ minWidth: 0 }}>
-            <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="text-[12px]" style={{ color: 'var(--ter)' }}>
               {idx + 1} · Trending · Campus
             </p>
             <p className="text-[14px] font-bold" style={{ marginTop: 1, color: 'var(--text)' }}>
               #{hashtag.name}
             </p>
             {hashtag.threadCount != null && (
-              <p className="text-[12px]" style={{ marginTop: 1, color: 'var(--text-tertiary)' }}>
+              <p className="text-[12px]" style={{ marginTop: 1, color: 'var(--ter)' }}>
                 {hashtag.threadCount.toLocaleString()} {hashtag.threadCount === 1 ? 'post' : 'posts'}
               </p>
             )}
@@ -114,9 +114,9 @@ export function TrendingHashtagsTab() {
               setReporting(hashtag.name);
             }}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors"
-            style={{ marginRight: -4, marginTop: -2, color: 'var(--text-tertiary)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--x-blue-soft)'; e.currentTarget.style.color = 'var(--x-blue)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-tertiary)'; }}
+            style={{ marginRight: -4, marginTop: -2, color: 'var(--ter)', background: 'transparent', border: 'none', cursor: 'pointer' }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; e.currentTarget.style.color = 'var(--link)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ter)'; }}
           >
             <MoreHorizontal size={16} />
           </button>

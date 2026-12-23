@@ -15,9 +15,9 @@ export function Badge({
         className
       )}
       style={{
-        borderColor: 'var(--border)',
-        color: 'var(--text-secondary)',
-        background: 'var(--bg-subtle)',
+        borderColor: 'var(--line)',
+        color: 'var(--sec)',
+        background: 'var(--raise)',
         ...style,
       }}
       {...props}

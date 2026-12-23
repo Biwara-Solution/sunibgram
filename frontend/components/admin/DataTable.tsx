@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from '@/components/ui/icons';
 
 export interface Column<T> {
   key: string;
@@ -63,10 +63,10 @@ export function DataTable<T>({
   };
 
   const tableShell = (body: ReactNode) => (
-    <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border)' }}>
+    <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--line)' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
         <thead>
-          <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-strong)' }}>
+          <tr style={{ background: 'var(--raise)', borderBottom: '1px solid var(--ctl)' }}>
             {columns.map((c) => {
               const sortable = !!c.sortValue && !loading;
               const active = sort?.key === c.key;
@@ -80,7 +80,7 @@ export function DataTable<T>({
                     textAlign: c.align ?? 'left',
                     padding: '12px 16px',
                     fontWeight: 600,
-                    color: active ? 'var(--text)' : 'var(--text-secondary)',
+                    color: active ? 'var(--text)' : 'var(--sec)',
                     width: c.width,
                     whiteSpace: 'nowrap',
                     cursor: sortable ? 'pointer' : undefined,
@@ -99,12 +99,12 @@ export function DataTable<T>({
                     {sortable &&
                       (active ? (
                         sort!.dir === 'asc' ? (
-                          <ArrowUp size={13} strokeWidth={2.4} />
+                          <ArrowUp size={13} />
                         ) : (
-                          <ArrowDown size={13} strokeWidth={2.4} />
+                          <ArrowDown size={13} />
                         )
                       ) : (
-                        <ChevronsUpDown size={13} strokeWidth={1.8} style={{ opacity: 0.4 }} />
+                        <ChevronsUpDown size={13} style={{ opacity: 0.4 }} />
                       ))}
                   </span>
                 </th>
@@ -120,12 +120,12 @@ export function DataTable<T>({
   if (loading) {
     return tableShell(
       Array.from({ length: skeletonRows }).map((_, i) => (
-        <tr key={`sk-${i}`} style={{ borderBottom: '1px solid var(--border)' }}>
+        <tr key={`sk-${i}`} style={{ borderBottom: '1px solid var(--line)' }}>
           {columns.map((c) => (
             <td key={c.key} style={{ padding: '12px 16px' }}>
               <div
                 className="admin-skeleton"
-                style={{ height: 14, width: `${55 + ((i * 7 + c.key.length * 11) % 35)}%`, borderRadius: 6 }}
+                style={{ height: 14, width: `${55 + ((i * 7 + c.key.length * 11) % 35)}%`, borderRadius: 4 }}
               />
             </td>
           ))}
@@ -140,8 +140,8 @@ export function DataTable<T>({
         style={{
           padding: '48px 24px',
           textAlign: 'center',
-          color: 'var(--text-tertiary)',
-          border: '1px dashed var(--border)',
+          color: 'var(--ter)',
+          border: '1px dashed var(--line)',
           borderRadius: 12,
           display: 'flex',
           flexDirection: 'column',
@@ -164,7 +164,7 @@ export function DataTable<T>({
           className={onRowClick ? 'admin-row admin-row-clickable' : 'admin-row'}
           onClick={onRowClick ? () => onRowClick(row) : undefined}
           style={{
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             animation: stagger ? `row-in 220ms ease-out backwards` : undefined,
             animationDelay: stagger ? `${i * 18}ms` : undefined,
           }}

@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
+import { DialogShell } from './Modal';
 import { cn } from '@/lib/utils';
 
 interface DialogContextValue {
@@ -35,70 +36,13 @@ function useDialogContext() {
   return value;
 }
 
-export function DialogContent({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
+export function DialogContent({ children }: { className?: string; children: React.ReactNode }) {
   const { open, onOpenChange } = useDialogContext();
-
-  React.useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onOpenChange(false);
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onOpenChange]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [open]);
-
-  if (!open) {
-    return null;
-  }
-
+  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button
-        aria-label="Close dialog"
-        className="absolute inset-0 admin-modal-backdrop"
-        onClick={() => onOpenChange(false)}
-        style={{ background: 'rgba(2, 6, 23, 0.7)', backdropFilter: 'blur(6px)' }}
-        type="button"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className={cn(
-          'admin-modal-panel relative z-10 w-full flex flex-col',
-          className,
-        )}
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: 20,
-          boxShadow: '0 12px 48px rgba(0, 0, 0, 0.55)',
-          maxWidth: 480,
-          maxHeight: '90vh',
-          overflow: 'hidden',
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    <DialogShell width={480} onClose={() => onOpenChange(false)}>
+      <div className="dialog-frame">{children}</div>
+    </DialogShell>
   );
 }
 
@@ -139,7 +83,7 @@ export function DialogDescription({
   return (
     <p
       className={cn('mt-1 text-sm leading-6', className)}
-      style={{ color: 'var(--text-secondary)' }}
+      style={{ color: 'var(--sec)' }}
       {...props}
     />
   );

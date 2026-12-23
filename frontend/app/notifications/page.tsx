@@ -46,9 +46,8 @@ export default function NotificationsPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
           padding: '20px 20px',
         }}
       >
@@ -61,7 +60,7 @@ export default function NotificationsPage() {
       {isLoading ? (
         <NotificationSkeleton count={8} />
       ) : isError ? (
-        <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+        <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
           Failed to load notifications. Please try again.
         </div>
       ) : allNotifications.length === 0 ? (
@@ -88,7 +87,7 @@ export default function NotificationsPage() {
           )}
 
           {!hasNextPage && allNotifications.length > 0 && (
-            <div style={{ padding: '24px', textAlign: 'center', fontSize: 13, color: 'var(--text-tertiary)' }}>
+            <div style={{ padding: '24px', textAlign: 'center', fontSize: 13, color: 'var(--ter)' }}>
               You&apos;re all caught up
             </div>
           )}

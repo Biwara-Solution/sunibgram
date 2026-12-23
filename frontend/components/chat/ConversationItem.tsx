@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { BellOff, MoreHorizontal, Bell, BellOff as BellOffSm } from 'lucide-react';
+import { BellOff, MoreHorizontal, Bell, BellOff as BellOffSm } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import type { ChatRoom } from '@/lib/services/chat';
 
@@ -80,16 +80,16 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
           alignItems: 'center',
           gap: 12,
           padding: '12px 16px',
-          background: active ? 'var(--sidebar-active)' : 'transparent',
+          background: active ? 'var(--hover)' : 'transparent',
           border: 'none',
-          borderRadius: 10,
+          borderRadius: 8,
           cursor: 'pointer',
           textAlign: 'left',
           transition: 'background 0.1s ease',
           marginBottom: 2,
         }}
         onMouseEnter={(e) => {
-          if (!active) e.currentTarget.style.background = 'var(--sidebar-hover)';
+          if (!active) e.currentTarget.style.background = 'var(--hover)';
         }}
         onMouseLeave={(e) => {
           if (!active) e.currentTarget.style.background = 'transparent';
@@ -109,7 +109,7 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
                   width: 40,
                   height: 40,
                   borderRadius: '50%',
-                  background: 'var(--accent)',
+                  background: 'var(--fill)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -154,9 +154,9 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
               {room.is_muted && !hovered && (
-                <BellOff size={12} style={{ color: 'var(--text-muted)' }} />
+                <BellOff size={12} style={{ color: 'var(--ter)' }} />
               )}
-              <span style={{ fontSize: 11, color: hasUnread ? 'var(--accent)' : 'var(--text-muted)' }}>
+              <span style={{ fontSize: 11, color: hasUnread ? 'var(--link)' : 'var(--ter)' }}>
                 {formatTime(room.updated_at)}
               </span>
             </div>
@@ -167,7 +167,7 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
                 flex: 1,
                 minWidth: 0,
                 fontSize: 12,
-                color: isTyping ? 'var(--accent)' : hasUnread ? 'var(--text)' : 'var(--text-muted)',
+                color: isTyping ? 'var(--link)' : hasUnread ? 'var(--text)' : 'var(--ter)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -183,8 +183,8 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
                   minWidth: 18,
                   height: 18,
                   padding: '0 5px',
-                  background: 'var(--accent)',
-                  borderRadius: 9999,
+                  background: 'var(--fill)',
+                  borderRadius: 8,
                   fontSize: 11,
                   fontWeight: 600,
                   color: '#fff',
@@ -213,16 +213,16 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
             style={{
               width: 26,
               height: 26,
-              borderRadius: 6,
-              background: active ? 'var(--sidebar-active)' : 'var(--sidebar-hover)',
-              border: '1px solid var(--border)',
+              borderRadius: 4,
+              background: active ? 'var(--hover)' : 'var(--hover)',
+              border: '1px solid var(--line)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <MoreHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
+            <MoreHorizontal size={14} style={{ color: 'var(--ter)' }} />
           </button>
 
           {menuOpen && (
@@ -231,9 +231,9 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
                 position: 'absolute',
                 top: 30,
                 right: 0,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 10,
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
+                borderRadius: 8,
                 padding: 4,
                 minWidth: 140,
                 boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
@@ -249,19 +249,19 @@ export function ConversationItem({ room, active, isTyping = false, onClick, onMu
                   padding: '8px 12px',
                   background: 'none',
                   border: 'none',
-                  borderRadius: 7,
+                  borderRadius: 8,
                   cursor: 'pointer',
                   color: 'var(--text)',
                   fontSize: 13,
                   textAlign: 'left',
                   fontFamily: 'inherit',
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--sidebar-hover)'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
               >
                 {room.is_muted
-                  ? <><Bell size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} /> Unmute</>
-                  : <><BellOffSm size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} /> Mute</>
+                  ? <><Bell size={14} style={{ color: 'var(--ter)', flexShrink: 0 }} /> Unmute</>
+                  : <><BellOffSm size={14} style={{ color: 'var(--ter)', flexShrink: 0 }} /> Mute</>
                 }
               </button>
             </div>

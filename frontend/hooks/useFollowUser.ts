@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { followUser, unfollowUser } from '@/lib/services/follows';
 import type { UserProfile } from '@/lib/services/profile';
+import { patchPostsBy } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
 
 function isProfileQueryKey(value: number | string | null | undefined): value is number | string {
@@ -19,6 +20,7 @@ export function useFollowUser(
   const resolvedProfileQueryKeys = profileQueryKeys.filter(isProfileQueryKey);
 
   function patchTarget(is_following: boolean, delta: number) {
+    patchPostsBy(queryClient, Number(userId), (post) => ({ ...post, is_following }));
     resolvedProfileQueryKeys.forEach((profileQueryKey) => {
       queryClient.setQueryData<UserProfile>(['profile', profileQueryKey], (old) =>
         old ? { ...old, is_following, followers_count: Math.max(0, (old.followers_count ?? 0) + delta) } : old

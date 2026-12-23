@@ -1,6 +1,6 @@
 'use client';
 
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { EditEventDialog } from '@/components/events/EditEventDialog';
 import { DangerConfirmModal } from '@/components/shared/DangerConfirmModal';
@@ -60,7 +60,6 @@ export function MyEventCardActions({ event }: Props) {
             borderRadius: '50%',
             border: '1px solid oklch(100% 0 0 / 0.2)',
             background: 'oklch(0% 0 0 / 0.55)',
-            backdropFilter: 'blur(6px)',
             color: 'var(--text)',
             cursor: 'pointer',
             display: 'flex',
@@ -82,8 +81,8 @@ export function MyEventCardActions({ event }: Props) {
               top: 38,
               right: 0,
               zIndex: 50,
-              background: 'var(--bg-card, var(--bg))',
-              border: '1px solid var(--border)',
+              background: 'var(--raise)',
+              border: '1px solid var(--line)',
               borderRadius: 12,
               minWidth: 170,
               overflow: 'hidden',
@@ -115,7 +114,7 @@ export function MyEventCardActions({ event }: Props) {
                   fontFamily: 'inherit',
                   textAlign: 'left',
                 }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
                 <Pencil size={14} />
@@ -138,14 +137,14 @@ export function MyEventCardActions({ event }: Props) {
                 cursor: 'pointer',
                 fontSize: 13,
                 fontWeight: 600,
-                color: 'var(--coral, #e53e3e)',
+                color: 'var(--danger)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 10,
                 fontFamily: 'inherit',
                 textAlign: 'left',
               }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
               <Trash2 size={14} />

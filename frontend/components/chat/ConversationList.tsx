@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Plus, MessageCircle, Search, X } from 'lucide-react';
+import { Plus, MessageCircle, Search, X } from '@/components/ui/icons';
 import { ConversationItem } from './ConversationItem';
 import { Avatar } from '@/components/shared/Avatar';
 import { useChatRooms } from '@/hooks/chat/useChatRooms';
@@ -91,14 +91,14 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        borderRight: '1px solid var(--border)',
+        borderRight: '1px solid var(--line)',
       }}
     >
       {/* Header */}
       <div
         style={{
           padding: '16px 16px 12px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -122,7 +122,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
             width: 30,
             height: 30,
             borderRadius: 8,
-            background: 'var(--accent)',
+            background: 'var(--fill)',
             border: 'none',
             cursor: 'pointer',
             display: 'flex',
@@ -138,7 +138,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
       <div
         style={{
           padding: '10px 12px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           flexShrink: 0,
         }}
       >
@@ -148,12 +148,12 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
             alignItems: 'center',
             gap: 8,
             background: 'var(--bg)',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
+            border: '1px solid var(--line)',
+            borderRadius: 8,
             padding: '7px 12px',
           }}
         >
-          <Search size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+          <Search size={14} style={{ color: 'var(--ter)', flexShrink: 0 }} />
           <input
             type="text"
             placeholder="Search people or conversations…"
@@ -178,7 +178,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                 cursor: 'pointer',
                 padding: 0,
                 display: 'flex',
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
                 flexShrink: 0,
               }}
             >
@@ -196,8 +196,8 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
               key={i}
               style={{
                 height: 64,
-                borderRadius: 10,
-                background: 'var(--skeleton, oklch(16% 0.005 260))',
+                borderRadius: 8,
+                background: 'var(--hover)',
                 marginBottom: 4,
                 animation: 'pulse 1.5s ease-in-out infinite',
               }}
@@ -212,7 +212,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
                     padding: '4px 8px 6px',
@@ -243,8 +243,8 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                   key={i}
                   style={{
                     height: 56,
-                    borderRadius: 10,
-                    background: 'var(--skeleton, oklch(16% 0.005 260))',
+                    borderRadius: 8,
+                    background: 'var(--hover)',
                     marginBottom: 4,
                     animation: 'pulse 1.5s ease-in-out infinite',
                   }}
@@ -256,7 +256,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
                     padding: '8px 8px 6px',
@@ -279,7 +279,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                         padding: '10px 12px',
                         background: 'none',
                         border: 'none',
-                        borderRadius: 10,
+                        borderRadius: 8,
                         cursor: createPrivate.isPending ? 'not-allowed' : 'pointer',
                         textAlign: 'left',
                         marginBottom: 2,
@@ -288,7 +288,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                       }}
                       onMouseEnter={(e) => {
                         if (!createPrivate.isPending)
-                          e.currentTarget.style.background = 'var(--sidebar-hover)';
+                          e.currentTarget.style.background = 'var(--hover)';
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background = 'none';
@@ -312,7 +312,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                         >
                           {isCreating ? 'Opening…' : (p.name || p.username)}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: 12, color: 'var(--ter)' }}>
                           @{p.username}
                         </div>
                       </div>
@@ -325,7 +325,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
                 style={{
                   textAlign: 'center',
                   padding: '32px 20px',
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   fontSize: 13,
                 }}
               >
@@ -344,9 +344,9 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
               gap: 10,
             }}
           >
-            <MessageCircle size={52} strokeWidth={1.2} style={{ color: 'var(--text-muted)' }} />
+            <MessageCircle size={52} style={{ color: 'var(--ter)' }} />
             <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>Empty inbox</div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' }}>
+            <div style={{ fontSize: 13, color: 'var(--ter)', textAlign: 'center' }}>
               Message someone
             </div>
           </div>

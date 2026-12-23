@@ -84,8 +84,8 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
     width: '100%',
     padding: '10px 12px',
     borderRadius: 8,
-    border: '1px solid var(--border)',
-    background: 'var(--bg-subtle)',
+    border: '1px solid var(--line)',
+    background: 'var(--raise)',
     color: 'var(--text)',
     fontSize: 14,
     boxSizing: 'border-box',
@@ -108,13 +108,13 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
     >
       <div
         style={{
-          background: 'var(--bg-card)',
+          background: 'var(--raise)',
           borderRadius: 16,
           width: '100%',
           maxWidth: 480,
           maxHeight: '90vh',
           overflowY: 'auto',
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
         }}
       >
         {/* Header */}
@@ -124,10 +124,10 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             position: 'sticky',
             top: 0,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             zIndex: 1,
           }}
         >
@@ -139,7 +139,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
             style={{
               background: 'none',
               border: 'none',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 20,
               cursor: 'pointer',
               lineHeight: 1,
@@ -157,7 +157,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
             width: '100%',
             background: bannerPreview
               ? `url(${bannerPreview}) center/cover no-repeat`
-              : 'var(--bg-subtle)',
+              : 'var(--raise)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -165,7 +165,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
           }}
         >
           {!bannerPreview && (
-            <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Click to add banner</span>
+            <span style={{ fontSize: 13, color: 'var(--ter)' }}>Click to add banner</span>
           )}
           <input ref={bannerRef} type="file" accept="image/*" style={{ display: 'none' }}
             onChange={handleBannerPick} />
@@ -173,7 +173,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
 
         <form onSubmit={handleSubmit} style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>
               Name *
             </label>
             <input
@@ -187,7 +187,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>
               Category *
             </label>
             <select
@@ -204,7 +204,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>
               Visibility
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -217,7 +217,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
                     flex: 1,
                     padding: '8px',
                     borderRadius: 8,
-                    border: `1px solid ${visibility === v ? 'var(--text)' : 'var(--border)'}`,
+                    border: `1px solid ${visibility === v ? 'var(--text)' : 'var(--line)'}`,
                     background: visibility === v ? 'var(--text)' : 'transparent',
                     color: visibility === v ? 'var(--bg)' : 'var(--text)',
                     fontSize: 13,
@@ -233,10 +233,10 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Description
               </label>
-              <span style={{ fontSize: 11, color: description.length > 2000 ? 'var(--error, #e53e3e)' : 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 11, color: description.length > 2000 ? 'var(--danger)' : 'var(--ter)' }}>
                 {description.length}/2000
               </span>
             </div>
@@ -251,10 +251,10 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Rules
               </label>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{rules.length}/10</span>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>{rules.length}/10</span>
             </div>
             {rules.map((rule, i) => (
               <div key={i} style={{ marginBottom: 6 }}>
@@ -274,8 +274,8 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
                     type="button"
                     onClick={() => setRules(rules.filter((_, j) => j !== i))}
                     style={{
-                      background: 'none', border: '1px solid var(--border)', borderRadius: 6,
-                      color: 'var(--text-tertiary)', cursor: 'pointer', padding: '8px 10px', fontSize: 14,
+                      background: 'none', border: '1px solid var(--line)', borderRadius: 4,
+                      color: 'var(--ter)', cursor: 'pointer', padding: '8px 10px', fontSize: 14,
                       flexShrink: 0,
                     }}
                   >
@@ -283,7 +283,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
                   </button>
                 </div>
                 {rule.length > 480 && (
-                  <div style={{ fontSize: 11, color: rule.length > 500 ? 'var(--error, #e53e3e)' : 'var(--text-tertiary)', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: rule.length > 500 ? 'var(--danger)' : 'var(--ter)', marginTop: 2 }}>
                     {rule.length}/500
                   </div>
                 )}
@@ -294,8 +294,8 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
                 type="button"
                 onClick={() => setRules([...rules, ''])}
                 style={{
-                  fontSize: 13, color: 'var(--text-secondary)', background: 'none',
-                  border: '1px dashed var(--border)', borderRadius: 8, padding: '7px 14px',
+                  fontSize: 13, color: 'var(--sec)', background: 'none',
+                  border: '1px dashed var(--line)', borderRadius: 8, padding: '7px 14px',
                   cursor: 'pointer', width: '100%', marginTop: 2,
                 }}
               >
@@ -305,7 +305,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
           </div>
 
           {error && (
-            <div style={{ fontSize: 13, color: 'var(--error, #e53e3e)' }}>
+            <div style={{ fontSize: 13, color: 'var(--danger)' }}>
               {error instanceof Error ? error.message : 'Something went wrong'}
             </div>
           )}
@@ -317,7 +317,7 @@ export function CreateCommunityModal({ onClose, onSuccess }: CreateCommunityModa
             style={{
               width: '100%',
               padding: '12px',
-              borderRadius: 999,
+              borderRadius: 8,
               border: 'none',
               background: 'var(--text)',
               color: 'var(--bg)',

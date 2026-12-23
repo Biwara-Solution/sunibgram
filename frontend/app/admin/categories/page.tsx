@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Tags } from 'lucide-react';
+import { Tags } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -58,7 +58,7 @@ export default function AdminCategoriesPage() {
 
   const columns: Column<Category>[] = [
     { key: 'name', header: 'Name', sortValue: (r) => r.name?.toLowerCase(), render: (r) => <span style={{ fontWeight: 600 }}>{r.name}</span> },
-    { key: 'id',   header: 'ID',   render: (r) => <code style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{r.id}</code> },
+    { key: 'id',   header: 'ID',   render: (r) => <code style={{ fontSize: 12, color: 'var(--ter)' }}>{r.id}</code> },
     {
       key: 'actions',
       header: '',
@@ -96,7 +96,7 @@ export default function AdminCategoriesPage() {
       }
     >
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<Category>
@@ -105,7 +105,7 @@ export default function AdminCategoriesPage() {
             rowKey={(r) => r.id}
             loading={q.isLoading}
             empty="No categories yet"
-            emptyIcon={<Tags size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<Tags size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>

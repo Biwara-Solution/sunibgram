@@ -2,18 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Repeat2,
-  Bookmark,
-  MessageCircle,
-  Share2,
-  Heart,
-  Clock,
-  RefreshCw,
-  ArrowUp,
-  Flame,
-  Layers,
-} from 'lucide-react';
+import { Repeat2, Bookmark, MessageCircle, Share2, Heart, Clock, RefreshCw, ArrowUp } from '@/components/ui/icons';
+import { Flame, Layers } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
 /*  Shared demo shell                                                  */
@@ -32,7 +22,7 @@ function DemoShell({
     <div className="sg-demo-shell">
       <div className="sg-demo-shell-header">
         <span>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>
+        <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>
           {subtitle}
         </span>
       </div>
@@ -59,7 +49,7 @@ function MiniPost({
         style={{
           width: 28,
           height: 28,
-          borderRadius: 999,
+          borderRadius: 8,
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
@@ -67,14 +57,14 @@ function MiniPost({
           fontSize: 12,
           fontWeight: 700,
           color: 'var(--bg)',
-          background: tint ?? 'var(--text-tertiary)',
+          background: tint ?? 'var(--ter)',
         }}
       >
         {initial}
       </div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>{name}</div>
-        <div style={{ fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>{text}</div>
+        <div style={{ fontSize: 12.5, color: 'var(--ter)', lineHeight: 1.5 }}>{text}</div>
       </div>
     </div>
   );
@@ -136,9 +126,9 @@ export function AlgoDemoInterestScore() {
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div
           style={{
-            border: '1px solid var(--border)',
+            border: '1px solid var(--line)',
             borderRadius: 12,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             padding: '12px 14px',
           }}
         >
@@ -146,7 +136,7 @@ export function AlgoDemoInterestScore() {
             initial="R"
             name="Rina"
             text="Found a quiet study spot on the 5th floor of Anggrek 👀"
-            tint="var(--accent)"
+            tint="var(--link)"
           />
         </div>
 
@@ -165,15 +155,15 @@ export function AlgoDemoInterestScore() {
                   color: 'var(--text)',
                 }}
               >
-                <span style={{ color: 'var(--text-tertiary)' }}>{f.icon}</span>
+                <span style={{ color: 'var(--ter)' }}>{f.icon}</span>
                 {f.label}
               </span>
               <div
                 style={{
                   flex: 1,
                   height: 8,
-                  borderRadius: 999,
-                  background: 'var(--bg-subtle)',
+                  borderRadius: 8,
+                  background: 'var(--raise)',
                   overflow: 'hidden',
                 }}
               >
@@ -181,7 +171,7 @@ export function AlgoDemoInterestScore() {
                   initial={{ width: 0 }}
                   animate={{ width: `${pcts[i]}%` }}
                   transition={{ duration: 0.8, ease: 'easeOut' }}
-                  style={{ height: '100%', background: 'var(--accent)' }}
+                  style={{ height: '100%', background: 'var(--fill)' }}
                 />
               </div>
             </div>
@@ -194,11 +184,11 @@ export function AlgoDemoInterestScore() {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            borderTop: '1px solid var(--border)',
+            borderTop: '1px solid var(--line)',
             paddingTop: 12,
           }}
         >
-          <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 12.5, color: 'var(--ter)' }}>
             Blended into one quiet score
           </span>
           <span
@@ -277,15 +267,15 @@ export function AlgoDemoReactionWeights() {
                 color: 'var(--text)',
               }}
             >
-              <span style={{ color: 'var(--text-tertiary)' }}>{r.icon}</span>
+              <span style={{ color: 'var(--ter)' }}>{r.icon}</span>
               {r.label}
             </span>
             <div
               style={{
                 flex: 1,
                 height: 10,
-                borderRadius: 999,
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                background: 'var(--raise)',
                 overflow: 'hidden',
               }}
             >
@@ -295,7 +285,7 @@ export function AlgoDemoReactionWeights() {
                 transition={{ duration: 0.7, ease: 'easeOut' }}
                 style={{
                   height: '100%',
-                  background: i === 0 ? 'var(--accent)' : 'var(--text-tertiary)',
+                  background: i === 0 ? 'var(--link)' : 'var(--ter)',
                 }}
               />
             </div>
@@ -304,7 +294,7 @@ export function AlgoDemoReactionWeights() {
                 width: 116,
                 textAlign: 'right',
                 fontSize: 11.5,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
               }}
             >
               {r.note}
@@ -317,9 +307,9 @@ export function AlgoDemoReactionWeights() {
             marginTop: 2,
             fontSize: 12,
             fontStyle: 'italic',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             lineHeight: 1.55,
-            borderTop: '1px solid var(--border)',
+            borderTop: '1px solid var(--line)',
             paddingTop: 10,
           }}
         >
@@ -401,7 +391,7 @@ export function AlgoDemoTimeDecay() {
                     width: '100%',
                     borderRadius: '6px 6px 0 0',
                     background:
-                      i === active ? 'var(--accent)' : 'var(--text-tertiary)',
+                      i === active ? 'var(--link)' : 'var(--ter)',
                   }}
                 />
               </div>
@@ -414,11 +404,11 @@ export function AlgoDemoTimeDecay() {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            borderTop: '1px solid var(--border)',
+            borderTop: '1px solid var(--line)',
             paddingTop: 12,
           }}
         >
-          <Clock size={15} color="var(--text-tertiary)" />
+          <Clock size={15} color="var(--ter)" />
           <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600 }}>
             {current.label}
           </span>
@@ -426,7 +416,7 @@ export function AlgoDemoTimeDecay() {
             style={{
               marginLeft: 'auto',
               fontSize: 13,
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -434,7 +424,7 @@ export function AlgoDemoTimeDecay() {
           </span>
         </div>
 
-        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.55 }}>
+        <p style={{ fontSize: 12, color: 'var(--ter)', lineHeight: 1.55 }}>
           Posts older than about a week leave For You entirely — the feed keeps
           itself recent.
         </p>
@@ -448,8 +438,8 @@ export function AlgoDemoTimeDecay() {
 /* ------------------------------------------------------------------ */
 
 const RANKED_POSTS = [
-  { initial: 'K', name: 'Kevin', text: 'BNPC results just dropped 🏆', tint: 'var(--text-tertiary)' },
-  { initial: 'M', name: 'Maya', text: 'Anyone selling a calculus textbook?', tint: 'var(--text-tertiary)' },
+  { initial: 'K', name: 'Kevin', text: 'BNPC results just dropped 🏆', tint: 'var(--ter)' },
+  { initial: 'M', name: 'Maya', text: 'Anyone selling a calculus textbook?', tint: 'var(--ter)' },
 ];
 
 const FRESH_DROPS = [
@@ -485,9 +475,9 @@ export function AlgoDemoFreshSlots() {
         {/* Fresh slot */}
         <div
           style={{
-            border: '1px solid var(--accent)',
+            border: '1px solid var(--link)',
             borderRadius: 12,
-            background: 'var(--accent-soft)',
+            background: 'var(--hover)',
             padding: '12px 14px',
           }}
         >
@@ -499,7 +489,7 @@ export function AlgoDemoFreshSlots() {
               fontSize: 10.5,
               fontWeight: 700,
               letterSpacing: '0.08em',
-              color: 'var(--accent)',
+              color: 'var(--link)',
               marginBottom: 8,
             }}
           >
@@ -518,7 +508,7 @@ export function AlgoDemoFreshSlots() {
                 initial={fresh.initial}
                 name={fresh.name}
                 text={fresh.text}
-                tint="var(--accent)"
+                tint="var(--link)"
               />
             </motion.div>
           </AnimatePresence>
@@ -529,7 +519,7 @@ export function AlgoDemoFreshSlots() {
             fontSize: 10.5,
             fontWeight: 700,
             letterSpacing: '0.08em',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             padding: '2px 2px',
           }}
         >
@@ -540,9 +530,9 @@ export function AlgoDemoFreshSlots() {
           <div
             key={p.name}
             style={{
-              border: '1px solid var(--border)',
+              border: '1px solid var(--line)',
               borderRadius: 12,
-              background: 'var(--bg-card)',
+              background: 'var(--raise)',
               padding: '12px 14px',
             }}
           >
@@ -550,7 +540,7 @@ export function AlgoDemoFreshSlots() {
           </div>
         ))}
 
-        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.55 }}>
+        <p style={{ fontSize: 12, color: 'var(--ter)', lineHeight: 1.55 }}>
           Only a couple of fresh posts sit up top at a time, newest first — so a
           just-dropped post is never buried before it can collect reactions.
         </p>
@@ -564,10 +554,10 @@ export function AlgoDemoFreshSlots() {
 /* ------------------------------------------------------------------ */
 
 const SHUFFLE_BASE = [
-  { id: 'a', initial: 'R', name: 'Rina', tint: 'var(--accent)' },
-  { id: 'b', initial: 'K', name: 'Kevin', tint: 'var(--text-tertiary)' },
-  { id: 'c', initial: 'M', name: 'Maya', tint: 'var(--green, #16a34a)' },
-  { id: 'd', initial: 'A', name: 'Andra', tint: 'var(--text-tertiary)' },
+  { id: 'a', initial: 'R', name: 'Rina', tint: 'var(--link)' },
+  { id: 'b', initial: 'K', name: 'Kevin', tint: 'var(--ter)' },
+  { id: 'c', initial: 'M', name: 'Maya', tint: 'var(--ok)' },
+  { id: 'd', initial: 'A', name: 'Andra', tint: 'var(--ter)' },
 ];
 
 const SHUFFLE_ORDERS = [
@@ -607,7 +597,7 @@ export function AlgoDemoReshuffle() {
     <DemoShell title="Refresh reshuffles similar posts">
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 12, color: 'var(--ter)' }}>
             All roughly equal in interest
           </span>
           <span
@@ -618,11 +608,11 @@ export function AlgoDemoReshuffle() {
               gap: 6,
               fontSize: 12,
               fontWeight: 700,
-              color: 'var(--accent)',
+              color: 'var(--link)',
               padding: '5px 12px',
-              borderRadius: 999,
-              border: '1px solid var(--accent)',
-              background: 'var(--accent-soft)',
+              borderRadius: 8,
+              border: '1px solid var(--link)',
+              background: 'var(--hover)',
             }}
           >
             <motion.span
@@ -643,9 +633,9 @@ export function AlgoDemoReshuffle() {
               layout
               transition={{ type: 'spring', stiffness: 320, damping: 30 }}
               style={{
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
-                background: 'var(--bg-card)',
+                background: 'var(--raise)',
                 padding: '10px 14px',
               }}
             >
@@ -694,9 +684,9 @@ export function AlgoDemoAuthorCap() {
           <div
             key={n}
             style={{
-              border: '1px solid var(--border)',
+              border: '1px solid var(--line)',
               borderRadius: 12,
-              background: 'var(--bg-card)',
+              background: 'var(--raise)',
               padding: '12px 14px',
             }}
           >
@@ -708,7 +698,7 @@ export function AlgoDemoAuthorCap() {
                   ? 'Posting all day about the career fair (1/7)'
                   : 'Booth C has the best swag (2/7)'
               }
-              tint="var(--accent)"
+              tint="var(--link)"
             />
           </div>
         ))}
@@ -719,10 +709,10 @@ export function AlgoDemoAuthorCap() {
             alignItems: 'center',
             gap: 8,
             padding: '8px 12px',
-            borderRadius: 10,
-            border: '1px dashed var(--border)',
+            borderRadius: 8,
+            border: '1px dashed var(--line)',
             fontSize: 12,
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
           }}
         >
           <Layers size={13} />
@@ -741,9 +731,9 @@ export function AlgoDemoAuthorCap() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
                 style={{
-                  border: '1px solid var(--border)',
+                  border: '1px solid var(--line)',
                   borderRadius: 12,
-                  background: 'var(--bg-card)',
+                  background: 'var(--raise)',
                   padding: '12px 14px',
                 }}
               >
@@ -751,7 +741,7 @@ export function AlgoDemoAuthorCap() {
                   initial={p.initial}
                   name={p.name}
                   text={p.text}
-                  tint="var(--text-tertiary)"
+                  tint="var(--ter)"
                 />
               </motion.div>
             ))}
@@ -804,7 +794,7 @@ export function AlgoDemoNewPostsBanner() {
                   alignItems: 'center',
                   gap: 6,
                   padding: '8px 16px',
-                  borderRadius: 999,
+                  borderRadius: 8,
                   background: 'var(--text)',
                   color: 'var(--bg)',
                   fontSize: 12.5,
@@ -833,9 +823,9 @@ export function AlgoDemoNewPostsBanner() {
                   animate={{ opacity: 1, height: 'auto', y: 0 }}
                   transition={{ duration: 0.35 }}
                   style={{
-                    border: '1px solid var(--accent)',
+                    border: '1px solid var(--link)',
                     borderRadius: 12,
-                    background: 'var(--accent-soft)',
+                    background: 'var(--hover)',
                     padding: '12px 14px',
                     overflow: 'hidden',
                   }}
@@ -844,7 +834,7 @@ export function AlgoDemoNewPostsBanner() {
                     initial={p.initial}
                     name={p.name}
                     text={p.text}
-                    tint="var(--accent)"
+                    tint="var(--link)"
                   />
                 </motion.div>
               ))}
@@ -857,13 +847,13 @@ export function AlgoDemoNewPostsBanner() {
             <div
               key={p.name}
               style={{
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
-                background: 'var(--bg-card)',
+                background: 'var(--raise)',
                 padding: '12px 14px',
               }}
             >
-              <MiniPost initial={p.initial} name={p.name} text={p.text} tint="var(--text-tertiary)" />
+              <MiniPost initial={p.initial} name={p.name} text={p.text} tint="var(--ter)" />
             </div>
           ))}
         </div>

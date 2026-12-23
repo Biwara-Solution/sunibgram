@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ChevronDown, LayoutGrid, List, MapPin, Plus, Search, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, LayoutGrid, List, MapPin, Plus, Search, X } from '@/components/ui/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CreateEventDialog } from '@/components/events/CreateEventDialog';
@@ -204,17 +204,17 @@ function RevisionNotesDisclosure({ event }: { event: MyEventItem }) {
           gap: 6,
           width: '100%',
           padding: '8px 12px',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border)',
-          borderRadius: 10,
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
+          borderRadius: 8,
           cursor: 'pointer',
-          color: 'var(--text-tertiary)',
+          color: 'var(--ter)',
           fontSize: 12,
           fontWeight: 600,
           transition: 'background 0.15s ease, border-color 0.15s ease',
         }}
         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--text)'; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--line)'; }}
       >
         <ChevronDown
           size={14}
@@ -230,9 +230,9 @@ function RevisionNotesDisclosure({ event }: { event: MyEventItem }) {
           style={{
             marginTop: 6,
             padding: '12px 14px',
-            borderRadius: 10,
+            borderRadius: 8,
             background: 'var(--bg)',
-            border: '1px solid var(--border)',
+            border: '1px solid var(--line)',
             display: 'flex',
             flexDirection: 'column',
             gap: 10,
@@ -240,13 +240,13 @@ function RevisionNotesDisclosure({ event }: { event: MyEventItem }) {
         >
           {event.notes.map((note) => (
             <div key={note.revisionNumber} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--coral, #f87171)' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)' }}>
                 Revision #{note.revisionNumber}
               </div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 13, color: 'var(--sec)', lineHeight: 1.4 }}>
                 {note.notes}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <div style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {new Date(note.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </div>
             </div>
@@ -271,7 +271,7 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
   const dateLabel = formatRange(event.startTime, event.endTime);
 
   const tones: Record<string, { bg: string; fg: string; border: string }> = {
-    default: { bg: 'var(--bg-hover)', fg: 'var(--text)',         border: 'var(--border)' },
+    default: { bg: 'var(--hover)', fg: 'var(--text)',         border: 'var(--line)' },
     success: { bg: 'oklch(70% 0.15 145 / 0.15)', fg: 'oklch(82% 0.15 145)', border: 'oklch(70% 0.15 145 / 0.4)' },
     warning: { bg: 'oklch(75% 0.15 80 / 0.15)',  fg: 'oklch(85% 0.15 80)',  border: 'oklch(75% 0.15 80 / 0.4)' },
     danger:  { bg: 'oklch(65% 0.2 25 / 0.15)',   fg: 'oklch(75% 0.2 25)',   border: 'oklch(65% 0.2 25 / 0.4)' },
@@ -291,8 +291,8 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
         padding: 14,
         borderRadius: 16,
         border: '1px solid',
-        borderColor: hovered ? 'var(--text)' : 'var(--border)',
-        background: 'var(--bg-secondary)',
+        borderColor: hovered ? 'var(--text)' : 'var(--line)',
+        background: 'var(--raise)',
         textDecoration: 'none',
         transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
@@ -309,13 +309,13 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
           background: event.banner
             ? `url(${event.banner}) center/cover no-repeat`
             : 'linear-gradient(135deg, oklch(20% 0.01 260), oklch(14% 0.005 260))',
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
           position: 'relative',
           overflow: 'hidden',
         }}
       >
         {!event.banner && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ter)' }}>
             <CalendarDays size={26} />
           </div>
         )}
@@ -334,13 +334,12 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
               textTransform: 'uppercase',
               color: 'var(--text)',
               background: 'oklch(0% 0 0 / 0.6)',
-              backdropFilter: 'blur(6px)',
-              border: '1px solid var(--green)',
+              border: '1px solid var(--ok)',
               padding: '3px 7px',
-              borderRadius: 999,
+              borderRadius: 8,
             }}
           >
-            <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--green)', animation: 'pulse 1.6s ease-in-out infinite' }} />
+            <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--ok)', animation: 'pulse 1.6s ease-in-out infinite' }} />
             Live
           </span>
         )}
@@ -358,11 +357,11 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
               fontWeight: 700,
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
-              color: isOfficial ? 'var(--bg)' : 'var(--text-secondary)',
+              color: isOfficial ? 'var(--bg)' : 'var(--sec)',
               background: isOfficial ? 'var(--text)' : 'transparent',
-              border: isOfficial ? 'none' : '1px solid var(--border)',
+              border: isOfficial ? 'none' : '1px solid var(--line)',
               padding: '3px 8px',
-              borderRadius: 999,
+              borderRadius: 8,
             }}
           >
             {isOfficial ? 'Official' : 'Unofficial'}
@@ -370,14 +369,14 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
         </div>
 
         {dateLabel && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--sec)' }}>
             <CalendarDays size={13} />
             {dateLabel}
           </span>
         )}
 
         {event.location && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             <MapPin size={13} style={{ flexShrink: 0 }} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{event.location}</span>
           </span>
@@ -399,7 +398,7 @@ function EventListRow({ event, live = false, badge }: ListRowProps) {
             background: tone.bg,
             border: `1px solid ${tone.border}`,
             padding: '5px 10px',
-            borderRadius: 999,
+            borderRadius: 8,
           }}
         >
           {badge.label}
@@ -651,13 +650,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="animate-pulse" style={{
           display: 'flex', gap: 16, padding: 14, borderRadius: 16,
-          border: '1px solid var(--border)', background: 'var(--bg-secondary)',
+          border: '1px solid var(--line)', background: 'var(--raise)',
         }}>
-          <div style={{ width: 140, height: 96, borderRadius: 12, background: 'var(--bg-subtle)', flexShrink: 0 }} />
+          <div style={{ width: 140, height: 96, borderRadius: 12, background: 'var(--raise)', flexShrink: 0 }} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
-            <div className="h-4 w-1/2 rounded-full" style={{ background: 'var(--bg-subtle)' }} />
-            <div className="h-3 w-1/3 rounded-full" style={{ background: 'var(--bg-subtle)' }} />
-            <div className="h-3 w-1/4 rounded-full" style={{ background: 'var(--bg-subtle)' }} />
+            <div className="h-4 w-1/2 rounded-full" style={{ background: 'var(--raise)' }} />
+            <div className="h-3 w-1/3 rounded-full" style={{ background: 'var(--raise)' }} />
+            <div className="h-3 w-1/4 rounded-full" style={{ background: 'var(--raise)' }} />
           </div>
         </div>
       ))}
@@ -672,9 +671,8 @@ export function EventsFeedPanel({ active }: PanelProps) {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
         }}
       >
         {/* Title row */}
@@ -686,7 +684,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
             <div style={{ fontWeight: 800, fontSize: 24, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Events
             </div>
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+            <div style={{ fontSize: 13, color: 'var(--ter)' }}>
               Discover what&apos;s happening on campus
             </div>
           </div>
@@ -698,13 +696,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
               onClick={() => { setSearchOpen((o) => !o); setSearchQuery(''); }}
               style={{
                 width: 40, height: 40, borderRadius: '50%',
-                border: `1px solid ${searchOpen ? 'var(--text)' : 'var(--border)'}`,
+                border: `1px solid ${searchOpen ? 'var(--text)' : 'var(--line)'}`,
                 background: searchOpen ? 'var(--text)' : 'transparent',
                 color: searchOpen ? 'var(--bg)' : 'var(--text)',
                 cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 transition: 'background 0.15s, border-color 0.15s, transform 0.15s',
               }}
-              onMouseEnter={(e) => { if (!searchOpen) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'; }}
+              onMouseEnter={(e) => { if (!searchOpen) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'; }}
               onMouseLeave={(e) => { if (!searchOpen) (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
             >
               <Search size={16} />
@@ -714,7 +712,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
               type="button"
               onClick={() => setDialogOpen(true)}
               style={{
-                padding: '0 20px', height: 40, borderRadius: 999, border: 'none',
+                padding: '0 20px', height: 40, borderRadius: 8, border: 'none',
                 background: 'var(--text)', color: 'var(--bg)',
                 fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em',
                 cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -723,7 +721,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.88'; (e.currentTarget as HTMLElement).style.transform = 'scale(1.03)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
             >
-              <Plus size={16} strokeWidth={2.5} />
+              <Plus size={16} />
               Create
             </button>
           </div>
@@ -733,7 +731,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
         {searchOpen && (
           <div style={{ padding: '0 32px 14px' }}>
             <div style={{ position: 'relative' }}>
-              <Search size={15} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', pointerEvents: 'none' }} />
+              <Search size={15} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ter)', pointerEvents: 'none' }} />
               <input
                 autoFocus
                 type="text"
@@ -741,16 +739,16 @@ export function EventsFeedPanel({ active }: PanelProps) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
-                  width: '100%', padding: '11px 40px', borderRadius: 999,
-                  border: '1px solid var(--border)', background: 'var(--bg-secondary)',
+                  width: '100%', padding: '11px 40px', borderRadius: 8,
+                  border: '1px solid var(--line)', background: 'var(--raise)',
                   color: 'var(--text)', fontSize: 14, outline: 'none', boxSizing: 'border-box',
                   transition: 'border-color 0.15s',
                 }}
                 onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--text)'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--line)'; }}
               />
               {searchQuery && (
-                <button type="button" onClick={() => setSearchQuery('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', display: 'flex', padding: 0 }}>
+                <button type="button" onClick={() => setSearchQuery('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ter)', display: 'flex', padding: 0 }}>
                   <X size={14} />
                 </button>
               )}
@@ -764,7 +762,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
           gap: 12, padding: '0 32px 16px', flexWrap: 'wrap',
         }}>
           {/* Tabs — time-based for all/joined, status-based for mine */}
-          <div style={{ display: 'flex', gap: 6, background: 'var(--bg-secondary)', padding: 4, borderRadius: 999, border: '1px solid var(--border)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, background: 'var(--raise)', padding: 4, borderRadius: 8, border: '1px solid var(--line)', flexWrap: 'wrap' }}>
             {scope === 'mine'
               ? STATUS_TABS.map(({ key, label }) => {
                   const isActive = effectiveStatusTab === key;
@@ -774,14 +772,14 @@ export function EventsFeedPanel({ active }: PanelProps) {
                       type="button"
                       onClick={() => setStatusTab(key)}
                       style={{
-                        padding: '8px 18px', borderRadius: 999, border: 'none',
+                        padding: '8px 18px', borderRadius: 8, border: 'none',
                         background: isActive ? 'var(--text)' : 'transparent',
-                        color: isActive ? 'var(--bg)' : 'var(--text-secondary)',
+                        color: isActive ? 'var(--bg)' : 'var(--sec)',
                         fontSize: 13, fontWeight: 700, letterSpacing: '-0.01em',
                         cursor: 'pointer', transition: 'background 0.18s, color 0.18s',
                       }}
                       onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text)'; }}
-                      onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
+                      onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--sec)'; }}
                     >
                       {label}
                     </button>
@@ -795,14 +793,14 @@ export function EventsFeedPanel({ active }: PanelProps) {
                       type="button"
                       onClick={() => setTab(key)}
                       style={{
-                        padding: '8px 20px', borderRadius: 999, border: 'none',
+                        padding: '8px 20px', borderRadius: 8, border: 'none',
                         background: isActive ? 'var(--text)' : 'transparent',
-                        color: isActive ? 'var(--bg)' : 'var(--text-secondary)',
+                        color: isActive ? 'var(--bg)' : 'var(--sec)',
                         fontSize: 13, fontWeight: 700, letterSpacing: '-0.01em',
                         cursor: 'pointer', transition: 'background 0.18s, color 0.18s',
                       }}
                       onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text)'; }}
-                      onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
+                      onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--sec)'; }}
                     >
                       {label}
                     </button>
@@ -819,13 +817,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
                 onClick={() => setRegionOpen((o) => !o)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 6,
-                  height: 38, padding: '0 14px', borderRadius: 999,
-                  border: `1px solid ${regionOpen ? 'var(--text)' : 'var(--border)'}`,
-                  background: regionOpen || regionSel ? 'var(--bg-subtle)' : 'transparent',
+                  height: 38, padding: '0 14px', borderRadius: 8,
+                  border: `1px solid ${regionOpen ? 'var(--text)' : 'var(--line)'}`,
+                  background: regionOpen || regionSel ? 'var(--raise)' : 'transparent',
                   color: 'var(--text)', fontSize: 13, fontWeight: 600,
                   cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
                 }}
-                onMouseEnter={(e) => { if (!regionOpen) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                onMouseEnter={(e) => { if (!regionOpen) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                 onMouseLeave={(e) => { if (!regionOpen && !regionSel) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
                 <MapPin size={14} />
@@ -836,7 +834,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
               {regionOpen && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
-                  background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 16,
+                  background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 16,
                   padding: 8, minWidth: 260, maxHeight: 360, overflowY: 'auto',
                   boxShadow: '0 16px 40px oklch(0% 0 0 / 0.65)',
                 }}>
@@ -850,12 +848,12 @@ export function EventsFeedPanel({ active }: PanelProps) {
                         onClick={() => { setRegionSel(key); setRegionOpen(false); }}
                         style={{
                           display: 'flex', width: '100%', textAlign: 'left', padding: '10px 12px',
-                          borderRadius: 10, border: 'none',
-                          background: isActive ? 'var(--bg-subtle)' : 'transparent',
-                          color: isActive ? 'var(--text)' : 'var(--text-secondary)',
+                          borderRadius: 8, border: 'none',
+                          background: isActive ? 'var(--raise)' : 'transparent',
+                          color: isActive ? 'var(--text)' : 'var(--sec)',
                           fontSize: 13, fontWeight: isActive ? 700 : 500, cursor: 'pointer',
                         }}
-                        onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                        onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                         onMouseLeave={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
                       >
                         {loc.name}
@@ -874,13 +872,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                   height: 38, padding: '0 14px',
-                  borderRadius: 999,
-                  border: `1px solid ${dateOpen ? 'var(--text)' : 'var(--border)'}`,
-                  background: dateOpen || datePreset !== 'any' ? 'var(--bg-subtle)' : 'transparent',
+                  borderRadius: 8,
+                  border: `1px solid ${dateOpen ? 'var(--text)' : 'var(--line)'}`,
+                  background: dateOpen || datePreset !== 'any' ? 'var(--raise)' : 'transparent',
                   color: 'var(--text)', fontSize: 13, fontWeight: 600,
                   cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
                 }}
-                onMouseEnter={(e) => { if (!dateOpen) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                onMouseEnter={(e) => { if (!dateOpen) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                 onMouseLeave={(e) => { if (!dateOpen && datePreset === 'any') (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
                 <CalendarDays size={14} />
@@ -891,7 +889,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
               {dateOpen && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
-                  background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 16,
+                  background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 16,
                   padding: 8, minWidth: 240,
                   boxShadow: '0 16px 40px oklch(0% 0 0 / 0.65)',
                 }}>
@@ -906,13 +904,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
                       style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                         width: '100%', textAlign: 'left',
-                        padding: '10px 12px', borderRadius: 10, border: 'none',
-                        background: datePreset === key ? 'var(--bg-subtle)' : 'transparent',
-                        color: datePreset === key ? 'var(--text)' : 'var(--text-secondary)',
+                        padding: '10px 12px', borderRadius: 8, border: 'none',
+                        background: datePreset === key ? 'var(--raise)' : 'transparent',
+                        color: datePreset === key ? 'var(--text)' : 'var(--sec)',
                         fontSize: 13, fontWeight: datePreset === key ? 700 : 500,
                         cursor: 'pointer', transition: 'background 0.1s',
                       }}
-                      onMouseEnter={(e) => { if (datePreset !== key) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                      onMouseEnter={(e) => { if (datePreset !== key) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                       onMouseLeave={(e) => { if (datePreset !== key) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
                     >
                       <span>{label}</span>
@@ -926,32 +924,32 @@ export function EventsFeedPanel({ active }: PanelProps) {
 
                   {datePreset === 'custom' && (
                     <div style={{
-                      marginTop: 8, padding: 12, borderRadius: 10,
-                      background: 'var(--bg-secondary)', border: '1px solid var(--border)',
+                      marginTop: 8, padding: 12, borderRadius: 8,
+                      background: 'var(--raise)', border: '1px solid var(--line)',
                       display: 'flex', flexDirection: 'column', gap: 8,
                     }}>
                       <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>From</span>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ter)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>From</span>
                         <input
                           type="date"
                           value={customRange.from}
                           onChange={(e) => setCustomRange((r) => ({ ...r, from: e.target.value }))}
                           style={{
                             padding: '8px 10px', borderRadius: 8,
-                            border: '1px solid var(--border)', background: 'var(--bg)',
+                            border: '1px solid var(--line)', background: 'var(--bg)',
                             color: 'var(--text)', fontSize: 13, outline: 'none',
                           }}
                         />
                       </label>
                       <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>To</span>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ter)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>To</span>
                         <input
                           type="date"
                           value={customRange.to}
                           onChange={(e) => setCustomRange((r) => ({ ...r, to: e.target.value }))}
                           style={{
                             padding: '8px 10px', borderRadius: 8,
-                            border: '1px solid var(--border)', background: 'var(--bg)',
+                            border: '1px solid var(--line)', background: 'var(--bg)',
                             color: 'var(--text)', fontSize: 13, outline: 'none',
                           }}
                         />
@@ -962,8 +960,8 @@ export function EventsFeedPanel({ active }: PanelProps) {
                           onClick={() => { setCustomRange({ from: '', to: '' }); setDatePreset('any'); setDateOpen(false); }}
                           style={{
                             flex: 1, padding: '8px', borderRadius: 8,
-                            border: '1px solid var(--border)', background: 'transparent',
-                            color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                            border: '1px solid var(--line)', background: 'transparent',
+                            color: 'var(--sec)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
                           }}
                         >Clear</button>
                         <button
@@ -990,13 +988,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                   height: 38, padding: '0 14px', minWidth: 140, justifyContent: 'space-between',
-                  borderRadius: 999,
-                  border: `1px solid ${scopeOpen ? 'var(--text)' : 'var(--border)'}`,
-                  background: scopeOpen ? 'var(--bg-subtle)' : 'transparent',
+                  borderRadius: 8,
+                  border: `1px solid ${scopeOpen ? 'var(--text)' : 'var(--line)'}`,
+                  background: scopeOpen ? 'var(--raise)' : 'transparent',
                   color: 'var(--text)', fontSize: 13, fontWeight: 600,
                   cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
                 }}
-                onMouseEnter={(e) => { if (!scopeOpen) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                onMouseEnter={(e) => { if (!scopeOpen) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                 onMouseLeave={(e) => { if (!scopeOpen) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
                 {currentScopeLabel}
@@ -1006,7 +1004,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
               {scopeOpen && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
-                  background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 16,
+                  background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 16,
                   padding: 8, minWidth: 180,
                   boxShadow: '0 16px 40px oklch(0% 0 0 / 0.65)',
                 }}>
@@ -1017,13 +1015,13 @@ export function EventsFeedPanel({ active }: PanelProps) {
                       onClick={() => { setScope(key); setScopeOpen(false); }}
                       style={{
                         display: 'block', width: '100%', textAlign: 'left',
-                        padding: '10px 12px', borderRadius: 10, border: 'none',
-                        background: scope === key ? 'var(--bg-subtle)' : 'transparent',
-                        color: scope === key ? 'var(--text)' : 'var(--text-secondary)',
+                        padding: '10px 12px', borderRadius: 8, border: 'none',
+                        background: scope === key ? 'var(--raise)' : 'transparent',
+                        color: scope === key ? 'var(--text)' : 'var(--sec)',
                         fontSize: 13, fontWeight: scope === key ? 700 : 500,
                         cursor: 'pointer', transition: 'background 0.1s',
                       }}
-                      onMouseEnter={(e) => { if (scope !== key) (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+                      onMouseEnter={(e) => { if (scope !== key) (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
                       onMouseLeave={(e) => { if (scope !== key) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
                     >
                       {label}
@@ -1035,17 +1033,17 @@ export function EventsFeedPanel({ active }: PanelProps) {
 
             {/* View toggle */}
             <div style={{
-              display: 'flex', gap: 2, padding: 4, borderRadius: 999,
-              background: 'var(--bg-secondary)', border: '1px solid var(--border)',
+              display: 'flex', gap: 2, padding: 4, borderRadius: 8,
+              background: 'var(--raise)', border: '1px solid var(--line)',
             }}>
               <button
                 type="button"
                 aria-label="Grid view"
                 onClick={() => setView('grid')}
                 style={{
-                  width: 32, height: 30, borderRadius: 999, border: 'none',
+                  width: 32, height: 30, borderRadius: 8, border: 'none',
                   background: view === 'grid' ? 'var(--text)' : 'transparent',
-                  color: view === 'grid' ? 'var(--bg)' : 'var(--text-secondary)',
+                  color: view === 'grid' ? 'var(--bg)' : 'var(--sec)',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'background 0.18s, color 0.18s',
                 }}
@@ -1057,9 +1055,9 @@ export function EventsFeedPanel({ active }: PanelProps) {
                 aria-label="List view"
                 onClick={() => setView('list')}
                 style={{
-                  width: 32, height: 30, borderRadius: 999, border: 'none',
+                  width: 32, height: 30, borderRadius: 8, border: 'none',
                   background: view === 'list' ? 'var(--text)' : 'transparent',
-                  color: view === 'list' ? 'var(--bg)' : 'var(--text-secondary)',
+                  color: view === 'list' ? 'var(--bg)' : 'var(--sec)',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'background 0.18s, color 0.18s',
                 }}
@@ -1078,7 +1076,7 @@ export function EventsFeedPanel({ active }: PanelProps) {
         {loading ? (
           skeletonView
         ) : errorMsg ? (
-          <div style={{ padding: '40px 20px', fontSize: 14, color: 'var(--coral)' }}>{errorMsg}</div>
+          <div style={{ padding: '40px 20px', fontSize: 14, color: 'var(--danger)' }}>{errorMsg}</div>
         ) : scope === 'mine' ? (
           myList.length === 0 ? (
             <div style={{ padding: '60px 20px' }}>

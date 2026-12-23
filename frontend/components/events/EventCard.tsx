@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from '@/components/ui/icons';
 import type { EventItem } from '@/lib/services/events';
 
 function parseEventDate(iso: string | null): Date | null {
@@ -50,12 +50,12 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
         alignItems: 'center',
         gap: 12,
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         background: 'transparent',
         textDecoration: 'none',
         transition: 'background 0.15s ease',
       }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       {/* Thumbnail */}
@@ -63,18 +63,18 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
         style={{
           width: 56,
           height: 56,
-          borderRadius: 10,
+          borderRadius: 8,
           background: event.banner
             ? `url(${event.banner}) center/cover no-repeat`
-            : 'var(--bg-subtle)',
-          border: '1px solid var(--border)',
+            : 'var(--raise)',
+          border: '1px solid var(--line)',
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {!event.banner && <CalendarDays size={20} style={{ color: 'var(--text-tertiary)' }} />}
+        {!event.banner && <CalendarDays size={20} style={{ color: 'var(--ter)' }} />}
       </div>
 
       {/* Info */}
@@ -96,10 +96,10 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
             style={{
               fontSize: 11,
               fontWeight: 600,
-              color: isOfficial ? 'var(--accent)' : 'var(--text-tertiary)',
-              background: isOfficial ? 'var(--accent-soft)' : 'transparent',
-              border: `1px solid ${isOfficial ? 'var(--accent-soft)' : 'var(--border)'}`,
-              borderRadius: 999,
+              color: isOfficial ? 'var(--link)' : 'var(--ter)',
+              background: isOfficial ? 'var(--hover)' : 'transparent',
+              border: `1px solid ${isOfficial ? 'var(--hover)' : 'var(--line)'}`,
+              borderRadius: 8,
               padding: '1px 7px',
               flexShrink: 0,
             }}
@@ -114,7 +114,7 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
                 gap: 4,
                 fontSize: 11,
                 fontWeight: 700,
-                color: 'var(--green)',
+                color: 'var(--ok)',
                 flexShrink: 0,
               }}
             >
@@ -123,7 +123,7 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
                   width: 6,
                   height: 6,
                   borderRadius: '50%',
-                  background: 'var(--green)',
+                  background: 'var(--ok)',
                   animation: 'pulse 1.6s ease-in-out infinite',
                 }}
               />
@@ -140,7 +140,7 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
                 alignItems: 'center',
                 gap: 4,
                 fontSize: 13,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
               }}
             >
               <CalendarDays size={12} />
@@ -154,7 +154,7 @@ export function EventCard({ event, live = false }: { event: EventItem; live?: bo
                 alignItems: 'center',
                 gap: 4,
                 fontSize: 13,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
               }}
             >
               <MapPin size={12} />

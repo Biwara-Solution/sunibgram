@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Check, Loader2, Lock, X } from 'lucide-react';
+import { AlertTriangle, Check, Loader2, Lock, X } from '@/components/ui/icons';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { useUpdateProfile } from '@/hooks/useUpdateProfile';
 import { useDebouncedValue } from '@/hooks/useSearchShareUsers';
@@ -287,7 +287,7 @@ const inputAdornmentStyle: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: 'var(--text-tertiary)',
+  color: 'var(--ter)',
   pointerEvents: 'none',
 };
 
@@ -315,15 +315,15 @@ function UsernameStatusIcon({
     case 'available':
       return (
         <span style={{ ...inputAdornmentStyle, color: 'oklch(70% 0.15 145)' }} aria-label="Username available">
-          <Check size={16} strokeWidth={3} />
+          <Check size={16} />
         </span>
       );
     case 'taken':
     case 'invalid':
     case 'error':
       return (
-        <span style={{ ...inputAdornmentStyle, color: 'var(--coral)' }} aria-label="Username unavailable">
-          <X size={16} strokeWidth={3} />
+        <span style={{ ...inputAdornmentStyle, color: 'var(--danger)' }} aria-label="Username unavailable">
+          <X size={16} />
         </span>
       );
     default:
@@ -333,7 +333,7 @@ function UsernameStatusIcon({
 
 function UsernameStatusText({ status }: { status: UsernameStatus }) {
   let text: string | null = null;
-  let color = 'var(--text-tertiary)';
+  let color = 'var(--ter)';
   switch (status.kind) {
     case 'checking':
       text = 'Checking availability…';
@@ -344,15 +344,15 @@ function UsernameStatusText({ status }: { status: UsernameStatus }) {
       break;
     case 'taken':
       text = 'Username already taken';
-      color = 'var(--coral)';
+      color = 'var(--danger)';
       break;
     case 'invalid':
       text = status.message;
-      color = 'var(--coral)';
+      color = 'var(--danger)';
       break;
     case 'error':
       text = status.message;
-      color = 'var(--coral)';
+      color = 'var(--danger)';
       break;
     case 'unchanged':
       text = 'This is your current username';
@@ -379,7 +379,7 @@ function CooldownInfoBanner() {
         padding: '10px 14px',
         background: 'oklch(75% 0.12 75 / 0.10)',
         border: '1px solid oklch(75% 0.12 75 / 0.30)',
-        borderRadius: 10,
+        borderRadius: 8,
         marginBottom: 18,
         color: 'oklch(80% 0.12 75)',
       }}
@@ -420,7 +420,6 @@ function ConfirmChangeModal({
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !isPending) onCancel();
@@ -428,9 +427,9 @@ function ConfirmChangeModal({
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 14,
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
+          borderRadius: 12,
           width: '100%',
           maxWidth: 400,
           padding: 22,
@@ -456,7 +455,7 @@ function ConfirmChangeModal({
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
               Confirm change
             </h3>
-            <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+            <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--ter)', lineHeight: 1.5 }}>
               Your {fields} will be locked for <strong>7 days</strong> after saving. Continue?
             </p>
           </div>
@@ -469,8 +468,8 @@ function ConfirmChangeModal({
             style={{
               background: 'transparent',
               color: 'var(--text)',
-              border: '1px solid var(--border)',
-              borderRadius: 10,
+              border: '1px solid var(--line)',
+              borderRadius: 8,
               padding: '9px 16px',
               fontWeight: 600,
               fontSize: 14,
@@ -488,7 +487,7 @@ function ConfirmChangeModal({
               background: 'var(--text)',
               color: 'var(--bg)',
               border: 'none',
-              borderRadius: 10,
+              borderRadius: 8,
               padding: '9px 18px',
               fontWeight: 700,
               fontSize: 14,
@@ -530,8 +529,8 @@ function SkeletonForm() {
     <div style={{ maxWidth: 560 }}>
       {[0, 1, 2].map((i) => (
         <div key={i} style={{ marginBottom: 18 }}>
-          <div style={{ width: 90, height: 12, background: 'var(--bg-subtle)', borderRadius: 4, marginBottom: 8 }} />
-          <div style={{ width: '100%', height: 42, background: 'var(--bg-subtle)', borderRadius: 8 }} />
+          <div style={{ width: 90, height: 12, background: 'var(--raise)', borderRadius: 4, marginBottom: 8 }} />
+          <div style={{ width: '100%', height: 42, background: 'var(--raise)', borderRadius: 8 }} />
         </div>
       ))}
     </div>

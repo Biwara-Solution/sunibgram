@@ -59,17 +59,17 @@ export default function LoginPage() {
   return (
     <AuthSplitLayout>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
-          <Logo size={48} style={{ color: 'var(--text)' }} />
+          <Logo size={48} />
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <h1 style={{ fontWeight: 600, fontSize: 28, color: 'var(--text)', letterSpacing: '-0.03em', marginBottom: 8 }}>Sign in to Sunibgram</h1>
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5 }}>
             Campus discourse for Binus students
           </p>
         </div>
 
-        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '28px 24px' }}>
+        <div style={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 16, padding: '28px 24px' }}>
           <LoginForm
             register={register}
             errors={errors}
@@ -91,12 +91,12 @@ export default function LoginPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>or</span>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+          <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+          <span style={{ fontSize: 12, color: 'var(--ter)' }}>or</span>
+          <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
         </div>
-        <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--text-tertiary)' }}>
-          Don&apos;t have an account? <Link href="/signup" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>Create account</Link>
+        <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--ter)' }}>
+          Don&apos;t have an account? <Link href="/signup" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Create account</Link>
         </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </AuthSplitLayout>

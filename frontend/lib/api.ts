@@ -3,7 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 
 export class ApiError extends Error {
   // 0 means the server was not reached.
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly body?: unknown) {
     super(message);
     this.name = 'ApiError';
   }
@@ -54,7 +54,7 @@ async function request<T>(
 
   if (!res.ok) {
     const error = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(error?.message ?? 'Request failed', res.status);
+    throw new ApiError(error?.message ?? 'Request failed', res.status, error);
   }
 
   if (res.status === 204) {

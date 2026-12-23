@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@/components/ui/icons';
 import {
   Dialog,
   DialogBody,
@@ -52,13 +52,13 @@ export function ConfirmModal({
                   width: 40,
                   height: 40,
                   borderRadius: 12,
-                  background: 'var(--bg-subtle)',
+                  background: 'var(--raise)',
                   color: 'var(--text)',
                   flexShrink: 0,
-                  border: '1px solid var(--border)',
+                  border: '1px solid var(--line)',
                 }}
               >
-                <AlertTriangle size={20} strokeWidth={2.2} />
+                <AlertTriangle size={20} />
               </span>
             )}
             <div style={{ minWidth: 0, flex: 1 }}>
@@ -82,7 +82,7 @@ export function ConfirmModal({
             className="admin-btn admin-btn-primary"
           >
             {destructive && !busy && (
-              <AlertTriangle size={14} strokeWidth={2.4} style={{ color: 'var(--coral)' }} />
+              <AlertTriangle size={14} style={{ color: 'var(--danger)' }} />
             )}
             {busy ? 'Working…' : confirmLabel}
           </button>

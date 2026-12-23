@@ -25,7 +25,7 @@ export function renderRichContent(content: string): ReactNode[] {
           key={key++}
           href={`/profile/${userId}`}
           onClick={(e) => e.stopPropagation()}
-          style={{ color: 'var(--accent)' }}
+          style={{ color: 'var(--link)' }}
           className="mention-link"
         >
           @{username}
@@ -37,7 +37,7 @@ export function renderRichContent(content: string): ReactNode[] {
           key={key++}
           href={`/explore?q=${encodeURIComponent(token)}`}
           onClick={(e) => e.stopPropagation()}
-          style={{ color: 'var(--accent)' }}
+          style={{ color: 'var(--link)' }}
           className="mention-link"
         >
           {token}
@@ -46,7 +46,7 @@ export function renderRichContent(content: string): ReactNode[] {
     } else if (token.toLowerCase() === '@all') {
       // "tag everyone" — blue tag, no profile link.
       out.push(
-        <span key={key++} className="mention-link" style={{ color: 'var(--accent)' }}>
+        <span key={key++} className="mention-link" style={{ color: 'var(--link)' }}>
           {token}
         </span>
       );

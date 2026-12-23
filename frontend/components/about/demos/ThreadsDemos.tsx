@@ -2,14 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Heart,
-  MessageCircle,
-  Repeat2,
-  Bookmark,
-  Send,
-  MoreHorizontal,
-} from 'lucide-react';
+import { Heart, MessageCircle, Repeat2, Bookmark, Send, MoreHorizontal } from '@/components/ui/icons';
 
 /* ------------------------------------------------------------------ */
 /*  Shared primitives — mirror the real Sunibgram components           */
@@ -20,7 +13,7 @@ function DemoShell({ title, children }: { title: string; children: ReactNode }) 
     <div className="sg-demo-shell">
       <div className="sg-demo-shell-header">
         <span>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>
+        <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>
           Sunibgram preview
         </span>
       </div>
@@ -42,9 +35,9 @@ function SgAvatar({ size = 40 }: { size?: number }) {
       }}
     >
       <svg viewBox="0 0 100 100" width={size} height={size}>
-        <circle cx="50" cy="50" r="50" fill="var(--bg-hover)" />
-        <circle cx="50" cy="38" r="18" fill="var(--text-tertiary)" />
-        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--text-tertiary)" />
+        <circle cx="50" cy="50" r="50" fill="var(--hover)" />
+        <circle cx="50" cy="38" r="18" fill="var(--ter)" />
+        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--ter)" />
       </svg>
     </div>
   );
@@ -57,9 +50,9 @@ function FacultyChip({ children }: { children: ReactNode }) {
         fontSize: 11,
         fontWeight: 600,
         padding: '2px 8px',
-        borderRadius: 999,
-        background: 'var(--accent-soft)',
-        color: 'var(--accent)',
+        borderRadius: 8,
+        background: 'var(--hover)',
+        color: 'var(--link)',
         letterSpacing: '0.01em',
         whiteSpace: 'nowrap',
       }}
@@ -92,29 +85,29 @@ function ActionBar({
         display: 'flex',
         justifyContent: 'space-between',
         marginTop: 10,
-        color: 'var(--text-tertiary)',
+        color: 'var(--ter)',
         maxWidth: 360,
       }}
     >
-      <ActionItem icon={<MessageCircle size={18} strokeWidth={2} />} count={comments} />
+      <ActionItem icon={<MessageCircle size={18} />} count={comments} />
       <ActionItem
-        icon={<Repeat2 size={18} strokeWidth={2} />}
+        icon={<Repeat2 size={18} />}
         count={reposts}
-        color={reposted ? 'var(--green)' : undefined}
+        color={reposted ? 'var(--ok)' : undefined}
       />
       <motion.span animate={liked ? { scale: [1, 1.3, 1] } : { scale: 1 }} transition={{ duration: 0.35 }}>
         <ActionItem
-          icon={<Heart size={18} strokeWidth={2} fill={liked ? 'var(--coral)' : 'none'} />}
+          icon={<Heart size={18} fill={liked ? 'var(--like)' : 'none'} />}
           count={likes}
-          color={liked ? 'var(--coral)' : undefined}
+          color={liked ? 'var(--like)' : undefined}
         />
       </motion.span>
       <ActionItem
-        icon={<Bookmark size={18} strokeWidth={2} fill={bookmarked ? 'var(--accent)' : 'none'} />}
+        icon={<Bookmark size={18} fill={bookmarked ? 'var(--link)' : 'none'} />}
         count={bookmarks || undefined}
-        color={bookmarked ? 'var(--accent)' : undefined}
+        color={bookmarked ? 'var(--link)' : undefined}
       />
-      <ActionItem icon={<Send size={18} strokeWidth={2} />} />
+      <ActionItem icon={<Send size={18} />} />
     </div>
   );
 }
@@ -150,8 +143,8 @@ function ThreadRow({
   return (
     <article
       style={{
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--raise)',
         padding: '14px 20px',
         display: 'flex',
         gap: 12,
@@ -163,11 +156,11 @@ function ThreadRow({
           <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)', letterSpacing: '-0.01em' }}>
             {name}
           </span>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{handle}</span>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>·</span>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{time}</span>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>{handle}</span>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>·</span>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>{time}</span>
           <span style={{ marginLeft: 'auto' }}>
-            <MoreHorizontal size={16} color="var(--text-tertiary)" />
+            <MoreHorizontal size={16} color="var(--ter)" />
           </span>
         </div>
         {faculty && (
@@ -249,22 +242,22 @@ export function ThreadsDemoReplies() {
               alignItems: 'center',
               gap: 12,
               padding: '14px 20px',
-              borderBottom: '1px solid var(--border)',
-              background: 'var(--bg-card)',
+              borderBottom: '1px solid var(--line)',
+              background: 'var(--raise)',
             }}
           >
             <SgAvatar size={40} />
-            <div style={{ flex: 1, fontSize: 15, color: typing || typed > 0 ? 'var(--text)' : 'var(--text-tertiary)' }}>
+            <div style={{ flex: 1, fontSize: 15, color: typing || typed > 0 ? 'var(--text)' : 'var(--ter)' }}>
               {typed > 0 ? THREAD_TEXT.slice(0, typed) : 'What is happening?!'}
               {typing && <span className="sg-caret" />}
             </div>
             <button
               disabled
               style={{
-                background: typed > 0 ? 'var(--accent)' : 'var(--bg-subtle)',
-                color: typed > 0 ? '#fff' : 'var(--text-tertiary)',
-                border: '1px solid var(--border)',
-                borderRadius: 20,
+                background: typed > 0 ? 'var(--fill)' : 'var(--raise)',
+                color: typed > 0 ? '#fff' : 'var(--ter)',
+                border: '1px solid var(--line)',
+                borderRadius: 12,
                 fontSize: 14,
                 fontWeight: 700,
                 padding: '7px 18px',
@@ -352,7 +345,7 @@ export function ThreadsDemoFacultyFeed() {
 
   return (
     <DemoShell title="Home">
-      <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', background: 'var(--raise)' }}>
         {TABS.map((t) => (
           <button
             key={t}
@@ -361,7 +354,7 @@ export function ThreadsDemoFacultyFeed() {
               padding: '14px 0',
               fontSize: 14,
               fontWeight: tab === t ? 700 : 500,
-              color: tab === t ? 'var(--text)' : 'var(--text-tertiary)',
+              color: tab === t ? 'var(--text)' : 'var(--ter)',
               background: 'transparent',
               border: 'none',
               position: 'relative',
@@ -379,7 +372,7 @@ export function ThreadsDemoFacultyFeed() {
                   bottom: 0,
                   height: 4,
                   borderRadius: 2,
-                  background: 'var(--accent)',
+                  background: 'var(--fill)',
                 }}
               />
             )}
@@ -464,10 +457,10 @@ export function ThreadsDemoReposts() {
                   <div
                     style={{
                       marginTop: 10,
-                      border: '1px solid var(--border)',
+                      border: '1px solid var(--line)',
                       borderRadius: 12,
                       padding: '10px 12px',
-                      background: 'var(--bg-subtle)',
+                      background: 'var(--raise)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
@@ -475,7 +468,7 @@ export function ThreadsDemoReposts() {
                       <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.01em' }}>
                         Kevin
                       </span>
-                      <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@kevin</span>
+                      <span style={{ fontSize: 13, color: 'var(--ter)' }}>@kevin</span>
                     </div>
                     <p
                       style={{
@@ -546,13 +539,13 @@ export function ThreadsDemoPolls() {
                     key={label}
                     style={{
                       position: 'relative',
-                      border: '1px solid var(--border)',
+                      border: '1px solid var(--line)',
                       borderRadius: 12,
                       padding: '10px 14px',
                       overflow: 'hidden',
                       fontSize: 14,
                       color: 'var(--text)',
-                      background: 'var(--bg-card)',
+                      background: 'var(--raise)',
                     }}
                   >
                     <motion.div
@@ -562,7 +555,7 @@ export function ThreadsDemoPolls() {
                       style={{
                         position: 'absolute',
                         inset: 0,
-                        background: leading ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                        background: leading ? 'var(--hover)' : 'var(--raise)',
                       }}
                     />
                     <div
@@ -579,7 +572,7 @@ export function ThreadsDemoPolls() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         style={{
-                          color: leading ? 'var(--accent)' : 'var(--text-tertiary)',
+                          color: leading ? 'var(--link)' : 'var(--ter)',
                           fontVariantNumeric: 'tabular-nums',
                           fontSize: 13,
                           fontWeight: 700,
@@ -592,7 +585,7 @@ export function ThreadsDemoPolls() {
                 );
               })}
             </div>
-            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-tertiary)' }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--ter)' }}>
               {votes.toLocaleString()} votes · 18h left
             </div>
           </>

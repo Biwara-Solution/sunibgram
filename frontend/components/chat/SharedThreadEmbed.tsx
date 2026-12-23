@@ -18,9 +18,9 @@ export function SharedThreadEmbed({ embed, isOwn }: SharedThreadEmbedProps) {
           maxWidth: 260,
           padding: '12px 14px',
           borderRadius: 12,
-          border: '1px dashed var(--border)',
+          border: '1px dashed var(--line)',
           background: 'transparent',
-          color: 'var(--text-muted)',
+          color: 'var(--ter)',
           fontSize: 13,
           fontStyle: 'italic',
         }}
@@ -44,7 +44,7 @@ export function SharedThreadEmbed({ embed, isOwn }: SharedThreadEmbedProps) {
         padding: 12,
         borderRadius: 12,
         background: isOwn ? 'rgba(255,255,255,0.10)' : 'var(--bg)',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         color: 'var(--text)',
         cursor: 'pointer',
         display: 'flex',
@@ -57,7 +57,7 @@ export function SharedThreadEmbed({ embed, isOwn }: SharedThreadEmbedProps) {
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {embed.author.name || embed.author.username}
         </span>
-        <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+        <span style={{ color: 'var(--ter)', fontWeight: 400 }}>
           @{embed.author.username}
         </span>
       </div>
@@ -77,7 +77,7 @@ export function SharedThreadEmbed({ embed, isOwn }: SharedThreadEmbedProps) {
         {embed.content}
       </div>
       {embed.community_name ? (
-        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 11, color: 'var(--ter)' }}>
           in {embed.community_name}
         </div>
       ) : null}

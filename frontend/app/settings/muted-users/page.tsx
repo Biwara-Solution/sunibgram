@@ -74,7 +74,7 @@ function UnmuteConfirmModal({
 }) {
   return (
     <Dialog open={user !== null} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="!max-w-[340px] !rounded-2xl">
+      <DialogContent className="!max-w-[340px] !rounded-xl">
         <div style={{ padding: '22px 22px 18px' }}>
           <h2
             style={{
@@ -90,7 +90,7 @@ function UnmuteConfirmModal({
           <p
             style={{
               fontSize: 14,
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               margin: '8px 0 0',
               lineHeight: 1.5,
             }}
@@ -104,7 +104,7 @@ function UnmuteConfirmModal({
             justifyContent: 'flex-end',
             gap: 8,
             padding: '14px 24px',
-            borderTop: '1px solid var(--border)',
+            borderTop: '1px solid var(--line)',
           }}
         >
           <button
@@ -113,9 +113,9 @@ function UnmuteConfirmModal({
             disabled={busy}
             style={{
               padding: '9px 18px',
-              borderRadius: 9999,
+              borderRadius: 8,
               background: 'transparent',
-              border: '1px solid var(--border-strong)',
+              border: '1px solid var(--ctl)',
               color: 'var(--text)',
               fontWeight: 600,
               fontSize: 14,
@@ -132,7 +132,7 @@ function UnmuteConfirmModal({
             disabled={busy}
             style={{
               padding: '9px 20px',
-              borderRadius: 9999,
+              borderRadius: 8,
               background: 'var(--text)',
               border: 'none',
               color: 'var(--bg)',
@@ -168,7 +168,7 @@ function MutedUserRow({
         alignItems: 'center',
         gap: 12,
         padding: '12px 0',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
       }}
     >
       <Avatar username={user.username} avatarUrl={user.avatar} size="md" />
@@ -188,7 +188,7 @@ function MutedUserRow({
         >
           {user.name}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{user.username}</div>
+        <div style={{ fontSize: 13, color: 'var(--ter)' }}>@{user.username}</div>
       </div>
       <button
         type="button"
@@ -197,8 +197,8 @@ function MutedUserRow({
         style={{
           background: 'transparent',
           color: 'var(--text)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: 9999,
+          border: '1px solid var(--ctl)',
+          borderRadius: 8,
           padding: '7px 16px',
           fontWeight: 700,
           fontSize: 14,
@@ -225,15 +225,15 @@ function SkeletonList() {
             alignItems: 'center',
             gap: 12,
             padding: '12px 0',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
           }}
         >
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--bg-subtle)', flexShrink: 0 }} />
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--raise)', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ width: 140, height: 14, background: 'var(--bg-subtle)', borderRadius: 4, marginBottom: 6 }} />
-            <div style={{ width: 90, height: 12, background: 'var(--bg-subtle)', borderRadius: 4 }} />
+            <div style={{ width: 140, height: 14, background: 'var(--raise)', borderRadius: 4, marginBottom: 6 }} />
+            <div style={{ width: 90, height: 12, background: 'var(--raise)', borderRadius: 4 }} />
           </div>
-          <div style={{ width: 84, height: 32, background: 'var(--bg-subtle)', borderRadius: 9999 }} />
+          <div style={{ width: 84, height: 32, background: 'var(--raise)', borderRadius: 8 }} />
         </li>
       ))}
     </ul>

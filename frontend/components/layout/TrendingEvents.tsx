@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from '@/components/ui/icons';
 import { useTrendingEvents } from '@/hooks/useEventsFeed';
 
 const DEFAULT_VISIBLE_COUNT = 3;
@@ -30,10 +30,10 @@ function formatEventRange(startTime: string | null, endTime: string | null): str
 export function TrendingEvents({ detailed = false, bare = false }: TrendingEventsProps) {
   const { data, isLoading, isError } = useTrendingEvents();
 
-  const sectionClass = bare ? '' : 'overflow-hidden rounded-2xl';
+  const sectionClass = bare ? '' : 'overflow-hidden rounded-xl';
   const sectionStyle = bare
-    ? { borderBottom: '1px solid var(--border)' }
-    : { background: 'var(--bg-card)', border: '1px solid var(--border)' };
+    ? { borderBottom: '1px solid var(--line)' }
+    : { background: 'var(--raise)', border: '1px solid var(--line)' };
   const headCls = bare ? 'text-[20px]' : 'text-[18px]';
   const headPad = bare ? '16px 16px 6px' : '14px 16px 8px';
 
@@ -45,11 +45,11 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
           {Array.from({ length: DEFAULT_VISIBLE_COUNT }, (_, i) => (
             <div key={i} className="flex items-start gap-3" style={{ padding: '12px 16px' }}>
               <div className="flex-1" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="h-2.5 w-20 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
-                <div className="h-3.5 w-full animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
-                <div className="h-2.5 w-16 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
+                <div className="h-2.5 w-20 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
+                <div className="h-3.5 w-full animate-pulse rounded" style={{ background: 'var(--raise)' }} />
+                <div className="h-2.5 w-16 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
               </div>
-              <div className="h-14 w-14 shrink-0 animate-pulse rounded-xl" style={{ background: 'var(--bg-subtle)' }} />
+              <div className="h-14 w-14 shrink-0 animate-pulse rounded-xl" style={{ background: 'var(--raise)' }} />
             </div>
           ))}
         </div>
@@ -75,11 +75,11 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
             href={`/events/${event.id}`}
             className="flex items-start gap-3 transition-colors"
             style={{ padding: '12px 16px', color: 'inherit' }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--hover)'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <div className="min-w-0 flex-1">
-              <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
+              <p className="text-[13px]" style={{ color: 'var(--ter)' }}>
                 {event.type === 'official' ? 'Official' : 'Campus'} · Event
               </p>
               <p className="line-clamp-2 text-[15px] font-bold leading-snug" style={{ marginTop: 2, color: 'var(--text)' }}>
@@ -88,13 +88,13 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
               {detailed ? (
                 <>
                   {(event.startTime || event.endTime) && (
-                    <p className="flex items-center gap-1.5 text-[13px]" style={{ marginTop: 4, color: 'var(--text-tertiary)' }}>
+                    <p className="flex items-center gap-1.5 text-[13px]" style={{ marginTop: 4, color: 'var(--ter)' }}>
                       <CalendarDays size={13} style={{ flexShrink: 0 }} />
                       {formatEventRange(event.startTime, event.endTime)}
                     </p>
                   )}
                   {event.location && (
-                    <p className="flex items-center gap-1.5 text-[13px]" style={{ marginTop: 2, color: 'var(--text-tertiary)' }}>
+                    <p className="flex items-center gap-1.5 text-[13px]" style={{ marginTop: 2, color: 'var(--ter)' }}>
                       <MapPin size={13} style={{ flexShrink: 0 }} />
                       <span className="truncate">{event.location}</span>
                     </p>
@@ -102,7 +102,7 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
                 </>
               ) : (
                 event.startTime && (
-                  <p className="text-[13px]" style={{ marginTop: 2, color: 'var(--text-tertiary)' }}>
+                  <p className="text-[13px]" style={{ marginTop: 2, color: 'var(--ter)' }}>
                     {formatEventTime(event.startTime)}
                   </p>
                 )
@@ -112,8 +112,8 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
             {event.banner ? (
               <img src={event.banner} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--bg-subtle)' }}>
-                <CalendarDays size={20} style={{ color: 'var(--text-tertiary)' }} />
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--raise)' }}>
+                <CalendarDays size={20} style={{ color: 'var(--ter)' }} />
               </div>
             )}
           </Link>
@@ -123,8 +123,8 @@ export function TrendingEvents({ detailed = false, bare = false }: TrendingEvent
       <Link
         href="/events"
         className="block w-full text-[15px] transition-colors"
-        style={{ padding: '12px 16px', color: 'var(--accent)' }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
+        style={{ padding: '12px 16px', color: 'var(--link)' }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--hover)'; }}
         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
       >
         Show more

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, X, MapPin, CalendarDays, Clock, Users, ImagePlus } from 'lucide-react';
+import { LoaderCircle, X, MapPin, CalendarDays, Clock, Users, ImagePlus } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { IMAGE_MAX_BYTES } from '@/lib/compressImage';
 import { ImageCropModal } from '@/components/profile/ImageCropModal';
@@ -128,8 +128,8 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
     width: '100%',
     padding: '9px 11px',
     borderRadius: 8,
-    border: '1px solid var(--border)',
-    background: 'var(--bg-subtle)',
+    border: '1px solid var(--line)',
+    background: 'var(--raise)',
     color: 'var(--text)',
     fontSize: 14,
     boxSizing: 'border-box',
@@ -140,7 +140,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
   const labelStyle: React.CSSProperties = {
     fontSize: 11.5,
     fontWeight: 600,
-    color: 'var(--text-secondary)',
+    color: 'var(--sec)',
     display: 'flex',
     alignItems: 'center',
     gap: 5,
@@ -166,13 +166,13 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
         <div
           className="ce-dialog-card"
           style={{
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             borderRadius: 16,
             width: '100%',
             maxWidth: 440,
             maxHeight: '90vh',
             overflowY: 'auto',
-            border: '1px solid var(--border)',
+            border: '1px solid var(--line)',
           }}
         >
           {/* Header */}
@@ -182,10 +182,10 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '13px 16px',
-              borderBottom: '1px solid var(--border)',
+              borderBottom: '1px solid var(--line)',
               position: 'sticky',
               top: 0,
-              background: 'var(--bg-card)',
+              background: 'var(--raise)',
               zIndex: 1,
             }}
           >
@@ -200,13 +200,13 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
                     style={{
                       height: 3,
                       width: s === step ? 20 : 12,
-                      borderRadius: 999,
-                      background: s <= step ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 8,
+                      background: s <= step ? 'var(--fill)' : 'var(--line)',
                       transition: 'width 0.2s ease, background 0.2s ease',
                     }}
                   />
                 ))}
-                <span style={{ fontSize: 11, color: 'var(--text-tertiary)', marginLeft: 2 }}>
+                <span style={{ fontSize: 11, color: 'var(--ter)', marginLeft: 2 }}>
                   {step === 1 ? 'Details' : 'People'}
                 </span>
               </div>
@@ -216,7 +216,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
               onClick={handleClose}
               aria-label="Close"
               className="ce-close-btn"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', flexShrink: 0 }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 8, background: 'none', border: 'none', color: 'var(--ter)', cursor: 'pointer', flexShrink: 0 }}
             >
               <X size={18} />
             </button>
@@ -230,7 +230,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
               style={{
                 aspectRatio: '20 / 9',
                 width: '100%',
-                background: bannerPreview ? `url(${bannerPreview}) center/cover no-repeat` : 'var(--bg-subtle)',
+                background: bannerPreview ? `url(${bannerPreview}) center/cover no-repeat` : 'var(--raise)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -239,7 +239,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
               }}
             >
               {!bannerPreview && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)' }}>
                   <ImagePlus size={15} /> Click to add a banner
                 </span>
               )}
@@ -334,8 +334,8 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
                   style={{
                     flex: '0 0 auto',
                     padding: '11px 16px',
-                    borderRadius: 999,
-                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    border: '1px solid var(--line)',
                     background: 'transparent',
                     color: 'var(--text)',
                     fontSize: 14,
@@ -355,7 +355,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
                   style={{
                     width: '100%',
                     padding: '11px',
-                    borderRadius: 999,
+                    borderRadius: 8,
                     border: 'none',
                     background: 'var(--text)',
                     color: 'var(--bg)',
@@ -375,7 +375,7 @@ export function CreateCommunityEventDialog({ open, onOpenChange, communityId, ev
                   style={{
                     flex: 1,
                     padding: '11px',
-                    borderRadius: 999,
+                    borderRadius: 8,
                     border: 'none',
                     background: 'var(--text)',
                     color: 'var(--bg)',

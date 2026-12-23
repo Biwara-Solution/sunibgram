@@ -1,4 +1,4 @@
-import { Bug, Hammer } from 'lucide-react';
+import { Bug, Hammer } from '@/components/ui/icons';
 
 const TYPE_LABEL: Record<string, string> = {
   bug: 'Bug',
@@ -7,7 +7,7 @@ const TYPE_LABEL: Record<string, string> = {
 
 export function AdminFeedbackTypeBadge({ type }: { type: string }) {
   const isBug = type === 'bug';
-  const color = isBug ? 'var(--coral)' : 'var(--accent)';
+  const color = isBug ? 'var(--danger)' : 'var(--link)';
   const Glyph = isBug ? Bug : Hammer;
 
   return (
@@ -30,12 +30,12 @@ export function AdminFeedbackTypeBadge({ type }: { type: string }) {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  open: 'var(--text-secondary)',
-  planned: 'var(--accent)',
-  in_progress: 'var(--amber)',
-  resolved: 'var(--green)',
-  rejected: 'var(--text-tertiary)',
-  dismissed: 'var(--text-tertiary)',
+  open: 'var(--sec)',
+  planned: 'var(--link)',
+  in_progress: 'var(--warn)',
+  resolved: 'var(--ok)',
+  rejected: 'var(--ter)',
+  dismissed: 'var(--ter)',
 };
 
 function statusLabel(status: string): string {
@@ -53,10 +53,10 @@ export function AdminFeedbackStatusBadge({ status }: { status: string }) {
         alignItems: 'center',
         gap: 6,
         padding: '3px 9px',
-        borderRadius: 9999,
-        background: 'var(--bg-subtle)',
-        border: '1px solid var(--border)',
-        color: 'var(--text-secondary)',
+        borderRadius: 8,
+        background: 'var(--raise)',
+        border: '1px solid var(--line)',
+        color: 'var(--sec)',
         fontSize: 11,
         fontWeight: 600,
         letterSpacing: '-0.005em',
@@ -69,7 +69,7 @@ export function AdminFeedbackStatusBadge({ status }: { status: string }) {
           width: 6,
           height: 6,
           borderRadius: '50%',
-          background: STATUS_DOT[status] ?? 'var(--text-tertiary)',
+          background: STATUS_DOT[status] ?? 'var(--ter)',
         }}
       />
       {statusLabel(status)}

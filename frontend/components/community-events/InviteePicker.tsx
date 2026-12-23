@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Search, X, LoaderCircle } from 'lucide-react';
+import { Search, X, LoaderCircle } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { searchInviteeCandidates, type InviteeCandidate } from '@/lib/services/communityEvents';
 import { useAuthStore } from '@/stores/authStore';
@@ -73,12 +73,12 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
           alignItems: 'center',
           gap: 8,
           padding: '0 12px',
-          borderRadius: 10,
-          border: '1px solid var(--border)',
-          background: 'var(--bg-input, var(--bg-card))',
+          borderRadius: 8,
+          border: '1px solid var(--line)',
+          background: 'var(--raise)',
         }}
       >
-        <Search size={16} color="var(--text-tertiary)" />
+        <Search size={16} color="var(--ter)" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -94,7 +94,7 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
             padding: '10px 0',
           }}
         />
-        {loading && <LoaderCircle size={15} className="animate-spin" color="var(--text-tertiary)" />}
+        {loading && <LoaderCircle size={15} className="animate-spin" color="var(--ter)" />}
       </div>
 
       {open && visibleResults.length > 0 && (
@@ -108,10 +108,10 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
             zIndex: 40,
             maxHeight: 240,
             overflowY: 'auto',
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
             borderRadius: 12,
-            boxShadow: 'var(--shadow-dropdown)',
+            boxShadow: 'var(--shadow)',
             padding: 6,
           }}
         >
@@ -137,7 +137,7 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
               <Avatar username={r.username} avatarUrl={r.avatar_url || null} size={32} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{r.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{r.username}</div>
+                <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{r.username}</div>
               </div>
             </button>
           ))}
@@ -154,8 +154,8 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
                 alignItems: 'center',
                 gap: 6,
                 padding: '4px 8px 4px 4px',
-                borderRadius: 999,
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                background: 'var(--raise)',
                 fontSize: 13,
                 color: 'var(--text)',
               }}
@@ -166,7 +166,7 @@ export function InviteePicker({ communityId, selected, onChange }: Props) {
                 type="button"
                 onClick={() => remove(s.user_id)}
                 aria-label={`Remove ${s.name}`}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', display: 'flex' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ter)', display: 'flex' }}
               >
                 <X size={13} />
               </button>

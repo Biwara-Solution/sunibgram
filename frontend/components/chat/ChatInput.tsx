@@ -2,7 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Send, X, ImageIcon, Smile, Mic, Sticker, Video, Square, Check } from 'lucide-react';
+import { Send, X, ImageIcon, Smile, Mic, Sticker, Video, Square, Check } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { useSendMessage } from '@/hooks/chat/useSendMessage';
 import { useEditMessage } from '@/hooks/chat/useEditMessage';
@@ -293,10 +293,10 @@ export function ChatInput({
   return (
     <div
       style={{
-        borderTop: '1px solid var(--border)',
+        borderTop: '1px solid var(--line)',
         padding: '10px 16px',
         flexShrink: 0,
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
         position: 'relative',
       }}
     >
@@ -312,7 +312,6 @@ export function ChatInput({
       {showGifPicker && (
         <GifPicker
           onSelect={(url) => { setPendingGif(url); setShowGifPicker(false); }}
-          onClose={() => setShowGifPicker(false)}
         />
       )}
 
@@ -327,17 +326,17 @@ export function ChatInput({
             padding: '6px 10px',
             borderRadius: 8,
             background: 'var(--bg)',
-            borderLeft: '3px solid var(--accent)',
+            borderLeft: '3px solid var(--link)',
           }}
         >
           <div style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', display: 'block' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--link)', display: 'block' }}>
               Replying to @{replyingTo.sender.username}
             </span>
             <span
               style={{
                 fontSize: 11,
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
                 display: 'block',
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
@@ -354,7 +353,7 @@ export function ChatInput({
           <button
             className="hover-dim"
             onClick={onCancelReply}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', flexShrink: 0 }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: 'var(--ter)', display: 'flex', alignItems: 'center', flexShrink: 0 }}
           >
             <X size={14} />
           </button>
@@ -372,16 +371,16 @@ export function ChatInput({
             padding: '6px 10px',
             borderRadius: 8,
             background: 'var(--bg)',
-            border: '1px solid var(--accent)',
+            border: '1px solid var(--link)',
           }}
         >
-          <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600, flex: 1 }}>
+          <span style={{ fontSize: 12, color: 'var(--link)', fontWeight: 600, flex: 1 }}>
             Editing message
           </span>
           <button
             className="hover-dim"
             onClick={handleCancelEdit}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: 'var(--ter)', display: 'flex', alignItems: 'center' }}
           >
             <X size={14} />
           </button>
@@ -391,7 +390,7 @@ export function ChatInput({
       {/* Pending GIF preview (only in non-edit mode) */}
       {pendingGif && !isEditMode && (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 10 }}>
-          <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}>
+          <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={pendingGif} alt="GIF" style={{ width: 96, height: 72, objectFit: 'cover', display: 'block' }} />
             <button
@@ -411,18 +410,18 @@ export function ChatInput({
           {files.map((file, idx) => (
             <div
               key={idx}
-              style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}
+              style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)' }}
             >
               {file.type.startsWith('image/') ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: 72, height: 72, objectFit: 'cover', display: 'block' }} />
               ) : file.type.startsWith('audio/') ? (
-                <div style={{ width: 72, height: 72, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--accent)' }}>
+                <div style={{ width: 72, height: 72, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--link)' }}>
                   <Mic size={22} />
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Voice note</span>
+                  <span style={{ fontSize: 9, color: 'var(--ter)' }}>Voice note</span>
                 </div>
               ) : (
-                <div style={{ width: 72, height: 72, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--text-muted)' }}>
+                <div style={{ width: 72, height: 72, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--ter)' }}>
                   <Video size={22} />
                   <span style={{ fontSize: 9, textAlign: 'center', padding: '0 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>{file.name}</span>
                 </div>
@@ -444,8 +443,8 @@ export function ChatInput({
         style={{
           display: 'flex',
           alignItems: isRecording ? 'center' : 'flex-end',
-          border: `1px solid ${isRecording ? 'var(--accent)' : isEditMode ? 'var(--accent)' : 'var(--border)'}`,
-          borderRadius: 24,
+          border: `1px solid ${isRecording ? 'var(--link)' : isEditMode ? 'var(--link)' : 'var(--line)'}`,
+          borderRadius: 12,
           background: 'var(--bg)',
           padding: '6px 10px',
           gap: 4,
@@ -457,7 +456,7 @@ export function ChatInput({
             <button
               onClick={cancelRecording}
               title="Cancel recording"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', display: 'flex', alignItems: 'center', color: 'var(--text-muted)', flexShrink: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', display: 'flex', alignItems: 'center', color: 'var(--ter)', flexShrink: 0 }}
             >
               <X size={18} />
             </button>
@@ -472,13 +471,13 @@ export function ChatInput({
               <span style={{ fontSize: 13, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
                 {formatDuration(recordingSeconds)}
               </span>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Recording…</span>
+              <span style={{ fontSize: 12, color: 'var(--ter)' }}>Recording…</span>
             </div>
 
             <button
               onClick={stopRecording}
               title="Stop and attach"
-              style={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', background: 'var(--accent)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', background: 'var(--fill)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <Square size={12} color="#fff" fill="#fff" />
             </button>
@@ -489,7 +488,7 @@ export function ChatInput({
             <button
               onClick={() => setShowEmojiPicker((v) => !v)}
               title="Emoji"
-              style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: showEmojiPicker ? 'var(--accent)' : 'var(--text-muted)', transition: 'color 0.15s' }}
+              style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: showEmojiPicker ? 'var(--link)' : 'var(--ter)', transition: 'color 0.15s' }}
             >
               <Smile size={20} />
             </button>
@@ -511,15 +510,15 @@ export function ChatInput({
                 <button
                   onClick={handleCancelEdit}
                   title="Cancel"
-                  style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--line)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <X size={14} style={{ color: 'var(--text-muted)' }} />
+                  <X size={14} style={{ color: 'var(--ter)' }} />
                 </button>
                 <button
                   onClick={handleSaveEdit}
                   disabled={!canSend}
                   title="Save"
-                  style={{ width: 30, height: 30, borderRadius: '50%', background: canSend ? 'var(--accent)' : 'var(--border)', border: 'none', cursor: canSend ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.15s' }}
+                  style={{ width: 30, height: 30, borderRadius: '50%', background: canSend ? 'var(--fill)' : 'var(--line)', border: 'none', cursor: canSend ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.15s' }}
                 >
                   <Check size={14} color="#fff" />
                 </button>
@@ -528,7 +527,7 @@ export function ChatInput({
               <button
                 onClick={handleSend}
                 title="Send"
-                style={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', background: 'var(--accent)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'opacity 0.15s' }}
+                style={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', background: 'var(--fill)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'opacity 0.15s' }}
               >
                 <Send size={15} color="#fff" />
               </button>
@@ -537,7 +536,7 @@ export function ChatInput({
                 <button
                   onClick={startRecording}
                   title="Record voice note"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: 'var(--text-muted)' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: 'var(--ter)' }}
                 >
                   <Mic size={20} />
                 </button>
@@ -545,14 +544,14 @@ export function ChatInput({
                   onClick={() => fileInputRef.current?.click()}
                   disabled={compressing}
                   title={compressing ? 'Compressing…' : 'Send image, video or GIF'}
-                  style={{ background: 'none', border: 'none', cursor: compressing ? 'not-allowed' : 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: compressing ? 'var(--accent)' : 'var(--text-muted)', opacity: compressing ? 0.6 : 1 }}
+                  style={{ background: 'none', border: 'none', cursor: compressing ? 'not-allowed' : 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: compressing ? 'var(--link)' : 'var(--ter)', opacity: compressing ? 0.6 : 1 }}
                 >
                   <ImageIcon size={20} />
                 </button>
                 <button
                   onClick={() => { setShowGifPicker((v) => !v); setShowEmojiPicker(false); }}
                   title="GIF"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: showGifPicker ? 'var(--accent)' : 'var(--text-muted)', transition: 'color 0.15s' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', color: showGifPicker ? 'var(--link)' : 'var(--ter)', transition: 'color 0.15s' }}
                 >
                   <Sticker size={20} />
                 </button>

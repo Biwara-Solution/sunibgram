@@ -1,15 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { FolderPlus, Plus } from 'lucide-react';
+import { Plus } from '@/components/ui/icons';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { ThreadCard } from '@/components/thread/ThreadCard';
-import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
-import { AddToCollectionModal } from '@/components/bookmarks/AddToCollectionModal';
+import { PostCard } from '@/components/post/PostCard';
+import { PostSkeleton } from '@/components/post/PostSkeleton';
 import { CollectionCard } from '@/components/bookmarks/CollectionCard';
 import { CollectionCardSkeleton } from '@/components/bookmarks/CollectionCardSkeleton';
 import { CollectionFormModal } from '@/components/bookmarks/CollectionFormModal';
-import { DeletePostModal } from '@/components/shared/DeletePostModal';
+import { Ask } from '@/components/ui/Modal';
 import { useMyBookmarks } from '@/hooks/useMyBookmarks';
 import {
   useBookmarkCollections,
@@ -31,7 +30,6 @@ export default function BookmarksPage() {
   const [editingCollection, setEditingCollection] = useState<BookmarkCollection | null>(null);
   const [deletingCollection, setDeletingCollection] = useState<BookmarkCollection | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [addToCollectionThreadId, setAddToCollectionThreadId] = useState<number | null>(null);
 
   const bookmarksQuery = useMyBookmarks();
   const collectionsQuery = useBookmarkCollections();
@@ -40,7 +38,7 @@ export default function BookmarksPage() {
   const updateMutation = useUpdateBookmarkCollection();
   const deleteMutation = useDeleteBookmarkCollection();
 
-  const bookmarks = bookmarksQuery.data?.data ?? [];
+  const bookmarks = bookmarksQuery.data?.pages.flatMap((p) => p.data) ?? [];
   const collections = collectionsQuery.data?.data ?? [];
 
   const atCollectionLimit = collections.length >= MAX_COLLECTIONS_PER_USER;
@@ -104,9 +102,8 @@ export default function BookmarksPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
         }}
       >
         <div
@@ -131,9 +128,9 @@ export default function BookmarksPage() {
                 alignItems: 'center',
                 gap: 6,
                 padding: '8px 14px',
-                borderRadius: 9999,
+                borderRadius: 8,
                 border: 'none',
-                background: atCollectionLimit ? 'var(--bg-hover)' : 'var(--accent)',
+                background: atCollectionLimit ? 'var(--hover)' : 'var(--fill)',
                 color: '#fff',
                 fontWeight: 600,
                 fontSize: 13,
@@ -142,7 +139,7 @@ export default function BookmarksPage() {
                 opacity: atCollectionLimit ? 0.6 : 1,
               }}
             >
-              <Plus size={14} strokeWidth={2.5} />
+              <Plus size={14} />
               New collection
             </button>
           )}
@@ -160,18 +157,14 @@ export default function BookmarksPage() {
 
       {activeTab === 'all' ? (
         bookmarksQuery.isLoading ? (
-          Array.from({ length: 3 }, (_, index) => <ThreadCardSkeleton key={index} />)
+          Array.from({ length: 3 }, (_, index) => <PostSkeleton key={index} />)
         ) : bookmarksQuery.isError ? (
           <EmptyState title="Bookmarks unavailable" subtitle="Your bookmarked posts could not be loaded right now." />
         ) : bookmarks.length === 0 ? (
           <EmptyState title="No bookmarks yet" subtitle="Posts you save will appear here." />
         ) : (
           bookmarks.map((thread: ThreadItem) => (
-            <BookmarkThreadRow
-              key={thread.id}
-              thread={thread}
-              onAddToCollection={() => setAddToCollectionThreadId(thread.id)}
-            />
+            <PostCard key={thread.id} post={thread} />
           ))
         )
       ) : (
@@ -197,25 +190,18 @@ export default function BookmarksPage() {
         />
       )}
 
-      <DeletePostModal
-        open={deletingCollection !== null}
-        isPending={deleteMutation.isPending}
-        onConfirm={confirmDelete}
-        onCancel={() => { if (!deleteMutation.isPending) setDeletingCollection(null); }}
-        title="Delete collection?"
-        description={
-          deletingCollection
-            ? `“${deletingCollection.name}” will be removed. The bookmarked posts will still be in your bookmarks.`
-            : "This collection will be removed. The bookmarked posts will still be in your bookmarks."
-        }
-      />
-
-      {addToCollectionThreadId !== null && (
-        <AddToCollectionModal
-          threadId={addToCollectionThreadId}
-          onClose={() => setAddToCollectionThreadId(null)}
+      {deletingCollection && (
+        <Ask
+          title={`Delete ${deletingCollection.name}?`}
+          text="The posts stay in Everything you saved."
+          ok="Delete collection"
+          danger
+          busy={deleteMutation.isPending}
+          onOk={confirmDelete}
+          onClose={() => { if (!deleteMutation.isPending) setDeletingCollection(null); }}
         />
       )}
+
     </div>
   );
 }
@@ -239,7 +225,7 @@ function TabButton({ label, active, onClick }: TabButtonProps) {
         background: 'transparent',
         border: 'none',
         cursor: 'pointer',
-        color: active ? 'var(--text)' : 'var(--text-tertiary)',
+        color: active ? 'var(--text)' : 'var(--ter)',
         fontFamily: 'inherit',
         fontWeight: active ? 700 : 500,
         fontSize: 14,
@@ -258,50 +244,11 @@ function TabButton({ label, active, onClick }: TabButtonProps) {
             width: 48,
             height: 3,
             borderRadius: 2,
-            background: 'var(--accent)',
+            background: 'var(--fill)',
           }}
         />
       )}
     </button>
-  );
-}
-
-interface BookmarkThreadRowProps {
-  thread: ThreadItem;
-  onAddToCollection: () => void;
-}
-
-function BookmarkThreadRow({ thread, onAddToCollection }: BookmarkThreadRowProps) {
-  return (
-    <div style={{ position: 'relative' }}>
-      <ThreadCard thread={thread} />
-      <button
-        type="button"
-        onClick={onAddToCollection}
-        aria-label="Save to collection"
-        title="Save to collection"
-        style={{
-          position: 'absolute',
-          top: 14,
-          right: 14,
-          width: 32,
-          height: 32,
-          borderRadius: 9999,
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          color: 'var(--accent)',
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 5,
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--accent-soft)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--bg-card)'; }}
-      >
-        <FolderPlus size={16} strokeWidth={2} />
-      </button>
-    </div>
   );
 }
 
@@ -335,7 +282,7 @@ function CollectionsTab({ isLoading, isError, collections, onCreate, onEdit, onD
         <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.02em' }}>
           No collections yet
         </div>
-        <div style={{ fontSize: 14, color: 'var(--text-tertiary)', maxWidth: 320, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 14, color: 'var(--ter)', maxWidth: 320, lineHeight: 1.6 }}>
           Group related bookmarks together. Up to {MAX_COLLECTIONS_PER_USER} collections.
         </div>
         <button
@@ -346,9 +293,9 @@ function CollectionsTab({ isLoading, isError, collections, onCreate, onEdit, onD
             alignItems: 'center',
             gap: 6,
             padding: '10px 18px',
-            borderRadius: 9999,
+            borderRadius: 8,
             border: 'none',
-            background: 'var(--accent)',
+            background: 'var(--fill)',
             color: '#fff',
             fontWeight: 600,
             fontSize: 14,
@@ -356,7 +303,7 @@ function CollectionsTab({ isLoading, isError, collections, onCreate, onEdit, onD
             cursor: 'pointer',
           }}
         >
-          <Plus size={14} strokeWidth={2.5} />
+          <Plus size={14} />
           Create your first collection
         </button>
       </div>

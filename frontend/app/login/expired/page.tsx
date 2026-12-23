@@ -17,8 +17,8 @@ export default function LinkExpiredPage() {
         style={{
           width: '100%',
           maxWidth: 400,
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           padding: '40px 32px',
           textAlign: 'center',
@@ -26,7 +26,7 @@ export default function LinkExpiredPage() {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
-          <Logo size={44} bg="var(--bg-card)" style={{ color: 'var(--text)' }} />
+          <Logo size={44} />
         </div>
 
         <h1
@@ -43,7 +43,7 @@ export default function LinkExpiredPage() {
         <p
           style={{
             fontSize: 15,
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             lineHeight: 1.5,
             margin: '0 0 28px 0',
           }}
@@ -62,7 +62,7 @@ export default function LinkExpiredPage() {
             background: 'var(--text)',
             color: 'var(--bg)',
             textDecoration: 'none',
-            borderRadius: 9999,
+            borderRadius: 8,
             fontSize: 15,
             fontWeight: 700,
           }}
@@ -70,9 +70,9 @@ export default function LinkExpiredPage() {
           Back to login
         </Link>
 
-        <div style={{ marginTop: 18, fontSize: 14, color: 'var(--text-tertiary)' }}>
+        <div style={{ marginTop: 18, fontSize: 14, color: 'var(--ter)' }}>
           Worried about your account?{' '}
-          <Link href="/forgot-password" className="hover-dim" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>
+          <Link href="/forgot-password" className="hover-dim" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>
             Reset password
           </Link>
         </div>

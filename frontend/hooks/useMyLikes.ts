@@ -1,14 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { getLikes, type ThreadListResponse } from '@/lib/services/threads';
-import { useAuthStore } from '@/stores/authStore';
+import { getLikes } from '@/lib/services/threads';
+import { usePostList } from './usePostList';
 
-export function useMyLikes() {
-  const token = useAuthStore((s) => s.token);
-  return useQuery<ThreadListResponse>({
-    queryKey: ['likes', 'me'],
-    queryFn: () => getLikes(token!),
-    enabled: !!token,
-  });
+export function useMyLikes(enabled = true) {
+  return usePostList(['likes', 'me'], getLikes, { enabled });
 }

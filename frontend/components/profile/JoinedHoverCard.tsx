@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, MapPin, AtSign, Globe } from 'lucide-react';
+import { Calendar, MapPin, AtSign, Globe } from '@/components/ui/icons';
 import { useUsernameHistory } from '@/hooks/useUsernameHistory';
 import { useProfile } from '@/hooks/useProfile';
 
@@ -22,12 +22,12 @@ interface JoinedHoverCardProps {
 type Placement = { left: number; top: number };
 
 const labelStyle: CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.3 };
-const valueStyle: CSSProperties = { fontSize: 12, color: 'var(--text-tertiary)', marginTop: 1 };
+const valueStyle: CSSProperties = { fontSize: 12, color: 'var(--ter)', marginTop: 1 };
 
 function Row({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-      <span style={{ color: 'var(--text-tertiary)', flexShrink: 0, marginTop: 1 }}>{icon}</span>
+      <span style={{ color: 'var(--ter)', flexShrink: 0, marginTop: 1 }}>{icon}</span>
       <div style={{ minWidth: 0 }}>
         <div style={labelStyle}>{label}</div>
         <div style={valueStyle}>{value}</div>
@@ -97,26 +97,26 @@ export function JoinedHoverCard({ userId, joinedMonth, children, style }: Joined
               top: pos.top,
               width: CARD_WIDTH,
               zIndex: 100,
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
+              background: 'var(--raise)',
+              border: '1px solid var(--line)',
               borderRadius: 16,
               boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
               padding: 16,
               animation: 'modal-panel-in 0.12s ease',
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.02em', textTransform: 'uppercase', marginBottom: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.02em', textTransform: 'uppercase', marginBottom: 12 }}>
               About this account
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <Row icon={<Calendar size={16} strokeWidth={1.8} />} label="Date joined" value={joinedMonth} />
-              <Row icon={<MapPin size={16} strokeWidth={1.8} />} label="Account based in" value={profile?.faculty_location?.name ?? 'Indonesia'} />
+              <Row icon={<Calendar size={16} />} label="Date joined" value={joinedMonth} />
+              <Row icon={<MapPin size={16} />} label="Account based in" value={profile?.faculty_location?.name ?? 'Indonesia'} />
               <Row
-                icon={<AtSign size={16} strokeWidth={1.8} />}
+                icon={<AtSign size={16} />}
                 label={`${count} username ${count === 1 ? 'change' : 'changes'}`}
                 value={count > 0 ? 'Tap to view history' : 'Never changed'}
               />
-              <Row icon={<Globe size={16} strokeWidth={1.8} />} label="Connected via" value="web" />
+              <Row icon={<Globe size={16} />} label="Connected via" value="web" />
             </div>
           </div>,
           document.body,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { MAX_COLLECTION_NAME_LENGTH } from '@/lib/services/bookmarkCollections';
 
 interface CollectionFormValues {
@@ -52,8 +52,8 @@ export function CollectionFormModal({
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           width: '100%',
           maxWidth: 460,
@@ -67,10 +67,10 @@ export function CollectionFormModal({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '14px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             position: 'sticky',
             top: 0,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             zIndex: 1,
           }}
         >
@@ -91,7 +91,7 @@ export function CollectionFormModal({
               display: 'flex',
             }}
           >
-            <X size={20} strokeWidth={2} />
+            <X size={20} />
           </button>
         </div>
 
@@ -115,10 +115,10 @@ export function CollectionFormModal({
                 marginBottom: 6,
               }}
             >
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Name
               </label>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {trimmedName.length}/{MAX_COLLECTION_NAME_LENGTH}
               </span>
             </div>
@@ -134,8 +134,8 @@ export function CollectionFormModal({
                 width: '100%',
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
                 fontSize: 14,
                 boxSizing: 'border-box',
@@ -150,7 +150,7 @@ export function CollectionFormModal({
               style={{
                 fontSize: 12,
                 fontWeight: 600,
-                color: 'var(--text-secondary)',
+                color: 'var(--sec)',
                 display: 'block',
                 marginBottom: 6,
               }}
@@ -166,8 +166,8 @@ export function CollectionFormModal({
                 width: '100%',
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
                 fontSize: 14,
                 boxSizing: 'border-box',
@@ -180,7 +180,7 @@ export function CollectionFormModal({
           </div>
 
           {errorMessage && (
-            <div style={{ fontSize: 13, color: 'var(--coral)' }}>{errorMessage}</div>
+            <div style={{ fontSize: 13, color: 'var(--danger)' }}>{errorMessage}</div>
           )}
 
           <button
@@ -189,7 +189,7 @@ export function CollectionFormModal({
             style={{
               width: '100%',
               padding: '12px',
-              borderRadius: 999,
+              borderRadius: 8,
               border: 'none',
               background: 'var(--text)',
               color: 'var(--bg)',

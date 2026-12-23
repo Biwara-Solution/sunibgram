@@ -2,12 +2,12 @@
 
 import { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, type AppIconType } from '@/components/ui/icons';
 
 interface AdminPageProps {
   title: string;
   description?: string;
-  icon?: LucideIcon;
+  icon?: AppIconType;
   actions?: ReactNode;
   backHref?: string;
   backLabel?: string;
@@ -19,7 +19,7 @@ export function AdminPage({ title, description, icon: Icon, actions, backHref, b
     <div style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
       {backHref && (
         <Link href={backHref} className="admin-back-link">
-          <ArrowLeft size={15} strokeWidth={2.2} />
+          <ArrowLeft size={15} />
           {backLabel}
         </Link>
       )}
@@ -38,9 +38,9 @@ export function AdminPage({ title, description, icon: Icon, actions, backHref, b
                 width: 40,
                 height: 40,
                 borderRadius: 12,
-                background: 'var(--bg-subtle)',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                color: 'var(--sec)',
+                border: '1px solid var(--line)',
                 flexShrink: 0,
               }}
             >
@@ -52,7 +52,7 @@ export function AdminPage({ title, description, icon: Icon, actions, backHref, b
               {title}
             </h1>
             {description && (
-              <p style={{ marginTop: 6, color: 'var(--text-secondary)', fontSize: 14 }}>{description}</p>
+              <p style={{ marginTop: 6, color: 'var(--sec)', fontSize: 14 }}>{description}</p>
             )}
           </div>
         </div>

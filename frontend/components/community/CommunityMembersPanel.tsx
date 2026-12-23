@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { CommunityMemberCard } from '@/components/community/CommunityMemberCard';
 import { useCommunityUsers } from '@/hooks/useCommunities';
 import { useKickMember, useUpdateMemberRole } from '@/hooks/useCommunityMutations';
@@ -63,11 +63,10 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
           alignItems: 'center',
           gap: 12,
           padding: '14px 16px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           position: 'sticky',
           top: 0,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          background: 'var(--bg)',
           zIndex: 10,
         }}
       >
@@ -88,7 +87,7 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
         </button>
         <div>
           <div style={{ fontWeight: 700, fontSize: 17, color: 'var(--text)', lineHeight: 1.2 }}>Members</div>
-          <div style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.2 }}>{communityName}</div>
+          <div style={{ fontSize: 13, color: 'var(--ter)', lineHeight: 1.2 }}>{communityName}</div>
         </div>
       </div>
 
@@ -102,9 +101,9 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
           style={{
             width: '100%',
             padding: '10px 14px',
-            borderRadius: 10,
-            border: '1px solid var(--border)',
-            background: 'var(--bg-subtle)',
+            borderRadius: 8,
+            border: '1px solid var(--line)',
+            background: 'var(--raise)',
             color: 'var(--text)',
             fontSize: 14,
             outline: 'none',
@@ -119,7 +118,7 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
           display: 'flex',
           gap: 8,
           padding: '10px 16px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           flexShrink: 0,
           overflowX: 'auto',
           scrollbarWidth: 'none',
@@ -132,8 +131,8 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
             className="hover-dim"
             style={{
               padding: '5px 14px',
-              borderRadius: 999,
-              border: `1px solid ${roleFilter === tab.id ? 'var(--text)' : 'var(--border)'}`,
+              borderRadius: 8,
+              border: `1px solid ${roleFilter === tab.id ? 'var(--text)' : 'var(--line)'}`,
               background: roleFilter === tab.id ? 'var(--text)' : 'transparent',
               color: roleFilter === tab.id ? 'var(--bg)' : 'var(--text)',
               fontSize: 13,
@@ -151,12 +150,12 @@ export function CommunityMembersPanel({ communityId, communityName, myRole, onCl
       {/* Member list */}
       <div>
         {isLoading && (
-          <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+          <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
             Loading...
           </div>
         )}
         {!isLoading && members.length === 0 && (
-          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
             {query ? `No members matching "${query}"` : 'No members found'}
           </div>
         )}

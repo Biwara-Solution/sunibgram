@@ -63,7 +63,7 @@ export default function LeaderboardPage() {
           >
             Leaderboard
           </h1>
-          <p style={{ marginTop: 4, fontSize: 13, color: 'var(--text-tertiary)' }}>
+          <p style={{ marginTop: 4, fontSize: 13, color: 'var(--ter)' }}>
             Top contributors ranked by weekly engagement
           </p>
         </div>
@@ -80,7 +80,7 @@ export default function LeaderboardPage() {
           <span
             style={{
               padding: '6px 14px',
-              borderRadius: 9999,
+              borderRadius: 8,
               background: 'var(--text)',
               color: 'var(--bg)',
               fontSize: 12,
@@ -102,10 +102,10 @@ export default function LeaderboardPage() {
               style={{
                 padding: 48,
                 textAlign: 'center',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
                 fontSize: 14,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
               }}
             >
@@ -118,10 +118,10 @@ export default function LeaderboardPage() {
               style={{
                 padding: 48,
                 textAlign: 'center',
-                color: 'var(--coral)',
+                color: 'var(--danger)',
                 fontSize: 14,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
               }}
             >
@@ -134,10 +134,10 @@ export default function LeaderboardPage() {
               style={{
                 padding: 48,
                 textAlign: 'center',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
                 fontSize: 14,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
               }}
             >
@@ -151,8 +151,8 @@ export default function LeaderboardPage() {
 
               <div
                 style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
+                  background: 'var(--raise)',
+                  border: '1px solid var(--line)',
                   borderRadius: 16,
                   overflow: 'hidden',
                 }}
@@ -160,7 +160,7 @@ export default function LeaderboardPage() {
                 <div
                   style={{
                     padding: '14px 16px',
-                    borderBottom: '1px solid var(--border)',
+                    borderBottom: '1px solid var(--line)',
                     fontWeight: 700,
                     fontSize: 14,
                     color: 'var(--text)',

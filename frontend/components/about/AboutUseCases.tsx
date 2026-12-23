@@ -1,23 +1,6 @@
 import Link from 'next/link';
-import {
-  MessageSquare,
-  Repeat2,
-  Bookmark,
-  Heart,
-  Users,
-  UserCheck,
-  BookOpen,
-  Calendar,
-  Paperclip,
-  Clock,
-  GraduationCap,
-  UserPlus,
-  Trophy,
-  AtSign,
-  ArrowUpRight,
-  ArrowLeft,
-  ArrowRight,
-} from 'lucide-react';
+import { MessageSquare, Repeat2, Bookmark, Heart, Users, UserCheck, BookOpen, Calendar, Paperclip, Clock, GraduationCap, UserPlus, AtSign, ArrowUpRight, ArrowLeft, ArrowRight } from '@/components/ui/icons';
+import { Trophy } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string }>;
@@ -85,7 +68,7 @@ export function AboutUseCases() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.6,
               marginTop: '16px',
@@ -107,12 +90,12 @@ export function AboutUseCases() {
               style={{
                 width: 36,
                 height: 36,
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 0,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
               }}
             >
               <ArrowLeft size={16} />
@@ -121,7 +104,7 @@ export function AboutUseCases() {
               style={{
                 width: 36,
                 height: 36,
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 0,
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -155,7 +138,7 @@ export function AboutUseCases() {
               </h3>
               <p
                 style={{
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   fontSize: '0.9375rem',
                   lineHeight: 1.55,
                 }}
@@ -174,7 +157,7 @@ export function AboutUseCases() {
                       height: 32,
                       borderRadius: 8,
                       background: 'var(--bg)',
-                      border: '1px solid var(--border)',
+                      border: '1px solid var(--line)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',

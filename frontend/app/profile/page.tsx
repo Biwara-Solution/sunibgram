@@ -6,7 +6,7 @@ import { ProfilePageHeader } from '@/components/profile/ProfilePageHeader';
 import { ProfileBanner } from '@/components/profile/ProfileBanner';
 import { ProfileInfo } from '@/components/profile/ProfileInfo';
 import { ProfileTabs, type ProfileTab } from '@/components/profile/ProfileTabs';
-import { ProfileThreadCard } from '@/components/profile/ProfileThreadCard';
+import { PostCard } from '@/components/post/PostCard';
 import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
 import { ProfileSkeleton } from '@/components/profile/skeletons/ProfileSkeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -15,18 +15,6 @@ import { useMyProfile } from '@/hooks/useMyProfile';
 import { useMyThreads } from '@/hooks/useMyThreads';
 import { useMyReplies } from '@/hooks/useMyReplies';
 import { useMyLikes } from '@/hooks/useMyLikes';
-import { useProfile } from '@/hooks/useProfile';
-import type { ThreadItem } from '@/lib/services/threads';
-
-// ─── Like card — resolves avatar via profile API since likes endpoint omits it ─
-
-function LikeCard({ thread }: { thread: ThreadItem }) {
-  const { data: authorProfile } = useProfile(thread.author.id);
-  const patchedThread: ThreadItem = authorProfile?.avatar
-    ? { ...thread, author: { ...thread.author, avatar_url: authorProfile.avatar } }
-    : thread;
-  return <ProfileThreadCard thread={patchedThread} />;
-}
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -77,7 +65,7 @@ export default function ProfilePage() {
 
   const threads = threadsQuery.data?.pages.flatMap((p) => p.data) ?? [];
   const replies = repliesQuery.data?.pages.flatMap((p) => p.data) ?? [];
-  const likes = likesQuery.data?.data ?? [];
+  const likes = likesQuery.data?.pages.flatMap((p) => p.data) ?? [];
   const mediaThreads = threads.filter((t) => t.media.length > 0);
 
   const joinedMonth = profile.created_at
@@ -115,7 +103,7 @@ export default function ProfilePage() {
         threads.length === 0
           ? <EmptyState title="No threads yet" subtitle="Your posts will appear here." />
           : <>
-              {threads.map((t) => <ProfileThreadCard key={t.id} thread={t} />)}
+              {threads.map((t) => <PostCard key={t.id} post={t} />)}
               <div ref={threadsSentinelRef} style={{ height: 1 }} />
             </>
       )}
@@ -125,12 +113,7 @@ export default function ProfilePage() {
           ? <EmptyState title="No replies yet" subtitle="Your replies to others will appear here." />
           : <>
               {replies.map((t) => (
-                <ProfileThreadCard
-                  key={t.id}
-                  thread={t}
-                  replyingTo={t.parent_context?.author.username}
-                  replyingToId={t.parent_context?.author.id}
-                />
+                <PostCard key={t.id} post={t} />
               ))}
               <div ref={repliesSentinelRef} style={{ height: 1 }} />
             </>
@@ -145,7 +128,7 @@ export default function ProfilePage() {
       {activeTab === 'likes' && (
         likes.length === 0
           ? <EmptyState title="No likes yet" subtitle="Posts you've liked will appear here." />
-          : likes.map((t) => <LikeCard key={t.id} thread={t} />)
+          : likes.map((t) => <PostCard key={t.id} post={t} />)
       )}
 
       {showEditModal && (

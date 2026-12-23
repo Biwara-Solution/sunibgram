@@ -1,4 +1,4 @@
-import { Bug, Hammer } from 'lucide-react';
+import { Bug, Hammer } from '@/components/ui/icons';
 import { FEEDBACK_TYPE_LABEL, type FeedbackType } from '@/lib/services/feedback';
 
 interface FeedbackTypeBadgeProps {
@@ -7,7 +7,7 @@ interface FeedbackTypeBadgeProps {
 
 export function FeedbackTypeBadge({ type }: FeedbackTypeBadgeProps) {
   const isBug = type === 'bug';
-  const color = isBug ? 'var(--coral)' : 'var(--accent)';
+  const color = isBug ? 'var(--danger)' : 'var(--link)';
   const Glyph = isBug ? Bug : Hammer;
 
   return (

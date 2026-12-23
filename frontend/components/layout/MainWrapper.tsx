@@ -2,23 +2,23 @@
 
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Sidebar } from './Sidebar';
-import { RightPanel } from './RightPanel';
-import { MobileBottomNav } from './MobileBottomNav';
-import { MobileTopBar } from './MobileTopBar';
-import { MobileSidebarDrawer } from './MobileSidebarDrawer';
-import { MobileBarsAutoHide } from './MobileBarsAutoHide';
 import { AuthGuard } from '@/components/auth/AuthGuard';
-import { NewPostModal } from '@/components/shared/NewPostModal';
-import { ReplyModal } from '@/components/shared/ReplyModal';
-import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
+import { Composer } from '@/components/compose/Composer';
 import { AboutIntroModal } from '@/components/onboarding/AboutIntroModal';
-import { useLiveEvents } from '@/hooks/useLiveEvents';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
+import { useLiveEvents } from '@/hooks/useLiveEvents';
 import { useMyProfile } from '@/hooks/useMyProfile';
+import { BottomBar } from './BottomBar';
+import { RightPanel } from './RightPanel';
+import { Sidebar } from './Sidebar';
 
-const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/about'];
-const NO_RIGHT_PANEL_PATHS = ['/settings', '/messages'];
+const WITHOUT_FRAME = ['/login', '/signup', '/forgot-password', '/about'];
+/** These pages need the space of the right column themselves. */
+const WIDE = ['/settings', '/messages', '/admin'];
+
+const isUnder = (pathname: string, paths: string[]) =>
+  paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 // Its own component, so a live event never draws the whole page again.
 function LiveEvents() {
@@ -26,87 +26,40 @@ function LiveEvents() {
   return null;
 }
 
-// First-time gate, server-driven by `onboarding_completed`. Two steps while the
-// flag is false: (1) the hard follow gate, then (2) a closable About intro. The
-// flag flips true only after About is dismissed — so the intro is the final
-// onboarding step and never reshows once complete (no localStorage). Mounted
-// only inside AuthGuard, so the profile query is always authenticated here.
+/** For a new account: follow a few people, then a short introduction. Closing that ends it for good. */
 function OnboardingGate() {
   const { data: profile } = useMyProfile();
   const complete = useCompleteOnboarding();
-  // In-memory only: the follow step is "done" for this session once the user
-  // clears the gate. On reload the follow gate reappears but is instantly
-  // satisfied (follow relationships persist), so no progress is lost.
-  const [followStepDone, setFollowStepDone] = useState(false);
+  const [followed, setFollowed] = useState(false);
 
-  if (!profile || profile.onboarding_completed !== false) return null;
-
-  if (!followStepDone) {
-    return <OnboardingModal open onFollowStepDone={() => setFollowStepDone(true)} />;
-  }
-
-  // About is the final step — dismissing it completes onboarding server-side.
+  if (profile?.onboarding_completed !== false) return null;
+  if (!followed) return <OnboardingModal open onFollowStepDone={() => setFollowed(true)} />;
   return <AboutIntroModal open onClose={() => complete.mutate()} />;
 }
 
-interface MainWrapperProps {
-  children: ReactNode;
-}
-
-export function MainWrapper({ children }: MainWrapperProps) {
+export function MainWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  // Match exact path or a sub-path boundary so e.g. "/about" does not swallow
-  // "/about-profile" (an in-app page that needs the full shell).
-  const isAuthPath = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
-  const hideRightPanel = NO_RIGHT_PANEL_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
+  if (isUnder(pathname, WITHOUT_FRAME)) return <>{children}</>;
 
-  if (isAuthPath) {
-    return <>{children}</>;
-  }
-
+  const wide = isUnder(pathname, WIDE);
   return (
     <AuthGuard>
       <LiveEvents />
       <OnboardingGate />
-      <NewPostModal />
-      <ReplyModal />
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          minHeight: '100vh',
-          background: 'var(--bg)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            width: '100%',
-            maxWidth: 1280,
-            minHeight: '100vh',
-          }}
-        >
-          <Sidebar />
-          <main
-            className="app-main"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: '100vh',
-              background: 'var(--bg)',
-              borderLeft: '1px solid var(--border)',
-              borderRight: '1px solid var(--border)',
-            }}
-          >
-            <MobileTopBar />
+      <Composer />
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <div className="shell">
+        <Sidebar />
+        <div className="shell-main">
+          <main id="main" className={`app-main${wide ? ' is-wide' : ''}`}>
             {children}
           </main>
-          {!hideRightPanel && <RightPanel />}
+          {!wide && <RightPanel />}
         </div>
       </div>
-      <MobileBottomNav />
-      <MobileSidebarDrawer />
-      <MobileBarsAutoHide />
+      <BottomBar />
     </AuthGuard>
   );
 }

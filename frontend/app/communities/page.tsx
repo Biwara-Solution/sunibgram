@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { CommunityThreadCard } from '@/components/community/CommunityThreadCard';
+import { PostCard } from '@/components/post/PostCard';
 import { CreateCommunityModal } from '@/components/community/CreateCommunityModal';
 import { CategoryFilterRow } from '@/components/community/CategoryFilterRow';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -71,9 +71,8 @@ export default function CommunitiesPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: activeTab === 'explore' ? 'none' : '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: activeTab === 'explore' ? 'none' : '1px solid var(--line)',
         }}
       >
         <div
@@ -95,7 +94,7 @@ export default function CommunitiesPage() {
                 width: 34,
                 height: 34,
                 borderRadius: '50%',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 color: 'var(--text)',
                 cursor: 'pointer',
                 display: 'flex',
@@ -110,7 +109,7 @@ export default function CommunitiesPage() {
               className="btn-solid"
               style={{
                 padding: '7px 14px',
-                borderRadius: 999,
+                borderRadius: 8,
                 border: 'none',
                 background: 'var(--text)',
                 color: 'var(--bg)',
@@ -139,7 +138,7 @@ export default function CommunitiesPage() {
                 padding: '12px 0',
                 border: 'none',
                 borderBottom: activeTab === tab ? '2px solid var(--text)' : '2px solid transparent',
-                color: activeTab === tab ? 'var(--text)' : 'var(--text-tertiary)',
+                color: activeTab === tab ? 'var(--text)' : 'var(--ter)',
                 fontSize: 14,
                 fontWeight: activeTab === tab ? 700 : 400,
                 cursor: 'pointer',
@@ -164,9 +163,9 @@ export default function CommunitiesPage() {
               gap: 12,
               padding: '12px 20px',
               overflowX: 'auto',
-              borderTop: '1px solid var(--border)',
+              borderTop: '1px solid var(--line)',
               scrollbarWidth: 'thin',
-              scrollbarColor: 'var(--border) transparent',
+              scrollbarColor: 'var(--line) transparent',
               cursor: 'grab',
             }}
           >
@@ -182,10 +181,10 @@ export default function CommunitiesPage() {
                   height: 90,
                   borderRadius: 12,
                   overflow: 'hidden',
-                  border: '1px solid var(--border)',
+                  border: '1px solid var(--line)',
                   background: c.banner_url
                     ? `url(${c.banner_url}) center/cover no-repeat`
-                    : 'var(--bg-subtle)',
+                    : 'var(--raise)',
                   cursor: 'pointer',
                   padding: 0,
                 }}
@@ -236,7 +235,7 @@ export default function CommunitiesPage() {
         <>
 
           {homeFeedQuery.isLoading && (
-            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading...
             </div>
           )}
@@ -248,7 +247,7 @@ export default function CommunitiesPage() {
               <EmptyState title="No posts yet" subtitle="Join communities to see their posts here." />
             ) : (
               homeThreads.map((thread) => (
-                <CommunityThreadCard key={thread.id} thread={thread} />
+                <PostCard key={thread.id} post={thread} />
               ))
             )
           )}
@@ -258,7 +257,7 @@ export default function CommunitiesPage() {
       {activeTab === 'explore' && (
         <>
           {exploreFeedQuery.isLoading && (
-            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading...
             </div>
           )}
@@ -270,7 +269,7 @@ export default function CommunitiesPage() {
               <EmptyState title="No posts found" subtitle="Try a different category or check back later." />
             ) : (
               exploreThreads.map((thread) => (
-                <CommunityThreadCard key={thread.id} thread={thread} />
+                <PostCard key={thread.id} post={thread} />
               ))
             )
           )}

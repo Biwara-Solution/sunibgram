@@ -26,15 +26,15 @@ function ScoreBlock({ score }: { score: number }) {
         alignItems: 'center',
         gap: 2,
         padding: '12px 0',
-        background: hovered ? 'var(--bg-hover)' : 'var(--bg-subtle)',
+        background: hovered ? 'var(--hover)' : 'var(--raise)',
         borderRadius: 12,
-        border: `1px solid ${hovered ? 'var(--border-strong)' : 'var(--border)'}`,
+        border: `1px solid ${hovered ? 'var(--ctl)' : 'var(--line)'}`,
         transition: 'background 0.15s ease, border-color 0.15s ease, transform 0.15s ease',
         transform: hovered ? 'translateY(-1px)' : 'translateY(0)',
         cursor: 'default',
       }}
     >
-      <span style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <span style={{ fontSize: 11, color: 'var(--ter)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
         Weekly Score
       </span>
       <span
@@ -59,9 +59,9 @@ function StatCell({ label, value }: StatCellProps) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: hovered ? 'var(--bg-hover)' : 'var(--bg-subtle)',
-        border: `1px solid ${hovered ? 'var(--border-strong)' : 'var(--border)'}`,
-        borderRadius: 10,
+        background: hovered ? 'var(--hover)' : 'var(--raise)',
+        border: `1px solid ${hovered ? 'var(--ctl)' : 'var(--line)'}`,
+        borderRadius: 8,
         padding: '10px 12px',
         display: 'flex',
         flexDirection: 'column',
@@ -71,7 +71,7 @@ function StatCell({ label, value }: StatCellProps) {
         cursor: 'default',
       }}
     >
-      <span style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+      <span style={{ fontSize: 11, color: 'var(--ter)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
         {label}
       </span>
       <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>{value}</span>
@@ -83,8 +83,8 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
   return (
     <div
       style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
+        background: 'var(--raise)',
+        border: '1px solid var(--line)',
         borderRadius: 16,
         padding: 20,
         display: 'flex',
@@ -109,14 +109,14 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
               {user.name}
             </span>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{user.username}</div>
+          <div style={{ fontSize: 13, color: 'var(--ter)' }}>@{user.username}</div>
           {rank && (
             <span
               style={{
                 display: 'inline-block',
                 marginTop: 6,
                 padding: '2px 10px',
-                borderRadius: 9999,
+                borderRadius: 8,
                 background: 'var(--text)',
                 color: 'var(--bg)',
                 fontSize: 11,
@@ -135,7 +135,7 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
           style={{
             fontSize: 12,
             fontWeight: 600,
-            color: 'var(--text-secondary)',
+            color: 'var(--sec)',
             marginBottom: 8,
             textTransform: 'uppercase',
             letterSpacing: '0.04em',
@@ -157,7 +157,7 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
           style={{
             fontSize: 12,
             fontWeight: 600,
-            color: 'var(--text-secondary)',
+            color: 'var(--sec)',
             marginBottom: 8,
             textTransform: 'uppercase',
             letterSpacing: '0.04em',

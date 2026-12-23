@@ -20,13 +20,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (!initialized) {
     return (
-      <div style={{ padding: 40, color: 'var(--text-tertiary)' }}>Loading…</div>
+      <div style={{ padding: 40, color: 'var(--ter)' }}>Loading…</div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div style={{ padding: 40, color: 'var(--coral)' }}>
+      <div style={{ padding: 40, color: 'var(--danger)' }}>
         Forbidden. Admin access required.
       </div>
     );

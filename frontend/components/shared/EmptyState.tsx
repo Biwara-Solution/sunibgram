@@ -28,7 +28,7 @@ export function EmptyState({ title, subtitle }: EmptyStateProps) {
       <div
         style={{
           fontSize: 14,
-          color: 'var(--text-tertiary)',
+          color: 'var(--ter)',
           maxWidth: 280,
           lineHeight: 1.6,
         }}

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from '@/components/ui/icons';
 import { useTopTrendingHashtags } from '@/hooks/useHashtags';
 import { ReportTrendModal, type AnchorRect } from '@/components/hashtags/ReportTrendModal';
 import { useAuthStore } from '@/stores/authStore';
@@ -30,10 +30,10 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
   const [reported, setReported] = useState(false);
   const trendingQuery = useTopTrendingHashtags();
 
-  const sectionClass = bare ? '' : 'overflow-hidden rounded-2xl';
+  const sectionClass = bare ? '' : 'overflow-hidden rounded-xl';
   const sectionStyle = bare
-    ? { borderBottom: '1px solid var(--border)' }
-    : { background: 'var(--bg-card)', border: '1px solid var(--border)' };
+    ? { borderBottom: '1px solid var(--line)' }
+    : { background: 'var(--raise)', border: '1px solid var(--line)' };
   const headCls = bare ? 'text-[20px]' : 'text-[18px]';
   const headPad = bare ? '16px 16px 6px' : '14px 16px 8px';
 
@@ -44,8 +44,8 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
         <div>
           {Array.from({ length: SKELETON_COUNT }, (_, i) => (
             <div key={i} style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div className="h-2.5 w-20 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
-              <div className="h-3.5 w-32 animate-pulse rounded" style={{ background: 'var(--bg-subtle)' }} />
+              <div className="h-2.5 w-20 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
+              <div className="h-3.5 w-32 animate-pulse rounded" style={{ background: 'var(--raise)' }} />
             </div>
           ))}
         </div>
@@ -57,7 +57,7 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
     return (
       <div className={sectionClass} style={sectionStyle}>
         <h2 className={`${headCls} font-extrabold`} style={{ padding: headPad, color: 'var(--text)' }}>{title}</h2>
-        <p className="text-sm" style={{ padding: '4px 16px 14px', color: 'var(--text-tertiary)' }}>Unable to load trending hashtags.</p>
+        <p className="text-sm" style={{ padding: '4px 16px 14px', color: 'var(--ter)' }}>Unable to load trending hashtags.</p>
       </div>
     );
   }
@@ -76,8 +76,8 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
             margin: '4px 12px 8px',
             padding: '10px 12px',
             borderRadius: 12,
-            background: 'var(--bg-subtle)',
-            color: 'var(--text-secondary)',
+            background: 'var(--raise)',
+            color: 'var(--sec)',
             fontSize: 13,
             lineHeight: 1.4,
           }}
@@ -93,14 +93,14 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
             href={getHashtagHref(hashtag.name)}
             className="group flex items-start justify-between transition-colors"
             style={{ padding: '6px 16px', color: 'inherit' }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--hover)'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <div className="min-w-0">
-              <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Trending · Campus</p>
+              <p className="text-[12px]" style={{ color: 'var(--ter)' }}>Trending · Campus</p>
               <p className="text-[14px] font-bold" style={{ marginTop: 1, color: 'var(--text)' }}>#{hashtag.name}</p>
               {hashtag.threadCount != null && (
-                <p className="text-[12px]" style={{ marginTop: 1, color: 'var(--text-tertiary)' }}>
+                <p className="text-[12px]" style={{ marginTop: 1, color: 'var(--ter)' }}>
                   {hashtag.threadCount.toLocaleString()} {hashtag.threadCount === 1 ? 'post' : 'posts'}
                 </p>
               )}
@@ -119,9 +119,9 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
                 setReporting(hashtag.name);
               }}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors"
-              style={{ marginRight: -4, marginTop: -2, color: 'var(--text-tertiary)' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--x-blue-soft)'; (e.currentTarget as HTMLElement).style.color = 'var(--x-blue)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-tertiary)'; }}
+              style={{ marginRight: -4, marginTop: -2, color: 'var(--ter)' }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--link)'; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--ter)'; }}
               aria-label="More options"
             >
               <MoreHorizontal size={16} />
@@ -135,8 +135,8 @@ export function TrendingHashtags({ title = 'Trending on campus', bare = false, l
           type="button"
           onClick={() => router.push('/explore?tab=trending')}
           className="w-full text-left text-[14px] transition-colors"
-          style={{ padding: '10px 16px', color: 'var(--accent)' }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
+          style={{ padding: '10px 16px', color: 'var(--link)' }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--hover)'; }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
         >
           Show more

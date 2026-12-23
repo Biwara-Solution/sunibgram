@@ -5,9 +5,9 @@ import { useParams, useRouter } from 'next/navigation';
 import { ProfilePageHeader } from '@/components/profile/ProfilePageHeader';
 import { ProfileBanner } from '@/components/profile/ProfileBanner';
 import { ProfileInfo } from '@/components/profile/ProfileInfo';
-import { ReportModal } from '@/components/shared/ReportModal';
+import { ReportWindow } from '@/components/post/ReportWindow';
 import { ProfileTabs, type ProfileTab } from '@/components/profile/ProfileTabs';
-import { ProfileThreadCard } from '@/components/profile/ProfileThreadCard';
+import { PostCard } from '@/components/post/PostCard';
 import { ProfileSkeleton } from '@/components/profile/skeletons/ProfileSkeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MediaGrid } from '@/components/shared/MediaGrid';
@@ -154,15 +154,15 @@ export default function UserProfilePage() {
       />
 
       {reportOpen && (
-        <ReportModal target={{ type: 'user', userId: profile.id }} onClose={() => setReportOpen(false)} />
+        <ReportWindow target={{ user: profile.id }} onClose={() => setReportOpen(false)} />
       )}
       {isBlocked || isBlockedBy ? (
         <>
           <div
             style={{
               padding: '16px 20px',
-              borderTop: '1px solid var(--border)',
-              borderBottom: '1px solid var(--border)',
+              borderTop: '1px solid var(--line)',
+              borderBottom: '1px solid var(--line)',
               fontSize: 15,
               fontWeight: 700,
               color: 'var(--text)',
@@ -183,7 +183,7 @@ export default function UserProfilePage() {
         threads.length === 0
           ? <EmptyState title="No threads yet" subtitle="Posts will appear here." />
           : <>
-              {threads.map((t) => <ProfileThreadCard key={t.id} thread={t} />)}
+              {threads.map((t) => <PostCard key={t.id} post={t} />)}
               <div ref={threadsSentinelRef} style={{ height: 1 }} />
             </>
       )}
@@ -193,12 +193,7 @@ export default function UserProfilePage() {
           ? <EmptyState title="No replies yet" subtitle="Replies to others will appear here." />
           : <>
               {replies.map((t) => (
-                <ProfileThreadCard
-                  key={t.id}
-                  thread={t}
-                  replyingTo={t.parent_context?.author.username}
-                  replyingToId={t.parent_context?.author.id}
-                />
+                <PostCard key={t.id} post={t} />
               ))}
               <div ref={repliesSentinelRef} style={{ height: 1 }} />
             </>

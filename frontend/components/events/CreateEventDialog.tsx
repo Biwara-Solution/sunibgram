@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, Clock, LoaderCircle, MapPin, X } from 'lucide-react';
+import { CalendarDays, Clock, LoaderCircle, MapPin, X } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -180,8 +180,8 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
     width: '100%',
     padding: '10px 12px',
     borderRadius: 8,
-    border: '1px solid var(--border)',
-    background: 'var(--bg-subtle)',
+    border: '1px solid var(--line)',
+    background: 'var(--raise)',
     color: 'var(--text)',
     fontSize: 14,
     boxSizing: 'border-box',
@@ -192,12 +192,12 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
   const labelStyle: React.CSSProperties = {
     fontSize: 12,
     fontWeight: 600,
-    color: 'var(--text-secondary)',
+    color: 'var(--sec)',
     display: 'block',
     marginBottom: 6,
   };
 
-  const errorStyle: React.CSSProperties = { fontSize: 12, color: 'var(--coral, #e53e3e)', marginTop: 4 };
+  const errorStyle: React.CSSProperties = { fontSize: 12, color: 'var(--danger)', marginTop: 4 };
 
   return (
     <>
@@ -216,13 +216,13 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
     >
       <div
         style={{
-          background: 'var(--bg-card)',
+          background: 'var(--raise)',
           borderRadius: 16,
           width: '100%',
           maxWidth: 480,
           maxHeight: '90vh',
           overflowY: 'auto',
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
         }}
       >
         {/* Header */}
@@ -232,10 +232,10 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             position: 'sticky',
             top: 0,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             zIndex: 1,
           }}
         >
@@ -243,7 +243,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
             <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>
               Create Event
             </span>
-            <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: 11, color: 'var(--ter)' }}>
               STEP {step} OF 2 · {step === 1 ? 'Details' : 'Logistics'}
             </span>
           </div>
@@ -253,7 +253,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
             style={{
               background: 'none',
               border: 'none',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 20,
               cursor: 'pointer',
               lineHeight: 1,
@@ -273,7 +273,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
             width: '100%',
             background: bannerPreview
               ? `url(${bannerPreview}) center/cover no-repeat`
-              : 'var(--bg-subtle)',
+              : 'var(--raise)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -282,7 +282,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
           }}
         >
           {!bannerPreview && (
-            <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Click to add banner</span>
+            <span style={{ fontSize: 13, color: 'var(--ter)' }}>Click to add banner</span>
           )}
           {bannerPreview && (
             <button
@@ -348,7 +348,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                     flex: 1,
                     padding: '8px',
                     borderRadius: 8,
-                    border: `1px solid ${type === t ? 'var(--text)' : 'var(--border)'}`,
+                    border: `1px solid ${type === t ? 'var(--text)' : 'var(--line)'}`,
                     background: type === t ? 'var(--text)' : 'transparent',
                     color: type === t ? 'var(--bg)' : 'var(--text)',
                     fontSize: 13,
@@ -467,11 +467,11 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
           {/* Audience regions */}
           <div>
             <label style={labelStyle}>Audience regions *</label>
-            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '0 0 8px' }}>
+            <p style={{ fontSize: 12, color: 'var(--ter)', margin: '0 0 8px' }}>
               Who is this event for? Pick one or more campuses, or “All Regions” for everyone.
             </p>
             {locationsLoading ? (
-              <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Loading campuses…</div>
+              <div style={{ fontSize: 13, color: 'var(--ter)' }}>Loading campuses…</div>
             ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {facultyLocations.map((loc) => {
@@ -482,8 +482,8 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                       type="button"
                       onClick={() => toggleAudience(loc.id)}
                       style={{
-                        padding: '7px 14px', borderRadius: 999,
-                        border: `1px solid ${selected ? 'var(--text)' : 'var(--border)'}`,
+                        padding: '7px 14px', borderRadius: 8,
+                        border: `1px solid ${selected ? 'var(--text)' : 'var(--line)'}`,
                         background: selected ? 'var(--text)' : 'transparent',
                         color: selected ? 'var(--bg)' : 'var(--text)',
                         fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -504,7 +504,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
           {/* Docs — official events only */}
           {type === 'official' && (
           <div>
-            <label style={labelStyle}>Docs * <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>(.doc / .docx)</span></label>
+            <label style={labelStyle}>Docs * <span style={{ fontWeight: 400, color: 'var(--ter)' }}>(.doc / .docx)</span></label>
             <input
               ref={docInputRef}
               type="file"
@@ -522,9 +522,9 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                 width: '100%',
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px dashed var(--border)',
-                background: 'var(--bg-subtle)',
-                color: docFile ? 'var(--text)' : 'var(--text-tertiary)',
+                border: '1px dashed var(--line)',
+                background: 'var(--raise)',
+                color: docFile ? 'var(--text)' : 'var(--ter)',
                 fontSize: 13,
                 fontWeight: docFile ? 600 : 400,
                 cursor: 'pointer',
@@ -541,7 +541,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
           )}
 
           {mutation.isError && (
-            <div style={{ fontSize: 13, color: 'var(--coral, #e53e3e)' }}>
+            <div style={{ fontSize: 13, color: 'var(--danger)' }}>
               {mutation.error.message}
             </div>
           )}
@@ -557,8 +557,8 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                 style={{
                   flex: '0 0 auto',
                   padding: '12px 18px',
-                  borderRadius: 999,
-                  border: '1px solid var(--border)',
+                  borderRadius: 8,
+                  border: '1px solid var(--line)',
                   background: 'transparent',
                   color: 'var(--text)',
                   fontSize: 15,
@@ -576,7 +576,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                 style={{
                   width: '100%',
                   padding: '12px',
-                  borderRadius: 999,
+                  borderRadius: 8,
                   border: 'none',
                   background: 'var(--text)',
                   color: 'var(--bg)',
@@ -594,7 +594,7 @@ export function CreateEventDialog({ open, onOpenChange }: Props) {
                 style={{
                   flex: 1,
                   padding: '12px',
-                  borderRadius: 999,
+                  borderRadius: 8,
                   border: 'none',
                   background: 'var(--text)',
                   color: 'var(--bg)',

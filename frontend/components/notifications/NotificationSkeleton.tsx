@@ -8,8 +8,8 @@ function SkeletonPulse({ width, height, style }: { width?: number | string; heig
       style={{
         width,
         height,
-        borderRadius: 6,
-        background: 'var(--bg-subtle)',
+        borderRadius: 4,
+        background: 'var(--raise)',
         animation: 'skeleton-pulse 1.4s ease-in-out infinite',
         ...style,
       }}
@@ -34,7 +34,7 @@ export function NotificationSkeleton({ count = 6 }: NotificationSkeletonProps) {
             alignItems: 'center',
             gap: 12,
             padding: '14px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
           }}
         >
           {/* Avatar circle */}

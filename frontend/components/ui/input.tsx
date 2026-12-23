@@ -9,13 +9,13 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
       ref={ref}
       className={cn(
         'flex h-11 w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none transition-colors',
-        'placeholder:text-[color:var(--text-tertiary)] focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]',
+        'placeholder:text-[color:var(--ter)] focus-visible:ring-2 focus-visible:ring-[color:var(--link)]',
         className
       )}
       style={{
-        borderColor: 'var(--border)',
+        borderColor: 'var(--line)',
         color: 'var(--text)',
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
         ...style,
       }}
       {...props}

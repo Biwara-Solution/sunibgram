@@ -59,10 +59,10 @@ function SkeletonRow() {
   return (
     <div style={{ display: 'flex', gap: 16, padding: '14px 0' }}>
       <div style={{ flex: 1 }}>
-        <div style={{ width: 160, height: 14, background: 'var(--bg-subtle)', borderRadius: 4, marginBottom: 8 }} />
-        <div style={{ width: '90%', height: 12, background: 'var(--bg-subtle)', borderRadius: 4 }} />
+        <div style={{ width: 160, height: 14, background: 'var(--raise)', borderRadius: 4, marginBottom: 8 }} />
+        <div style={{ width: '90%', height: 12, background: 'var(--raise)', borderRadius: 4 }} />
       </div>
-      <div style={{ width: 44, height: 26, background: 'var(--bg-subtle)', borderRadius: 9999 }} />
+      <div style={{ width: 44, height: 26, background: 'var(--raise)', borderRadius: 8 }} />
     </div>
   );
 }

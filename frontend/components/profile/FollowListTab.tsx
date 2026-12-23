@@ -60,7 +60,7 @@ export function FollowUserCard({ user, initialIsFollowing }: FollowUserCardProps
         alignItems: 'center',
         gap: 12,
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         cursor: 'pointer',
       }}
     >
@@ -85,7 +85,7 @@ export function FollowUserCard({ user, initialIsFollowing }: FollowUserCardProps
         <div
           style={{
             fontSize: 14,
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -102,8 +102,8 @@ export function FollowUserCard({ user, initialIsFollowing }: FollowUserCardProps
           disabled={isPending || !hasResolvedFollowState}
           style={{
             background: isFollowing ? 'none' : 'var(--text)',
-            border: isFollowing ? '1px solid var(--border-strong)' : '1px solid transparent',
-            borderRadius: 999,
+            border: isFollowing ? '1px solid var(--ctl)' : '1px solid transparent',
+            borderRadius: 8,
             padding: '7px 16px',
             minWidth: 92,
             fontSize: 14,
@@ -150,7 +150,7 @@ export function FollowListTab({ userId, type }: FollowListTabProps) {
 
   if (query.isLoading) {
     return (
-      <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+      <div style={{ padding: 24, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
         Loading…
       </div>
     );
@@ -158,7 +158,7 @@ export function FollowListTab({ userId, type }: FollowListTabProps) {
 
   if (query.isError) {
     return (
-      <div style={{ padding: 24, textAlign: 'center', color: 'var(--coral)', fontSize: 14 }}>
+      <div style={{ padding: 24, textAlign: 'center', color: 'var(--danger)', fontSize: 14 }}>
         {query.error.message}
       </div>
     );
@@ -188,7 +188,7 @@ export function FollowListTab({ userId, type }: FollowListTabProps) {
       ))}
       <div ref={sentinelRef} style={{ height: 1 }} />
       {query.isFetchingNextPage && (
-        <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+        <div style={{ padding: 16, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
           Loading…
         </div>
       )}

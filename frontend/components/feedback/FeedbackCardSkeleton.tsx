@@ -8,9 +8,9 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
     <div
       style={{
         padding: isList ? '14px 16px' : '16px',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         borderRadius: isList ? 12 : 16,
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
         display: 'flex',
         flexDirection: 'column',
         gap: isList ? 8 : 12,
@@ -23,7 +23,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
             width: 36,
             height: 36,
             borderRadius: '50%',
-            background: 'var(--bg-hover)',
+            background: 'var(--hover)',
             animation: 'pulse 1.4s ease-in-out infinite',
           }}
         />
@@ -33,7 +33,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
               width: '60%',
               height: 11,
               borderRadius: 4,
-              background: 'var(--bg-hover)',
+              background: 'var(--hover)',
               animation: 'pulse 1.4s ease-in-out infinite',
             }}
           />
@@ -42,7 +42,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
               width: '40%',
               height: 10,
               borderRadius: 4,
-              background: 'var(--bg-hover)',
+              background: 'var(--hover)',
               animation: 'pulse 1.4s ease-in-out infinite',
             }}
           />
@@ -54,7 +54,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
           width: '80%',
           height: 14,
           borderRadius: 4,
-          background: 'var(--bg-hover)',
+          background: 'var(--hover)',
           animation: 'pulse 1.4s ease-in-out infinite',
         }}
       />
@@ -63,7 +63,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
           width: '100%',
           height: 10,
           borderRadius: 4,
-          background: 'var(--bg-hover)',
+          background: 'var(--hover)',
           animation: 'pulse 1.4s ease-in-out infinite',
         }}
       />
@@ -72,7 +72,7 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
           width: '70%',
           height: 10,
           borderRadius: 4,
-          background: 'var(--bg-hover)',
+          background: 'var(--hover)',
           animation: 'pulse 1.4s ease-in-out infinite',
         }}
       />
@@ -82,8 +82,8 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
           style={{
             width: 56,
             height: 28,
-            borderRadius: 9999,
-            background: 'var(--bg-hover)',
+            borderRadius: 8,
+            background: 'var(--hover)',
             animation: 'pulse 1.4s ease-in-out infinite',
           }}
         />
@@ -91,8 +91,8 @@ export function FeedbackCardSkeleton({ view = 'grid' }: FeedbackCardSkeletonProp
           style={{
             width: 56,
             height: 28,
-            borderRadius: 9999,
-            background: 'var(--bg-hover)',
+            borderRadius: 8,
+            background: 'var(--hover)',
             animation: 'pulse 1.4s ease-in-out infinite',
           }}
         />

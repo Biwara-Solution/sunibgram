@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquareText } from 'lucide-react';
+import { MessageSquareText } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { Pager } from '@/components/admin/Pager';
@@ -68,27 +68,27 @@ export default function AdminFeedbackPage() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              style={{ padding: 16, borderRadius: 14, border: '1px solid var(--border)', background: 'var(--bg-card)', display: 'flex', flexDirection: 'column', gap: 12 }}
+              style={{ padding: 16, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raise)', display: 'flex', flexDirection: 'column', gap: 12 }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div className="admin-skeleton" style={{ width: 32, height: 32, borderRadius: '50%' }} />
-                <div className="admin-skeleton" style={{ height: 12, width: '40%', borderRadius: 6 }} />
+                <div className="admin-skeleton" style={{ height: 12, width: '40%', borderRadius: 4 }} />
               </div>
-              <div className="admin-skeleton" style={{ height: 14, width: '70%', borderRadius: 6 }} />
-              <div className="admin-skeleton" style={{ height: 10, width: '100%', borderRadius: 6 }} />
-              <div className="admin-skeleton" style={{ height: 10, width: '85%', borderRadius: 6 }} />
+              <div className="admin-skeleton" style={{ height: 14, width: '70%', borderRadius: 4 }} />
+              <div className="admin-skeleton" style={{ height: 10, width: '100%', borderRadius: 4 }} />
+              <div className="admin-skeleton" style={{ height: 10, width: '85%', borderRadius: 4 }} />
             </div>
           ))}
         </div>
       ) : q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : rows.length === 0 ? (
         <div
           style={{
             padding: '48px 24px',
             textAlign: 'center',
-            color: 'var(--text-tertiary)',
-            border: '1px dashed var(--border)',
+            color: 'var(--ter)',
+            border: '1px dashed var(--line)',
             borderRadius: 12,
             display: 'flex',
             flexDirection: 'column',
@@ -96,7 +96,7 @@ export default function AdminFeedbackPage() {
             gap: 10,
           }}
         >
-          <MessageSquareText size={28} strokeWidth={1.6} />
+          <MessageSquareText size={28} />
           <span style={{ fontSize: 14 }}>No feedback{statusFilter ? ` with status "${statusFilter}"` : ''}</span>
         </div>
       ) : (
@@ -140,8 +140,8 @@ export default function AdminFeedbackPage() {
                     width: 96,
                     height: 96,
                     objectFit: 'cover',
-                    borderRadius: 10,
-                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    border: '1px solid var(--line)',
                     display: 'block',
                     cursor: 'zoom-in',
                   }}
@@ -175,7 +175,7 @@ export default function AdminFeedbackPage() {
                 <span>
                   {selected.author?.name ?? selected.author?.username ?? 'Unknown'}
                   {selected.author?.username && (
-                    <span style={{ color: 'var(--text-tertiary)' }}> @{selected.author.username}</span>
+                    <span style={{ color: 'var(--ter)' }}> @{selected.author.username}</span>
                   )}
                 </span>
               </span>

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
-import { Check, CheckCheck, X, ChevronLeft, ChevronRight, Images, Play, Pause, Pencil, Trash2, MoreHorizontal, Reply, Smile } from 'lucide-react';
+import { Check, CheckCheck, X, ChevronLeft, ChevronRight, Images, Play, Pause, Pencil, Trash2, MoreHorizontal, Reply, Smile } from '@/components/ui/icons';
 import EmojiPicker from 'emoji-picker-react';
 import { Avatar } from '@/components/shared/Avatar';
 import { SharedThreadEmbed } from '@/components/chat/SharedThreadEmbed';
@@ -99,7 +99,7 @@ function Lightbox({ urls, initialIndex, onClose }: LightboxProps) {
             fontWeight: 500,
             background: 'rgba(0,0,0,0.5)',
             padding: '3px 10px',
-            borderRadius: 20,
+            borderRadius: 12,
           }}
         >
           {index + 1} / {urls.length}
@@ -289,9 +289,9 @@ function VoiceNoteBubble({ url, isOwn }: VoiceNoteBubbleProps) {
           alignItems: 'center',
           gap: 10,
           padding: '10px 12px',
-          borderRadius: 20,
-          background: hasError ? 'var(--bg)' : 'var(--accent)',
-          border: hasError ? '1px solid var(--border)' : 'none',
+          borderRadius: 12,
+          background: hasError ? 'var(--bg)' : 'var(--fill)',
+          border: hasError ? '1px solid var(--line)' : 'none',
           minWidth: 200,
           maxWidth: 260,
         }}
@@ -304,7 +304,7 @@ function VoiceNoteBubble({ url, isOwn }: VoiceNoteBubbleProps) {
             width: 34,
             height: 34,
             borderRadius: '50%',
-            background: hasError ? 'var(--border)' : 'rgba(255,255,255,0.18)',
+            background: hasError ? 'var(--line)' : 'rgba(255,255,255,0.18)',
             border: 'none',
             cursor: 'pointer',
             display: 'flex',
@@ -314,13 +314,13 @@ function VoiceNoteBubble({ url, isOwn }: VoiceNoteBubbleProps) {
           }}
         >
           {playing
-            ? <Pause size={16} fill={hasError ? 'var(--text-muted)' : '#fff'} color={hasError ? 'var(--text-muted)' : '#fff'} />
-            : <Play size={16} fill={hasError ? 'var(--text-muted)' : '#fff'} color={hasError ? 'var(--text-muted)' : '#fff'} style={{ marginLeft: 2 }} />}
+            ? <Pause size={16} fill={hasError ? 'var(--ter)' : '#fff'} color={hasError ? 'var(--ter)' : '#fff'} />
+            : <Play size={16} fill={hasError ? 'var(--ter)' : '#fff'} color={hasError ? 'var(--ter)' : '#fff'} style={{ marginLeft: 2 }} />}
         </button>
 
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
           {hasError ? (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', flex: 1 }}>Failed to load audio</span>
+            <span style={{ fontSize: 11, color: 'var(--ter)', flex: 1 }}>Failed to load audio</span>
           ) : (
             <>
               {WAVEFORM.map((h, i) => (
@@ -406,8 +406,8 @@ function QuickReactButton({ chatId, isOwn, currentUserId, reactions, onReact, on
           border: 'none',
           cursor: 'pointer',
           padding: '2px 4px',
-          borderRadius: 6,
-          color: open ? 'var(--accent)' : 'var(--text-muted)',
+          borderRadius: 4,
+          color: open ? 'var(--link)' : 'var(--ter)',
           display: 'flex',
           alignItems: 'center',
           opacity: 0.8,
@@ -424,10 +424,10 @@ function QuickReactButton({ chatId, isOwn, currentUserId, reactions, onReact, on
             top: '100%',
             [isOwn ? 'right' : 'left']: 0,
             zIndex: 100,
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            borderRadius: 24,
-            boxShadow: 'var(--shadow-dropdown)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
+            borderRadius: 12,
+            boxShadow: 'var(--shadow)',
             padding: '6px 8px',
             display: 'flex',
             gap: 2,
@@ -441,8 +441,8 @@ function QuickReactButton({ chatId, isOwn, currentUserId, reactions, onReact, on
                 key={emoji}
                 onClick={() => handleEmoji(emoji)}
                 style={{
-                  background: isSelected ? 'color-mix(in oklch, var(--accent) 20%, transparent)' : 'none',
-                  border: isSelected ? '1.5px solid var(--accent)' : '1.5px solid transparent',
+                  background: isSelected ? 'color-mix(in oklch, var(--fill) 20%, transparent)' : 'none',
+                  border: isSelected ? '1.5px solid var(--link)' : '1.5px solid transparent',
                   borderRadius: '50%',
                   width: 32,
                   height: 32,
@@ -466,7 +466,7 @@ function QuickReactButton({ chatId, isOwn, currentUserId, reactions, onReact, on
             onClick={() => setShowPicker((v) => !v)}
             title="More emojis"
             style={{
-              background: showPicker ? 'color-mix(in oklch, var(--accent) 15%, transparent)' : 'none',
+              background: showPicker ? 'color-mix(in oklch, var(--fill) 15%, transparent)' : 'none',
               border: '1.5px solid transparent',
               borderRadius: '50%',
               width: 32,
@@ -476,7 +476,7 @@ function QuickReactButton({ chatId, isOwn, currentUserId, reactions, onReact, on
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               transition: 'transform 0.1s, background 0.1s',
             }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.15)'; }}
@@ -541,8 +541,8 @@ function MessageMenu({ isOwn, hasTextMessage, onEdit, onDelete, onReply }: Messa
           border: 'none',
           cursor: 'pointer',
           padding: '2px 4px',
-          borderRadius: 6,
-          color: 'var(--text-muted)',
+          borderRadius: 4,
+          color: 'var(--ter)',
           display: 'flex',
           alignItems: 'center',
           opacity: 0.7,
@@ -558,10 +558,10 @@ function MessageMenu({ isOwn, hasTextMessage, onEdit, onDelete, onReply }: Messa
             top: '100%',
             [isOwn ? 'right' : 'left']: 0,
             zIndex: 100,
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            boxShadow: 'var(--shadow-dropdown)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
+            boxShadow: 'var(--shadow)',
             minWidth: 130,
             overflow: 'hidden',
           }}
@@ -657,11 +657,11 @@ function ReplyBubble({ replyTo, isOwn, onScrollTo }: ReplyBubbleProps) {
         flexDirection: 'column',
         gap: 1,
         padding: '5px 10px',
-        borderRadius: 10,
-        borderLeft: `3px solid var(--accent)`,
+        borderRadius: 8,
+        borderLeft: `3px solid var(--link)`,
         background: isOwn ? 'rgba(255,255,255,0.12)' : 'var(--bg)',
-        border: isOwn ? undefined : '1px solid var(--border)',
-        borderLeftColor: 'var(--accent)',
+        border: isOwn ? undefined : '1px solid var(--line)',
+        borderLeftColor: 'var(--link)',
         borderLeftWidth: 3,
         borderLeftStyle: 'solid',
         marginBottom: 2,
@@ -670,13 +670,13 @@ function ReplyBubble({ replyTo, isOwn, onScrollTo }: ReplyBubbleProps) {
         transition: 'opacity 0.15s',
       }}
     >
-      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)' }}>
+      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--link)' }}>
         {replyTo.sender.username}
       </span>
       <span
         style={{
           fontSize: 12,
-          color: isOwn ? 'rgba(255,255,255,0.7)' : 'var(--text-muted)',
+          color: isOwn ? 'rgba(255,255,255,0.7)' : 'var(--ter)',
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -737,12 +737,12 @@ function ReactionBar({ reactions, chatId, isOwn, currentUserId, onReact, onUnrea
               gap: 3,
               padding: '2px 7px',
               borderRadius: 12,
-              border: isOwned ? '1.5px solid var(--accent)' : '1px solid var(--border)',
-              background: isOwned ? 'color-mix(in oklch, var(--accent) 15%, transparent)' : 'var(--bg)',
+              border: isOwned ? '1.5px solid var(--link)' : '1px solid var(--line)',
+              background: isOwned ? 'color-mix(in oklch, var(--fill) 15%, transparent)' : 'var(--bg)',
               cursor: 'pointer',
               fontSize: 13,
               fontFamily: 'inherit',
-              color: isOwned ? 'var(--accent)' : 'var(--text)',
+              color: isOwned ? 'var(--link)' : 'var(--text)',
               fontWeight: isOwned ? 700 : 400,
               transition: 'border-color 0.12s, background 0.12s',
             }}
@@ -886,9 +886,8 @@ export function MessageBubble({
                       alignItems: 'center',
                       gap: 3,
                       background: 'rgba(0,0,0,0.55)',
-                      borderRadius: 6,
+                      borderRadius: 4,
                       padding: '2px 6px 2px 4px',
-                      backdropFilter: 'blur(4px)',
                     }}
                   >
                     <Images size={13} color="#fff" />
@@ -938,7 +937,7 @@ export function MessageBubble({
             {videoMedia.length > 0 && !isDeleted && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: message.message ? 4 : 0, justifyContent: isOwn ? 'flex-end' : 'flex-start' }}>
                 {videoMedia.map((m) => (
-                  <div key={m.media_id} style={{ borderRadius: 10, overflow: 'hidden', maxWidth: 220, background: 'var(--bg)' }}>
+                  <div key={m.media_id} style={{ borderRadius: 8, overflow: 'hidden', maxWidth: 220, background: 'var(--bg)' }}>
                     <video src={m.url} controls style={{ maxWidth: 220, maxHeight: 160, display: 'block' }} />
                   </div>
                 ))}
@@ -954,12 +953,12 @@ export function MessageBubble({
                   background: isDeleted
                     ? 'transparent'
                     : isOwn
-                    ? 'var(--accent)'
-                    : 'var(--bg-subtle)',
-                  border: isDeleted ? '1px dashed var(--border)' : 'none',
+                    ? 'var(--link)'
+                    : 'var(--raise)',
+                  border: isDeleted ? '1px dashed var(--line)' : 'none',
                   fontSize: 14,
                   lineHeight: 1.5,
-                  color: isDeleted ? 'var(--text-muted)' : 'var(--text)',
+                  color: isDeleted ? 'var(--ter)' : 'var(--text)',
                   fontStyle: isDeleted ? 'italic' : 'normal',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',
@@ -993,18 +992,18 @@ export function MessageBubble({
                   flexDirection: isOwn ? 'row-reverse' : 'row',
                 }}
               >
-                <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: 10, color: 'var(--ter)' }}>
                   {formatTime(message.created_at)}
                 </span>
                 {message.is_edited && !isDeleted && (
-                  <span style={{ fontSize: 10, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                  <span style={{ fontSize: 10, color: 'var(--ter)', fontStyle: 'italic' }}>
                     edited
                   </span>
                 )}
                 {isOwn && !isDeleted && (
                   isRead
-                    ? <CheckCheck size={12} style={{ color: 'var(--accent)' }} />
-                    : <Check size={12} style={{ color: 'var(--text-muted)' }} />
+                    ? <CheckCheck size={12} style={{ color: 'var(--link)' }} />
+                    : <Check size={12} style={{ color: 'var(--ter)' }} />
                 )}
               </div>
             )}
@@ -1041,8 +1040,8 @@ export function MessageBubble({
                     border: 'none',
                     cursor: 'pointer',
                     padding: '2px 4px',
-                    borderRadius: 6,
-                    color: 'var(--text-muted)',
+                    borderRadius: 4,
+                    color: 'var(--ter)',
                     display: 'flex',
                     alignItems: 'center',
                     opacity: 0.8,

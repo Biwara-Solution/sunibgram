@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -48,7 +48,7 @@ export default function AdminFacultiesPage() {
   });
 
   const columns: Column<Faculty>[] = [
-    { key: 'id',    header: 'ID',    width: 80, sortValue: (r) => r.faculty_id, render: (r) => <code style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>#{r.faculty_id}</code> },
+    { key: 'id',    header: 'ID',    width: 80, sortValue: (r) => r.faculty_id, render: (r) => <code style={{ fontSize: 12, color: 'var(--ter)' }}>#{r.faculty_id}</code> },
     { key: 'name',  header: 'Name',  sortValue: (r) => r.faculty_name?.toLowerCase(), render: (r) => <span style={{ fontWeight: 600 }}>{r.faculty_name}</span> },
     { key: 'users', header: 'Users', align: 'right', sortValue: (r) => r.total_users ?? 0, render: (r) => (r.total_users ?? 0).toLocaleString() },
     {
@@ -92,7 +92,7 @@ export default function AdminFacultiesPage() {
       }
     >
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<Faculty>
@@ -101,7 +101,7 @@ export default function AdminFacultiesPage() {
             rowKey={(r) => r.faculty_id}
             loading={q.isLoading}
             empty="No faculties yet"
-            emptyIcon={<GraduationCap size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<GraduationCap size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>

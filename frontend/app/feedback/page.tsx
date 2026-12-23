@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Plus, Filter, LayoutGrid, List, Check } from 'lucide-react';
+import { Plus, Filter, LayoutGrid, List, Check } from '@/components/ui/icons';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { FeedbackCard } from '@/components/feedback/FeedbackCard';
 import { FeedbackCardSkeleton } from '@/components/feedback/FeedbackCardSkeleton';
@@ -100,9 +100,8 @@ export default function FeedbackPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
         }}
       >
         <div
@@ -117,7 +116,7 @@ export default function FeedbackPage() {
             <div style={{ fontWeight: 500, fontSize: 20, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Feedback
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+            <div style={{ fontSize: 12, color: 'var(--ter)' }}>
               Report bugs, request features, vote on what others want.
             </div>
           </div>
@@ -133,7 +132,7 @@ export default function FeedbackPage() {
               alignItems: 'center',
               gap: 6,
               padding: '8px 16px',
-              borderRadius: 9999,
+              borderRadius: 8,
               border: 'none',
               background: 'var(--text)',
               color: 'var(--bg)',
@@ -144,7 +143,7 @@ export default function FeedbackPage() {
               letterSpacing: '-0.01em',
             }}
           >
-            <Plus size={14} strokeWidth={2.5} />
+            <Plus size={14} />
             New
           </button>
         </div>
@@ -177,9 +176,9 @@ export default function FeedbackPage() {
             display: 'flex',
             gap: 2,
             padding: 3,
-            borderRadius: 9999,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
+            borderRadius: 8,
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
           }}
         >
           <ViewToggle
@@ -207,11 +206,11 @@ export default function FeedbackPage() {
               alignItems: 'center',
               gap: 6,
               padding: '8px 12px',
-              borderRadius: 9999,
-              border: `1px solid ${statusFilter === 'all' ? 'var(--border)' : 'color-mix(in oklab, var(--accent) 55%, transparent)'}`,
+              borderRadius: 8,
+              border: `1px solid ${statusFilter === 'all' ? 'var(--line)' : 'color-mix(in oklab, var(--link) 55%, transparent)'}`,
               background: statusFilter === 'all'
                 ? 'transparent'
-                : 'color-mix(in oklab, var(--accent) 14%, transparent)',
+                : 'color-mix(in oklab, var(--link) 14%, transparent)',
               color: 'var(--text)',
               fontFamily: 'inherit',
               fontSize: 13,
@@ -219,7 +218,7 @@ export default function FeedbackPage() {
               cursor: 'pointer',
             }}
           >
-            <Filter size={14} strokeWidth={2} />
+            <Filter size={14} />
             {statusFilter !== 'all' && (
               <span style={{ fontSize: 12 }}>
                 {FEEDBACK_STATUS_LABEL[statusFilter]}
@@ -235,8 +234,8 @@ export default function FeedbackPage() {
                 top: 'calc(100% + 6px)',
                 right: 0,
                 minWidth: 200,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
                 padding: 6,
                 zIndex: 30,
@@ -250,7 +249,7 @@ export default function FeedbackPage() {
                   fontWeight: 700,
                   letterSpacing: '0.08em',
                   textTransform: 'uppercase',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                 }}
               >
                 Status
@@ -277,7 +276,7 @@ export default function FeedbackPage() {
                       borderRadius: 8,
                       border: 'none',
                       background: active
-                        ? 'color-mix(in oklab, var(--accent) 14%, transparent)'
+                        ? 'color-mix(in oklab, var(--link) 14%, transparent)'
                         : 'transparent',
                       color: 'var(--text)',
                       fontFamily: 'inherit',
@@ -288,7 +287,7 @@ export default function FeedbackPage() {
                     }}
                   >
                     <span>{s.label}</span>
-                    {active && <Check size={14} strokeWidth={2.5} color="var(--accent)" />}
+                    {active && <Check size={14} color="var(--link)" />}
                   </button>
                 );
               })}
@@ -342,8 +341,8 @@ export default function FeedbackPage() {
             className="btn-ghost"
             style={{
               padding: '8px 16px',
-              borderRadius: 9999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               background: 'transparent',
               color: 'var(--text)',
               fontSize: 13,
@@ -359,7 +358,7 @@ export default function FeedbackPage() {
             style={{
               alignSelf: 'center',
               fontSize: 12,
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               padding: '0 6px',
             }}
           >
@@ -372,8 +371,8 @@ export default function FeedbackPage() {
             className="btn-ghost"
             style={{
               padding: '8px 16px',
-              borderRadius: 9999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               background: 'transparent',
               color: 'var(--text)',
               fontSize: 13,
@@ -439,10 +438,10 @@ function ViewToggle({ kind, active, onClick }: ViewToggleProps) {
       style={{
         width: 30,
         height: 28,
-        borderRadius: 9999,
+        borderRadius: 8,
         border: 'none',
         background: active ? 'var(--text)' : 'transparent',
-        color: active ? 'var(--bg)' : 'var(--text-secondary)',
+        color: active ? 'var(--bg)' : 'var(--sec)',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
@@ -474,7 +473,7 @@ function TabButton({ label, active, onClick }: TabButtonProps) {
         background: 'transparent',
         border: 'none',
         cursor: 'pointer',
-        color: active ? 'var(--text)' : 'var(--text-tertiary)',
+        color: active ? 'var(--text)' : 'var(--ter)',
         fontFamily: 'inherit',
         fontWeight: active ? 700 : 500,
         fontSize: 14,
@@ -494,7 +493,7 @@ function TabButton({ label, active, onClick }: TabButtonProps) {
             width: 48,
             height: 3,
             borderRadius: 2,
-            background: 'var(--accent)',
+            background: 'var(--fill)',
           }}
         />
       )}

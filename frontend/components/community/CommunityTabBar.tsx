@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check } from '@/components/ui/icons';
 
 export interface TabItem {
   id: string;
@@ -62,7 +62,7 @@ export function CommunityTabBar({ tabs, activeId, onSelect, maxVisible = 5 }: Co
       padding: '12px 0',
       fontSize: 14,
       fontWeight: active ? 700 : 400,
-      color: active ? 'var(--text)' : 'var(--text-tertiary)',
+      color: active ? 'var(--text)' : 'var(--ter)',
       background: 'none',
       border: 'none',
       cursor: 'pointer',
@@ -73,7 +73,7 @@ export function CommunityTabBar({ tabs, activeId, onSelect, maxVisible = 5 }: Co
   }
 
   return (
-    <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', position: 'relative' }}>
+    <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', position: 'relative' }}>
       {visible.map((tab) => (
         <button key={tab.id} onClick={() => onSelect(tab.id)} className="hover-dim" style={tabStyle(tab.id === activeId)}>
           {tab.label}
@@ -105,10 +105,10 @@ export function CommunityTabBar({ tabs, activeId, onSelect, maxVisible = 5 }: Co
                 top: 'calc(100% + 8px)',
                 right: 0,
                 minWidth: 200,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 14,
-                boxShadow: 'var(--shadow-dropdown)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
+                borderRadius: 12,
+                boxShadow: 'var(--shadow)',
                 padding: 8,
                 zIndex: 30,
               }}
@@ -135,9 +135,9 @@ export function CommunityTabBar({ tabs, activeId, onSelect, maxVisible = 5 }: Co
                       padding: '11px 14px',
                       fontSize: 14,
                       fontWeight: active ? 700 : 500,
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                      color: active ? 'var(--link)' : 'var(--sec)',
                       border: 'none',
-                      borderRadius: 10,
+                      borderRadius: 8,
                       cursor: 'pointer',
                     }}
                   >

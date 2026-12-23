@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CalendarDays, ChevronDown, MapPin, MoreHorizontal, Pencil, Pin, PinOff, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronDown, MapPin, MoreHorizontal, Pencil, Pin, PinOff, Plus, Trash2, Users } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/shared/Avatar';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -110,16 +110,16 @@ function ReactionBar({ event, eventId }: { event: CommunityEventDetailData; even
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              borderRadius: 999,
-              border: `1px solid ${active ? 'var(--text)' : 'var(--border)'}`,
-              background: active ? 'var(--bg-subtle)' : 'transparent',
+              borderRadius: 8,
+              border: `1px solid ${active ? 'var(--text)' : 'var(--line)'}`,
+              background: active ? 'var(--raise)' : 'transparent',
               cursor: 'pointer',
               fontSize: 15,
             }}
             aria-pressed={active}
           >
             <span>{emoji}</span>
-            {count > 0 && <span style={{ fontSize: 13, fontWeight: active ? 700 : 400, color: 'var(--text-secondary)' }}>{count}</span>}
+            {count > 0 && <span style={{ fontSize: 13, fontWeight: active ? 700 : 400, color: 'var(--sec)' }}>{count}</span>}
           </button>
         );
       })}
@@ -137,10 +137,10 @@ function ReactionBar({ event, eventId }: { event: CommunityEventDetailData; even
             justifyContent: 'center',
             width: 34,
             height: 34,
-            borderRadius: 999,
-            border: '1px solid var(--border)',
-            background: pickerOpen ? 'var(--bg-subtle)' : 'transparent',
-            color: 'var(--text-secondary)',
+            borderRadius: 8,
+            border: '1px solid var(--line)',
+            background: pickerOpen ? 'var(--raise)' : 'transparent',
+            color: 'var(--sec)',
             cursor: 'pointer',
           }}
         >
@@ -177,7 +177,7 @@ function MenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
       style={{
         display: 'flex',
@@ -191,7 +191,7 @@ function MenuItem({
         fontSize: 14,
         fontWeight: 500,
         textAlign: 'left',
-        color: danger ? 'var(--coral)' : 'var(--text)',
+        color: danger ? 'var(--danger)' : 'var(--text)',
       }}
     >
       {icon}
@@ -245,20 +245,20 @@ function CommentRow({
         padding: 12,
         borderRadius: 12,
         // Pinned rows stay highlighted; non-pinned rely on .ce-comment:hover.
-        background: comment.is_pinned ? 'var(--bg-subtle)' : undefined,
-        border: comment.is_pinned ? '1px solid var(--border)' : '1px solid transparent',
+        background: comment.is_pinned ? 'var(--raise)' : undefined,
+        border: comment.is_pinned ? '1px solid var(--line)' : '1px solid transparent',
       }}
     >
       <Avatar username={comment.author.username} avatarUrl={comment.author.avatar_url || null} size="sm" />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{comment.author.name}</span>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{comment.author.username}</span>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>@{comment.author.username}</span>
           {comment.created_at && (
             <>
-              <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>·</span>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>·</span>
               <span
-                style={{ fontSize: 13, color: 'var(--text-tertiary)' }}
+                style={{ fontSize: 13, color: 'var(--ter)' }}
                 title={new Date(comment.created_at.replace(' ', 'T') + 'Z').toLocaleString()}
               >
                 {commentTimeAgo(comment.created_at)}
@@ -266,7 +266,7 @@ function CommentRow({
             </>
           )}
           {comment.is_pinned && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--sec)' }}>
               <Pin size={11} /> Pinned
             </span>
           )}
@@ -282,7 +282,7 @@ function CommentRow({
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Comment actions"
             aria-expanded={menuOpen}
-            style={{ border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 6, borderRadius: 8 }}
+            style={{ border: 'none', cursor: 'pointer', color: 'var(--ter)', padding: 6, borderRadius: 8 }}
           >
             <MoreHorizontal size={16} />
           </button>
@@ -297,8 +297,8 @@ function CommentRow({
                 marginTop: 4,
                 minWidth: 170,
                 borderRadius: 12,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-card)',
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 boxShadow: '0 10px 28px rgba(0,0,0,0.32)',
                 padding: '6px 0',
                 overflow: 'hidden',
@@ -354,14 +354,14 @@ function EveryoneRow({ onSelect }: { onSelect: () => void }) {
       type="button"
       className="ce-everyone-row"
       onMouseDown={(e) => { e.preventDefault(); onSelect(); }}
-      style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 10px', borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
+      style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
     >
-      <span style={{ width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'color-mix(in oklab, var(--accent) 14%, transparent)', color: 'var(--accent)', flexShrink: 0 }}>
+      <span style={{ width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'color-mix(in oklab, var(--fill) 14%, transparent)', color: 'var(--link)', flexShrink: 0 }}>
         <Users size={16} />
       </span>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>Everyone</span>
-        <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@all · notifies every tagged person</span>
+        <span style={{ fontSize: 13, color: 'var(--ter)' }}>@all · notifies every tagged person</span>
       </div>
     </button>
   );
@@ -393,7 +393,6 @@ function CommentField({
   const mentionMap = useRef<Map<string, number>>(new Map(initial?.mentionMap ?? []));
   const mentionResultsRef = useRef<MentionUser[]>([]);
   const taRef = useRef<HTMLTextAreaElement>(null);
-  const [taEl, setTaEl] = useState<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -504,9 +503,9 @@ function CommentField({
       <div
         className="ce-composer"
         style={{
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
           borderRadius: 12,
-          background: 'var(--bg-input, var(--bg-card))',
+          background: 'var(--raise)',
           overflow: 'hidden',
         }}
       >
@@ -518,14 +517,13 @@ function CommentField({
           placeholder="Write a comment… use @ to mention, or @all for everyone"
           recognize={(w) => w === 'all' || mentionMap.current.has(w)}
           textareaRef={taRef}
-          onTextareaEl={setTaEl}
         />
       </div>
 
       {mentionState && (
         <MentionAutocomplete
           query={mentionState.query}
-          anchorEl={taEl}
+          anchor={taRef}
           mentionStart={mentionState.start}
           caretIndex={mentionState.end}
           activeIndex={mentionIndex}
@@ -545,8 +543,8 @@ function CommentField({
             disabled={pending}
             style={{
               padding: '8px 16px',
-              borderRadius: 999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               background: 'transparent',
               color: 'var(--text)',
               fontSize: 14,
@@ -567,7 +565,7 @@ function CommentField({
             display: 'inline-flex',
             alignItems: 'center',
             padding: '8px 16px',
-            borderRadius: 999,
+            borderRadius: 8,
             border: 'none',
             background: 'var(--text)',
             color: 'var(--bg)',
@@ -620,12 +618,12 @@ function EditCommentModal({
   const initial = decodeMentionsForEditing(comment.content);
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v && !editComment.isPending) onClose(); }}>
-      <DialogContent className="max-w-[520px] !p-0 !rounded-2xl overflow-hidden">
+      <DialogContent className="max-w-[520px] !p-0 !rounded-xl overflow-hidden">
         <div style={{ padding: '20px 22px' }}>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.01em' }}>
             Edit comment
           </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '4px 0 16px' }}>
+          <p style={{ fontSize: 13, color: 'var(--ter)', margin: '4px 0 16px' }}>
             Mention people with @, or @all for everyone.
           </p>
           <CommentField
@@ -657,7 +655,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
   const deleteEvent = useDeleteCommunityEvent(event?.community_id ?? 0);
 
   if (isLoading) {
-    return <div style={{ padding: 24 }}><div style={{ height: 200, borderRadius: 14, background: 'var(--bg-subtle)' }} /></div>;
+    return <div style={{ padding: 24 }}><div style={{ height: 200, borderRadius: 12, background: 'var(--raise)' }} /></div>;
   }
   if (isError || !event) {
     return <EmptyState title="Event not found" subtitle="This event doesn't exist or you don't have access to it." />;
@@ -691,16 +689,14 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
           gap: 10,
           padding: '10px 12px',
           background: 'color-mix(in oklab, var(--bg) 82%, transparent)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
         }}
       >
         <button
           onClick={() => router.back()}
           aria-label="Back"
           className="btn-ghost"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 999, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
         >
           <ArrowLeft size={20} />
         </button>
@@ -710,12 +706,12 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
       </div>
 
       {/* Banner (full-bleed) */}
-      <div style={{ height: 220, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+      <div style={{ height: 220, background: 'var(--raise)', overflow: 'hidden' }}>
         {event.banner_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={event.banner_url} alt={event.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ter)' }}>
             <CalendarDays size={40} />
           </div>
         )}
@@ -727,12 +723,12 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.02em' }}>{event.title}</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-secondary)', marginTop: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--sec)', marginTop: 8 }}>
             <CalendarDays size={15} />
             {formatRange(event.start_time, event.end_time)}
           </div>
           {event.location && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-tertiary)', marginTop: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--ter)', marginTop: 4 }}>
               <MapPin size={15} />
               {event.location}
             </div>
@@ -744,7 +740,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
               onClick={() => setEditOpen(true)}
               aria-label="Edit event"
               className="btn-ghost"
-              style={{ border: '1px solid var(--border)', borderRadius: 999, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
+              style={{ border: '1px solid var(--line)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
             >
               <Pencil size={16} />
             </button>
@@ -752,7 +748,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
               onClick={() => setConfirmDelete(true)}
               aria-label="Delete event"
               className="btn-ghost"
-              style={{ border: '1px solid var(--border)', borderRadius: 999, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
+              style={{ border: '1px solid var(--line)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--text)', cursor: 'pointer', flexShrink: 0 }}
             >
               <Trash2 size={16} />
             </button>
@@ -769,7 +765,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
       {/* Invitees */}
       {event.invitees.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-          <Users size={15} color="var(--text-tertiary)" />
+          <Users size={15} color="var(--ter)" />
           {event.invitees.map((inv) => (
             <span key={inv.user_id} title={`@${inv.username}`}>
               <Avatar username={inv.username} avatarUrl={inv.avatar_url || null} size={28} />
@@ -784,7 +780,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
       </div>
 
       {/* Comments */}
-      <div style={{ borderTop: '1px solid var(--border)', paddingTop: 24, marginTop: 8 }}>
+      <div style={{ borderTop: '1px solid var(--line)', paddingTop: 24, marginTop: 8 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 12 }}>
           Comments ({event.comment_count})
         </h2>
@@ -798,14 +794,12 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
               marginBottom: 16,
               paddingBottom: 12,
               background: 'color-mix(in oklab, var(--bg) 90%, transparent)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
             }}
           >
             <Composer eventId={eventId} />
           </div>
         ) : (
-          <p style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 16 }}>
+          <p style={{ fontSize: 13, color: 'var(--ter)', marginBottom: 16 }}>
             Only tagged people can comment on this event.
           </p>
         )}
@@ -823,7 +817,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
               marginBottom: 8,
               padding: '6px 12px',
               border: 'none',
-              borderRadius: 999,
+              borderRadius: 8,
               background: 'transparent',
               cursor: 'pointer',
               color: 'var(--text)',
@@ -840,7 +834,7 @@ export function CommunityEventDetail({ eventId }: { eventId: number }) {
         )}
 
         {comments.length === 0 ? (
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', padding: '12px 0' }}>No comments yet.</p>
+          <p style={{ fontSize: 14, color: 'var(--ter)', padding: '12px 0' }}>No comments yet.</p>
         ) : (
           <div className={`ce-collapse${commentsOpen ? ' ce-collapse-open' : ''}`}>
             <div>

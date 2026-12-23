@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Calendar, ChevronRight } from 'lucide-react';
+import { BookOpen, Calendar, ChevronRight } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { JoinedHoverCard } from '@/components/profile/JoinedHoverCard';
 import { ProfileOptionsMenu } from '@/components/profile/ProfileOptionsMenu';
@@ -83,7 +83,7 @@ export function ProfileInfo({
           username={user.name}
           avatarUrl={user.avatarUrl}
           size="lg"
-          style={{ border: '4px solid var(--bg-card)' }}
+          style={{ border: '4px solid var(--raise)' }}
         />
       </button>
 
@@ -95,8 +95,8 @@ export function ProfileInfo({
             onClick={onEditClick}
             className="btn-ghost"
             style={{
-              border: '1px solid var(--border-strong)',
-              borderRadius: 20,
+              border: '1px solid var(--ctl)',
+              borderRadius: 12,
               padding: '7px 18px',
               fontSize: 14,
               fontWeight: 600,
@@ -127,12 +127,12 @@ export function ProfileInfo({
                 disabled
                 style={{
                   background: 'none',
-                  border: '1px solid var(--border-strong)',
-                  borderRadius: 20,
+                  border: '1px solid var(--ctl)',
+                  borderRadius: 12,
                   padding: '7px 20px',
                   fontSize: 14,
                   fontWeight: 700,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   fontFamily: 'inherit',
                   letterSpacing: '-0.01em',
                   opacity: 0.6,
@@ -149,12 +149,12 @@ export function ProfileInfo({
                 className="hover-dim"
                 style={{
                   background: 'none',
-                  border: '1px solid var(--coral)',
-                  borderRadius: 20,
+                  border: '1px solid var(--danger)',
+                  borderRadius: 12,
                   padding: '7px 20px',
                   fontSize: 14,
                   fontWeight: 700,
-                  color: 'var(--coral)',
+                  color: 'var(--danger)',
                   fontFamily: 'inherit',
                   letterSpacing: '-0.01em',
                   transition: 'all 0.15s ease',
@@ -172,8 +172,8 @@ export function ProfileInfo({
                 className="hover-dim"
                 style={{
                   background: isFollowing ? 'none' : 'var(--text)',
-                  border: isFollowing ? '1px solid var(--border-strong)' : '1px solid transparent',
-                  borderRadius: 20,
+                  border: isFollowing ? '1px solid var(--ctl)' : '1px solid transparent',
+                  borderRadius: 12,
                   padding: '7px 20px',
                   fontSize: 14,
                   fontWeight: 700,
@@ -197,7 +197,7 @@ export function ProfileInfo({
         <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)', letterSpacing: '-0.03em', lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 6 }}>
           {user.name}
         </div>
-        <div style={{ fontSize: 14, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ fontSize: 14, color: 'var(--ter)', marginTop: 2 }}>
           @{user.username}
         </div>
 
@@ -209,17 +209,17 @@ export function ProfileInfo({
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px', marginTop: 12 }}>
           {user.faculty && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-tertiary)' }}>
-              <BookOpen size={15} strokeWidth={1.6} />
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--ter)' }}>
+              <BookOpen size={15} />
               {user.faculty}
             </span>
           )}
           {user.joinedMonth && (
             <JoinedHoverCard userId={userId} joinedMonth={user.joinedMonth}>
-              <Link href={`/about-profile/${userId}`} className="group" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-tertiary)', textDecoration: 'none' }}>
-                <Calendar size={15} strokeWidth={1.6} />
+              <Link href={`/about-profile/${userId}`} className="group" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--ter)', textDecoration: 'none' }}>
+                <Calendar size={15} />
                 <span className="group-hover:underline">Joined {user.joinedMonth}</span>
-                <ChevronRight size={14} strokeWidth={1.8} />
+                <ChevronRight size={14} />
               </Link>
             </JoinedHoverCard>
           )}
@@ -230,13 +230,13 @@ export function ProfileInfo({
             <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               {user.following.toLocaleString()}
             </span>
-            <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>Following</span>
+            <span style={{ fontSize: 14, color: 'var(--ter)' }}>Following</span>
           </button>
           <button type="button" onClick={onFollowersClick} className="hover-underline" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', display: 'flex', alignItems: 'baseline', gap: 5 }}>
             <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               {user.followers.toLocaleString()}
             </span>
-            <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>Followers</span>
+            <span style={{ fontSize: 14, color: 'var(--ter)' }}>Followers</span>
           </button>
         </div>
       </div>

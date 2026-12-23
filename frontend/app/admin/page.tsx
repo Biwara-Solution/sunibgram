@@ -3,18 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Flag,
-  GraduationCap,
-  LayoutDashboard,
-  ShieldAlert,
-  ShieldCheck,
-  Tags,
-  Users as UsersIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Flag, GraduationCap, LayoutDashboard, ShieldAlert, ShieldCheck, Tags, Users as UsersIcon, type AppIconType } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -31,7 +20,7 @@ interface StatCardProps {
   label: string;
   value: string | number;
   hint?: string;
-  icon: LucideIcon;
+  icon: AppIconType;
   href: string;
   loading?: boolean;
 }
@@ -45,13 +34,13 @@ function StatCard({ label, value, hint, icon: Icon, href, loading }: StatCardPro
         display: 'block',
         padding: 18,
         borderRadius: 16,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        border: '1px solid var(--line)',
+        background: 'var(--raise)',
         color: 'var(--text)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div style={{ fontSize: 12, color: 'var(--ter)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           {label}
         </div>
         <span
@@ -62,10 +51,10 @@ function StatCard({ label, value, hint, icon: Icon, href, loading }: StatCardPro
             justifyContent: 'center',
             width: 30,
             height: 30,
-            borderRadius: 9,
-            background: 'var(--bg-subtle)',
-            color: 'var(--text-secondary)',
-            border: '1px solid var(--border)',
+            borderRadius: 8,
+            background: 'var(--raise)',
+            color: 'var(--sec)',
+            border: '1px solid var(--line)',
           }}
         >
           <Icon size={16} strokeWidth={2.2} />
@@ -79,8 +68,8 @@ function StatCard({ label, value, hint, icon: Icon, href, loading }: StatCardPro
         )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{hint ?? ' '}</span>
-        <ArrowUpRight className="admin-stat-arrow" size={15} strokeWidth={2.2} style={{ color: 'var(--text-tertiary)' }} />
+        <span style={{ fontSize: 12, color: 'var(--sec)' }}>{hint ?? ' '}</span>
+        <ArrowUpRight className="admin-stat-arrow" size={15} style={{ color: 'var(--ter)' }} />
       </div>
     </Link>
   );
@@ -136,9 +125,9 @@ export default function AdminOverviewPage() {
         ))}
       </div>
 
-      <div style={{ marginTop: 24, padding: 20, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+      <div style={{ marginTop: 24, padding: 20, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--raise)' }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Welcome back, admin</h2>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+        <p style={{ fontSize: 14, color: 'var(--sec)', lineHeight: 1.6 }}>
           Every card above links straight to its tab. Use the navigation bar to manage users, roles, reports, events,
           faculties, report types, categories and feedback. The Reports and Trending tabs include chart
           breakdowns.

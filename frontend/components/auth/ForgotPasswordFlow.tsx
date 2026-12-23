@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff } from '@/components/ui/icons';
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -39,14 +39,14 @@ function FormField({
           display: 'block',
           fontSize: 13,
           fontWeight: 500,
-          color: 'var(--text-secondary)',
+          color: 'var(--sec)',
           marginBottom: 6,
         }}
       >
         {label}
       </label>
       {children}
-      {error && <p style={{ fontSize: 12, color: 'var(--coral)', marginTop: 5 }}>{error}</p>}
+      {error && <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 5 }}>{error}</p>}
     </div>
   );
 }
@@ -54,9 +54,9 @@ function FormField({
 const inputStyle = (hasError: boolean) => ({
   width: '100%',
   padding: '10px 14px',
-  background: 'var(--bg-subtle)',
-  border: `1.5px solid ${hasError ? 'var(--coral)' : 'var(--border)'}`,
-  borderRadius: 10,
+  background: 'var(--raise)',
+  border: `1.5px solid ${hasError ? 'var(--danger)' : 'var(--line)'}`,
+  borderRadius: 8,
   fontSize: 14,
   color: 'var(--text)',
   outline: 'none',
@@ -72,7 +72,7 @@ const toggleStyle = {
   background: 'none',
   border: 'none',
   cursor: 'pointer',
-  color: 'var(--text-tertiary)',
+  color: 'var(--ter)',
   display: 'flex',
   alignItems: 'center',
   padding: 0,
@@ -101,9 +101,9 @@ function LoadingButton({
       style={{
         width: '100%',
         padding: '11px 0',
-        background: disabled ? 'var(--accent-soft)' : 'var(--accent)',
+        background: disabled ? 'var(--hover)' : 'var(--fill)',
         border: 'none',
-        borderRadius: 10,
+        borderRadius: 8,
         color: '#fff',
         fontWeight: 600,
         fontSize: 15,
@@ -257,7 +257,7 @@ export function ForgotPasswordFlow({
           >
             Reset your password
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5 }}>
             Enter your Binus email and we&apos;ll send a verification code.
           </p>
         </div>
@@ -307,12 +307,12 @@ export function ForgotPasswordFlow({
           >
             Check your email
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5 }}>
             We sent a 6-digit code to{' '}
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{email}</span>
+            <span style={{ color: 'var(--sec)', fontWeight: 500 }}>{email}</span>
           </p>
-          <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: 6 }}>
-            Don&apos;t see it? Please check your <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>spam</span> or junk folder.
+          <p style={{ fontSize: 13, color: 'var(--ter)', lineHeight: 1.5, marginTop: 6 }}>
+            Don&apos;t see it? Please check your <span style={{ color: 'var(--sec)', fontWeight: 500 }}>spam</span> or junk folder.
           </p>
         </div>
 
@@ -331,7 +331,7 @@ export function ForgotPasswordFlow({
         />
 
         <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>
             Didn&apos;t receive it?{' '}
           </span>
           <button
@@ -342,7 +342,7 @@ export function ForgotPasswordFlow({
               background: 'none',
               border: 'none',
               cursor: isSendingCode || isVerifyingCode ? 'not-allowed' : 'pointer',
-              color: 'var(--accent)',
+              color: 'var(--link)',
               fontSize: 13,
               fontWeight: 500,
               fontFamily: 'inherit',
@@ -374,9 +374,9 @@ export function ForgotPasswordFlow({
           >
             Create a new password
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5 }}>
             Set a new password for{' '}
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{email}</span>
+            <span style={{ color: 'var(--sec)', fontWeight: 500 }}>{email}</span>
           </p>
         </div>
 
@@ -459,7 +459,7 @@ export function ForgotPasswordFlow({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-          <CheckCircle2 size={52} color="var(--text)" strokeWidth={1.5} />
+          <CheckCircle2 size={52} color="var(--text)" />
         </div>
         <h2
           style={{
@@ -472,7 +472,7 @@ export function ForgotPasswordFlow({
         >
           Password updated
         </h2>
-        <p style={{ fontSize: 14, color: 'var(--text-tertiary)', marginBottom: 28 }}>
+        <p style={{ fontSize: 14, color: 'var(--ter)', marginBottom: 28 }}>
           You can now sign in with your new password.
         </p>
         <LoadingButton

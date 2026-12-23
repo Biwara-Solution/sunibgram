@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Eye, EyeOff, Camera, X, ArrowLeft, Check, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff, Camera, X, ArrowLeft, Check, ChevronDown } from '@/components/ui/icons';
 import type { FormEventHandler, ReactNode } from 'react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 
@@ -48,8 +48,8 @@ function PasswordHints({ value }: { value: string }) {
       {PASSWORD_RULES.map((rule) => {
         const ok = rule.test(value);
         return (
-          <div key={rule.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: ok ? '#22c55e' : 'var(--text-tertiary)' }}>
-            <Check size={12} strokeWidth={3} style={{ opacity: ok ? 1 : 0.35 }} />
+          <div key={rule.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: ok ? '#22c55e' : 'var(--ter)' }}>
+            <Check size={12} style={{ opacity: ok ? 1 : 0.35 }} />
             {rule.label}
           </div>
         );
@@ -63,11 +63,11 @@ type PendingCrop = { src: string; filename: string; aspect: number; target: 'ava
 function FormField({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <div>
-      <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
+      <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--sec)', marginBottom: 6 }}>
         {label}
       </label>
       {children}
-      {error && <p style={{ fontSize: 12, color: 'var(--coral)', marginTop: 5 }}>{error}</p>}
+      {error && <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 5 }}>{error}</p>}
     </div>
   );
 }
@@ -75,9 +75,9 @@ function FormField({ label, error, children }: { label: string; error?: string; 
 const inputStyle = (hasError: boolean) => ({
   width: '100%',
   padding: '10px 14px',
-  background: 'var(--bg-subtle)',
-  border: `1.5px solid ${hasError ? 'var(--coral)' : 'var(--border)'}`,
-  borderRadius: 10,
+  background: 'var(--raise)',
+  border: `1.5px solid ${hasError ? 'var(--danger)' : 'var(--line)'}`,
+  borderRadius: 8,
   fontSize: 14,
   color: 'var(--text)',
   outline: 'none',
@@ -88,9 +88,9 @@ const inputStyle = (hasError: boolean) => ({
 const selectStyle = (hasError = false) => ({
   width: '100%',
   padding: '10px 38px 10px 14px',
-  background: 'var(--bg-subtle)',
-  border: `1.5px solid ${hasError ? 'var(--coral)' : 'var(--border)'}`,
-  borderRadius: 10,
+  background: 'var(--raise)',
+  border: `1.5px solid ${hasError ? 'var(--danger)' : 'var(--line)'}`,
+  borderRadius: 8,
   fontSize: 14,
   color: 'var(--text)',
   outline: 'none',
@@ -109,7 +109,7 @@ function SelectShell({ children }: { children: ReactNode }) {
       {children}
       <ChevronDown
         size={18}
-        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', pointerEvents: 'none' }}
+        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ter)', pointerEvents: 'none' }}
       />
     </div>
   );
@@ -123,7 +123,7 @@ const toggleStyle = {
   background: 'none',
   border: 'none',
   cursor: 'pointer',
-  color: 'var(--text-tertiary)',
+  color: 'var(--ter)',
   display: 'flex',
   alignItems: 'center',
   padding: 0,
@@ -194,26 +194,26 @@ export function RegisterForm({
 
             <FormField label="Username" error={errors.username?.message}>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', fontSize: 14, pointerEvents: 'none' }}>@</span>
+                <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ter)', fontSize: 14, pointerEvents: 'none' }}>@</span>
                 <input {...register('username')} type="text" placeholder="username" autoComplete="username" style={{ ...inputStyle(!!errors.username), paddingLeft: 28, paddingRight: 36 }} />
                 {usernameStatus === 'checking' && (
-                  <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--border)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
+                  <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--line)', borderTopColor: 'var(--link)', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
                 )}
                 {usernameStatus === 'available' && (
                   <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#22c55e', fontSize: 16, lineHeight: 1 }}>✓</span>
                 )}
                 {usernameStatus === 'taken' && (
-                  <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--coral)', fontSize: 16, lineHeight: 1 }}>✗</span>
+                  <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--danger)', fontSize: 16, lineHeight: 1 }}>✗</span>
                 )}
               </div>
               {usernameStatus === 'checking' && !errors.username && (
-                <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 5 }}>Checking availability…</p>
+                <p style={{ fontSize: 12, color: 'var(--ter)', marginTop: 5 }}>Checking availability…</p>
               )}
               {usernameStatus === 'available' && !errors.username && (
                 <p style={{ fontSize: 12, color: '#22c55e', marginTop: 5 }}>Username available</p>
               )}
               {usernameStatus === 'taken' && !errors.username && (
-                <p style={{ fontSize: 12, color: 'var(--coral)', marginTop: 5 }}>Username already taken</p>
+                <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 5 }}>Username already taken</p>
               )}
             </FormField>
 
@@ -245,16 +245,16 @@ export function RegisterForm({
                 <input
                   {...register('agreeToTerms')}
                   type="checkbox"
-                  style={{ marginTop: 2, width: 16, height: 16, accentColor: 'var(--accent)', cursor: 'pointer', flex: '0 0 auto' }}
+                  style={{ marginTop: 2, width: 16, height: 16, accentColor: 'var(--link)', cursor: 'pointer', flex: '0 0 auto' }}
                 />
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <span style={{ fontSize: 13, color: 'var(--sec)', lineHeight: 1.5 }}>
                   I agree to the{' '}
-                  <a href="/about/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>Terms and Conditions</a>
+                  <a href="/about/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Terms and Conditions</a>
                   {' '}and{' '}
-                  <a href="/about/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>Privacy Policy</a>.
+                  <a href="/about/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Privacy Policy</a>.
                 </span>
               </label>
-              {errors.agreeToTerms && <p style={{ fontSize: 12, color: 'var(--coral)', marginTop: 5 }}>{errors.agreeToTerms.message}</p>}
+              {errors.agreeToTerms && <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 5 }}>{errors.agreeToTerms.message}</p>}
             </div>
           </>
         )}
@@ -291,8 +291,8 @@ export function RegisterForm({
                   ))}
                 </select>
               </SelectShell>
-              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.4 }}>
-                Please choose the correct faculty of your study in Binus University. This <span style={{ color: 'var(--coral)', fontWeight: 500 }}>cannot be changed</span> later.
+              <p style={{ fontSize: 12, color: 'var(--ter)', marginTop: 6, lineHeight: 1.4 }}>
+                Please choose the correct faculty of your study in Binus University. This <span style={{ color: 'var(--danger)', fontWeight: 500 }}>cannot be changed</span> later.
               </p>
             </FormField>
 
@@ -305,7 +305,7 @@ export function RegisterForm({
                   ))}
                 </select>
               </SelectShell>
-              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.4 }}>
+              <p style={{ fontSize: 12, color: 'var(--ter)', marginTop: 6, lineHeight: 1.4 }}>
                 Your home campus. You can change this later, but only <span style={{ fontWeight: 500 }}>once every 6 months</span>.
               </p>
             </FormField>
@@ -334,11 +334,11 @@ export function RegisterForm({
                 style={{
                   position: 'relative',
                   height: 110,
-                  borderRadius: 10,
+                  borderRadius: 8,
                   overflow: 'hidden',
                   cursor: 'pointer',
-                  background: bannerPreview ? undefined : 'var(--bg-subtle)',
-                  border: '1.5px solid var(--border)',
+                  background: bannerPreview ? undefined : 'var(--raise)',
+                  border: '1.5px solid var(--line)',
                 }}
               >
                 {bannerPreview && (
@@ -346,7 +346,7 @@ export function RegisterForm({
                 )}
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, color: '#fff' }}>
-                    <Camera size={20} strokeWidth={1.8} />
+                    <Camera size={20} />
                     <span style={{ fontSize: 12, fontWeight: 500 }}>{bannerPreview ? 'Change banner' : 'Add banner'}</span>
                   </div>
                 </div>
@@ -356,7 +356,7 @@ export function RegisterForm({
                     onClick={(e) => { e.stopPropagation(); setBannerPreview(null); onBannerChange(null); }}
                     style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.65)', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}
                   >
-                    <X size={14} strokeWidth={2} />
+                    <X size={14} />
                   </button>
                 )}
                 <input ref={bannerInputRef} type="file" accept="image/*" onChange={(e) => pickFile(e, 'banner')} style={{ display: 'none' }} />
@@ -376,8 +376,8 @@ export function RegisterForm({
                       borderRadius: '50%',
                       overflow: 'hidden',
                       cursor: 'pointer',
-                      border: '3px solid var(--bg-card)', outline: '1.5px solid var(--border)',
-                      background: avatarPreview ? undefined : 'var(--bg-subtle)',
+                      border: '3px solid var(--raise)', outline: '1.5px solid var(--line)',
+                      background: avatarPreview ? undefined : 'var(--raise)',
                       position: 'relative',
                       flexShrink: 0,
                     }}
@@ -386,19 +386,19 @@ export function RegisterForm({
                       <img src={avatarPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     )}
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', borderRadius: '50%' }}>
-                      <Camera size={18} strokeWidth={1.8} color="#fff" />
+                      <Camera size={18} color="#fff" />
                     </div>
                   </div>
                   <input ref={avatarInputRef} type="file" accept="image/*" onChange={(e) => pickFile(e, 'avatar')} style={{ display: 'none' }} />
                 </div>
                 <div style={{ paddingBottom: 6 }}>
-                  <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: 0 }}>Profile photo</p>
+                  <p style={{ fontSize: 13, color: 'var(--ter)', margin: 0 }}>Profile photo</p>
                   <div style={{ display: 'flex', gap: 10, marginTop: 2 }}>
-                    <button type="button" onClick={() => avatarInputRef.current?.click()} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--accent)', padding: 0, fontFamily: 'inherit' }}>
+                    <button type="button" onClick={() => avatarInputRef.current?.click()} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--link)', padding: 0, fontFamily: 'inherit' }}>
                       {avatarPreview ? 'Change' : 'Add photo'}
                     </button>
                     {avatarPreview && (
-                      <button type="button" onClick={() => { setAvatarPreview(null); onAvatarChange(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--coral)', padding: 0, fontFamily: 'inherit' }}>
+                      <button type="button" onClick={() => { setAvatarPreview(null); onAvatarChange(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--danger)', padding: 0, fontFamily: 'inherit' }}>
                         Remove
                       </button>
                     )}
@@ -416,7 +416,7 @@ export function RegisterForm({
               onClick={onBack}
               disabled={loading}
               className="btn-ghost"
-              style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px 18px', border: '1px solid var(--border)', borderRadius: 10, background: 'transparent', color: 'var(--text)', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+              style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px 18px', border: '1px solid var(--line)', borderRadius: 8, background: 'transparent', color: 'var(--text)', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
             >
               <ArrowLeft size={16} /> Back
             </button>
@@ -425,7 +425,7 @@ export function RegisterForm({
             type="submit"
             className="btn-solid"
             disabled={loading}
-            style={{ flex: 1, padding: '11px 0', background: loading ? 'var(--accent-soft)' : 'var(--accent)', border: 'none', borderRadius: 10, color: '#fff', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '-0.01em', fontFamily: 'inherit', transition: 'filter 0.12s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            style={{ flex: 1, padding: '11px 0', background: loading ? 'var(--hover)' : 'var(--fill)', border: 'none', borderRadius: 8, color: '#fff', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '-0.01em', fontFamily: 'inherit', transition: 'filter 0.12s ease', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             {loading ? (
               <>

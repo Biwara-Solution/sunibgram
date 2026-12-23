@@ -85,9 +85,9 @@ export function AboutWhatDiagram() {
         aspectRatio: '1 / 1',
         maxWidth: 460,
         marginInline: 'auto',
-        borderRadius: 20,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        borderRadius: 12,
+        border: '1px solid var(--line)',
+        background: 'var(--raise)',
         overflow: 'hidden',
       }}
     >
@@ -133,7 +133,7 @@ export function AboutWhatDiagram() {
                   fontSize: Math.max(10, Math.round(e.size * 0.5)),
                   fontWeight: 400,
                   fontStyle: 'normal',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   letterSpacing: 0,
                 }}
               >
@@ -179,7 +179,7 @@ export function AboutWhatDiagram() {
             color: 'var(--text)',
           }}
         >
-          <Logo size={14} bg="var(--bg-card)" />
+          <Logo size={14} />
           <span
             style={{
               fontSize: 12,
@@ -242,13 +242,13 @@ export function AboutWhatDiagram() {
             style={{
               fontSize: 14,
               fontWeight: 700,
-              color: 'var(--accent)',
+              color: 'var(--link)',
               letterSpacing: '-0.005em',
             }}
           >
             12 verified answers
           </span>
-          <span style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>
+          <span style={{ color: 'var(--ter)', fontSize: 12 }}>
             on-topic · faculty feed
           </span>
         </div>

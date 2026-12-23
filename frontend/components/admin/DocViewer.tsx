@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
 import { renderAsync } from 'docx-preview';
 
 interface EventDocViewerProps {
@@ -60,18 +60,18 @@ function DocViewer({ url }: { url: string }) {
         position: 'relative',
         width: '100%',
         height: '70vh',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         borderRadius: 12,
         overflow: 'auto',
-        background: 'var(--bg-subtle)',
+        background: 'var(--raise)',
         boxSizing: 'border-box',
       }}
     >
       {(status === 'loading' || status === 'idle') && (
-        <div style={overlayStyle('var(--text-tertiary)')}>Loading document…</div>
+        <div style={overlayStyle('var(--ter)')}>Loading document…</div>
       )}
       {status === 'error' && (
-        <div style={overlayStyle('var(--coral, #e53e3e)')}>
+        <div style={overlayStyle('var(--danger)')}>
           Could not render document: {message}
         </div>
       )}
@@ -106,8 +106,8 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
         style={{
           padding: 24,
           textAlign: 'center',
-          color: 'var(--text-tertiary)',
-          border: '1px dashed var(--border)',
+          color: 'var(--ter)',
+          border: '1px dashed var(--line)',
           borderRadius: 12,
         }}
       >
@@ -121,7 +121,7 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500 }}>
+        <span style={{ fontSize: 13, color: 'var(--sec)', fontWeight: 500 }}>
           Document {idx + 1} of {urls.length}
         </span>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -130,8 +130,8 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
             onClick={() => setIdx((i) => Math.max(0, i - 1))}
             disabled={idx === 0}
             style={{
-              width: 36, height: 36, borderRadius: 9999,
-              border: '1px solid var(--border)', background: 'transparent',
+              width: 36, height: 36, borderRadius: 8,
+              border: '1px solid var(--line)', background: 'transparent',
               color: 'var(--text)', display: 'flex', alignItems: 'center',
               justifyContent: 'center', cursor: idx === 0 ? 'not-allowed' : 'pointer',
               opacity: idx === 0 ? 0.4 : 1,
@@ -145,8 +145,8 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
             onClick={() => setIdx((i) => Math.min(urls.length - 1, i + 1))}
             disabled={idx === urls.length - 1}
             style={{
-              width: 36, height: 36, borderRadius: 9999,
-              border: '1px solid var(--border)', background: 'transparent',
+              width: 36, height: 36, borderRadius: 8,
+              border: '1px solid var(--line)', background: 'transparent',
               color: 'var(--text)', display: 'flex', alignItems: 'center',
               justifyContent: 'center',
               cursor: idx === urls.length - 1 ? 'not-allowed' : 'pointer',
@@ -161,8 +161,8 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
             download
             rel="noopener noreferrer"
             style={{
-              padding: '0 14px', height: 36, borderRadius: 9999,
-              border: '1px solid var(--border)', background: 'transparent',
+              padding: '0 14px', height: 36, borderRadius: 8,
+              border: '1px solid var(--line)', background: 'transparent',
               color: 'var(--text)', fontSize: 13, fontWeight: 500,
               display: 'inline-flex', alignItems: 'center', textDecoration: 'none',
             }}

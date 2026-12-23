@@ -2,25 +2,25 @@
 
 import { useEffect } from 'react';
 import { THEME_STORAGE_KEY, useUserSettings } from '@/hooks/useUserSettings';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
-/**
- * Syncs the resolved user theme onto <html data-theme> and caches it in
- * localStorage so the pre-paint inline script in app/layout.tsx can restore it
- * on the next load without a flash (FOUC). Renders nothing.
- */
+/** Puts the chosen theme on the page. "system" follows the device, also when the device changes. */
 export function ThemeSync() {
-  const { data: settings } = useUserSettings();
-  const theme = settings?.user_theme;
+  const theme = useUserSettings().data?.user_theme;
+  const deviceIsDark = useMediaQuery('(prefers-color-scheme: dark)');
 
   useEffect(() => {
-    if (!theme) return;
-    document.documentElement.dataset.theme = theme;
+    let choice = theme;
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      // The script in app/layout.tsx reads this before the first paint of the next visit.
+      if (theme) localStorage.setItem(THEME_STORAGE_KEY, theme);
+      choice ??= (localStorage.getItem(THEME_STORAGE_KEY) as typeof theme) ?? undefined;
     } catch {
-      // ignore storage write failures (private mode, quota)
+      // Private windows can refuse storage. The theme still works for this visit.
     }
-  }, [theme]);
+    document.documentElement.dataset.theme =
+      choice === 'black' || choice === 'white' ? choice : deviceIsDark ? 'black' : 'white';
+  }, [theme, deviceIsDark]);
 
   return null;
 }

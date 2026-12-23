@@ -74,11 +74,11 @@ function ThemeCard({ label, description, preview, selected, disabled, onClick }:
         flex: 1,
         textAlign: 'left',
         padding: 0,
-        borderRadius: 14,
+        borderRadius: 12,
         overflow: 'hidden',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        background: 'var(--bg-card)',
-        border: selected ? '2px solid var(--accent)' : '2px solid var(--border)',
+        background: 'var(--raise)',
+        border: selected ? '2px solid var(--link)' : '2px solid var(--line)',
         transition: 'border-color 0.12s ease, transform 0.12s ease',
         opacity: disabled && !selected ? 0.7 : 1,
       }}
@@ -93,10 +93,10 @@ function ThemeCard({ label, description, preview, selected, disabled, onClick }:
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{label}</span>
           {selected && (
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)' }}>SELECTED</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--link)' }}>SELECTED</span>
           )}
         </div>
-        <p style={{ marginTop: 4, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+        <p style={{ marginTop: 4, fontSize: 12.5, color: 'var(--sec)', lineHeight: 1.5 }}>
           {description}
         </p>
       </div>
@@ -113,9 +113,9 @@ function SkeletonCards() {
           style={{
             flex: 1,
             height: 180,
-            borderRadius: 14,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
+            borderRadius: 12,
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
           }}
         />
       ))}

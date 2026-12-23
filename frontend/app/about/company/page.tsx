@@ -42,7 +42,7 @@ export default function CompanyPage() {
               </p>
               <p
                 style={{
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   fontSize: '1rem',
                   lineHeight: 1.65,
                   marginTop: 18,
@@ -55,9 +55,9 @@ export default function CompanyPage() {
             </div>
             <div
               style={{
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
-                background: 'var(--bg-card)',
+                background: 'var(--raise)',
                 padding: '24px 28px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -65,25 +65,25 @@ export default function CompanyPage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.08em' }}>
                   WHAT WE ARE
                 </div>
                 <div style={{ marginTop: 8, color: 'var(--text)', fontSize: 15, lineHeight: 1.55 }}>
                   A campus-only social network, designed and built by Binus students.
                 </div>
               </div>
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.08em' }}>
                   WHAT WE ARE NOT
                 </div>
                 <div style={{ marginTop: 8, color: 'var(--text)', fontSize: 15, lineHeight: 1.55 }}>
                   An official Binus University product, sponsor, or partner. We don&apos;t speak for the university.
                 </div>
               </div>
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.08em' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--link)', letterSpacing: '0.08em' }}>
                   WHERE WE BUILD
                 </div>
                 <div style={{ marginTop: 8, color: 'var(--text)', fontSize: 15, lineHeight: 1.55 }}>

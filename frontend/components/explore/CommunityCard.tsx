@@ -22,12 +22,12 @@ export function CommunityCard({ community, showDivider = true }: CommunityCardPr
         padding: '14px 20px',
         background: 'transparent',
         border: 'none',
-        borderBottom: showDivider ? '1px solid var(--border)' : 'none',
+        borderBottom: showDivider ? '1px solid var(--line)' : 'none',
         cursor: 'pointer',
         textAlign: 'left',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.background = 'var(--bg-subtle)';
+        e.currentTarget.style.background = 'var(--raise)';
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.background = 'transparent';
@@ -37,11 +37,11 @@ export function CommunityCard({ community, showDivider = true }: CommunityCardPr
         style={{
           width: 48,
           height: 48,
-          borderRadius: 10,
+          borderRadius: 8,
           background: community.banner
             ? `url(${community.banner}) center/cover no-repeat`
-            : 'var(--bg-subtle)',
-          border: '1px solid var(--border)',
+            : 'var(--raise)',
+          border: '1px solid var(--line)',
           flexShrink: 0,
         }}
       />
@@ -58,7 +58,7 @@ export function CommunityCard({ community, showDivider = true }: CommunityCardPr
         >
           {community.communityName}
         </div>
-        <div style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>
+        <div style={{ fontSize: 14, color: 'var(--ter)' }}>
           {community.memberCount.toLocaleString()} members
           {community.isJoin && (
             <span
@@ -66,7 +66,7 @@ export function CommunityCard({ community, showDivider = true }: CommunityCardPr
                 marginLeft: 8,
                 fontSize: 12,
                 fontWeight: 600,
-                color: 'var(--accent)',
+                color: 'var(--link)',
               }}
             >
               Joined

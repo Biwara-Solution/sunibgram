@@ -15,13 +15,13 @@ function ForgotPasswordPageContent() {
   return (
     <AuthSplitLayout>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
-          <Logo size={48} style={{ color: 'var(--text)' }} />
+          <Logo size={48} />
         </div>
 
         <div
           style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
             borderRadius: 16,
             padding: '28px 24px',
           }}
@@ -30,15 +30,15 @@ function ForgotPasswordPageContent() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>or</span>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+          <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+          <span style={{ fontSize: 12, color: 'var(--ter)' }}>or</span>
+          <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
         </div>
-        <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--text-tertiary)' }}>
+        <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--ter)' }}>
           Remember your password?{' '}
           <Link
             href="/login"
-            style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}
+            style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}
           >
             Sign in
           </Link>
@@ -53,18 +53,18 @@ export default function ForgotPasswordPage() {
       fallback={
         <AuthSplitLayout>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
-              <Logo size={48} style={{ color: 'var(--text)' }} />
+              <Logo size={48} />
             </div>
 
             <div
               style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
                 padding: '28px 24px',
               }}
             >
-              <div style={{ textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+              <div style={{ textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
                 Loading…
               </div>
             </div>

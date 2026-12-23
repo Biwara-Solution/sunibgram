@@ -1,14 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  Rocket,
-  ShieldCheck,
-  MessageSquare,
-  Users,
-  CalendarDays,
-  Trophy,
-  Mail,
-} from 'lucide-react';
+import { ShieldCheck, MessageSquare, Users, CalendarDays, Mail } from '@/components/ui/icons';
+import { Rocket, Trophy } from 'lucide-react';
 import { AboutPageHero } from '@/components/about/AboutPageHero';
 import { AboutFAQ, type FAQItem } from '@/components/about/AboutFAQ';
 
@@ -201,9 +194,9 @@ export default function HelpAboutPage() {
             style={{
               maxWidth: '56rem',
               margin: '0 auto',
-              border: '1px solid var(--border)',
-              borderRadius: 20,
-              background: 'var(--bg-card)',
+              border: '1px solid var(--line)',
+              borderRadius: 12,
+              background: 'var(--raise)',
               padding: '32px 36px',
               display: 'flex',
               alignItems: 'center',
@@ -215,21 +208,21 @@ export default function HelpAboutPage() {
               style={{
                 width: 52,
                 height: 52,
-                borderRadius: 14,
-                background: 'var(--accent-soft)',
-                color: 'var(--accent)',
+                borderRadius: 12,
+                background: 'var(--hover)',
+                color: 'var(--link)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Mail size={24} strokeWidth={2} />
+              <Mail size={24} />
             </div>
             <div style={{ flex: 1, minWidth: 220 }}>
               <div style={{ color: 'var(--text)', fontSize: '1.25rem', fontWeight: 600, letterSpacing: '-0.01em' }}>
                 Still stuck?
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>
+              <div style={{ color: 'var(--ter)', fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>
                 Email us at <span style={{ color: 'var(--text)', fontWeight: 600 }}>sunibgram@gmail.com</span>.
                 We read everything — usually within a couple of working days.
               </div>

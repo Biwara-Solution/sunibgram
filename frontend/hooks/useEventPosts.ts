@@ -7,6 +7,6 @@ export function useEventPosts(eventId: string, mode: EventPostMode, enabled = tr
   return usePostList(
     ['event', eventId, mode],
     (params, token) => getEventPosts(eventId, mode, params, token),
-    enabled && eventId.length > 0
+    { enabled: enabled && eventId.length > 0 }
   );
 }

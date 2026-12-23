@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
 import type { Category } from '@/lib/services/communities';
 
 interface CategoryFilterRowProps {
@@ -79,7 +79,7 @@ export function CategoryFilterRow({
       onMouseLeave={() => setHover(false)}
       style={{
         position: 'relative',
-        borderTop: showBorderTop ? '1px solid var(--border)' : undefined,
+        borderTop: showBorderTop ? '1px solid var(--line)' : undefined,
       }}
     >
       <div
@@ -102,8 +102,8 @@ export function CategoryFilterRow({
           className="hover-dim"
           style={{
             padding: '5px 14px',
-            borderRadius: 999,
-            border: `1px solid ${!selectedId ? 'var(--text)' : 'var(--border)'}`,
+            borderRadius: 8,
+            border: `1px solid ${!selectedId ? 'var(--text)' : 'var(--line)'}`,
             background: !selectedId ? 'var(--text)' : 'transparent',
             color: !selectedId ? 'var(--bg)' : 'var(--text)',
             fontSize: 13,
@@ -122,8 +122,8 @@ export function CategoryFilterRow({
             className="hover-dim"
             style={{
               padding: '5px 14px',
-              borderRadius: 999,
-              border: `1px solid ${selectedId === c.id ? 'var(--text)' : 'var(--border)'}`,
+              borderRadius: 8,
+              border: `1px solid ${selectedId === c.id ? 'var(--text)' : 'var(--line)'}`,
               background: selectedId === c.id ? 'var(--text)' : 'transparent',
               color: selectedId === c.id ? 'var(--bg)' : 'var(--text)',
               fontSize: 13,
@@ -154,8 +154,8 @@ export function CategoryFilterRow({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: 999,
-          border: '1px solid var(--border)',
+          borderRadius: 8,
+          border: '1px solid var(--line)',
           background: 'var(--bg)',
           color: 'var(--text)',
           cursor: 'pointer',
@@ -184,8 +184,8 @@ export function CategoryFilterRow({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: 999,
-          border: '1px solid var(--border)',
+          borderRadius: 8,
+          border: '1px solid var(--line)',
           background: 'var(--bg)',
           color: 'var(--text)',
           cursor: 'pointer',

@@ -65,13 +65,13 @@ export function AuthGuard({ children }: AuthGuardProps) {
             width: 32,
             height: 32,
             borderRadius: '50%',
-            border: '2px solid var(--border)',
-            borderTopColor: 'var(--accent)',
+            border: '2px solid var(--line)',
+            borderTopColor: 'var(--link)',
             animation: 'spin 0.7s linear infinite',
           }}
         />
         {offline && (
-          <p role="status" style={{ marginTop: 16, fontSize: 15, color: 'var(--text-secondary)' }}>
+          <p role="status" style={{ marginTop: 16, fontSize: 15, color: 'var(--sec)' }}>
             Couldn&apos;t connect. Trying again.
           </p>
         )}

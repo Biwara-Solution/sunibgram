@@ -17,6 +17,8 @@ interface RawExplorePerson {
   name: string;
   bio?: string;
   is_following: boolean;
+  faculty?: string;
+  mutual_count?: number;
 }
 
 interface RawExploreCommunity {
@@ -43,6 +45,9 @@ export interface ExplorePerson {
   name: string;
   bio?: string;
   isFollowing: boolean;
+  faculty: string;
+  /** How many people the viewer follows who follow this person. */
+  mutualCount: number;
 }
 
 export interface ExploreSearchResult {
@@ -66,6 +71,8 @@ function mapPerson(raw: RawExplorePerson): ExplorePerson {
     name: raw.name,
     bio: raw.bio ?? '',
     isFollowing: raw.is_following,
+    faculty: raw.faculty ?? '',
+    mutualCount: raw.mutual_count ?? 0,
   };
 }
 

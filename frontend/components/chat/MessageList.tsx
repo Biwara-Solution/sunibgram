@@ -94,10 +94,10 @@ export function MessageList({
             key={i}
             style={{
               height: 40,
-              borderRadius: 14,
+              borderRadius: 12,
               width: `${40 + (i % 3) * 20}%`,
               alignSelf: i % 2 === 0 ? 'flex-start' : 'flex-end',
-              background: 'var(--skeleton, oklch(16% 0.005 260))',
+              background: 'var(--hover)',
               animation: 'pulse 1.5s ease-in-out infinite',
             }}
           />
@@ -114,7 +114,7 @@ export function MessageList({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--text-muted)',
+          color: 'var(--ter)',
           fontSize: 13,
         }}
       >
@@ -195,7 +195,7 @@ export function MessageList({
             style={{
               padding: '13px 16px',
               borderRadius: '18px 18px 18px 4px',
-              background: 'var(--bg-subtle)',
+              background: 'var(--raise)',
               display: 'flex',
               gap: 5,
               alignItems: 'center',

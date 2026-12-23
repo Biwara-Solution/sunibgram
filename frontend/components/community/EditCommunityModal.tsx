@@ -86,8 +86,8 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
     width: '100%',
     padding: '10px 12px',
     borderRadius: 8,
-    border: '1px solid var(--border)',
-    background: 'var(--bg-subtle)',
+    border: '1px solid var(--line)',
+    background: 'var(--raise)',
     color: 'var(--text)',
     fontSize: 14,
     boxSizing: 'border-box',
@@ -110,13 +110,13 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
     >
       <div
         style={{
-          background: 'var(--bg-card)',
+          background: 'var(--raise)',
           borderRadius: 16,
           width: '100%',
           maxWidth: 480,
           maxHeight: '90vh',
           overflowY: 'auto',
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
         }}
       >
         <div
@@ -125,17 +125,17 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             position: 'sticky',
             top: 0,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             zIndex: 1,
           }}
         >
           <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>Edit Community</span>
           <button
             onClick={onClose}
-            style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 20, cursor: 'pointer' }}
+            style={{ background: 'none', border: 'none', color: 'var(--ter)', fontSize: 20, cursor: 'pointer' }}
           >
             ✕
           </button>
@@ -147,26 +147,26 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
           style={{
             aspectRatio: '2.31',
             width: '100%',
-            background: bannerPreview ? `url(${bannerPreview}) center/cover no-repeat` : 'var(--bg-subtle)',
+            background: bannerPreview ? `url(${bannerPreview}) center/cover no-repeat` : 'var(--raise)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {!bannerPreview && <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Click to change banner</span>}
+          {!bannerPreview && <span style={{ fontSize: 13, color: 'var(--ter)' }}>Click to change banner</span>}
           <input ref={bannerRef} type="file" accept="image/*" style={{ display: 'none' }}
             onChange={(e) => handleBannerPick(e.target.files?.[0] ?? null)} />
         </div>
 
         <form onSubmit={handleSubmit} style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Name *</label>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>Name *</label>
             <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="Community name" maxLength={100} required />
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Category *</label>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>Category *</label>
             <select
               style={{ ...inputStyle, appearance: 'none' }}
               value={selectedCategoryId}
@@ -181,13 +181,13 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Visibility</label>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)', display: 'block', marginBottom: 6 }}>Visibility</label>
             <div style={{ display: 'flex', gap: 8 }}>
               {(['PUBLIC', 'PRIVATE'] as CommunityVisibility[]).map((v) => (
                 <button key={v} type="button" onClick={() => setVisibility(v)}
                   style={{
                     flex: 1, padding: '8px', borderRadius: 8,
-                    border: `1px solid ${visibility === v ? 'var(--text)' : 'var(--border)'}`,
+                    border: `1px solid ${visibility === v ? 'var(--text)' : 'var(--line)'}`,
                     background: visibility === v ? 'var(--text)' : 'transparent',
                     color: visibility === v ? 'var(--bg)' : 'var(--text)',
                     fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -201,8 +201,8 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Description</label>
-              <span style={{ fontSize: 11, color: description.length > 2000 ? 'var(--error, #e53e3e)' : 'var(--text-tertiary)' }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>Description</label>
+              <span style={{ fontSize: 11, color: description.length > 2000 ? 'var(--danger)' : 'var(--ter)' }}>
                 {description.length}/2000
               </span>
             </div>
@@ -217,13 +217,13 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Rules</label>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>Rules</label>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {keepRuleIds.length + newRules.length}/10
               </span>
             </div>
             {(community.rules ?? []).filter((rule) => keepRuleIds.includes(rule.id)).map((rule) => (
-              <div key={rule.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
+              <div key={rule.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, padding: '8px 10px', borderRadius: 8, background: 'var(--raise)', border: '1px solid var(--line)' }}>
                 <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5, flex: 1 }}>
                   {rule.text}
                 </span>
@@ -231,7 +231,7 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
                   type="button"
                   onClick={() => setKeepRuleIds(keepRuleIds.filter((id) => id !== rule.id))}
                   style={{
-                    background: 'none', border: 'none', color: 'var(--text-tertiary)',
+                    background: 'none', border: 'none', color: 'var(--ter)',
                     cursor: 'pointer', padding: '2px 4px', fontSize: 16, lineHeight: 1,
                     flexShrink: 0, display: 'flex', alignItems: 'center',
                   }}
@@ -259,8 +259,8 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
                     type="button"
                     onClick={() => setNewRules(newRules.filter((_, j) => j !== i))}
                     style={{
-                      background: 'none', border: '1px solid var(--border)', borderRadius: 6,
-                      color: 'var(--text-tertiary)', cursor: 'pointer', padding: '8px 10px', fontSize: 14,
+                      background: 'none', border: '1px solid var(--line)', borderRadius: 4,
+                      color: 'var(--ter)', cursor: 'pointer', padding: '8px 10px', fontSize: 14,
                       flexShrink: 0,
                     }}
                   >
@@ -268,7 +268,7 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
                   </button>
                 </div>
                 {rule.length > 480 && (
-                  <div style={{ fontSize: 11, color: rule.length > 500 ? 'var(--error, #e53e3e)' : 'var(--text-tertiary)', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: rule.length > 500 ? 'var(--danger)' : 'var(--ter)', marginTop: 2 }}>
                     {rule.length}/500
                   </div>
                 )}
@@ -279,8 +279,8 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
                 type="button"
                 onClick={() => setNewRules([...newRules, ''])}
                 style={{
-                  fontSize: 13, color: 'var(--text-secondary)', background: 'none',
-                  border: '1px dashed var(--border)', borderRadius: 8, padding: '7px 14px',
+                  fontSize: 13, color: 'var(--sec)', background: 'none',
+                  border: '1px dashed var(--line)', borderRadius: 8, padding: '7px 14px',
                   cursor: 'pointer', width: '100%', marginTop: 2,
                 }}
               >
@@ -290,7 +290,7 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
           </div>
 
           {error && (
-            <div style={{ fontSize: 13, color: 'var(--error, #e53e3e)' }}>
+            <div style={{ fontSize: 13, color: 'var(--danger)' }}>
               {error instanceof Error ? error.message : 'Something went wrong'}
             </div>
           )}
@@ -300,7 +300,7 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
             className="btn-solid"
             disabled={isPending || !name.trim()}
             style={{
-              width: '100%', padding: '12px', borderRadius: 999, border: 'none',
+              width: '100%', padding: '12px', borderRadius: 8, border: 'none',
               background: 'var(--text)', color: 'var(--bg)', fontSize: 15, fontWeight: 700,
               cursor: isPending || !name.trim() ? 'default' : 'pointer',
               opacity: isPending || !name.trim() ? 0.5 : 1,

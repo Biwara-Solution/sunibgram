@@ -100,8 +100,8 @@ export function ReportTrendModal({ open, onOpenChange, hashtagName, anchorRect, 
         left: pos.left,
         width: POPOVER_WIDTH,
         zIndex: 60,
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
+        background: 'var(--raise)',
+        border: '1px solid var(--line)',
         borderRadius: 12,
         boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
         overflow: 'hidden',
@@ -129,13 +129,13 @@ export function ReportTrendModal({ open, onOpenChange, hashtagName, anchorRect, 
             }}
             onMouseEnter={(e) => {
               if (mutation.isPending) return;
-              (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)';
+              (e.currentTarget as HTMLElement).style.background = 'var(--hover)';
             }}
             onMouseLeave={(e) => {
               (e.currentTarget as HTMLElement).style.background = 'transparent';
             }}
           >
-            <Frown size={16} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+            <Frown size={16} style={{ color: 'var(--ter)', flexShrink: 0 }} />
             <span className="text-[13px] font-semibold">{reason.label}</span>
           </button>
         ))}

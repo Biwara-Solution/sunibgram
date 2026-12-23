@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { Database } from 'lucide-react';
+import { Database } from '@/components/ui/icons';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { SchemaBrowser } from '@/components/admin/SchemaBrowser';
 

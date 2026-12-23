@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -40,13 +40,13 @@ export default function AdminTrendingReportsPage() {
 
   const statsColumns: Column<TrendReasonStats>[] = [
     { key: 'label', header: 'Reason', sortValue: (r) => r.label?.toLowerCase(), render: (r) => <span style={{ fontWeight: 600 }}>{r.label}</span> },
-    { key: 'code', header: 'Code', sortValue: (r) => r.code, render: (r) => <code style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{r.code}</code> },
+    { key: 'code', header: 'Code', sortValue: (r) => r.code, render: (r) => <code style={{ fontSize: 12, color: 'var(--ter)' }}>{r.code}</code> },
     { key: 'count', header: 'Count', align: 'right', sortValue: (r) => r.count, render: (r) => <span style={{ fontWeight: 700 }}>{r.count}</span> },
   ];
 
   const reasonColumns: Column<TrendReason>[] = [
     { key: 'label', header: 'Label', sortValue: (r) => r.label?.toLowerCase(), render: (r) => <span style={{ fontWeight: 600 }}>{r.label}</span> },
-    { key: 'code',  header: 'Code',  sortValue: (r) => r.code, render: (r) => <code style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{r.code}</code> },
+    { key: 'code',  header: 'Code',  sortValue: (r) => r.code, render: (r) => <code style={{ fontSize: 12, color: 'var(--ter)' }}>{r.code}</code> },
   ];
 
   return (
@@ -59,26 +59,26 @@ export default function AdminTrendingReportsPage() {
         style={{
           padding: 18,
           borderRadius: 16,
-          border: '1px solid var(--border)',
-          background: 'var(--bg-card)',
+          border: '1px solid var(--line)',
+          background: 'var(--raise)',
           marginBottom: 20,
         }}
       >
-        <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--text-secondary)' }}>
+        <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--sec)' }}>
           Reports by Reason
         </h3>
         {statsQ.isLoading ? (
           <div className="admin-skeleton" style={{ height: 320, borderRadius: 12 }} />
         ) : data.length === 0 ? (
-          <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>No data</div>
+          <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ter)' }}>No data</div>
         ) : (
           <div style={{ width: '100%', height: 320 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" stroke="var(--text-tertiary)" tick={{ fontSize: 11 }} />
-                <YAxis stroke="var(--text-tertiary)" tick={{ fontSize: 11 }} allowDecimals={false} />
-                <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
+                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" stroke="var(--ter)" tick={{ fontSize: 11 }} />
+                <YAxis stroke="var(--ter)" tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 8 }} />
                 <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                   {data.map((_, i) => (
                     <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
@@ -97,7 +97,7 @@ export default function AdminTrendingReportsPage() {
       </div>
 
       <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 10, color: 'var(--text)' }}>Reason Registry (read-only)</h3>
-      <p style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 10 }}>
+      <p style={{ fontSize: 13, color: 'var(--ter)', marginBottom: 10 }}>
         These reasons are seeded in the backend and not editable from the UI.
       </p>
       <DataTable<TrendReason> columns={reasonColumns} rows={reasonsPageRows} rowKey={(r) => r.code} loading={reasonsQ.isLoading} empty="No reasons registered" />

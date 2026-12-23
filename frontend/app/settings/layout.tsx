@@ -33,7 +33,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
         style={{
           width: 360,
           flexShrink: 0,
-          borderRight: '1px solid var(--border)',
+          borderRight: '1px solid var(--line)',
           position: 'sticky',
           top: 0,
           alignSelf: 'flex-start',
@@ -46,7 +46,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
         <div
           style={{
             padding: '14px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             background: 'var(--bg)',
           }}
         >
@@ -63,7 +63,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Detail pane */}
-      <section className="settings-detail" style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--border)' }}>
+      <section className="settings-detail" style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--line)' }}>
         {isIndex ? <SettingsIndexHint /> : children}
       </section>
     </div>
@@ -80,11 +80,11 @@ function SettingsNavItem({ section, active }: { section: SettingsSection; active
         gap: 14,
         padding: '14px 20px',
         textDecoration: 'none',
-        background: active ? 'var(--bg-hover)' : 'transparent',
-        borderLeft: active ? '3px solid var(--accent)' : '3px solid transparent',
+        background: active ? 'var(--hover)' : 'transparent',
+        borderLeft: active ? '3px solid var(--link)' : '3px solid transparent',
         transition: 'background 0.12s ease',
       }}
-      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--bg-hover)'; }}
+      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--hover)'; }}
       onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
     >
       <Icon name={section.icon} size={20} color="var(--text)" strokeWidth={1.8} />
@@ -92,11 +92,11 @@ function SettingsNavItem({ section, active }: { section: SettingsSection; active
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.01em' }}>
           {section.label}
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 2 }}>
           {section.description}
         </div>
       </div>
-      <Icon name="chevronRight" size={16} color="var(--text-tertiary)" />
+      <Icon name="chevronRight" size={16} color="var(--ter)" />
     </Link>
   );
 }
@@ -110,7 +110,7 @@ function SettingsIndexHint() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 40,
-        color: 'var(--text-tertiary)',
+        color: 'var(--ter)',
         fontSize: 14,
       }}
     >

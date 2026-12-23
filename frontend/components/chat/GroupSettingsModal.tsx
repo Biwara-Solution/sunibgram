@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { X, Camera, Users, UserPlus, LogOut, Search, ChevronLeft } from 'lucide-react';
+import { X, Camera, Users, UserPlus, LogOut, Search, ChevronLeft } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { compressImage, IMAGE_MAX_BYTES } from '@/lib/compressImage';
 import { Avatar } from '@/components/shared/Avatar';
@@ -130,8 +130,8 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
   const inputStyle: React.CSSProperties = {
     width: '100%',
     background: 'var(--bg)',
-    border: '1px solid var(--border)',
-    borderRadius: 10,
+    border: '1px solid var(--line)',
+    borderRadius: 8,
     padding: '10px 14px',
     fontSize: 14,
     color: 'var(--text)',
@@ -143,7 +143,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
   const sectionLabel: React.CSSProperties = {
     fontSize: 11,
     fontWeight: 600,
-    color: 'var(--text-muted)',
+    color: 'var(--ter)',
     textTransform: 'uppercase',
     letterSpacing: '0.06em',
     marginBottom: 8,
@@ -164,8 +164,8 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           width: 480,
           maxWidth: 'calc(100vw - 32px)',
@@ -183,7 +183,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '14px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             flexShrink: 0,
           }}
         >
@@ -191,9 +191,9 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
             {section === 'addMembers' && (
               <button
                 onClick={() => { setSection('main'); setToAdd([]); setAddSearch(''); }}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', borderRadius: 6 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', borderRadius: 4 }}
               >
-                <ChevronLeft size={18} style={{ color: 'var(--text-muted)' }} />
+                <ChevronLeft size={18} style={{ color: 'var(--ter)' }} />
               </button>
             )}
             <span style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>
@@ -202,9 +202,9 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
           </div>
           <button
             onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, borderRadius: 6, display: 'flex' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, borderRadius: 4, display: 'flex' }}
           >
-            <X size={18} style={{ color: 'var(--text-muted)' }} />
+            <X size={18} style={{ color: 'var(--ter)' }} />
           </button>
         </div>
 
@@ -234,7 +234,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                           width: 64,
                           height: 64,
                           borderRadius: '50%',
-                          background: 'var(--accent)',
+                          background: 'var(--fill)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -277,7 +277,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                     <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>
                       {name || room.name || 'Group Chat'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 2 }}>
                       {room.member_count} members · Click photo to change
                     </div>
                   </div>
@@ -292,10 +292,10 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                     onChange={(e) => setName(e.target.value)}
                     maxLength={60}
                     style={inputStyle}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--link)'; }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--line)'; }}
                   />
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', marginTop: 3 }}>
+                  <div style={{ fontSize: 11, color: 'var(--ter)', textAlign: 'right', marginTop: 3 }}>
                     {name.length}/60
                   </div>
                 </div>
@@ -313,10 +313,10 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                     rows={3}
                     placeholder="What's this group about?"
                     style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--link)'; }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--line)'; }}
                   />
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', marginTop: 3 }}>
+                  <div style={{ fontSize: 11, color: 'var(--ter)', textAlign: 'right', marginTop: 3 }}>
                     {description.length}/200
                   </div>
                 </div>
@@ -328,10 +328,10 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                   style={{
                     width: '100%',
                     padding: '11px',
-                    borderRadius: 10,
-                    background: !name.trim() || !hasChanges ? 'var(--border)' : 'var(--accent)',
+                    borderRadius: 8,
+                    background: !name.trim() || !hasChanges ? 'var(--line)' : 'var(--fill)',
                     border: 'none',
-                    color: !name.trim() || !hasChanges ? 'var(--text-muted)' : '#fff',
+                    color: !name.trim() || !hasChanges ? 'var(--ter)' : '#fff',
                     fontWeight: 600,
                     fontSize: 14,
                     cursor: !name.trim() || !hasChanges || update.isPending ? 'not-allowed' : 'pointer',
@@ -345,13 +345,13 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                 </button>
               </div>
 
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
 
               {/* ── Members list ── */}
               <div style={{ padding: '16px 20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Users size={14} style={{ color: 'var(--text-muted)' }} />
+                    <Users size={14} style={{ color: 'var(--ter)' }} />
                     <span style={sectionLabel as React.CSSProperties}>
                       Members ({room.member_count})
                     </span>
@@ -363,12 +363,12 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                       alignItems: 'center',
                       gap: 4,
                       background: 'none',
-                      border: '1px solid var(--border)',
+                      border: '1px solid var(--line)',
                       borderRadius: 8,
                       padding: '4px 10px',
                       cursor: 'pointer',
                       fontSize: 12,
-                      color: 'var(--accent)',
+                      color: 'var(--link)',
                       fontWeight: 600,
                       fontFamily: 'inherit',
                     }}
@@ -385,7 +385,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                       style={{
                         height: 48,
                         borderRadius: 8,
-                        background: 'var(--skeleton, oklch(16% 0.005 260))',
+                        background: 'var(--hover)',
                         marginBottom: 4,
                         animation: 'pulse 1.5s ease-in-out infinite',
                       }}
@@ -402,13 +402,13 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                 )}
               </div>
 
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
 
               {/* ── Leave group ── */}
               <div style={{ padding: '16px 20px 20px' }}>
                 {confirmLeave ? (
                   <div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12, textAlign: 'center' }}>
+                    <div style={{ fontSize: 13, color: 'var(--ter)', marginBottom: 12, textAlign: 'center' }}>
                       Are you sure you want to leave this group?
                     </div>
                     <div style={{ display: 'flex', gap: 10 }}>
@@ -417,9 +417,9 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                         style={{
                           flex: 1,
                           padding: '10px',
-                          borderRadius: 10,
+                          borderRadius: 8,
                           background: 'var(--bg)',
-                          border: '1px solid var(--border)',
+                          border: '1px solid var(--line)',
                           color: 'var(--text)',
                           fontWeight: 600,
                           fontSize: 14,
@@ -435,7 +435,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                         style={{
                           flex: 1,
                           padding: '10px',
-                          borderRadius: 10,
+                          borderRadius: 8,
                           background: '#ef4444',
                           border: 'none',
                           color: '#fff',
@@ -456,10 +456,10 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                     style={{
                       width: '100%',
                       padding: '11px',
-                      borderRadius: 10,
+                      borderRadius: 8,
                       background: 'none',
-                      border: '1px solid var(--coral)',
-                      color: 'var(--coral)',
+                      border: '1px solid var(--danger)',
+                      color: 'var(--danger)',
                       fontWeight: 600,
                       fontSize: 14,
                       cursor: 'pointer',
@@ -470,7 +470,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                       gap: 7,
                       transition: 'background 0.15s',
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral-soft)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--danger-soft)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
                   >
                     <LogOut size={15} />
@@ -488,7 +488,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                 <div
                   style={{
                     padding: '10px 16px',
-                    borderBottom: '1px solid var(--border)',
+                    borderBottom: '1px solid var(--line)',
                     display: 'flex',
                     flexWrap: 'wrap',
                     gap: 6,
@@ -502,10 +502,10 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                         display: 'flex',
                         alignItems: 'center',
                         gap: 4,
-                        background: 'var(--accent)',
+                        background: 'var(--fill)',
                         color: '#fff',
                         border: 'none',
-                        borderRadius: 20,
+                        borderRadius: 12,
                         padding: '3px 8px 3px 4px',
                         fontSize: 13,
                         fontWeight: 500,
@@ -521,19 +521,19 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
               )}
 
               {/* Search */}
-              <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+              <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--line)', flexShrink: 0 }}>
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
                     background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
+                    border: '1px solid var(--line)',
+                    borderRadius: 8,
                     padding: '8px 12px',
                   }}
                 >
-                  <Search size={14} style={{ color: 'var(--text-muted)' }} />
+                  <Search size={14} style={{ color: 'var(--ter)' }} />
                   <input
                     type="text"
                     placeholder="Search by name or username…"
@@ -561,15 +561,15 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                       key={i}
                       style={{
                         height: 56,
-                        borderRadius: 10,
-                        background: 'var(--skeleton, oklch(16% 0.005 260))',
+                        borderRadius: 8,
+                        background: 'var(--hover)',
                         marginBottom: 4,
                         animation: 'pulse 1.5s ease-in-out infinite',
                       }}
                     />
                   ))
                 ) : addCandidates.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '32px 20px', color: 'var(--text-muted)', fontSize: 13 }}>
+                  <div style={{ textAlign: 'center', padding: '32px 20px', color: 'var(--ter)', fontSize: 13 }}>
                     {hasQuery ? 'No users found' : 'No suggestions available'}
                   </div>
                 ) : (
@@ -587,12 +587,12 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                           padding: '10px 12px',
                           background: 'none',
                           border: 'none',
-                          borderRadius: 10,
+                          borderRadius: 8,
                           cursor: 'pointer',
                           textAlign: 'left',
                           transition: 'background 0.1s',
                         }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--sidebar-hover)'; }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
                       >
                         <Avatar username={u.username} avatarUrl={u.userProfilePic || null} size={40} />
@@ -600,15 +600,15 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                           <div style={{ fontWeight: 500, fontSize: 14, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {u.name || u.username}
                           </div>
-                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{u.username}</div>
+                          <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{u.username}</div>
                         </div>
                         <div
                           style={{
                             width: 24,
                             height: 24,
                             borderRadius: '50%',
-                            border: sel ? 'none' : '2px solid var(--border)',
-                            background: sel ? 'var(--accent)' : 'transparent',
+                            border: sel ? 'none' : '2px solid var(--line)',
+                            background: sel ? 'var(--fill)' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -629,7 +629,7 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
               </div>
 
               {/* Add button */}
-              <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
+              <div style={{ padding: '12px 16px', borderTop: '1px solid var(--line)', flexShrink: 0 }}>
                 <button
                   className="btn-solid"
                   onClick={handleAddMembers}
@@ -638,9 +638,9 @@ export function GroupSettingsModal({ room, onClose, onLeave }: GroupSettingsModa
                     width: '100%',
                     padding: '12px',
                     borderRadius: 12,
-                    background: toAdd.length === 0 ? 'var(--border)' : 'var(--accent)',
+                    background: toAdd.length === 0 ? 'var(--line)' : 'var(--link)',
                     border: 'none',
-                    color: toAdd.length === 0 ? 'var(--text-muted)' : '#fff',
+                    color: toAdd.length === 0 ? 'var(--ter)' : '#fff',
                     fontWeight: 600,
                     fontSize: 15,
                     cursor: toAdd.length === 0 || addMembers.isPending ? 'not-allowed' : 'pointer',
@@ -685,13 +685,13 @@ function MemberRow({ member, isMe }: { member: GroupMember; isMe: boolean }) {
             {member.name || member.username}
           </span>
           {isMe && (
-            <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 400, flexShrink: 0 }}>You</span>
+            <span style={{ fontSize: 10, color: 'var(--ter)', fontWeight: 400, flexShrink: 0 }}>You</span>
           )}
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{member.username}</div>
+        <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{member.username}</div>
       </div>
       {member.faculty_name && (
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 11, color: 'var(--ter)', flexShrink: 0, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {member.faculty_name}
         </span>
       )}

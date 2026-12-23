@@ -18,7 +18,7 @@ export function LeaderboardTabs({ activeTab, onTabChange }: LeaderboardTabsProps
       role="tablist"
       style={{
         display: 'flex',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         margin: '0 -24px',
       }}
     >
@@ -43,7 +43,7 @@ export function LeaderboardTabs({ activeTab, onTabChange }: LeaderboardTabsProps
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: isActive ? 700 : 400,
-              color: isActive ? 'var(--text)' : 'var(--text-tertiary)',
+              color: isActive ? 'var(--text)' : 'var(--ter)',
               fontFamily: 'inherit',
               letterSpacing: '-0.01em',
             }}

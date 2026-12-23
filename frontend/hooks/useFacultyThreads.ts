@@ -7,6 +7,6 @@ export function useFacultyThreads(facultyId: number | null | undefined, enabled 
   return usePostList(
     ['threads', 'faculty', facultyId],
     (params, token) => getFacultyThreads(facultyId!, params, token),
-    !!facultyId && enabled
+    { enabled: !!facultyId && enabled }
   );
 }

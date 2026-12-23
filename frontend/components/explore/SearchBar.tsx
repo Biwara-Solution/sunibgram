@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { Search, X } from '@/components/ui/icons';
 import { useRef } from 'react';
 
 interface SearchBarProps {
@@ -21,7 +21,7 @@ export function SearchBar({ value, onChange, placeholder = 'Search' }: SearchBar
           left: 12,
           top: '50%',
           transform: 'translateY(-50%)',
-          color: 'var(--text-tertiary)',
+          color: 'var(--ter)',
           pointerEvents: 'none',
         }}
       />
@@ -34,9 +34,9 @@ export function SearchBar({ value, onChange, placeholder = 'Search' }: SearchBar
         style={{
           width: '100%',
           padding: '8px 36px 8px 36px',
-          borderRadius: 999,
-          border: '1px solid var(--border)',
-          background: 'var(--bg-secondary)',
+          borderRadius: 8,
+          border: '1px solid var(--line)',
+          background: 'var(--raise)',
           color: 'var(--text)',
           fontSize: 14,
           outline: 'none',
@@ -61,7 +61,7 @@ export function SearchBar({ value, onChange, placeholder = 'Search' }: SearchBar
             background: 'none',
             border: 'none',
             cursor: 'pointer',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             display: 'flex',
             padding: 0,
           }}

@@ -36,7 +36,7 @@ export function AboutStatMoment() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.65,
               marginTop: '20px',
@@ -68,7 +68,7 @@ export function AboutStatMoment() {
               fontSize: '0.75rem',
               textTransform: 'uppercase',
               letterSpacing: '0.1em',
-              color: 'var(--accent)',
+              color: 'var(--link)',
               marginBottom: '20px',
               fontWeight: 600,
             }}
@@ -94,7 +94,7 @@ export function AboutStatMoment() {
                   fontWeight: 600,
                   letterSpacing: '0.01em',
                   background:
-                    'linear-gradient(90deg, var(--text-muted) 25%, var(--text) 50%, var(--text-muted) 75%)',
+                    'linear-gradient(90deg, var(--ter) 25%, var(--text) 50%, var(--ter) 75%)',
                   backgroundSize: '200% 100%',
                   WebkitBackgroundClip: 'text',
                   backgroundClip: 'text',
@@ -108,7 +108,7 @@ export function AboutStatMoment() {
             ) : (
               <>
                 {display}
-                <span style={{ color: 'var(--text-muted)' }}>+</span>
+                <span style={{ color: 'var(--ter)' }}>+</span>
               </>
             )}
           </div>
@@ -119,7 +119,7 @@ export function AboutStatMoment() {
           <p
             style={{
               marginTop: '20px',
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '0.9375rem',
             }}
           >

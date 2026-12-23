@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ChangeEvent } from 'react';
-import { X, Bug, Hammer, ImagePlus } from 'lucide-react';
+import { X, Bug, Hammer, ImagePlus } from '@/components/ui/icons';
 import {
   FEEDBACK_BODY_MAX,
   FEEDBACK_TITLE_MAX,
@@ -97,8 +97,8 @@ export function FeedbackComposerModal({
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           width: '100%',
           maxWidth: 520,
@@ -113,10 +113,10 @@ export function FeedbackComposerModal({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '14px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             position: 'sticky',
             top: 0,
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             zIndex: 1,
           }}
         >
@@ -124,7 +124,7 @@ export function FeedbackComposerModal({
             <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Send feedback
             </span>
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: 12, color: 'var(--ter)' }}>
               Report a bug or suggest a feature.
             </span>
           </div>
@@ -144,7 +144,7 @@ export function FeedbackComposerModal({
               display: 'inline-flex',
             }}
           >
-            <X size={18} strokeWidth={2} />
+            <X size={18} />
           </button>
         </div>
 
@@ -188,10 +188,10 @@ export function FeedbackComposerModal({
                 marginBottom: 6,
               }}
             >
-              <label htmlFor="feedback-title" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label htmlFor="feedback-title" style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Title
               </label>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {trimmedTitle.length}/{FEEDBACK_TITLE_MAX}
               </span>
             </div>
@@ -211,9 +211,9 @@ export function FeedbackComposerModal({
               style={{
                 width: '100%',
                 padding: '10px 12px',
-                borderRadius: 10,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
                 fontSize: 14,
                 boxSizing: 'border-box',
@@ -232,10 +232,10 @@ export function FeedbackComposerModal({
                 marginBottom: 6,
               }}
             >
-              <label htmlFor="feedback-body" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label htmlFor="feedback-body" style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Details
               </label>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {trimmedBody.length}/{FEEDBACK_BODY_MAX}
               </span>
             </div>
@@ -253,9 +253,9 @@ export function FeedbackComposerModal({
               style={{
                 width: '100%',
                 padding: '12px',
-                borderRadius: 10,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
                 fontSize: 14,
                 boxSizing: 'border-box',
@@ -277,10 +277,10 @@ export function FeedbackComposerModal({
                 marginBottom: 6,
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sec)' }}>
                 Images
               </span>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 11, color: 'var(--ter)' }}>
                 {files.length}/{MAX_FEEDBACK_IMAGES}
               </span>
             </div>
@@ -302,7 +302,7 @@ export function FeedbackComposerModal({
                     position: 'relative',
                     borderRadius: 8,
                     overflow: 'hidden',
-                    border: '1px solid var(--border)',
+                    border: '1px solid var(--line)',
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -347,9 +347,9 @@ export function FeedbackComposerModal({
                     width: 72,
                     height: 72,
                     borderRadius: 8,
-                    border: '1px dashed var(--border)',
-                    background: 'var(--bg-subtle)',
-                    color: 'var(--text-tertiary)',
+                    border: '1px dashed var(--line)',
+                    background: 'var(--raise)',
+                    color: 'var(--ter)',
                     cursor: busy || compressing ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -360,19 +360,19 @@ export function FeedbackComposerModal({
                     fontSize: 10,
                   }}
                 >
-                  <ImagePlus size={18} strokeWidth={2} />
+                  <ImagePlus size={18} />
                   {compressing ? 'Working…' : 'Add'}
                 </button>
               )}
             </div>
 
             {imageError && (
-              <div style={{ fontSize: 12, color: 'var(--coral)', marginTop: 6 }}>{imageError}</div>
+              <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 6 }}>{imageError}</div>
             )}
           </div>
 
           {errorMessage && (
-            <div style={{ fontSize: 13, color: 'var(--coral)' }}>{errorMessage}</div>
+            <div style={{ fontSize: 13, color: 'var(--danger)' }}>{errorMessage}</div>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -383,8 +383,8 @@ export function FeedbackComposerModal({
               className="btn-ghost"
               style={{
                 padding: '10px 18px',
-                borderRadius: 9999,
-                border: '1px solid var(--border)',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
                 background: 'transparent',
                 color: 'var(--text)',
                 fontSize: 14,
@@ -401,7 +401,7 @@ export function FeedbackComposerModal({
               className="btn-solid"
               style={{
                 padding: '10px 20px',
-                borderRadius: 9999,
+                borderRadius: 8,
                 border: 'none',
                 background: 'var(--text)',
                 color: 'var(--bg)',
@@ -432,10 +432,10 @@ interface TypeOptionProps {
 function TypeOption({ kind, active, disabled, onClick }: TypeOptionProps) {
   const isBug = kind === 'bug';
   const Glyph = isBug ? Bug : Hammer;
-  const accent = isBug ? 'var(--coral)' : 'var(--accent)';
+  const accent = isBug ? 'var(--danger)' : 'var(--link)';
   const activeBg = isBug
-    ? 'color-mix(in oklab, var(--coral) 14%, transparent)'
-    : 'color-mix(in oklab, var(--accent) 14%, transparent)';
+    ? 'color-mix(in oklab, var(--danger) 14%, transparent)'
+    : 'color-mix(in oklab, var(--link) 14%, transparent)';
 
   return (
     <button
@@ -451,8 +451,8 @@ function TypeOption({ kind, active, disabled, onClick }: TypeOptionProps) {
         gap: 6,
         padding: '12px 14px',
         borderRadius: 12,
-        border: `1px solid ${active ? `color-mix(in oklab, ${accent} 60%, transparent)` : 'var(--border)'}`,
-        background: active ? activeBg : 'var(--bg-subtle)',
+        border: `1px solid ${active ? `color-mix(in oklab, ${accent} 60%, transparent)` : 'var(--line)'}`,
+        background: active ? activeBg : 'var(--raise)',
         color: 'var(--text)',
         cursor: disabled ? 'not-allowed' : 'pointer',
         fontFamily: 'inherit',
@@ -461,12 +461,12 @@ function TypeOption({ kind, active, disabled, onClick }: TypeOptionProps) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Glyph size={16} strokeWidth={2.2} color={active ? accent : 'var(--text-secondary)'} />
+        <Glyph size={16} strokeWidth={2.2} color={active ? accent : 'var(--sec)'} />
         <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em' }}>
           {isBug ? 'Bug report' : 'Feature request'}
         </span>
       </div>
-      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.4 }}>
+      <span style={{ fontSize: 12, color: 'var(--ter)', lineHeight: 1.4 }}>
         {isBug
           ? 'Something is broken or behaving wrong.'
           : 'An idea or improvement for the product.'}

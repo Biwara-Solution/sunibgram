@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Crown, Shield, User } from 'lucide-react';
+import { Shield, User } from '@/components/ui/icons';
+import { Crown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Role = {
@@ -16,9 +17,9 @@ const ROLES: Role[] = [
 ];
 
 const TONE: Record<Role['tone'], { bg: string; fg: string }> = {
-  owner:  { bg: 'var(--amber-soft)', fg: 'var(--amber)' },
-  mod:    { bg: 'var(--accent-soft)', fg: 'var(--accent)' },
-  member: { bg: 'var(--green-soft)', fg: 'var(--green)' },
+  owner:  { bg: 'var(--warn-soft)', fg: 'var(--warn)' },
+  mod:    { bg: 'var(--hover)', fg: 'var(--link)' },
+  member: { bg: 'var(--ok-soft)', fg: 'var(--ok)' },
 };
 
 export function AboutSplitRoles() {
@@ -52,7 +53,7 @@ export function AboutSplitRoles() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.65,
               marginTop: '20px',
@@ -95,9 +96,9 @@ export function AboutSplitRoles() {
                 style={{
                   width: 36,
                   height: 36,
-                  borderRadius: 999,
+                  borderRadius: 8,
                   background:
-                    'linear-gradient(135deg, var(--accent) 0%, oklch(58% 0.18 220) 100%)',
+                    'linear-gradient(135deg, var(--link) 0%, oklch(58% 0.18 220) 100%)',
                 }}
               />
               <span style={{ display: 'inline-flex', flexDirection: 'column' }}>
@@ -111,7 +112,7 @@ export function AboutSplitRoles() {
                   @you
                 </span>
                 <span
-                  style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}
+                  style={{ color: 'var(--ter)', fontSize: '0.75rem' }}
                 >
                   School of Design
                 </span>
@@ -129,7 +130,7 @@ export function AboutSplitRoles() {
                   inset: 0,
                   width: '100%',
                   height: '100%',
-                  color: 'var(--border-strong)',
+                  color: 'var(--ctl)',
                 }}
               >
                 <path d="M0 80 C 40 80, 50 20, 120 20" stroke="currentColor" strokeWidth="1" fill="none" />
@@ -179,7 +180,7 @@ export function AboutSplitRoles() {
                       <span
                         style={{
                           fontSize: '0.8125rem',
-                          color: 'var(--text-muted)',
+                          color: 'var(--ter)',
                         }}
                       >
                         {r.community}

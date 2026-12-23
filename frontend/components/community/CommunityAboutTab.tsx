@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Users, Globe, Calendar } from 'lucide-react';
+import { Users, Globe, Calendar } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { useCommunityAbout } from '@/hooks/useCommunities';
 import type { CommunityAboutMember } from '@/lib/services/communities';
@@ -17,7 +17,7 @@ function SkeletonBlock({ height = 80 }: { height?: number }) {
     <div
       style={{
         height,
-        background: 'var(--bg-subtle)',
+        background: 'var(--raise)',
         margin: '0 0 1px',
         animation: 'pulse 1.5s ease-in-out infinite',
       }}
@@ -26,7 +26,7 @@ function SkeletonBlock({ height = 80 }: { height?: number }) {
 }
 
 function Divider() {
-  return <div style={{ height: 1, background: 'var(--border)' }} />;
+  return <div style={{ height: 1, background: 'var(--line)' }} />;
 }
 
 function formatCommunityDate(dateStr: string): string {
@@ -112,7 +112,7 @@ export function CommunityAboutTab({ communityId, memberCount }: CommunityAboutTa
             <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
               Rules
             </div>
-            <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '0 0 16px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--ter)', margin: '0 0 16px', lineHeight: 1.5 }}>
               These are set and enforced by Community admins.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -160,7 +160,7 @@ export function CommunityAboutTab({ communityId, memberCount }: CommunityAboutTa
               <div key={admin.user_id}>
                 <MemberRow member={admin} />
                 {i < about.admins.length - 1 && (
-                  <div style={{ height: 1, background: 'var(--border)', margin: '0 16px' }} />
+                  <div style={{ height: 1, background: 'var(--line)', margin: '0 16px' }} />
                 )}
               </div>
             ))}
@@ -187,7 +187,7 @@ export function CommunityAboutTab({ communityId, memberCount }: CommunityAboutTa
           <div key={member.user_id}>
             <MemberRow member={member} />
             {i < topMembersToShow.length - 1 && (
-              <div style={{ height: 1, background: 'var(--border)', margin: '0 16px' }} />
+              <div style={{ height: 1, background: 'var(--line)', margin: '0 16px' }} />
             )}
           </div>
         ))}
@@ -199,8 +199,8 @@ export function CommunityAboutTab({ communityId, memberCount }: CommunityAboutTa
             style={{
               width: '100%',
               padding: '10px 0',
-              border: '1px solid var(--border)',
-              borderRadius: 999,
+              border: '1px solid var(--line)',
+              borderRadius: 8,
               fontSize: 14,
               fontWeight: 600,
               color: 'var(--text)',
@@ -219,10 +219,10 @@ export function CommunityAboutTab({ communityId, memberCount }: CommunityAboutTa
 function PolicyRow({ icon, text }: { icon: React.ReactNode; text: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-      <span style={{ flexShrink: 0, marginTop: 2, color: 'var(--text-tertiary)', display: 'flex' }}>
+      <span style={{ flexShrink: 0, marginTop: 2, color: 'var(--ter)', display: 'flex' }}>
         {icon}
       </span>
-      <span style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{text}</span>
+      <span style={{ fontSize: 14, color: 'var(--sec)', lineHeight: 1.5 }}>{text}</span>
     </div>
   );
 }
@@ -246,12 +246,12 @@ function MemberRow({ member }: { member: CommunityAboutMember }) {
             {member.name || member.username}
           </span>
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{member.username}</div>
+        <div style={{ fontSize: 13, color: 'var(--ter)' }}>@{member.username}</div>
         {member.bio && (
           <div
             style={{
               fontSize: 13,
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               marginTop: 2,
               overflow: 'hidden',
               textOverflow: 'ellipsis',

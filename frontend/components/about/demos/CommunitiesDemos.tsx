@@ -2,26 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Lock,
-  Globe,
-  Shield,
-  UserCheck,
-  Search,
-  MessageCircle,
-  Repeat2,
-  Heart,
-  Bookmark,
-  Send,
-  MoreHorizontal,
-  Code2,
-  GraduationCap,
-  Brain,
-  Trophy,
-  Footprints,
-  Palette,
-  type LucideIcon,
-} from 'lucide-react';
+import { Lock, Globe, Shield, UserCheck, Search, MessageCircle, Repeat2, Heart, Bookmark, Send, MoreHorizontal, GraduationCap, Palette, type AppIconType } from '@/components/ui/icons';
+import { Code2, Brain, Trophy, Footprints } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
 /*  Shared primitives — mirror the real CommunityListCard / Member row */
@@ -32,7 +14,7 @@ function DemoShell({ title, children }: { title: string; children: ReactNode }) 
     <div className="sg-demo-shell">
       <div className="sg-demo-shell-header">
         <span>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>
+        <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>
           Sunibgram preview
         </span>
       </div>
@@ -42,20 +24,20 @@ function DemoShell({ title, children }: { title: string; children: ReactNode }) 
 }
 
 function CommunityThumb({
-  tint = 'var(--bg-subtle)',
+  tint = 'var(--raise)',
   icon: Icon,
 }: {
   tint?: string;
-  icon?: LucideIcon;
+  icon?: AppIconType;
 }) {
   return (
     <div
       style={{
         width: 56,
         height: 56,
-        borderRadius: 10,
+        borderRadius: 8,
         background: tint,
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
@@ -72,9 +54,9 @@ function SgAvatar({ size = 40 }: { size?: number }) {
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
       <svg viewBox="0 0 100 100" width={size} height={size}>
-        <circle cx="50" cy="50" r="50" fill="var(--bg-hover)" />
-        <circle cx="50" cy="38" r="18" fill="var(--text-tertiary)" />
-        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--text-tertiary)" />
+        <circle cx="50" cy="50" r="50" fill="var(--hover)" />
+        <circle cx="50" cy="38" r="18" fill="var(--ter)" />
+        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--ter)" />
       </svg>
     </div>
   );
@@ -93,7 +75,7 @@ function CommunityRow({
   isPrivate?: boolean;
   trailing?: ReactNode;
   tint?: string;
-  icon?: LucideIcon;
+  icon?: AppIconType;
 }) {
   return (
     <div
@@ -103,8 +85,8 @@ function CommunityRow({
         gap: 12,
         width: '100%',
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--raise)',
       }}
     >
       <CommunityThumb tint={tint} icon={icon} />
@@ -113,9 +95,9 @@ function CommunityRow({
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.005em' }}>
             {name}
           </span>
-          {isPrivate && <Lock size={12} color="var(--text-tertiary)" />}
+          {isPrivate && <Lock size={12} color="var(--ter)" />}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ fontSize: 13, color: 'var(--ter)', marginTop: 2 }}>
           {members.toLocaleString()} members
         </div>
       </div>
@@ -152,18 +134,18 @@ export function CommunitiesDemoVisibility() {
       <CommunityRow
         name="BNPC Coders"
         members={2412}
-        tint="color-mix(in oklab, var(--accent) 18%, var(--bg-subtle))"
+        tint="color-mix(in oklab, var(--link) 18%, var(--raise))"
         icon={Code2}
         trailing={
           <motion.button
             animate={{
-              background: joinedPublic ? 'var(--accent-soft)' : 'var(--accent)',
-              color: joinedPublic ? 'var(--accent)' : '#fff',
+              background: joinedPublic ? 'var(--hover)' : 'var(--fill)',
+              color: joinedPublic ? 'var(--link)' : '#fff',
               borderColor: 'rgba(0,0,0,0)',
             }}
             style={{
               padding: '7px 16px',
-              borderRadius: 999,
+              borderRadius: 8,
               border: '1px solid',
               fontSize: 13,
               fontWeight: 700,
@@ -187,18 +169,18 @@ export function CommunitiesDemoVisibility() {
         name="Tugas Akhir Survival"
         members={84}
         isPrivate
-        tint="color-mix(in oklab, var(--coral) 15%, var(--bg-subtle))"
+        tint="color-mix(in oklab, var(--danger) 15%, var(--raise))"
         icon={GraduationCap}
         trailing={
           <motion.button
             animate={{
-              background: requestedPrivate ? 'var(--bg-subtle)' : 'var(--bg-card)',
-              color: requestedPrivate ? 'var(--text-tertiary)' : 'var(--text)',
+              background: requestedPrivate ? 'var(--raise)' : 'var(--raise)',
+              color: requestedPrivate ? 'var(--ter)' : 'var(--text)',
             }}
             style={{
               padding: '7px 14px',
-              borderRadius: 999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               fontSize: 13,
               fontWeight: 700,
               cursor: 'default',
@@ -219,8 +201,8 @@ export function CommunitiesDemoVisibility() {
 
 type Role = 'MEMBER' | 'ADMIN';
 const ROLE_COLOR: Record<Role, string> = {
-  MEMBER: 'var(--text-tertiary)',
-  ADMIN: 'var(--accent)',
+  MEMBER: 'var(--ter)',
+  ADMIN: 'var(--link)',
 };
 
 const MEMBERS: { username: string; role: Role }[] = [
@@ -257,8 +239,8 @@ export function CommunitiesDemoModeration() {
               alignItems: 'center',
               gap: 12,
               padding: '12px 20px',
-              borderBottom: '1px solid var(--border)',
-              background: 'var(--bg-card)',
+              borderBottom: '1px solid var(--line)',
+              background: 'var(--raise)',
             }}
           >
             <SgAvatar size={40} />
@@ -287,9 +269,9 @@ export function CommunitiesDemoModeration() {
                 width: 28,
                 height: 28,
                 borderRadius: '50%',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 background: 'transparent',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
                 fontSize: 16,
                 lineHeight: 1,
                 cursor: 'default',
@@ -309,14 +291,14 @@ export function CommunitiesDemoModeration() {
 /* ------------------------------------------------------------------ */
 
 const CATS = ['All', 'Academic', 'Sports', 'Tech', 'Arts'];
-type CatItem = { name: string; cat: string; members: number; tint: string; icon: LucideIcon };
+type CatItem = { name: string; cat: string; members: number; tint: string; icon: AppIconType };
 const COMMUNITIES: CatItem[] = [
-  { name: 'BNPC Coders',           cat: 'Tech',     members: 2412, tint: 'color-mix(in oklab, var(--accent) 18%, var(--bg-subtle))', icon: Code2 },
-  { name: 'ML Study Group',        cat: 'Tech',     members: 894,  tint: 'color-mix(in oklab, var(--accent) 14%, var(--bg-subtle))', icon: Brain },
-  { name: 'Alam Sutera Futsal',    cat: 'Sports',   members: 612,  tint: 'color-mix(in oklab, var(--green) 18%, var(--bg-subtle))',  icon: Trophy },
-  { name: 'Anggrek Run Club',      cat: 'Sports',   members: 478,  tint: 'color-mix(in oklab, var(--green) 14%, var(--bg-subtle))',  icon: Footprints },
-  { name: 'Design Critique',       cat: 'Arts',     members: 314,  tint: 'color-mix(in oklab, var(--coral) 18%, var(--bg-subtle))',  icon: Palette },
-  { name: 'Tugas Akhir Survival',  cat: 'Academic', members: 1207, tint: 'color-mix(in oklab, var(--amber) 18%, var(--bg-subtle))',  icon: GraduationCap },
+  { name: 'BNPC Coders',           cat: 'Tech',     members: 2412, tint: 'color-mix(in oklab, var(--link) 18%, var(--raise))', icon: Code2 },
+  { name: 'ML Study Group',        cat: 'Tech',     members: 894,  tint: 'color-mix(in oklab, var(--link) 14%, var(--raise))', icon: Brain },
+  { name: 'Alam Sutera Futsal',    cat: 'Sports',   members: 612,  tint: 'color-mix(in oklab, var(--ok) 18%, var(--raise))',  icon: Trophy },
+  { name: 'Anggrek Run Club',      cat: 'Sports',   members: 478,  tint: 'color-mix(in oklab, var(--ok) 14%, var(--raise))',  icon: Footprints },
+  { name: 'Design Critique',       cat: 'Arts',     members: 314,  tint: 'color-mix(in oklab, var(--danger) 18%, var(--raise))',  icon: Palette },
+  { name: 'Tugas Akhir Survival',  cat: 'Academic', members: 1207, tint: 'color-mix(in oklab, var(--warn) 18%, var(--raise))',  icon: GraduationCap },
 ];
 
 export function CommunitiesDemoDiscovery() {
@@ -338,20 +320,20 @@ export function CommunitiesDemoDiscovery() {
           alignItems: 'center',
           gap: 10,
           padding: '12px 20px',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-card)',
+          borderBottom: '1px solid var(--line)',
+          background: 'var(--raise)',
         }}
       >
-        <Search size={16} color="var(--text-tertiary)" />
-        <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>Search communities…</span>
+        <Search size={16} color="var(--ter)" />
+        <span style={{ fontSize: 14, color: 'var(--ter)' }}>Search communities…</span>
       </div>
       <div
         style={{
           display: 'flex',
           gap: 8,
           padding: '12px 20px',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-card)',
+          borderBottom: '1px solid var(--line)',
+          background: 'var(--raise)',
           overflowX: 'auto',
         }}
       >
@@ -359,12 +341,12 @@ export function CommunitiesDemoDiscovery() {
           <motion.span
             key={c}
             animate={{
-              background: c === active ? 'var(--text)' : 'var(--bg-subtle)',
+              background: c === active ? 'var(--text)' : 'var(--raise)',
               color: c === active ? 'var(--bg)' : 'var(--text)',
             }}
             style={{
               padding: '6px 14px',
-              borderRadius: 999,
+              borderRadius: 8,
               fontSize: 13,
               fontWeight: 600,
               whiteSpace: 'nowrap',
@@ -412,18 +394,18 @@ export function CommunitiesDemoMemberThreads() {
         name="Tugas Akhir Survival"
         members={84}
         isPrivate
-        tint="color-mix(in oklab, var(--amber) 18%, var(--bg-subtle))"
+        tint="color-mix(in oklab, var(--warn) 18%, var(--raise))"
         icon={GraduationCap}
         trailing={
           <motion.button
             animate={{
-              background: joined ? 'var(--accent-soft)' : 'var(--bg-card)',
-              color: joined ? 'var(--accent)' : 'var(--text)',
+              background: joined ? 'var(--hover)' : 'var(--raise)',
+              color: joined ? 'var(--link)' : 'var(--text)',
             }}
             style={{
               padding: '7px 14px',
-              borderRadius: 999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               fontSize: 13,
               fontWeight: 700,
               cursor: 'default',
@@ -438,11 +420,11 @@ export function CommunitiesDemoMemberThreads() {
       <div style={{ position: 'relative' }}>
         <div
           style={{
-            background: 'var(--bg-card)',
+            background: 'var(--raise)',
             padding: '14px 20px',
             display: 'flex',
             gap: 12,
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
           }}
         >
           <SgAvatar size={40} />
@@ -451,11 +433,11 @@ export function CommunitiesDemoMemberThreads() {
               <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)', letterSpacing: '-0.01em' }}>
                 Kevin
               </span>
-              <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@kevin</span>
-              <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>·</span>
-              <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>2h</span>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>@kevin</span>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>·</span>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>2h</span>
               <span style={{ marginLeft: 'auto' }}>
-                <MoreHorizontal size={16} color="var(--text-tertiary)" />
+                <MoreHorizontal size={16} color="var(--ter)" />
               </span>
             </div>
             <motion.div
@@ -476,27 +458,27 @@ export function CommunitiesDemoMemberThreads() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 marginTop: 10,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
                 maxWidth: 360,
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <MessageCircle size={18} strokeWidth={2} />
+                <MessageCircle size={18} />
                 <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>7</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Repeat2 size={18} strokeWidth={2} />
+                <Repeat2 size={18} />
                 <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>2</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Heart size={18} strokeWidth={2} />
+                <Heart size={18} />
                 <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>24</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Bookmark size={18} strokeWidth={2} />
+                <Bookmark size={18} />
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Send size={18} strokeWidth={2} />
+                <Send size={18} />
               </span>
             </div>
           </div>
@@ -516,11 +498,11 @@ export function CommunitiesDemoMemberThreads() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                background: 'color-mix(in oklab, var(--bg-card) 80%, transparent)',
+                background: 'color-mix(in oklab, var(--raise) 80%, transparent)',
               }}
             >
-              <Lock size={22} color="var(--text-tertiary)" />
-              <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>
+              <Lock size={22} color="var(--ter)" />
+              <span style={{ fontSize: 13, color: 'var(--ter)', fontWeight: 500 }}>
                 Join to read this thread
               </span>
             </motion.div>

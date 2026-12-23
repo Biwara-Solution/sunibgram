@@ -9,7 +9,7 @@ Rules for how Sunibgram looks and behaves. Read this before any change to a scre
 
 ## Never
 
-1. No pill shapes. Only profile photos and the small icon on them are round.
+1. No pill shapes. Only profile photos and the small icon on them are round. Buttons and fields have 8 px corners, boxes 12 px, the main column and windows 16 px.
 2. No AI features, no Fox, no Premium, no plan or payment screens.
 3. No fake counts, no invented "new posts" number, no red dot without something behind it.
 4. No em dash, no emoji in the interface, no exclamation marks in messages.
@@ -61,7 +61,7 @@ Order: photo 36 px, name, faculty tag, community after a small arrow, time, menu
 - **Actions:** Like, Reply, Repost, Share, Save, in this order, all on the left. A zero is not shown. Large counts are short: 3.3K.
 - **Reason lines** such as "You reply to dimas_k often" are not shown above posts. They are in the post menu under "Why you see this". Only Reposted, Pinned and the 24-hour clock sit above a post.
 - **Long text** is cut after six lines with "Read all".
-- **One photo:** keeps its shape, at most 430 px high. **Several:** a row 280 px high that scrolls sideways without snapping.
+- **One photo:** keeps its shape, at most 430 px high. **Several:** a grid. Two stand side by side, three have the first one wide on top, four are two by two.
 
 ## Behaviour
 

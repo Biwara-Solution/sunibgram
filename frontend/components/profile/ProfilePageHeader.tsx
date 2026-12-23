@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { useRouter } from 'next/navigation';
 
 interface ProfilePageHeaderProps {
@@ -17,9 +17,8 @@ export function ProfilePageHeader({ name, threadCount }: ProfilePageHeaderProps)
         position: 'sticky',
         top: 0,
         zIndex: 20,
-        background: 'var(--bg-blur)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid var(--border)',
+        background: 'var(--bg)',
+        borderBottom: '1px solid var(--line)',
         padding: '20px 16px',
         display: 'flex',
         alignItems: 'center',
@@ -43,7 +42,7 @@ export function ProfilePageHeader({ name, threadCount }: ProfilePageHeaderProps)
           flexShrink: 0,
         }}
       >
-        <ArrowLeft size={20} strokeWidth={1.8} />
+        <ArrowLeft size={20} />
       </button>
       <div>
         <div
@@ -60,7 +59,7 @@ export function ProfilePageHeader({ name, threadCount }: ProfilePageHeaderProps)
         >
           {name}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+        <div style={{ fontSize: 13, color: 'var(--ter)' }}>
           {threadCount} thread{threadCount !== 1 ? 's' : ''}
         </div>
       </div>

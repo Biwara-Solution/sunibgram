@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
@@ -57,13 +57,13 @@ export default function AdminRolesPage() {
         const cls = r.name === 'admin' ? 'admin-chip admin-chip-accent' : r.name === 'lecturer' ? 'admin-chip admin-chip-green' : 'admin-chip';
         return (
           <span className={cls}>
-            <ShieldCheck size={12} strokeWidth={2.2} />
+            <ShieldCheck size={12} />
             {r.name}
           </span>
         );
       },
     },
-    { key: 'id', header: 'ID', sortValue: (r) => r.role_id, render: (r) => <code style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>#{r.role_id}</code> },
+    { key: 'id', header: 'ID', sortValue: (r) => r.role_id, render: (r) => <code style={{ fontSize: 12, color: 'var(--ter)' }}>#{r.role_id}</code> },
     {
       key: 'actions',
       header: '',
@@ -106,7 +106,7 @@ export default function AdminRolesPage() {
       }
     >
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <DataTable<Role>
           columns={columns}
@@ -114,7 +114,7 @@ export default function AdminRolesPage() {
           rowKey={(r) => r.role_id}
           loading={q.isLoading}
           empty="No roles defined"
-          emptyIcon={<ShieldCheck size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+          emptyIcon={<ShieldCheck size={28} style={{ color: 'var(--ter)' }} />}
         />
       )}
 

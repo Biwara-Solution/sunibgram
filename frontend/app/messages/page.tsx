@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle } from '@/components/ui/icons';
 import { ConversationList } from '@/components/chat/ConversationList';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
@@ -216,19 +216,19 @@ export default function MessagesPage() {
                 height: 72,
                 borderRadius: '50%',
                 background: 'var(--bg)',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <MessageCircle size={36} strokeWidth={1.4} style={{ color: 'var(--text)' }} />
+              <MessageCircle size={36} style={{ color: 'var(--text)' }} />
             </div>
             <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
                 Start a Conversation
               </div>
-              <div style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 280 }}>
+              <div style={{ fontSize: 14, color: 'var(--ter)', maxWidth: 280 }}>
                 Choose from your existing conversations, or start a new one.
               </div>
             </div>
@@ -237,7 +237,7 @@ export default function MessagesPage() {
               className="btn-solid"
               style={{
                 padding: '10px 24px',
-                borderRadius: 9999,
+                borderRadius: 8,
                 background: 'var(--text)',
                 color: 'var(--bg)',
                 border: 'none',

@@ -3,16 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Search,
-  KeyRound,
-  Link2,
-  Hash,
-  Table2,
-  ChevronRight,
-  Copy,
-  Check,
-} from 'lucide-react';
+import { Search, KeyRound, Link2, Hash, Table2, ChevronRight, Copy, Check } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { getSchema } from '@/lib/services/admin/schema';
 import type { SchemaColumn, SchemaTable } from '@/lib/services/admin/types';
@@ -63,7 +54,7 @@ function typeColor(type: string): string {
   if (/bool/.test(t)) return '#e0a800';
   if (/uuid/.test(t)) return '#ec4899';
   if (/(json|jsonb)/.test(t)) return '#06b6d4';
-  return 'var(--text-tertiary)';
+  return 'var(--ter)';
 }
 
 
@@ -176,7 +167,7 @@ export function SchemaBrowser() {
   if (q.isLoading) return <SchemaSkeleton />;
   if (q.isError) {
     return (
-      <div style={{ padding: 24, color: 'var(--text-secondary)' }}>
+      <div style={{ padding: 24, color: 'var(--sec)' }}>
         Failed to load schema. {(q.error as Error)?.message}
       </div>
     );
@@ -191,7 +182,7 @@ export function SchemaBrowser() {
         <StatChip icon={<Hash size={14} />} label="columns" value={stats.cols} />
         <StatChip icon={<Link2 size={14} />} label="relationships" value={stats.fks} />
         <span style={{ flex: 1 }} />
-        <span style={{ alignSelf: 'center', fontSize: 11.5, color: 'var(--text-tertiary)' }}>
+        <span style={{ alignSelf: 'center', fontSize: 11.5, color: 'var(--ter)' }}>
           press <kbd style={kbdStyle}>/</kbd> to search · <kbd style={kbdStyle}>↑↓</kbd> to navigate
         </span>
       </div>
@@ -208,16 +199,16 @@ export function SchemaBrowser() {
         {/* Sidebar */}
         <aside
           style={{
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            background: 'var(--bg-card)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
+            background: 'var(--raise)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
           }}
         >
-          <div style={{ position: 'relative', padding: 10, borderBottom: '1px solid var(--border)' }}>
-            <Search size={15} style={{ position: 'absolute', left: 20, top: 19, color: 'var(--text-tertiary)' }} />
+          <div style={{ position: 'relative', padding: 10, borderBottom: '1px solid var(--line)' }}>
+            <Search size={15} style={{ position: 'absolute', left: 20, top: 19, color: 'var(--ter)' }} />
             <input
               ref={searchRef}
               value={filter}
@@ -227,9 +218,9 @@ export function SchemaBrowser() {
                 width: '100%',
                 padding: '8px 10px 8px 32px',
                 fontSize: 13,
-                borderRadius: 7,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
               }}
             />
@@ -261,7 +252,7 @@ export function SchemaBrowser() {
                         width: '100%',
                         padding: '8px 12px',
                         border: 'none',
-                        borderRadius: 7,
+                        borderRadius: 8,
                         background: 'transparent',
                         cursor: 'pointer',
                       }}
@@ -271,7 +262,7 @@ export function SchemaBrowser() {
                           display: 'inline-flex',
                           transition: 'transform .15s',
                           transform: groupCollapsed ? 'rotate(0deg)' : 'rotate(90deg)',
-                          color: 'var(--text-tertiary)',
+                          color: 'var(--ter)',
                         }}
                       >
                         <ChevronRight size={13} />
@@ -281,9 +272,9 @@ export function SchemaBrowser() {
                         style={{
                           fontSize: 10.5,
                           fontWeight: 600,
-                          color: 'var(--text-tertiary)',
-                          background: 'var(--bg-subtle)',
-                          borderRadius: 999,
+                          color: 'var(--ter)',
+                          background: 'var(--raise)',
+                          borderRadius: 8,
                           padding: '1px 7px',
                         }}
                       >
@@ -302,11 +293,11 @@ export function SchemaBrowser() {
               })
             )}
             {!grouped.length && (
-              <div style={{ padding: 16, fontSize: 13, color: 'var(--text-tertiary)' }}>No tables match.</div>
+              <div style={{ padding: 16, fontSize: 13, color: 'var(--ter)' }}>No tables match.</div>
             )}
           </div>
 
-          <div style={{ padding: '8px 14px', borderTop: '1px solid var(--border)', fontSize: 11.5, color: 'var(--text-tertiary)' }}>
+          <div style={{ padding: '8px 14px', borderTop: '1px solid var(--line)', fontSize: 11.5, color: 'var(--ter)' }}>
             {tables.length} tables · live from database
           </div>
         </aside>
@@ -314,9 +305,9 @@ export function SchemaBrowser() {
         {/* Detail */}
         <section
           style={{
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            background: 'var(--bg-card)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
+            background: 'var(--raise)',
             overflowY: 'auto',
             padding: active ? 22 : 0,
           }}
@@ -330,10 +321,10 @@ export function SchemaBrowser() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 10,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
               }}
             >
-              <Table2 size={32} strokeWidth={1.5} />
+              <Table2 size={32} />
               <p style={{ fontSize: 14 }}>Select a table to view its columns and relationships.</p>
             </div>
           ) : (
@@ -370,10 +361,10 @@ function TableDetail({
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Table2 size={20} style={{ color: ERD_BLUE }} />
         <CopyableName name={table.name} style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }} />
-        <span style={{ fontSize: 12.5, color: 'var(--text-tertiary)' }}>{table.columns.length} columns</span>
+        <span style={{ fontSize: 12.5, color: 'var(--ter)' }}>{table.columns.length} columns</span>
         <span style={{ flex: 1 }} />
         <div style={{ position: 'relative' }}>
-          <Search size={13} style={{ position: 'absolute', left: 9, top: 8, color: 'var(--text-tertiary)' }} />
+          <Search size={13} style={{ position: 'absolute', left: 9, top: 8, color: 'var(--ter)' }} />
           <input
             value={colFilter}
             onChange={(e) => onColFilter(e.target.value)}
@@ -381,9 +372,9 @@ function TableDetail({
             style={{
               padding: '5px 10px 5px 28px',
               fontSize: 12.5,
-              borderRadius: 6,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-subtle)',
+              borderRadius: 4,
+              border: '1px solid var(--line)',
+              background: 'var(--raise)',
               color: 'var(--text)',
               width: 180,
             }}
@@ -392,7 +383,7 @@ function TableDetail({
       </div>
 
       {/* Columns */}
-      <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }}>
         <div style={{ ...colGrid, ...colHeaderStyle }}>
           <span>Column</span>
           <span>Type</span>
@@ -409,7 +400,7 @@ function TableDetail({
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 7, height: 7, borderRadius: 2, background: typeColor(c.type), flexShrink: 0 }} />
-                <span style={{ color: 'var(--text-tertiary)', fontStyle: 'italic' }}>{c.type}</span>
+                <span style={{ color: 'var(--ter)', fontStyle: 'italic' }}>{c.type}</span>
               </span>
               <span>
                 {badge && (
@@ -445,12 +436,12 @@ function TableDetail({
                   </button>
                 )}
               </span>
-              <span style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>{c.nullable ? 'yes' : '—'}</span>
+              <span style={{ color: 'var(--ter)', fontSize: 12 }}>{c.nullable ? 'yes' : '—'}</span>
             </div>
           );
         })}
         {!cols.length && (
-          <div style={{ padding: 14, fontSize: 13, color: 'var(--text-tertiary)' }}>No columns match.</div>
+          <div style={{ padding: 14, fontSize: 13, color: 'var(--ter)' }}>No columns match.</div>
         )}
       </div>
 
@@ -505,13 +496,13 @@ function RelationList({
 }) {
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8, color: 'var(--text-secondary)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8, color: 'var(--sec)' }}>
         {icon}
         <h3 style={{ fontSize: 14, fontWeight: 700 }}>{title}</h3>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>({rows.length})</span>
+        <span style={{ fontSize: 12, color: 'var(--ter)' }}>({rows.length})</span>
       </div>
       {!rows.length ? (
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{empty}</p>
+        <p style={{ fontSize: 13, color: 'var(--ter)' }}>{empty}</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {rows.map((r) => (
@@ -525,16 +516,16 @@ function RelationList({
                 gap: 8,
                 padding: '7px 12px',
                 fontSize: 13,
-                borderRadius: 7,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                background: 'var(--raise)',
                 color: 'var(--text)',
                 cursor: 'pointer',
                 textAlign: 'left',
               }}
             >
               <span style={{ fontWeight: 600 }}>{r.label}</span>
-              <span style={{ color: 'var(--text-tertiary)' }}>→</span>
+              <span style={{ color: 'var(--ter)' }}>→</span>
               <span style={{ color: ERD_BLUE, fontWeight: 600 }}>
                 {r.target}.{r.targetCol}
               </span>
@@ -581,7 +572,7 @@ function CopyableName({ name, style }: { name: string; style?: React.CSSProperti
       {copied ? (
         <Check size={12} style={{ color: '#10b981' }} />
       ) : (
-        <Copy size={11} className="schema-copy-icon" style={{ color: 'var(--text-tertiary)', opacity: 0 }} />
+        <Copy size={11} className="schema-copy-icon" style={{ color: 'var(--ter)', opacity: 0 }} />
       )}
     </button>
   );
@@ -612,16 +603,16 @@ function TableRow({
         padding: `7px 12px 7px ${indent}px`,
         fontSize: 13,
         cursor: 'pointer',
-        borderRadius: 7,
-        background: selected ? 'var(--bg-hover)' : 'transparent',
-        color: selected ? 'var(--text)' : 'var(--text-secondary)',
+        borderRadius: 8,
+        background: selected ? 'var(--hover)' : 'transparent',
+        color: selected ? 'var(--text)' : 'var(--sec)',
         border: 'none',
         boxShadow: selected ? `inset 2px 0 0 ${ERD_BLUE}` : 'none',
         fontWeight: selected ? 600 : 400,
         transition: 'background .1s',
       }}
     >
-      <Table2 size={14} style={{ flexShrink: 0, color: selected ? ERD_BLUE : 'var(--text-tertiary)' }} />
+      <Table2 size={14} style={{ flexShrink: 0, color: selected ? ERD_BLUE : 'var(--ter)' }} />
       {name}
     </button>
   );
@@ -636,10 +627,10 @@ function StatChip({ icon, label, value }: { icon: React.ReactNode; label: string
         gap: 7,
         padding: '6px 12px',
         borderRadius: 8,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        border: '1px solid var(--line)',
+        background: 'var(--raise)',
         fontSize: 13,
-        color: 'var(--text-secondary)',
+        color: 'var(--sec)',
       }}
     >
       <span style={{ color: ERD_BLUE, display: 'inline-flex' }}>{icon}</span>
@@ -667,14 +658,14 @@ function SchemaSkeleton() {
           minHeight: 420,
         }}
       >
-        <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="schema-shimmer" style={{ height: 22, borderRadius: 6, width: `${60 + ((i * 7) % 35)}%` }} />
+            <div key={i} className="schema-shimmer" style={{ height: 22, borderRadius: 4, width: `${60 + ((i * 7) % 35)}%` }} />
           ))}
         </div>
-        <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="schema-shimmer" style={{ height: 26, borderRadius: 6 }} />
+            <div key={i} className="schema-shimmer" style={{ height: 26, borderRadius: 4 }} />
           ))}
         </div>
       </div>
@@ -685,12 +676,12 @@ function SchemaSkeleton() {
 function ShimmerStyle() {
   return (
     <style>{`
-      .schema-shimmer{background:linear-gradient(90deg,var(--bg-subtle) 25%,var(--bg-hover) 37%,var(--bg-subtle) 63%);background-size:400% 100%;animation:schemaShimmer 1.3s ease infinite}
+      .schema-shimmer{background:linear-gradient(90deg,var(--raise) 25%,var(--hover) 37%,var(--raise) 63%);background-size:400% 100%;animation:schemaShimmer 1.3s ease infinite}
       @keyframes schemaShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
-      .schema-col-row:hover{background:var(--bg-subtle)}
+      .schema-col-row:hover{background:var(--raise)}
       .schema-copyable:hover .schema-copy-icon{opacity:1 !important}
-      .schema-group-header:hover{background:var(--bg-subtle)}
-      .schema-table-row:hover{background:var(--bg-subtle)}
+      .schema-group-header:hover{background:var(--raise)}
+      .schema-table-row:hover{background:var(--raise)}
     `}</style>
   );
 }
@@ -701,7 +692,7 @@ const groupHeaderStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: 'uppercase',
   letterSpacing: '0.04em',
-  color: 'var(--text-tertiary)',
+  color: 'var(--ter)',
 };
 
 const colGrid: React.CSSProperties = {
@@ -716,23 +707,23 @@ const colHeaderStyle: React.CSSProperties = {
   fontWeight: 700,
   textTransform: 'uppercase',
   letterSpacing: '0.03em',
-  color: 'var(--text-tertiary)',
-  background: 'var(--bg-subtle)',
-  borderBottom: '1px solid var(--border)',
+  color: 'var(--ter)',
+  background: 'var(--raise)',
+  borderBottom: '1px solid var(--line)',
 };
 
 const colRowStyle: React.CSSProperties = {
   padding: '7px 14px',
   fontSize: 13,
-  borderBottom: '1px solid var(--border)',
+  borderBottom: '1px solid var(--line)',
   color: 'var(--text)',
 };
 
 const kbdStyle: React.CSSProperties = {
   padding: '1px 5px',
   borderRadius: 4,
-  border: '1px solid var(--border)',
-  background: 'var(--bg-subtle)',
+  border: '1px solid var(--line)',
+  background: 'var(--raise)',
   fontSize: 10.5,
   fontFamily: 'inherit',
 };

@@ -44,7 +44,7 @@ export function CrudFormModal({
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description && (
-              <p style={{ marginTop: 6, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <p style={{ marginTop: 6, fontSize: 13, color: 'var(--sec)', lineHeight: 1.5 }}>
                 {description}
               </p>
             )}
@@ -94,14 +94,14 @@ export function Field({ label, value, onChange, placeholder, required, textarea,
   };
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.01em' }}>
+      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--sec)', letterSpacing: '0.01em' }}>
         {label}
-        {required && <span style={{ color: 'var(--coral)', marginLeft: 4 }}>*</span>}
+        {required && <span style={{ color: 'var(--danger)', marginLeft: 4 }}>*</span>}
       </span>
       {textarea
         ? <textarea {...common} className="admin-textarea" />
         : <input type="text" {...common} className="admin-input" style={{ minHeight: 44 }} />}
-      {hint && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{hint}</span>}
+      {hint && <span style={{ fontSize: 12, color: 'var(--ter)' }}>{hint}</span>}
     </label>
   );
 }

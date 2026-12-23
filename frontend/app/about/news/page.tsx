@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/ui/icons';
 import { AboutPageHero } from '@/components/about/AboutPageHero';
 import { NEWS_ITEMS, formatNewsDate } from '@/lib/news';
 
@@ -39,8 +39,8 @@ export default function NewsPage() {
                 key={item.slug}
                 style={{
                   borderTop:
-                    i === 0 ? '1px solid var(--border)' : undefined,
-                  borderBottom: '1px solid var(--border)',
+                    i === 0 ? '1px solid var(--line)' : undefined,
+                  borderBottom: '1px solid var(--line)',
                 }}
               >
                 <Link

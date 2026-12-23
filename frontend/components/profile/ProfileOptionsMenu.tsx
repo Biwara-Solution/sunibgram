@@ -1,6 +1,6 @@
 'use client';
 
-import { MoreHorizontal, Flag, Ban, VolumeX, Link2, Info } from 'lucide-react';
+import { MoreHorizontal, Flag, Ban, VolumeX, Link2, Info } from '@/components/ui/icons';
 import { type CSSProperties, type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -59,7 +59,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
   }, [open]);
 
   function onItemEnter(event: ReactMouseEvent<HTMLButtonElement>) {
-    event.currentTarget.style.background = 'var(--sidebar-hover)';
+    event.currentTarget.style.background = 'var(--hover)';
   }
 
   function onItemLeave(event: ReactMouseEvent<HTMLButtonElement>) {
@@ -82,7 +82,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
         onClick={() => setOpen((current) => !current)}
         className="btn-ghost"
         style={{
-          border: '1px solid var(--border-strong)',
+          border: '1px solid var(--ctl)',
           borderRadius: '50%',
           width: 36,
           height: 36,
@@ -93,7 +93,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
           color: 'var(--text)',
         }}
       >
-        <MoreHorizontal size={17} strokeWidth={1.8} />
+        <MoreHorizontal size={17} />
       </button>
 
       {open && (
@@ -105,9 +105,9 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
             top: '100%',
             zIndex: 50,
             marginTop: 6,
-            borderRadius: 14,
-            border: '1px solid var(--border)',
-            background: 'var(--bg-card)',
+            borderRadius: 12,
+            border: '1px solid var(--line)',
+            background: 'var(--raise)',
             boxShadow: '0 10px 28px rgba(0, 0, 0, 0.35)',
             padding: '6px 0',
             overflow: 'hidden',
@@ -121,7 +121,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
             onMouseLeave={onItemLeave}
             style={ITEM_BASE}
           >
-            <Info size={ICON_SIZE} strokeWidth={2} />
+            <Info size={ICON_SIZE} />
             About this account
           </button>
           <button
@@ -139,7 +139,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
             onMouseLeave={onItemLeave}
             style={ITEM_BASE}
           >
-            <Link2 size={ICON_SIZE} strokeWidth={2} />
+            <Link2 size={ICON_SIZE} />
             Copy link to profile
           </button>
           {onMute && (
@@ -151,7 +151,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
               onMouseLeave={onItemLeave}
               style={ITEM_BASE}
             >
-              <VolumeX size={ICON_SIZE} strokeWidth={2} />
+              <VolumeX size={ICON_SIZE} />
               {isMuted ? `Unmute @${username}` : `Mute @${username}`}
             </button>
           )}
@@ -162,9 +162,9 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
               onClick={run(onBlock)}
               onMouseEnter={onItemEnter}
               onMouseLeave={onItemLeave}
-              style={{ ...ITEM_BASE, color: 'var(--coral)' }}
+              style={{ ...ITEM_BASE, color: 'var(--danger)' }}
             >
-              <Ban size={ICON_SIZE} strokeWidth={2} />
+              <Ban size={ICON_SIZE} />
               {isBlocked ? `Unblock @${username}` : `Block @${username}`}
             </button>
           )}
@@ -176,7 +176,7 @@ export function ProfileOptionsMenu({ username, userId, isBlocked, isMuted, onBlo
             onMouseLeave={onItemLeave}
             style={ITEM_BASE}
           >
-            <Flag size={ICON_SIZE} strokeWidth={2} />
+            <Flag size={ICON_SIZE} />
             Report user
           </button>
         </div>

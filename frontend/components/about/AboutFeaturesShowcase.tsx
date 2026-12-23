@@ -2,31 +2,8 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
-import {
-  MessageSquare,
-  Repeat2,
-  Heart,
-  Bookmark,
-  Users,
-  Shield,
-  UserCheck,
-  BookOpen,
-  Send,
-  AtSign,
-  Bell,
-  Lock,
-  Calendar,
-  MapPin,
-  Clock,
-  Ticket,
-  Trophy,
-  TrendingUp,
-  Star,
-  Award,
-  ArrowUpRight,
-  ArrowLeft,
-  ArrowRight,
-} from 'lucide-react';
+import { MessageSquare, Repeat2, Heart, Bookmark, Users, Shield, UserCheck, BookOpen, Send, AtSign, Bell, Lock, Calendar, MapPin, Clock, TrendingUp, ArrowUpRight, ArrowLeft, ArrowRight } from '@/components/ui/icons';
+import { Ticket, Trophy, Star, Award } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string }>;
@@ -113,7 +90,7 @@ export function AboutFeaturesShowcase() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.6,
               marginTop: '16px',

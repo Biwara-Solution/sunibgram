@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { useOnboardingPeople } from '@/hooks/useExplore';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
@@ -63,7 +63,7 @@ function PersonRow({
             {person.name}
           </span>
         </div>
-        <div className="truncate text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
+        <div className="truncate text-[14px]" style={{ color: 'var(--ter)' }}>
           @{person.username}
         </div>
       </div>
@@ -75,7 +75,7 @@ function PersonRow({
           padding: '7px 16px',
           border: 'none',
           ...(following
-            ? { background: 'var(--bg-subtle)', color: 'var(--text)' }
+            ? { background: 'var(--raise)', color: 'var(--text)' }
             : { background: 'var(--text)', color: 'var(--bg)' }),
         }}
       >
@@ -138,15 +138,14 @@ export function OnboardingModal({ open, onFollowStepDone }: OnboardingModalProps
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
         padding: 16,
       }}
       // No click-outside close — hard block until the gate is cleared.
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          borderRadius: 20,
+          background: 'var(--raise)',
+          borderRadius: 12,
           width: '100%',
           maxWidth: 480,
           maxHeight: '85vh',
@@ -159,7 +158,7 @@ export function OnboardingModal({ open, onFollowStepDone }: OnboardingModalProps
           <h2 className="text-[22px] font-extrabold" style={{ color: 'var(--text)' }}>
             Find people to follow
           </h2>
-          <p className="text-[14px]" style={{ marginTop: 4, color: 'var(--text-tertiary)' }}>
+          <p className="text-[14px]" style={{ marginTop: 4, color: 'var(--ter)' }}>
             {required === 0
               ? 'There is no one to follow yet — you can continue.'
               : `Follow at least ${required} ${required === 1 ? 'person' : 'people'} to personalize your feed.`}
@@ -168,18 +167,18 @@ export function OnboardingModal({ open, onFollowStepDone }: OnboardingModalProps
           {/* Progress — slim borderless bar + count (hidden when nothing to follow) */}
           {required > 0 && (
             <div className="flex items-center gap-3" style={{ marginTop: 14 }}>
-              <div style={{ flex: 1, height: 4, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+              <div style={{ flex: 1, height: 4, borderRadius: 8, background: 'var(--raise)', overflow: 'hidden' }}>
                 <div
                   style={{
                     height: '100%',
-                    borderRadius: 999,
+                    borderRadius: 8,
                     background: 'var(--text)',
                     width: `${Math.min(followedCount / required, 1) * 100}%`,
                     transition: 'width 0.2s ease',
                   }}
                 />
               </div>
-              <span className="text-[13px] font-semibold tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+              <span className="text-[13px] font-semibold tabular-nums" style={{ color: 'var(--ter)' }}>
                 {Math.min(followedCount, required)}/{required}
               </span>
             </div>
@@ -190,11 +189,11 @@ export function OnboardingModal({ open, onFollowStepDone }: OnboardingModalProps
             style={{
               marginTop: 14,
               padding: '10px 14px',
-              borderRadius: 9999,
-              background: 'var(--bg-subtle)',
+              borderRadius: 8,
+              background: 'var(--raise)',
             }}
           >
-            <Search size={18} style={{ color: 'var(--text-tertiary)' }} />
+            <Search size={18} style={{ color: 'var(--ter)' }} />
             <input
               type="text"
               value={query}
@@ -208,12 +207,12 @@ export function OnboardingModal({ open, onFollowStepDone }: OnboardingModalProps
 
         <div style={{ overflowY: 'auto', flex: 1, padding: '4px 12px' }}>
           {activeQuery.isLoading && (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               Loading…
             </div>
           )}
           {!activeQuery.isLoading && people.length === 0 && (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
               {isSearching ? 'No people found' : 'No suggestions right now'}
             </div>
           )}

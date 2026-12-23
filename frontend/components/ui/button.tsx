@@ -8,7 +8,7 @@ type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
 const variantClasses: Record<ButtonVariant, string> = {
   default: 'border-transparent text-white shadow-sm',
-  outline: 'border-[color:var(--border)] bg-transparent text-[color:var(--text)]',
+  outline: 'border-[color:var(--line)] bg-transparent text-[color:var(--text)]',
   ghost: 'border-transparent bg-transparent text-[color:var(--text)]',
 };
 
@@ -20,15 +20,15 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 const variantBackground: Record<ButtonVariant, string> = {
-  default: 'var(--accent)',
-  outline: 'var(--bg-card)',
+  default: 'var(--link)',
+  outline: 'var(--raise)',
   ghost: 'transparent',
 };
 
 const variantHoverBackground: Record<ButtonVariant, string> = {
-  default: 'var(--accent-hover)',
-  outline: 'var(--bg-hover)',
-  ghost: 'var(--bg-hover)',
+  default: 'var(--link)',
+  outline: 'var(--hover)',
+  ghost: 'var(--hover)',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -47,7 +47,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           'inline-flex items-center justify-center gap-2 rounded-xl border font-medium transition-colors',
           'disabled:pointer-events-none disabled:opacity-50',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg-card)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--link)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--raise)]',
           variantClasses[variant],
           sizeClasses[size],
           className

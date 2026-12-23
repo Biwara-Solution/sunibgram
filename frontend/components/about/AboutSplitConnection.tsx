@@ -34,7 +34,7 @@ export function AboutSplitConnection() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.65,
               marginTop: '20px',

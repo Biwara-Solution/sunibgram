@@ -57,7 +57,7 @@ export function AboutFooter() {
       style={{
         background: 'var(--bg)',
         color: 'var(--text)',
-        borderTop: '1px solid var(--border)',
+        borderTop: '1px solid var(--line)',
       }}
     >
       <div
@@ -82,7 +82,7 @@ export function AboutFooter() {
                   fontSize: '0.6875rem',
                   textTransform: 'uppercase',
                   letterSpacing: '0.1em',
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   marginBottom: '18px',
                   fontWeight: 600,
                 }}
@@ -111,14 +111,14 @@ export function AboutFooter() {
         </div>
       </div>
 
-      <div style={{ borderTop: '1px solid var(--border)' }}>
+      <div style={{ borderTop: '1px solid var(--line)' }}>
         <div
           className="about-container flex items-center justify-between flex-wrap gap-4"
           style={{ paddingTop: '24px', paddingBottom: '24px' }}
         >
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '0.8125rem',
               maxWidth: '36rem',
               lineHeight: 1.55,
@@ -131,7 +131,7 @@ export function AboutFooter() {
             style={{
               fontSize: '0.75rem',
               letterSpacing: '0.06em',
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               textTransform: 'uppercase',
               fontWeight: 600,
             }}

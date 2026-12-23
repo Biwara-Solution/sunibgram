@@ -3,27 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  Flag,
-  GraduationCap,
-  LayoutDashboard,
-  MessageSquareText,
-  ShieldAlert,
-  ShieldCheck,
-  Tags,
-  TrendingUp,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Database, Flag, GraduationCap, LayoutDashboard, MessageSquareText, ShieldAlert, ShieldCheck, Tags, TrendingUp, Users, type AppIconType } from '@/components/ui/icons';
 
 interface NavLink {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: AppIconType;
 }
 
 const GROUPS: NavLink[][] = [
@@ -125,7 +110,7 @@ export function AdminSubnav() {
         top: 0,
         zIndex: 10,
         background: 'var(--bg)',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
       }}
     >
       <button
@@ -134,7 +119,7 @@ export function AdminSubnav() {
         onClick={() => navRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
         className="admin-subnav-arrow admin-subnav-arrow-left"
       >
-        <ChevronLeft size={16} strokeWidth={2.2} />
+        <ChevronLeft size={16} />
       </button>
       <button
         type="button"
@@ -142,7 +127,7 @@ export function AdminSubnav() {
         onClick={() => navRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
         className="admin-subnav-arrow admin-subnav-arrow-right"
       >
-        <ChevronRight size={16} strokeWidth={2.2} />
+        <ChevronRight size={16} />
       </button>
       <nav
         ref={navRef}

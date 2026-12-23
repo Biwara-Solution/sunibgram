@@ -6,8 +6,8 @@ import { Avatar } from '@/components/shared/Avatar';
 import type { CommunityMemberData, CommunityRole } from '@/lib/services/communities';
 
 const ROLE_COLORS: Record<CommunityRole, string> = {
-  ADMIN: 'var(--accent)',
-  MEMBER: 'var(--text-tertiary)',
+  ADMIN: 'var(--link)',
+  MEMBER: 'var(--ter)',
 };
 
 interface CommunityMemberCardProps {
@@ -50,7 +50,7 @@ export function CommunityMemberCard({
         alignItems: 'center',
         gap: 12,
         padding: '12px 20px',
-        borderBottom: showDivider ? '1px solid var(--border)' : 'none',
+        borderBottom: showDivider ? '1px solid var(--line)' : 'none',
         position: 'relative',
       }}
     >
@@ -76,7 +76,7 @@ export function CommunityMemberCard({
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: ROLE_COLORS[member.role] ?? 'var(--text-tertiary)',
+              color: ROLE_COLORS[member.role] ?? 'var(--ter)',
             }}
           >
             {member.role.charAt(0) + member.role.slice(1).toLowerCase()}
@@ -88,15 +88,15 @@ export function CommunityMemberCard({
         <div style={{ position: 'relative' }}>
           <button
             onClick={() => setShowActions((v) => !v)}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.color = 'var(--text)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; e.currentTarget.style.color = 'var(--text)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--sec)'; }}
             style={{
               width: 28,
               height: 28,
               borderRadius: '50%',
-              border: '1px solid var(--border)',
+              border: '1px solid var(--line)',
               background: 'transparent',
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               cursor: 'pointer',
               fontSize: 16,
               display: 'flex',
@@ -114,8 +114,8 @@ export function CommunityMemberCard({
                 position: 'absolute',
                 right: 0,
                 top: 34,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
                 minWidth: 160,
                 boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
@@ -143,7 +143,7 @@ export function CommunityMemberCard({
                       color: 'var(--text)',
                       cursor: rolePending ? 'default' : 'pointer',
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--raise)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                   >
                     Set as {role.charAt(0) + role.slice(1).toLowerCase()}
@@ -164,10 +164,10 @@ export function CommunityMemberCard({
                     border: 'none',
                     textAlign: 'left',
                     fontSize: 14,
-                    color: 'var(--error, #e53e3e)',
+                    color: 'var(--danger)',
                     cursor: kickPending ? 'default' : 'pointer',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--raise)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                 >
                   Remove member

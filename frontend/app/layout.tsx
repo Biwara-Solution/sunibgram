@@ -1,30 +1,22 @@
 import type { Metadata } from 'next';
-import { Orbitron } from 'next/font/google';
+import { DM_Sans } from 'next/font/google';
 import './globals.css';
 import { MainWrapper } from '@/components/layout/MainWrapper';
 import { Providers } from '@/components/Providers';
 
-const orbitron = Orbitron({
-  subsets: ['latin'],
-  weight: ['600', '700', '800', '900'],
-  variable: '--font-orbitron',
-  display: 'swap',
-});
+const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Sunibgram',
-  description: 'University social media platform for Binus students',
+  title: { default: 'Sunibgram', template: '%s, Sunibgram' },
+  description: 'Where BINUS students talk.',
 };
 
-// Runs before first paint: restores the cached theme onto <html data-theme>
-// so the white theme doesn't flash to black on load. Kept in sync by ThemeSync.
-const themeInitScript = `(function(){try{var t=localStorage.getItem('sunibgram-theme');if(t==='white'||t==='black'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+// Runs before the first paint, so the page never flashes in the other theme. ThemeSync keeps it right after that.
+const themeInitScript = `(function(){var t;try{t=localStorage.getItem('sunibgram-theme')}catch(e){}if(t!=='white'&&t!=='black')t=matchMedia('(prefers-color-scheme: dark)').matches?'black':'white';document.documentElement.dataset.theme=t})();`;
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={orbitron.variable} suppressHydrationWarning>
+    <html lang="en" className={dmSans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

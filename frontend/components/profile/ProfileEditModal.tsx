@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Camera, X, Trash2, Lock } from 'lucide-react';
+import { Camera, X, Trash2, Lock } from '@/components/ui/icons';
 import { useUpdateProfile } from '@/hooks/useUpdateProfile';
 import { useFacultyLocations } from '@/hooks/useFacultyLocations';
 import { Avatar } from '@/components/shared/Avatar';
@@ -176,12 +176,12 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
         style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
-        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div style={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 16, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}>
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--line)' }}>
             <span style={{ fontWeight: 700, fontSize: 17, color: 'var(--text)', letterSpacing: '-0.02em' }}>Edit profile</span>
             <button type="button" onClick={onClose} className="btn-ghost" style={{ border: 'none', cursor: 'pointer', color: 'var(--text)', padding: 4, borderRadius: '50%', display: 'flex' }}>
-              <X size={20} strokeWidth={2} />
+              <X size={20} />
             </button>
           </div>
 
@@ -196,7 +196,7 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
             {bannerPreview && <img src={bannerPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
             <div className="hover-brighten" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: '#fff' }}>
-                <Camera size={22} strokeWidth={1.8} />
+                <Camera size={22} />
                 <span style={{ fontSize: 12, fontWeight: 500 }}>Change banner</span>
               </div>
             </div>
@@ -208,7 +208,7 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
                 style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.65)', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}
                 title="Remove banner"
               >
-                <Trash2 size={15} strokeWidth={2} />
+                <Trash2 size={15} />
               </button>
             )}
             <input ref={bannerInputRef} type="file" accept="image/*" onChange={(e) => pickFile(e, 'banner')} style={{ display: 'none' }} />
@@ -218,25 +218,25 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
             {/* Avatar picker — overlaps banner */}
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, marginBottom: 20, marginTop: -28 }}>
               <div style={{ position: 'relative', flexShrink: 0 }}>
-                <Avatar username={profile.name ?? profile.username} avatarUrl={avatarPreview} size="lg" style={{ border: '3px solid var(--bg-card)' }} />
+                <Avatar username={profile.name ?? profile.username} avatarUrl={avatarPreview} size="lg" style={{ border: '3px solid var(--raise)' }} />
                 <button
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
                   className="hover-brighten"
                   style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'rgba(0,0,0,0.4)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}
                 >
-                  <Camera size={18} strokeWidth={1.8} />
+                  <Camera size={18} />
                 </button>
                 <input ref={avatarInputRef} type="file" accept="image/*" onChange={(e) => pickFile(e, 'avatar')} style={{ display: 'none' }} />
               </div>
               <div style={{ paddingBottom: 4 }}>
-                <div style={{ fontSize: 13, color: 'var(--text-tertiary)', fontWeight: 500 }}>Profile photo</div>
+                <div style={{ fontSize: 13, color: 'var(--ter)', fontWeight: 500 }}>Profile photo</div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 2 }}>
-                  <button type="button" onClick={() => avatarInputRef.current?.click()} className="hover-underline" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--accent)', padding: 0, fontFamily: 'inherit' }}>
+                  <button type="button" onClick={() => avatarInputRef.current?.click()} className="hover-underline" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--link)', padding: 0, fontFamily: 'inherit' }}>
                     Change photo
                   </button>
                   {avatarPreview && (
-                    <button type="button" onClick={removeAvatar} className="hover-underline" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--coral)', padding: 0, fontFamily: 'inherit' }}>
+                    <button type="button" onClick={removeAvatar} className="hover-underline" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--danger)', padding: 0, fontFamily: 'inherit' }}>
                       Remove
                     </button>
                   )}
@@ -250,12 +250,12 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
               { id: 'username', label: 'Username', error: errors.username?.message, locked: usernameLocked, lockedUntil: usernameLockedUntil },
             ] as const).map(({ id, label, error: fe, locked, lockedUntil }) => (
               <div key={id} style={{ marginBottom: 16 }}>
-                <label htmlFor={id} style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}>{label}</label>
-                <input id={id} type="text" disabled={locked} {...register(id)} style={{ width: '100%', background: 'var(--bg-subtle)', border: `1px solid ${fe ? 'var(--coral)' : 'var(--border)'}`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', opacity: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'text' }} />
-                {fe && <div style={{ fontSize: 12, color: 'var(--coral)', marginTop: 4 }}>{fe}</div>}
+                <label htmlFor={id} style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}>{label}</label>
+                <input id={id} type="text" disabled={locked} {...register(id)} style={{ width: '100%', background: 'var(--raise)', border: `1px solid ${fe ? 'var(--danger)' : 'var(--line)'}`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', opacity: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'text' }} />
+                {fe && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{fe}</div>}
                 {locked && lockedUntil && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>
-                    <Lock size={12} strokeWidth={1.8} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--ter)', marginTop: 6 }}>
+                    <Lock size={12} />
                     <span>Can be changed again on {lockedUntil.toLocaleDateString()}.</span>
                   </div>
                 )}
@@ -263,32 +263,32 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
             ))}
 
             <div style={{ marginBottom: 16 }}>
-              <label htmlFor="bio" style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}>Bio</label>
-              <textarea id="bio" rows={3} {...register('bio')} style={{ width: '100%', background: 'var(--bg-subtle)', border: `1px solid ${errors.bio ? 'var(--coral)' : 'var(--border)'}`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', resize: 'vertical' }} />
-              {errors.bio && <div style={{ fontSize: 12, color: 'var(--coral)', marginTop: 4 }}>{errors.bio.message}</div>}
+              <label htmlFor="bio" style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}>Bio</label>
+              <textarea id="bio" rows={3} {...register('bio')} style={{ width: '100%', background: 'var(--raise)', border: `1px solid ${errors.bio ? 'var(--danger)' : 'var(--line)'}`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', resize: 'vertical' }} />
+              {errors.bio && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{errors.bio.message}</div>}
             </div>
 
             <div style={{ marginBottom: 16 }}>
-              <label htmlFor="birthdayDate" style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}>Birthday</label>
+              <label htmlFor="birthdayDate" style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}>Birthday</label>
               <input
                 id="birthdayDate"
                 type="date"
                 max={maxBirthday}
                 {...register('birthdayDate')}
-                style={{ width: '100%', background: 'var(--bg-subtle)', border: `1px solid var(--border)`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none' }}
+                style={{ width: '100%', background: 'var(--raise)', border: `1px solid var(--line)`, borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none' }}
               />
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}>Faculty</label>
+              <label style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}>Faculty</label>
               <div
                 style={{
                   width: '100%',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
+                  background: 'var(--raise)',
+                  border: '1px solid var(--line)',
                   borderRadius: 8,
                   padding: '10px 12px',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   fontSize: 15,
                   fontFamily: 'inherit',
                   display: 'flex',
@@ -299,22 +299,22 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
                 }}
                 title="Faculty cannot be changed"
               >
-                <span style={{ color: profile.faculty?.faculty_name ? 'var(--text)' : 'var(--text-tertiary)' }}>{facultyName}</span>
-                <Lock size={14} strokeWidth={1.8} />
+                <span style={{ color: profile.faculty?.faculty_name ? 'var(--text)' : 'var(--ter)' }}>{facultyName}</span>
+                <Lock size={14} />
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.4 }}>
+              <p style={{ fontSize: 12, color: 'var(--ter)', marginTop: 6, lineHeight: 1.4 }}>
                 Faculty cannot be changed after registration.
               </p>
             </div>
 
             {/* Campus — editable, 6-month cooldown */}
             <div style={{ marginBottom: 20 }}>
-              <label htmlFor="facultyLocationId" style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}>Campus</label>
+              <label htmlFor="facultyLocationId" style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}>Campus</label>
               <select
                 id="facultyLocationId"
                 disabled={facultyLocationLocked || locationsLoading}
                 {...register('facultyLocationId')}
-                style={{ width: '100%', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', opacity: facultyLocationLocked || locationsLoading ? 0.55 : 1, cursor: facultyLocationLocked ? 'not-allowed' : 'pointer' }}
+                style={{ width: '100%', background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontSize: 15, fontFamily: 'inherit', outline: 'none', opacity: facultyLocationLocked || locationsLoading ? 0.55 : 1, cursor: facultyLocationLocked ? 'not-allowed' : 'pointer' }}
               >
                 {currentLocationId === '' && <option value="">Select your campus</option>}
                 {facultyLocations.map((loc) => (
@@ -322,20 +322,20 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
                 ))}
               </select>
               {facultyLocationLocked && facultyLocationLockedUntil ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>
-                  <Lock size={12} strokeWidth={1.8} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--ter)', marginTop: 6 }}>
+                  <Lock size={12} />
                   <span>Can be changed again on {facultyLocationLockedUntil.toLocaleDateString()}.</span>
                 </div>
               ) : (
-                <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.4 }}>
+                <p style={{ fontSize: 12, color: 'var(--ter)', marginTop: 6, lineHeight: 1.4 }}>
                   Your home campus can only be changed once every 6 months.
                 </p>
               )}
             </div>
 
-            {error && <div style={{ fontSize: 13, color: 'var(--coral)', marginBottom: 12 }}>{(error as Error).message}</div>}
+            {error && <div style={{ fontSize: 13, color: 'var(--danger)', marginBottom: 12 }}>{(error as Error).message}</div>}
 
-            <button type="submit" className="btn-solid" disabled={isPending} style={{ width: '100%', background: 'var(--text)', border: 'none', borderRadius: 10, padding: '11px 0', color: 'var(--bg)', fontWeight: 700, fontSize: 15, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isPending ? 0.6 : 1 }}>
+            <button type="submit" className="btn-solid" disabled={isPending} style={{ width: '100%', background: 'var(--text)', border: 'none', borderRadius: 8, padding: '11px 0', color: 'var(--bg)', fontWeight: 700, fontSize: 15, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isPending ? 0.6 : 1 }}>
               {isPending ? 'Saving…' : 'Save'}
             </button>
           </form>
@@ -357,14 +357,14 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
           style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', padding: 16 }}
           onClick={(e) => { if (e.target === e.currentTarget && !isPending) setPendingValues(null); }}
         >
-          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, width: '100%', maxWidth: 380, padding: 24 }}>
+          <div style={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 16, width: '100%', maxWidth: 380, padding: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <Lock size={18} strokeWidth={2} color="var(--text)" />
+              <Lock size={18} color="var(--text)" />
               <span style={{ fontWeight: 700, fontSize: 17, color: 'var(--text)', letterSpacing: '-0.02em' }}>
                 Change {pendingChangedLabels.join(' and ')}?
               </span>
             </div>
-            <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: 20 }}>
+            <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5, marginBottom: 20 }}>
               You can only change your {pendingChangedLabels.join(' and ')} {pendingCadence}. Continue?
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -373,7 +373,7 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
                 onClick={() => setPendingValues(null)}
                 disabled={isPending}
                 className="btn-ghost"
-                style={{ flex: 1, background: 'transparent', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 0', color: 'var(--text)', fontWeight: 600, fontSize: 14, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+                style={{ flex: 1, background: 'transparent', border: '1px solid var(--line)', borderRadius: 8, padding: '10px 0', color: 'var(--text)', fontWeight: 600, fontSize: 14, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
               >
                 Cancel
               </button>
@@ -382,7 +382,7 @@ export function ProfileEditModal({ profile, onClose }: ProfileEditModalProps) {
                 onClick={() => { if (pendingValues) doMutate(pendingValues); setPendingValues(null); }}
                 disabled={isPending}
                 className="btn-solid"
-                style={{ flex: 1, background: 'var(--text)', border: 'none', borderRadius: 10, padding: '10px 0', color: 'var(--bg)', fontWeight: 700, fontSize: 14, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isPending ? 0.6 : 1 }}
+                style={{ flex: 1, background: 'var(--text)', border: 'none', borderRadius: 8, padding: '10px 0', color: 'var(--bg)', fontWeight: 700, fontSize: 14, cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: isPending ? 0.6 : 1 }}
               >
                 {isPending ? 'Saving…' : 'Continue'}
               </button>

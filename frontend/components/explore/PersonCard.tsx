@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
-import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import type { ExplorePerson } from '@/lib/services/explore';
 
 interface PersonCardProps {
@@ -24,25 +23,25 @@ export function PersonCard({ person, showDivider = true }: PersonCardProps) {
         padding: '14px 20px',
         background: 'transparent',
         border: 'none',
-        borderBottom: showDivider ? '1px solid var(--border)' : 'none',
+        borderBottom: showDivider ? '1px solid var(--line)' : 'none',
         cursor: 'pointer',
         textAlign: 'left',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.background = 'var(--bg-subtle)';
+        e.currentTarget.style.background = 'var(--raise)';
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.background = 'transparent';
       }}
     >
-      <UserHoverCard userId={person.userId} style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0 }}>
         <Avatar
           username={person.username}
           avatarUrl={person.userProfilePic || null}
           size="md"
         />
-      </UserHoverCard>
-      <UserHoverCard userId={person.userId} style={{ flex: 1, minWidth: 0 }}>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ width: '100%', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <span
@@ -61,7 +60,7 @@ export function PersonCard({ person, showDivider = true }: PersonCardProps) {
           <div
             style={{
               fontSize: 14,
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -70,7 +69,7 @@ export function PersonCard({ person, showDivider = true }: PersonCardProps) {
             @{person.username}
           </div>
         </div>
-      </UserHoverCard>
+      </div>
     </button>
   );
 }

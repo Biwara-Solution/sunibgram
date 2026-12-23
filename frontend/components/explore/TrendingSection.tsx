@@ -37,20 +37,20 @@ export function TrendingSection({ hashtags }: TrendingSectionProps) {
             padding: '14px 20px',
             background: 'transparent',
             border: 'none',
-            borderBottom: idx < hashtags.length - 1 ? '1px solid var(--border)' : 'none',
+            borderBottom: idx < hashtags.length - 1 ? '1px solid var(--line)' : 'none',
             cursor: 'pointer',
             textAlign: 'left',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'var(--bg-subtle)';
+            e.currentTarget.style.background = 'var(--raise)';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.background = 'transparent';
           }}
         >
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Trending</span>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>Trending</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>#{tag.name}</span>
-          <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+          <span style={{ fontSize: 13, color: 'var(--ter)' }}>
             {tag.threadCount.toLocaleString()} posts
           </span>
         </button>

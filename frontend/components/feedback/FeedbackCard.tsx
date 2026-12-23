@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ThumbsUp, ThumbsDown, Trash2 } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Trash2 } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
-import { DeletePostModal } from '@/components/shared/DeletePostModal';
+import { Ask } from '@/components/ui/Modal';
 import { ImageZoomLightbox } from '@/components/shared/ImageZoomLightbox';
 import { FeedbackTypeBadge } from './FeedbackTypeBadge';
 import { FeedbackStatusBadge } from './FeedbackStatusBadge';
@@ -78,9 +78,9 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
       data-view={view}
       style={{
         padding: isList ? '14px 16px' : '16px',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         borderRadius: isList ? 12 : 16,
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
         display: 'flex',
         flexDirection: 'column',
         gap: isList ? 8 : 12,
@@ -114,13 +114,13 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
             >
               {feedback.author.name}
             </Link>
-            <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: 13, color: 'var(--ter)' }}>
               @{feedback.author.username}
             </span>
-            <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>·</span>
+            <span style={{ fontSize: 13, color: 'var(--ter)' }}>·</span>
             <span
               title={new Date(feedback.created_at).toLocaleString()}
-              style={{ fontSize: 13, color: 'var(--text-tertiary)' }}
+              style={{ fontSize: 13, color: 'var(--ter)' }}
             >
               {formatRelativeTime(feedback.created_at)}
             </span>
@@ -145,14 +145,14 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
               borderRadius: '50%',
               border: 'none',
               background: 'transparent',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Trash2 size={15} strokeWidth={1.8} />
+            <Trash2 size={15} />
           </button>
         )}
       </header>
@@ -173,7 +173,7 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
         <p
           style={{
             fontSize: 14,
-            color: 'var(--text-secondary)',
+            color: 'var(--sec)',
             lineHeight: 1.55,
             margin: 0,
             display: '-webkit-box',
@@ -208,8 +208,8 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
                   width: 96,
                   height: 96,
                   objectFit: 'cover',
-                  borderRadius: 10,
-                  border: '1px solid var(--border)',
+                  borderRadius: 8,
+                  border: '1px solid var(--line)',
                   display: 'block',
                   flexShrink: 0,
                   cursor: 'zoom-in',
@@ -249,7 +249,7 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
                     aspectRatio: ratio,
                     gridColumn: spanFull ? '1 / -1' : 'auto',
                     objectFit: 'cover',
-                    border: '1px solid var(--border)',
+                    border: '1px solid var(--line)',
                     display: 'block',
                     cursor: 'zoom-in',
                   }}
@@ -284,7 +284,7 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
         </div>
 
         {errorMsg && (
-          <div style={{ fontSize: 12, color: 'var(--coral)', marginTop: 4 }}>{errorMsg}</div>
+          <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{errorMsg}</div>
         )}
       </div>
 
@@ -298,14 +298,17 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
         />
       )}
 
-      <DeletePostModal
-        open={confirmDelete}
-        isPending={deleteMutation.isPending}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => { if (!deleteMutation.isPending) setConfirmDelete(false); }}
-        title="Delete feedback?"
-        description="This feedback and all its votes will be removed. This can't be undone."
-      />
+      {confirmDelete && (
+        <Ask
+          title="Delete feedback?"
+          text="Its votes are deleted as well. You cannot undo this."
+          ok="Delete feedback"
+          danger
+          busy={deleteMutation.isPending}
+          onOk={handleConfirmDelete}
+          onClose={() => { if (!deleteMutation.isPending) setConfirmDelete(false); }}
+        />
+      )}
     </article>
   );
 }
@@ -319,8 +322,8 @@ interface VoteButtonProps {
 
 function VoteButton({ kind, active, count, onClick }: VoteButtonProps) {
   const Glyph = kind === 'like' ? ThumbsUp : ThumbsDown;
-  const accent = kind === 'like' ? 'var(--accent)' : 'var(--coral)';
-  const idleColor = 'var(--text-tertiary)';
+  const accent = kind === 'like' ? 'var(--link)' : 'var(--danger)';
+  const idleColor = 'var(--ter)';
   const color = active ? accent : idleColor;
   const bg = active ? `color-mix(in oklab, ${accent} 14%, transparent)` : 'transparent';
 
@@ -336,9 +339,9 @@ function VoteButton({ kind, active, count, onClick }: VoteButtonProps) {
         alignItems: 'center',
         gap: 6,
         padding: '6px 11px 6px 10px',
-        borderRadius: 9999,
+        borderRadius: 8,
         border: '1px solid',
-        borderColor: active ? `color-mix(in oklab, ${accent} 50%, transparent)` : 'var(--border)',
+        borderColor: active ? `color-mix(in oklab, ${accent} 50%, transparent)` : 'var(--line)',
         background: bg,
         color,
         fontFamily: 'inherit',

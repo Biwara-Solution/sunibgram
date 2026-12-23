@@ -1,0 +1,145 @@
+'use client';
+
+import { onlineManager } from '@tanstack/react-query';
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { PostCard, type PostCardProps } from '@/components/post/PostCard';
+import { PostSkeleton, PostSkeletons } from '@/components/post/PostSkeleton';
+import { AlertTriangle } from '@/components/ui/icons';
+import { Empty } from '@/components/ui/Empty';
+import type { PostListQuery } from '@/hooks/usePostList';
+import { cameBack } from '@/lib/cameBack';
+import { watchPost } from '@/lib/seenPosts';
+import type { ThreadItem } from '@/lib/services/threads';
+
+/** Where the reader was in each list: the first post on the screen, and how far it had moved up. */
+const places = new Map<string, { post: string; top: number }>();
+
+function useOnline() {
+  return useSyncExternalStore(
+    (onChange) => onlineManager.subscribe(onChange),
+    () => onlineManager.isOnline(),
+    () => true,
+  );
+}
+
+function Slot({ id, seen, children }: { id: number; seen?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => (seen && ref.current ? watchPost(ref.current) : undefined), [seen, id]);
+  return (
+    <li ref={ref} className="post-slot" data-post-id={id}>
+      {children}
+    </li>
+  );
+}
+
+interface PostListProps {
+  query: PostListQuery;
+  /** The posts to show, when the list has more in it than its page wants. */
+  posts?: ThreadItem[];
+  /** Names the list, so Back returns to the same place in it. */
+  name: string;
+  empty: ReactNode;
+  /** Shown under the last post. */
+  end?: ReactNode;
+  /** For You: the server is told which posts were on the screen. */
+  seen?: boolean;
+  card?: Omit<PostCardProps, 'post' | 'first'>;
+}
+
+export function PostList({ query, posts: chosen, name, empty, end, seen, card }: PostListProps) {
+  const list = useRef<HTMLUListElement>(null);
+  const edge = useRef<HTMLDivElement>(null);
+  const online = useOnline();
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError, dataUpdatedAt } = query;
+  const pages = data?.pages.length ?? 0;
+
+  // The server can rank a feed again in the middle of a visit, and then a post can come back.
+  const posts = useMemo(() => {
+    if (chosen) return chosen;
+    const byId = new Map<number, ThreadItem>();
+    data?.pages.forEach((page) => page.data.forEach((post) => byId.has(post.id) || byId.set(post.id, post)));
+    return [...byId.values()];
+  }, [data, chosen]);
+
+  // Four screens before the end the next page starts to load. It asks again when a short page did not fill them.
+  useEffect(() => {
+    if (!edge.current || !hasNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && void fetchNextPage({ cancelRefetch: false }),
+      { rootMargin: '0px 0px 400% 0px' },
+    );
+    observer.observe(edge.current);
+    return () => observer.disconnect();
+  }, [pages, hasNextPage, isFetchNextPageError, fetchNextPage]);
+
+  const isReady = posts.length > 0;
+  useLayoutEffect(() => {
+    const ul = list.current;
+    if (!ul) return;
+    const place = places.get(name);
+    let frame = 0;
+    if (place && cameBack()) {
+      // Posts get their real height when they come near the screen, so it takes a few frames to settle.
+      const settle = (left: number) => {
+        const slot = ul.querySelector(`[data-post-id="${place.post}"]`);
+        if (!slot) return;
+        window.scrollBy(0, slot.getBoundingClientRect().top - place.top);
+        if (left > 0) frame = requestAnimationFrame(() => settle(left - 1));
+      };
+      settle(4);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const slot of ul.children) {
+        const { top, bottom } = slot.getBoundingClientRect();
+        if (bottom <= 0) continue;
+        places.set(name, { post: (slot as HTMLElement).dataset.postId!, top });
+        return;
+      }
+    };
+  }, [name, isReady]);
+
+  if (!data) {
+    if (!online) return <Empty title="You are offline" text="Posts load when the connection is back." />;
+    if (query.isError) {
+      return (
+        <Empty icon={<AlertTriangle size={26} />} title="Couldn't load posts">
+          <button type="button" className="button is-solid" onClick={() => void query.refetch()}>
+            Try again
+          </button>
+        </Empty>
+      );
+    }
+    return <PostSkeletons />;
+  }
+  if (posts.length === 0 && !hasNextPage) return empty;
+
+  return (
+    <>
+      {!online && (
+        <p role="status" className="list-note">
+          You are offline. Showing posts from{' '}
+          {new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.
+        </p>
+      )}
+      <ul ref={list} className="post-list">
+        {posts.map((post, i) => (
+          <Slot key={post.id} id={post.id} seen={seen}>
+            <PostCard post={post} first={i < 2} {...card} />
+          </Slot>
+        ))}
+      </ul>
+      <div ref={edge} />
+      {isFetchingNextPage && <PostSkeleton />}
+      {isFetchNextPageError && !isFetchingNextPage && (
+        <p role="alert" className="list-note">
+          Couldn&apos;t load more.{' '}
+          <button type="button" className="link" onClick={() => void fetchNextPage()}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!hasNextPage && end && <div className="list-note">{end}</div>}
+    </>
+  );
+}

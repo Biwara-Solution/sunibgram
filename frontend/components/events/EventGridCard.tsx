@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from '@/components/ui/icons';
 import { AudienceBadges } from '@/components/events/AudienceBadges';
 import type { EventItem } from '@/lib/services/events';
 
@@ -47,7 +47,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
   const dateLabel = formatRange(event.startTime, event.endTime);
 
   const badgeTones: Record<string, { bg: string; fg: string; border: string }> = {
-    default: { bg: 'var(--bg-hover)', fg: 'var(--text)',         border: 'var(--border)' },
+    default: { bg: 'var(--hover)', fg: 'var(--text)',         border: 'var(--line)' },
     success: { bg: 'oklch(70% 0.15 145 / 0.18)', fg: 'oklch(82% 0.15 145)', border: 'oklch(70% 0.15 145 / 0.4)' },
     warning: { bg: 'oklch(75% 0.15 80 / 0.18)',  fg: 'oklch(85% 0.15 80)',  border: 'oklch(75% 0.15 80 / 0.4)' },
     danger:  { bg: 'oklch(65% 0.2 25 / 0.18)',   fg: 'oklch(75% 0.2 25)',   border: 'oklch(65% 0.2 25 / 0.4)' },
@@ -65,13 +65,13 @@ export function EventGridCard({ event, live = false, badge }: Props) {
         flexDirection: 'column',
         textDecoration: 'none',
         borderRadius: 16,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-secondary)',
+        border: '1px solid var(--line)',
+        background: 'var(--raise)',
         overflow: 'hidden',
         transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
         transform: hovered ? 'translateY(-3px)' : 'translateY(0)',
-        borderColor: hovered ? 'var(--text)' : 'var(--border)',
-        boxShadow: hovered ? 'var(--shadow-dropdown)' : '0 0 0 oklch(0% 0 0 / 0)',
+        borderColor: hovered ? 'var(--text)' : 'var(--line)',
+        boxShadow: hovered ? 'var(--shadow)' : '0 0 0 oklch(0% 0 0 / 0)',
       }}
     >
       {/* Banner */}
@@ -102,7 +102,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
             }}
           >
             <CalendarDays size={36} />
@@ -120,10 +120,9 @@ export function EventGridCard({ event, live = false, badge }: Props) {
             textTransform: 'uppercase',
             color: isOfficial ? 'var(--bg)' : 'var(--text)',
             background: isOfficial ? 'var(--text)' : 'oklch(0% 0 0 / 0.55)',
-            backdropFilter: 'blur(6px)',
             border: isOfficial ? 'none' : '1px solid oklch(100% 0 0 / 0.2)',
             padding: '4px 8px',
-            borderRadius: 999,
+            borderRadius: 8,
           }}
         >
           {isOfficial ? 'Official' : 'Unofficial'}
@@ -144,10 +143,9 @@ export function EventGridCard({ event, live = false, badge }: Props) {
               textTransform: 'uppercase',
               color: 'var(--text)',
               background: 'oklch(0% 0 0 / 0.6)',
-              backdropFilter: 'blur(6px)',
-              border: '1px solid var(--green)',
+              border: '1px solid var(--ok)',
               padding: '4px 8px',
-              borderRadius: 999,
+              borderRadius: 8,
             }}
           >
             <span
@@ -155,7 +153,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: 'var(--green)',
+                background: 'var(--ok)',
                 animation: 'pulse 1.6s ease-in-out infinite',
               }}
             />
@@ -179,7 +177,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
                 background: tone.bg,
                 border: `1px solid ${tone.border}`,
                 padding: '4px 9px',
-                borderRadius: 999,
+                borderRadius: 8,
               }}
             >
               {badge.label}
@@ -194,7 +192,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
               gap: 6,
               fontSize: 12,
               fontWeight: 600,
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               letterSpacing: '0.01em',
             }}
           >
@@ -224,7 +222,7 @@ export function EventGridCard({ event, live = false, badge }: Props) {
               alignItems: 'center',
               gap: 6,
               fontSize: 13,
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',

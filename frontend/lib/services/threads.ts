@@ -30,6 +30,9 @@ export interface CursorParams {
 export interface ThreadMediaResponse {
   media_id: number;
   url: string;
+  /** Missing for videos and for photos from before sizes were stored. */
+  width?: number;
+  height?: number;
 }
 
 export interface PollOptionResponse {
@@ -143,6 +146,8 @@ export interface FeedItemResponse {
   id: number;
   parent_id: number | null;
   root_id: number | null;
+  event_id?: string;
+  event_name?: string;
   community?: FeedCommunity;
   content: string;
   created_at: FormattedTime;
@@ -164,6 +169,12 @@ export interface FeedItemResponse {
   is_bookmarked?: boolean;
   is_reposted?: boolean;
   is_pin?: boolean;
+  /** The reader follows the author. */
+  is_following?: boolean;
+  /** The author chose who can reply, and the reader is not one of them. */
+  cannot_reply?: boolean;
+  /** Only in the app: the reader hid the post, or muted or blocked its author. */
+  folded?: 'hide' | 'mute' | 'block';
   pinned_by_admin?: boolean;
   reply_permission?: string;
 }
@@ -210,6 +221,8 @@ export interface ThreadMutationParams {
   poll?: ThreadPollInput;
   replyPermission?: string;
   eventId?: string;
+  /** From the organisers of the event. */
+  isOfficial?: boolean;
 }
 
 export function cursorQuery(params: CursorParams = {}, extra: Record<string, string> = {}): string {
@@ -238,6 +251,7 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   if (params.eventId !== undefined) {
     formData.append('event_id', params.eventId);
   }
+  if (params.isOfficial) formData.append('is_official', 'true');
   params.files?.forEach((file) => {
     formData.append('files', file);
   });
@@ -301,34 +315,37 @@ export function getThreadFeed(id: number | string, token: string): Promise<FeedI
   return api.get<FeedItemResponse>(`/api/threads/${id}`, token);
 }
 
+export type ReplySort = 'top' | 'recent';
+
+/** What the server says about a post that the reader may not open. */
+export interface HiddenPost {
+  reason: 'private' | 'members' | 'muted';
+  user_id: number;
+  username: string;
+  community_id?: number;
+  community_name?: string;
+}
+
 export function getThreadChain(
   id: number | string,
+  sort: ReplySort,
   params: CursorParams = {},
   token: string
 ): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/${id}/chain${cursorQuery(params)}`, token);
+  return api.get<ThreadListResponse>(`/api/threads/${id}/chain${cursorQuery(params, { sort })}`, token);
 }
 
-export function createThread(params: ThreadMutationParams, token: string): Promise<ThreadResponse> {
-  return api.post<ThreadResponse>('/api/threads', buildThreadFormData(params), token);
-}
-
-export interface EventThreadParams {
-  content: string;
-  files?: File[];
-  eventId: string;
-  isOfficial: boolean;
-  parentId?: number | string;
-}
-
-export function createEventThread(params: EventThreadParams, token: string): Promise<{ message: string }> {
-  const formData = new FormData();
-  formData.append('content', params.content);
-  formData.append('event_id', params.eventId);
-  formData.append('is_official', params.isOfficial ? 'true' : 'false');
-  if (params.parentId !== undefined) formData.append('parent_id', String(params.parentId));
-  params.files?.forEach((file) => formData.append('files', file));
-  return api.post<{ message: string }>('/api/threads-event', formData, token);
+/** Returns the new post, or only its id when the server could not read it back yet. */
+export function createPost(
+  { communityId, ...params }: ThreadMutationParams & { communityId?: number },
+  token: string
+): Promise<ThreadItem | { id: number }> {
+  const path = params.isOfficial
+    ? '/api/threads-event'
+    : communityId
+      ? `/api/communities/${communityId}/threads`
+      : '/api/threads';
+  return api.post(path, buildThreadFormData(params), token);
 }
 
 export function voteOnPoll(
@@ -387,12 +404,12 @@ export function pinThread(id: number | string, token: string): Promise<ThreadMes
   return api.post<ThreadMessageResponse>(`/api/threads/${id}/pin`, undefined, token);
 }
 
-export function getLikes(token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>('/api/likes', token);
+export function getLikes(params: CursorParams = {}, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/likes${cursorQuery(params)}`, token);
 }
 
-export function getBookmarks(token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>('/api/bookmarks', token);
+export function getBookmarks(params: CursorParams = {}, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/bookmarks${cursorQuery(params)}`, token);
 }
 
 export interface MentionUser {
@@ -413,4 +430,12 @@ export async function searchMentions(q: string, token: string): Promise<MentionU
 
 export function markSeen(posts: SeenPost[], token: string, keepalive?: boolean): Promise<void> {
   return api.post<void>('/api/threads/seen', { posts }, token, keepalive);
+}
+
+export function hideThread(id: number, token: string): Promise<void> {
+  return api.post<void>(`/api/threads/${id}/hide`, undefined, token);
+}
+
+export function unhideThread(id: number, token: string): Promise<void> {
+  return api.delete<void>(`/api/threads/${id}/hide`, token);
 }

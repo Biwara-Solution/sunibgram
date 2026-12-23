@@ -5,7 +5,7 @@ function Bone({ w, h, radius = 8 }: { w: number | string; h: number; radius?: nu
         width: w,
         height: h,
         borderRadius: radius,
-        background: 'var(--bg-subtle)',
+        background: 'var(--raise)',
         animation: 'pulse 1.5s ease-in-out infinite',
       }}
     />
@@ -18,10 +18,10 @@ export function ProfileSkeleton() {
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }`}</style>
 
       {/* Header */}
-      <div style={{ height: 57, borderBottom: '1px solid var(--border)', background: 'var(--bg-card)' }} />
+      <div style={{ height: 57, borderBottom: '1px solid var(--line)', background: 'var(--raise)' }} />
 
       {/* Banner */}
-      <div style={{ height: 200, background: 'var(--bg-subtle)' }} />
+      <div style={{ height: 200, background: 'var(--raise)' }} />
 
       {/* Avatar + button row */}
       <div style={{ position: 'relative', padding: '0 20px' }}>
@@ -33,8 +33,8 @@ export function ProfileSkeleton() {
             width: 84,
             height: 84,
             borderRadius: '50%',
-            background: 'var(--bg-subtle)',
-            border: '4px solid var(--bg-card)',
+            background: 'var(--raise)',
+            border: '4px solid var(--raise)',
             animation: 'pulse 1.5s ease-in-out infinite',
           }}
         />
@@ -57,12 +57,12 @@ export function ProfileSkeleton() {
       </div>
 
       {/* Tabs */}
-      <div style={{ height: 49, borderBottom: '1px solid var(--border)', borderTop: '1px solid var(--border)' }} />
+      <div style={{ height: 49, borderBottom: '1px solid var(--line)', borderTop: '1px solid var(--line)' }} />
 
       {/* Thread skeletons */}
       {[1, 2, 3].map((i) => (
-        <div key={i} style={{ padding: '16px 20px', display: 'flex', gap: 12, borderBottom: '1px solid var(--border)' }}>
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--bg-subtle)', flexShrink: 0, animation: 'pulse 1.5s ease-in-out infinite' }} />
+        <div key={i} style={{ padding: '16px 20px', display: 'flex', gap: 12, borderBottom: '1px solid var(--line)' }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--raise)', flexShrink: 0, animation: 'pulse 1.5s ease-in-out infinite' }} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <Bone w={120} h={14} />
             <Bone w="85%" h={14} />

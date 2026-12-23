@@ -3,7 +3,7 @@
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Check, Clock, MapPin, Users as UsersIcon } from 'lucide-react';
+import { CalendarDays, Check, Clock, MapPin, Users as UsersIcon } from '@/components/ui/icons';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
@@ -65,7 +65,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
     return <AdminPage title="Loading…"><div /></AdminPage>;
   }
   if (q.isError || !q.data) {
-    return <AdminPage title="Event" backHref="/admin/events" backLabel="Back to events"><div style={{ color: 'var(--coral)' }}>Failed to load.</div></AdminPage>;
+    return <AdminPage title="Event" backHref="/admin/events" backLabel="Back to events"><div style={{ color: 'var(--danger)' }}>Failed to load.</div></AdminPage>;
   }
 
   const e = q.data;
@@ -90,7 +90,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
           <img
             src={e.banner_url}
             alt="Banner"
-            style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 16, border: '1px solid var(--border)' }}
+            style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 16, border: '1px solid var(--line)' }}
           />
         )}
 
@@ -98,35 +98,35 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
           <div className="admin-detail-row">
             <div className="admin-detail-label">Schedule</div>
             <div className="admin-detail-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Clock size={14} strokeWidth={2} style={{ color: 'var(--text-tertiary)' }} />
-              {fmtDateTime(e.start_time)} <span style={{ color: 'var(--text-tertiary)' }}>→</span> {fmtDateTime(e.end_time)}
+              <Clock size={14} style={{ color: 'var(--ter)' }} />
+              {fmtDateTime(e.start_time)} <span style={{ color: 'var(--ter)' }}>→</span> {fmtDateTime(e.end_time)}
             </div>
           </div>
           <div className="admin-detail-row">
             <div className="admin-detail-label">Venue</div>
             <div className="admin-detail-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <MapPin size={14} strokeWidth={2} style={{ color: 'var(--text-tertiary)' }} />
-              {e.location || <span style={{ color: 'var(--text-tertiary)' }}>Not specified</span>}
+              <MapPin size={14} style={{ color: 'var(--ter)' }} />
+              {e.location || <span style={{ color: 'var(--ter)' }}>Not specified</span>}
             </div>
           </div>
           <div className="admin-detail-row">
             <div className="admin-detail-label">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <UsersIcon size={12} strokeWidth={2.2} /> Audience
+                <UsersIcon size={12} /> Audience
               </span>
             </div>
             <div className="admin-detail-value">
               {e.audience && e.audience.length > 0 ? (
                 <AudienceBadges audience={e.audience} max={20} />
               ) : (
-                <span style={{ color: 'var(--text-tertiary)' }}>No regions targeted</span>
+                <span style={{ color: 'var(--ter)' }}>No regions targeted</span>
               )}
             </div>
           </div>
         </div>
 
-        <div style={{ padding: 18, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
-          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Description</h3>
+        <div style={{ padding: 18, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--raise)' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: 'var(--sec)' }}>Description</h3>
           <p style={{ fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap', color: 'var(--text)' }}>
             {e.description || '—'}
           </p>
@@ -146,23 +146,23 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
                   alignItems: 'center',
                   gap: 10,
                   padding: '10px 14px',
-                  borderRadius: 10,
-                  background: 'var(--green-soft)',
-                  color: 'var(--green)',
+                  borderRadius: 8,
+                  background: 'var(--ok-soft)',
+                  color: 'var(--ok)',
                   fontSize: 13,
                   fontWeight: 600,
                 }}
               >
-                <Check size={16} strokeWidth={2.4} />
+                <Check size={16} />
                 Event approved
               </div>
             ) : !isPending ? (
-              <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--ter)', margin: 0 }}>
                 Only pending events can be approved.
               </p>
             ) : (
               <>
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
+                <p style={{ fontSize: 13, color: 'var(--sec)', marginBottom: 12 }}>
                   Mark this event as approved. It will appear on the public events page.
                 </p>
                 <button
@@ -197,11 +197,11 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
 
           <ActionCard title="Decline">
             {e.status === 'declined' ? (
-              <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--ter)', margin: 0 }}>
                 This event has been declined.
               </p>
             ) : !isPending ? (
-              <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: 0 }}>
+              <p style={{ fontSize: 13, color: 'var(--ter)', margin: 0 }}>
                 Only pending events can be declined.
               </p>
             ) : (
@@ -231,7 +231,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
             Review History
           </h3>
           {(!e.notes || e.notes.length === 0) ? (
-            <div style={{ padding: 20, color: 'var(--text-tertiary)', textAlign: 'center', border: '1px dashed var(--border)', borderRadius: 12, fontSize: 14 }}>
+            <div style={{ padding: 20, color: 'var(--ter)', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 12, fontSize: 14 }}>
               No review history.
             </div>
           ) : (
@@ -239,13 +239,13 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
               {e.notes.map((n) => (
                 <div
                   key={n.revision_number}
-                  style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-card)' }}
+                  style={{ padding: 14, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raise)' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                     <span style={{ fontWeight: 600, fontSize: 13 }}>
                       Review #{n.revision_number}{n.admin_name ? ` · ${n.admin_name}` : ''}
                     </span>
-                    <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+                    <span style={{ fontSize: 12, color: 'var(--ter)' }}>
                       {new Date(n.created_at).toLocaleString()}
                     </span>
                   </div>
@@ -258,7 +258,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
           )}
         </div>
 
-        <div style={{ paddingTop: 12, borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ paddingTop: 12, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end' }}>
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
@@ -285,7 +285,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
 
 function ActionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div style={{ padding: 18, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+    <div style={{ padding: 18, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--raise)' }}>
       <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, color: 'var(--text)' }}>{title}</h4>
       {children}
     </div>

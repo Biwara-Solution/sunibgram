@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Bookmark, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bookmark, MoreHorizontal, Pencil, Trash2 } from '@/components/ui/icons';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { ThreadCard } from '@/components/thread/ThreadCard';
-import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
+import { PostCard } from '@/components/post/PostCard';
+import { PostSkeleton } from '@/components/post/PostSkeleton';
 import { CollectionFormModal } from '@/components/bookmarks/CollectionFormModal';
-import { DeletePostModal } from '@/components/shared/DeletePostModal';
+import { Ask } from '@/components/ui/Modal';
 import {
   useBookmarkCollection,
   useBookmarkCollectionThreads,
@@ -85,9 +85,8 @@ export default function CollectionDetailPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
         }}
       >
         <div
@@ -105,7 +104,7 @@ export default function CollectionDetailPage() {
             style={{
               width: 36,
               height: 36,
-              borderRadius: 9999,
+              borderRadius: 8,
               background: 'transparent',
               border: 'none',
               color: 'var(--text)',
@@ -114,10 +113,10 @@ export default function CollectionDetailPage() {
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
           >
-            <ArrowLeft size={20} strokeWidth={2} />
+            <ArrowLeft size={20} />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
@@ -134,7 +133,7 @@ export default function CollectionDetailPage() {
               {collectionQuery.isLoading ? 'Loading…' : collection?.name ?? 'Collection'}
             </div>
             {collection && (
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 2 }}>
                 {collection.item_count === 1 ? '1 post' : `${collection.item_count} posts`}
               </div>
             )}
@@ -148,10 +147,10 @@ export default function CollectionDetailPage() {
                 style={{
                   width: 36,
                   height: 36,
-                  borderRadius: 9999,
-                  background: menuOpen ? 'var(--bg-hover)' : 'transparent',
+                  borderRadius: 8,
+                  background: menuOpen ? 'var(--hover)' : 'transparent',
                   border: 'none',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -169,8 +168,8 @@ export default function CollectionDetailPage() {
                     top: 42,
                     right: 0,
                     minWidth: 180,
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
+                    background: 'var(--raise)',
+                    border: '1px solid var(--line)',
                     borderRadius: 12,
                     padding: 6,
                     boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
@@ -181,7 +180,7 @@ export default function CollectionDetailPage() {
                     type="button"
                     role="menuitem"
                     onClick={() => { setMenuOpen(false); setEditing(true); }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                     style={{
                       width: '100%',
@@ -207,7 +206,7 @@ export default function CollectionDetailPage() {
                     type="button"
                     role="menuitem"
                     onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral-soft)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--danger-soft)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                     style={{
                       width: '100%',
@@ -219,7 +218,7 @@ export default function CollectionDetailPage() {
                       border: 'none',
                       borderRadius: 8,
                       cursor: 'pointer',
-                      color: 'var(--coral)',
+                      color: 'var(--danger)',
                       fontSize: 13,
                       fontFamily: 'inherit',
                       fontWeight: 500,
@@ -236,7 +235,7 @@ export default function CollectionDetailPage() {
         </div>
 
         {collection?.description && (
-          <div style={{ padding: '0 20px 14px', color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.6 }}>
+          <div style={{ padding: '0 20px 14px', color: 'var(--sec)', fontSize: 14, lineHeight: 1.6 }}>
             {collection.description}
           </div>
         )}
@@ -245,16 +244,16 @@ export default function CollectionDetailPage() {
       {collectionQuery.isError ? (
         <EmptyState title="Collection not found" subtitle="This collection may have been deleted." />
       ) : threadsQuery.isLoading ? (
-        Array.from({ length: 3 }, (_, i) => <ThreadCardSkeleton key={i} />)
+        Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)
       ) : threadsQuery.isError ? (
         <EmptyState title="Couldn’t load posts" subtitle="Try again in a moment." />
       ) : threads.length === 0 ? (
         <div style={{ padding: '64px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <Bookmark size={32} strokeWidth={1.6} color="var(--text-tertiary)" />
+          <Bookmark size={32} color="var(--ter)" />
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.02em' }}>
             No posts in this collection yet
           </div>
-          <div style={{ fontSize: 14, color: 'var(--text-tertiary)', maxWidth: 320, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 14, color: 'var(--ter)', maxWidth: 320, lineHeight: 1.6 }}>
             Save a bookmark to this collection from your bookmarks list.
           </div>
         </div>
@@ -281,18 +280,17 @@ export default function CollectionDetailPage() {
         />
       )}
 
-      <DeletePostModal
-        open={confirmDelete}
-        isPending={deleteMutation.isPending}
-        onConfirm={handleDelete}
-        onCancel={() => { if (!deleteMutation.isPending) setConfirmDelete(false); }}
-        title="Delete collection?"
-        description={
-          collection
-            ? `“${collection.name}” will be removed. The bookmarked posts will still be in your bookmarks.`
-            : "This collection will be removed. The bookmarked posts will still be in your bookmarks."
-        }
-      />
+      {confirmDelete && (
+        <Ask
+          title={`Delete ${collection?.name ?? 'this collection'}?`}
+          text="The posts stay in Everything you saved."
+          ok="Delete collection"
+          danger
+          busy={deleteMutation.isPending}
+          onOk={handleDelete}
+          onClose={() => { if (!deleteMutation.isPending) setConfirmDelete(false); }}
+        />
+      )}
     </div>
   );
 }
@@ -306,7 +304,7 @@ interface CollectionThreadRowProps {
 function CollectionThreadRow({ thread, removing, onRemove }: CollectionThreadRowProps) {
   return (
     <div style={{ position: 'relative' }}>
-      <ThreadCard thread={thread} />
+      <PostCard post={thread} />
       <button
         type="button"
         onClick={onRemove}
@@ -319,10 +317,10 @@ function CollectionThreadRow({ thread, removing, onRemove }: CollectionThreadRow
           right: 14,
           height: 30,
           padding: '0 12px',
-          borderRadius: 9999,
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          color: 'var(--coral)',
+          borderRadius: 8,
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
+          color: 'var(--danger)',
           cursor: removing ? 'not-allowed' : 'pointer',
           display: 'inline-flex',
           alignItems: 'center',
@@ -333,10 +331,10 @@ function CollectionThreadRow({ thread, removing, onRemove }: CollectionThreadRow
           zIndex: 5,
           opacity: removing ? 0.6 : 1,
         }}
-        onMouseEnter={(e) => { if (!removing) e.currentTarget.style.background = 'var(--coral-soft)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--bg-card)'; }}
+        onMouseEnter={(e) => { if (!removing) e.currentTarget.style.background = 'var(--danger-soft)'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--raise)'; }}
       >
-        <Trash2 size={13} strokeWidth={2} />
+        <Trash2 size={13} />
         {removing ? 'Removing…' : 'Remove'}
       </button>
     </div>

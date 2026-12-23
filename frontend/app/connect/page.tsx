@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { ConnectList } from '@/components/connect/ConnectList';
 import { useMutualSuggestions, useFacultySuggestions } from '@/hooks/useSuggestions';
 
@@ -35,8 +35,7 @@ function ConnectPageInner() {
           position: 'sticky',
           top: 0,
           zIndex: 20,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          background: 'var(--bg)',
           padding: '12px 16px',
           display: 'flex',
           alignItems: 'center',
@@ -60,7 +59,7 @@ function ConnectPageInner() {
             flexShrink: 0,
           }}
         >
-          <ArrowLeft size={20} strokeWidth={1.8} />
+          <ArrowLeft size={20} />
         </button>
         <div style={{ fontWeight: 800, fontSize: 19, color: 'var(--text)', letterSpacing: '-0.02em' }}>
           Follow
@@ -72,12 +71,11 @@ function ConnectPageInner() {
         role="tablist"
         style={{
           display: 'flex',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           position: 'sticky',
           top: 65,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          background: 'var(--bg)',
         }}
       >
         {TABS.map((tab) => (
@@ -95,8 +93,8 @@ function ConnectPageInner() {
               cursor: 'pointer',
               fontSize: 15,
               fontWeight: activeTab === tab.id ? 700 : 400,
-              color: activeTab === tab.id ? 'var(--text)' : 'var(--text-tertiary)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent)' : '2px solid transparent',
+              color: activeTab === tab.id ? 'var(--text)' : 'var(--ter)',
+              borderBottom: activeTab === tab.id ? '2px solid var(--link)' : '2px solid transparent',
               fontFamily: 'inherit',
               letterSpacing: '-0.01em',
               whiteSpace: 'nowrap',

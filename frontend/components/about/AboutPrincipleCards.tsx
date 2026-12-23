@@ -1,18 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import {
-  ShieldCheck,
-  Users,
-  GraduationCap,
-  EyeOff,
-  Compass,
-  HeartHandshake,
-  type LucideIcon,
-} from 'lucide-react';
+import { ShieldCheck, Users, GraduationCap, EyeOff, Compass, type AppIconType } from '@/components/ui/icons';
+import { HeartHandshake } from 'lucide-react';
 
 type Principle = {
-  Icon: LucideIcon;
+  Icon: AppIconType;
   title: string;
   body: string;
 };

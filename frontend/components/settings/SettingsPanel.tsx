@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 
 interface SettingsPanelProps {
@@ -17,11 +17,10 @@ export function SettingsPanel({ title, description, children }: SettingsPanelPro
         className="settings-panel-header"
         style={{
           padding: '14px 20px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           position: 'sticky',
           top: 0,
           background: 'var(--bg)',
-          backdropFilter: 'blur(8px)',
           zIndex: 10,
           display: 'flex',
           alignItems: 'center',
@@ -40,7 +39,7 @@ export function SettingsPanel({ title, description, children }: SettingsPanelPro
             borderRadius: '50%',
             color: 'var(--text)',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--hover)'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
         >
           <ArrowLeft size={18} />
@@ -50,7 +49,7 @@ export function SettingsPanel({ title, description, children }: SettingsPanelPro
             {title}
           </h2>
           {description && (
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-tertiary)' }}>
+            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ter)' }}>
               {description}
             </p>
           )}
@@ -74,16 +73,16 @@ export function SettingsField({ label, htmlFor, error, hint, children }: Setting
     <div style={{ marginBottom: 18 }}>
       <label
         htmlFor={htmlFor}
-        style={{ display: 'block', fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6, fontWeight: 500 }}
+        style={{ display: 'block', fontSize: 13, color: 'var(--ter)', marginBottom: 6, fontWeight: 500 }}
       >
         {label}
       </label>
       {children}
       {hint && !error && (
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{hint}</div>
+        <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 4 }}>{hint}</div>
       )}
       {error && (
-        <div style={{ fontSize: 12, color: 'var(--coral)', marginTop: 4 }}>{error}</div>
+        <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{error}</div>
       )}
     </div>
   );
@@ -91,8 +90,8 @@ export function SettingsField({ label, htmlFor, error, hint, children }: Setting
 
 export const settingsInputStyle = (hasError = false): React.CSSProperties => ({
   width: '100%',
-  background: 'var(--bg-subtle)',
-  border: `1px solid ${hasError ? 'var(--coral)' : 'var(--border)'}`,
+  background: 'var(--raise)',
+  border: `1px solid ${hasError ? 'var(--danger)' : 'var(--line)'}`,
   borderRadius: 8,
   padding: '10px 12px',
   color: 'var(--text)',
@@ -121,7 +120,7 @@ export function PrimaryButton({
         background: 'var(--text)',
         color: 'var(--bg)',
         border: 'none',
-        borderRadius: 10,
+        borderRadius: 8,
         padding: '11px 22px',
         fontWeight: 700,
         fontSize: 15,
@@ -143,7 +142,7 @@ export function SuccessBanner({ message }: { message?: string | null }) {
         padding: '10px 14px',
         background: 'oklch(70% 0.15 145 / 0.12)',
         border: '1px solid oklch(70% 0.15 145 / 0.3)',
-        borderRadius: 10,
+        borderRadius: 8,
         fontSize: 13,
         color: 'oklch(78% 0.15 145)',
         marginBottom: 16,
@@ -177,8 +176,8 @@ export function Toggle({
         position: 'relative',
         width: 44,
         height: 26,
-        borderRadius: 9999,
-        background: checked ? 'var(--accent)' : 'var(--border)',
+        borderRadius: 8,
+        background: checked ? 'var(--fill)' : 'var(--line)',
         border: 'none',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'background 0.15s ease',
@@ -219,13 +218,13 @@ export function SettingRow({
         alignItems: 'center',
         gap: 16,
         padding: '14px 0',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{title}</div>
         {description && (
-          <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: 'var(--ter)', marginTop: 2 }}>
             {description}
           </div>
         )}

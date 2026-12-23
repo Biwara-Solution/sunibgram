@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Flag } from 'lucide-react';
+import { Flag } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -87,7 +87,7 @@ export default function AdminReportsPage() {
       key: 'explanation',
       header: 'Reason',
       render: (r) => (
-        <span style={{ color: 'var(--text-secondary)', fontSize: 13, display: 'block', maxWidth: 320 }}>
+        <span style={{ color: 'var(--sec)', fontSize: 13, display: 'block', maxWidth: 320 }}>
           {r.explanation}
         </span>
       ),
@@ -146,25 +146,25 @@ export default function AdminReportsPage() {
             minWidth: 360,
             padding: 18,
             borderRadius: 16,
-            border: '1px solid var(--border)',
-            background: 'var(--bg-card)',
+            border: '1px solid var(--line)',
+            background: 'var(--raise)',
           }}
         >
-          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--text-secondary)' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--sec)' }}>
             Reports by Type
           </h3>
           {chartData.length === 0 ? (
-            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ter)' }}>
               No data
             </div>
           ) : (
             <div style={{ width: '100%', height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" stroke="var(--text-tertiary)" tick={{ fontSize: 11 }} />
-                  <YAxis stroke="var(--text-tertiary)" tick={{ fontSize: 11 }} allowDecimals={false} />
-                  <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }} />
+                  <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" stroke="var(--ter)" tick={{ fontSize: 11 }} />
+                  <YAxis stroke="var(--ter)" tick={{ fontSize: 11 }} allowDecimals={false} />
+                  <Tooltip contentStyle={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 8 }} />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                     {chartData.map((_, i) => (
                       <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
@@ -175,8 +175,8 @@ export default function AdminReportsPage() {
             </div>
           )}
         </div>
-        <div style={{ flex: 1, minWidth: 200, padding: 18, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
-          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--text-secondary)' }}>Summary</h3>
+        <div style={{ flex: 1, minWidth: 200, padding: 18, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--raise)' }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--sec)' }}>Summary</h3>
           <SummaryRow label="Total" value={reports.length} />
           {STATUS_OPTIONS.map((s) => (
             <SummaryRow
@@ -190,7 +190,7 @@ export default function AdminReportsPage() {
       </div>
 
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<Report>
@@ -199,7 +199,7 @@ export default function AdminReportsPage() {
             rowKey={(r) => r.id}
             loading={q.isLoading}
             empty="No reports match"
-            emptyIcon={<Flag size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<Flag size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>
@@ -222,7 +222,7 @@ export default function AdminReportsPage() {
 function SummaryRow({ label, value, badge }: { label: string; value: number; badge?: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
-      <span style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+      <span style={{ fontSize: 13, color: 'var(--sec)', textTransform: 'capitalize' }}>
         {badge ?? label}
       </span>
       <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{value}</span>

@@ -20,12 +20,11 @@ export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
       role="tablist"
       style={{
         display: 'flex',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         position: 'sticky',
         top: 77,
         zIndex: 10,
-        background: 'var(--bg-blur)',
-        backdropFilter: 'blur(12px)',
+        background: 'var(--bg)',
       }}
     >
       {TABS.map((tab) => {
@@ -48,7 +47,7 @@ export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: isActive ? 700 : 400,
-              color: isActive ? 'var(--text)' : 'var(--text-tertiary)',
+              color: isActive ? 'var(--text)' : 'var(--ter)',
               fontFamily: 'inherit',
               letterSpacing: '-0.01em',
               whiteSpace: 'nowrap',
@@ -57,7 +56,7 @@ export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
             <span
               style={{
                 padding: '16px 0',
-                borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                borderBottom: isActive ? '2px solid var(--link)' : '2px solid transparent',
                 marginBottom: -1,
               }}
             >

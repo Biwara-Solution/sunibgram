@@ -41,7 +41,7 @@ export function CommunityDiscoverCard({ community, onClick }: CommunityDiscoverC
         cursor: 'pointer',
         transition: 'background 0.12s',
       }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'var(--bg-subtle)'; }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'transparent'; }}
     >
       {/* Thumbnail */}
@@ -49,7 +49,7 @@ export function CommunityDiscoverCard({ community, onClick }: CommunityDiscoverC
         style={{
           width: 108,
           height: 108,
-          borderRadius: 20,
+          borderRadius: 12,
           flexShrink: 0,
           overflow: 'hidden',
           background: thumbUrl ? `url(${thumbUrl}) center/cover no-repeat` : color,
@@ -82,7 +82,7 @@ export function CommunityDiscoverCard({ community, onClick }: CommunityDiscoverC
           {community.name}
         </div>
 
-        <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 2 }}>
+        <div style={{ fontSize: 14, color: 'var(--sec)', marginBottom: 2 }}>
           <span style={{ fontWeight: 600, color: 'var(--text)' }}>
             {formatCount(community.member_count)}
           </span>
@@ -90,7 +90,7 @@ export function CommunityDiscoverCard({ community, onClick }: CommunityDiscoverC
         </div>
 
         {community.category_name && (
-          <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 6 }}>
+          <div style={{ fontSize: 13, color: 'var(--ter)', marginBottom: 6 }}>
             {community.category_name}
           </div>
         )}
@@ -104,7 +104,7 @@ export function CommunityDiscoverCard({ community, onClick }: CommunityDiscoverC
                 avatarUrl={m.avatar_url || null}
                 size={29}
                 style={{
-                  border: '2px solid var(--bg-card)',
+                  border: '2px solid var(--raise)',
                   marginLeft: i > 0 ? -9 : 0,
                   zIndex: 5 - i,
                   position: 'relative',

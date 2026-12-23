@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, MapPin, MessageCircle } from 'lucide-react';
+import { CalendarDays, MapPin, MessageCircle } from '@/components/ui/icons';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useCommunityEvents } from '@/hooks/useCommunityEvents';
 import type { CommunityEventListItem } from '@/lib/services/communityEvents';
@@ -31,37 +31,37 @@ function EventCard({ event }: { event: CommunityEventListItem }) {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: 14,
-        border: '1px solid var(--border)',
+        borderRadius: 12,
+        border: '1px solid var(--line)',
         overflow: 'hidden',
         textDecoration: 'none',
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
       }}
       className="ce-card"
     >
-      <div className="ce-card-banner" style={{ aspectRatio: '16 / 9', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+      <div className="ce-card-banner" style={{ aspectRatio: '16 / 9', background: 'var(--raise)', overflow: 'hidden' }}>
         {event.banner_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={event.banner_url} alt={event.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ter)' }}>
             <CalendarDays size={32} />
           </div>
         )}
       </div>
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{event.title}</h3>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--sec)' }}>
           <CalendarDays size={14} />
           {formatRange(event.start_time, event.end_time)}
         </div>
         {event.location && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)' }}>
             <MapPin size={14} />
             {event.location}
           </div>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)', marginTop: 2 }}>
           <MessageCircle size={14} />
           {event.comment_count} {event.comment_count === 1 ? 'comment' : 'comments'}
         </div>
@@ -79,7 +79,7 @@ export function CommunityEventsTab({ communityId, isAdmin }: Props) {
       {isLoading ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
           {[0, 1, 2].map((i) => (
-            <div key={i} style={{ height: 220, borderRadius: 14, background: 'var(--bg-subtle)' }} />
+            <div key={i} style={{ height: 220, borderRadius: 12, background: 'var(--raise)' }} />
           ))}
         </div>
       ) : events.length === 0 ? (

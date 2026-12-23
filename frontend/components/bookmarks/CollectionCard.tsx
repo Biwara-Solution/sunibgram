@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Bookmark, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Bookmark, MoreHorizontal, Pencil, Trash2 } from '@/components/ui/icons';
 import type { BookmarkCollection } from '@/lib/services/bookmarkCollections';
 
 interface CollectionCardProps {
@@ -23,9 +23,9 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
       onMouseLeave={() => { setHovered(false); setMenuOpen(false); }}
       style={{
         position: 'relative',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         borderRadius: 16,
-        background: hovered ? 'var(--bg-hover)' : 'var(--bg-card)',
+        background: hovered ? 'var(--hover)' : 'var(--raise)',
         transition: 'background 0.12s ease',
       }}
     >
@@ -46,16 +46,16 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
             style={{
               width: 36,
               height: 36,
-              borderRadius: 10,
-              background: 'var(--accent-soft)',
+              borderRadius: 8,
+              background: 'var(--hover)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent)',
+              color: 'var(--link)',
               flexShrink: 0,
             }}
           >
-            <Bookmark size={18} strokeWidth={2} />
+            <Bookmark size={18} />
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div
@@ -71,7 +71,7 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
             >
               {collection.name}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 2 }}>
               {itemLabel}
             </div>
           </div>
@@ -80,7 +80,7 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
           <div
             style={{
               fontSize: 13,
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               lineHeight: 1.5,
               display: '-webkit-box',
               WebkitLineClamp: 2,
@@ -106,10 +106,10 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
             style={{
               width: 32,
               height: 32,
-              borderRadius: 9999,
-              background: menuOpen ? 'var(--bg-hover)' : 'transparent',
+              borderRadius: 8,
+              background: menuOpen ? 'var(--hover)' : 'transparent',
               border: 'none',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -126,8 +126,8 @@ export function CollectionCard({ collection, onEdit, onDelete }: CollectionCardP
                 top: 36,
                 right: 0,
                 minWidth: 160,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
+                background: 'var(--raise)',
+                border: '1px solid var(--line)',
                 borderRadius: 12,
                 padding: 6,
                 boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
@@ -170,7 +170,7 @@ function MenuButton({ icon, label, destructive, onClick }: MenuButtonProps) {
       type="button"
       role="menuitem"
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = destructive ? 'var(--coral-soft)' : 'var(--bg-hover)'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = destructive ? 'var(--danger-soft)' : 'var(--hover)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
       style={{
         width: '100%',
@@ -182,7 +182,7 @@ function MenuButton({ icon, label, destructive, onClick }: MenuButtonProps) {
         border: 'none',
         borderRadius: 8,
         cursor: 'pointer',
-        color: destructive ? 'var(--coral)' : 'var(--text)',
+        color: destructive ? 'var(--danger)' : 'var(--text)',
         fontSize: 13,
         fontFamily: 'inherit',
         fontWeight: 500,

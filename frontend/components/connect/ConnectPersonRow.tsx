@@ -20,8 +20,8 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
       onClick={goToProfile}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToProfile(); } }}
       className="flex cursor-pointer items-start gap-3 transition-colors"
-      style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+      style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)' }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       <Avatar username={person.username} avatarUrl={person.userProfilePic || null} size="md" />
@@ -34,7 +34,7 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
                 {person.name}
               </span>
             </div>
-            <div className="truncate text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
+            <div className="truncate text-[14px]" style={{ color: 'var(--ter)' }}>
               @{person.username}
             </div>
           </div>

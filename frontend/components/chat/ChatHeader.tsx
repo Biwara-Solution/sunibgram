@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import type { ChatRoom } from '@/lib/services/chat';
 import type { UserProfile } from '@/lib/services/profile';
@@ -32,9 +32,9 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
         alignItems: 'center',
         gap: 12,
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         flexShrink: 0,
-        background: 'var(--bg-card)',
+        background: 'var(--raise)',
       }}
     >
       {onBack && (
@@ -49,7 +49,7 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
             justifyContent: 'center',
             width: 36,
             height: 36,
-            borderRadius: 9999,
+            borderRadius: 8,
             border: 'none',
             background: 'transparent',
             color: 'var(--text)',
@@ -57,7 +57,7 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
             marginLeft: -6,
           }}
         >
-          <ArrowLeft size={22} strokeWidth={2} />
+          <ArrowLeft size={22} />
         </button>
       )}
       {/* Avatar */}
@@ -74,7 +74,7 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
               width: 36,
               height: 36,
               borderRadius: '50%',
-              background: 'var(--accent)',
+              background: 'var(--fill)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -101,10 +101,10 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
                 position: 'absolute',
                 bottom: -2,
                 right: -2,
-                background: 'var(--bg-card)',
-                borderRadius: 10,
+                background: 'var(--raise)',
+                borderRadius: 8,
                 padding: '2px 5px',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 display: 'flex',
                 gap: 3,
                 alignItems: 'center',
@@ -117,7 +117,7 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
                     width: 4,
                     height: 4,
                     borderRadius: '50%',
-                    background: 'var(--accent)',
+                    background: 'var(--fill)',
                     display: 'inline-block',
                     animation: `bounce 1.1s ease-in-out ${i * 0.18}s infinite`,
                   }}
@@ -146,7 +146,7 @@ export function ChatHeader({ room, otherProfile, isTyping, onGroupSettings, onBa
           {displayName}
         </div>
         {subtitle && (
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
+          <div style={{ fontSize: 12, color: 'var(--ter)', marginTop: 1 }}>
             {subtitle}
           </div>
         )}

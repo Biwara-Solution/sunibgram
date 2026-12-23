@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { getNotificationTypeConfig } from './notificationTypeUtils';
 import type { NotificationItem } from '@/lib/services/notifications';
@@ -52,13 +52,13 @@ export function NotificationCard({ notification, onDelete, isDeleting }: Notific
         alignItems: 'center',
         gap: 12,
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid var(--line)',
         transition: 'background 0.12s',
         position: 'relative',
         borderLeft: `3px solid transparent`,
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.background = 'var(--bg-subtle)';
+        (e.currentTarget as HTMLDivElement).style.background = 'var(--raise)';
         (e.currentTarget as HTMLDivElement).style.borderLeftColor = color;
       }}
       onMouseLeave={(e) => {
@@ -96,7 +96,7 @@ export function NotificationCard({ notification, onDelete, isDeleting }: Notific
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid var(--bg-card)',
+              border: '2px solid var(--raise)',
             }}
           >
             <Icon size={10} color="#fff" strokeWidth={2.5} />
@@ -107,9 +107,9 @@ export function NotificationCard({ notification, onDelete, isDeleting }: Notific
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text)', lineHeight: 1.4 }}>
             <span style={{ fontWeight: 600 }}>{notification.actor.name}</span>
             {' '}
-            <span style={{ color: 'var(--text-secondary)' }}>{notification.message}</span>
+            <span style={{ color: 'var(--sec)' }}>{notification.message}</span>
           </p>
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3, display: 'block' }}>
+          <span style={{ fontSize: 12, color: 'var(--ter)', marginTop: 3, display: 'block' }}>
             {formatRelativeTime(notification.created_at)}
           </span>
         </div>
@@ -126,20 +126,20 @@ export function NotificationCard({ notification, onDelete, isDeleting }: Notific
           cursor: isDeleting ? 'default' : 'pointer',
           opacity: isDeleting ? 0.4 : 0.6,
           padding: 6,
-          borderRadius: 6,
-          color: 'var(--text-tertiary)',
+          borderRadius: 4,
+          color: 'var(--ter)',
           display: 'flex',
           alignItems: 'center',
           transition: 'opacity 0.12s, color 0.12s',
         }}
         onMouseEnter={(e) => {
           if (!isDeleting) {
-            (e.currentTarget as HTMLButtonElement).style.color = 'var(--error, #ef4444)';
+            (e.currentTarget as HTMLButtonElement).style.color = 'var(--danger)';
             (e.currentTarget as HTMLButtonElement).style.opacity = '1';
           }
         }}
         onMouseLeave={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-tertiary)';
+          (e.currentTarget as HTMLButtonElement).style.color = 'var(--ter)';
           (e.currentTarget as HTMLButtonElement).style.opacity = isDeleting ? '0.4' : '0.6';
         }}
       >

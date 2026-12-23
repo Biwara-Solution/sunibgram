@@ -1,6 +1,6 @@
 import { api } from '../api';
 
-export type UserTheme = 'black' | 'white';
+export type UserTheme = 'black' | 'white' | 'system';
 
 export interface UserSettings {
   user_id: number;

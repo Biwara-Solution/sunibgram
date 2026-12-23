@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, ChevronLeft } from 'lucide-react';
+import { X, ChevronLeft } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { useExplorePeople, useSuggestedPeople } from '@/hooks/useExplore';
 import { useCreatePrivateRoom, useCreateGroupRoom } from '@/hooks/chat/useCreateChatRoom';
@@ -89,8 +89,8 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
     >
       <div
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           width: 560,
           maxWidth: 'calc(100vw - 32px)',
@@ -108,7 +108,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             flexShrink: 0,
           }}
         >
@@ -121,11 +121,11 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   border: 'none',
                   cursor: 'pointer',
                   padding: 4,
-                  borderRadius: 6,
+                  borderRadius: 4,
                   display: 'flex',
                 }}
               >
-                <ChevronLeft size={18} style={{ color: 'var(--text-muted)' }} />
+                <ChevronLeft size={18} style={{ color: 'var(--ter)' }} />
               </button>
             )}
             <span style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>
@@ -139,11 +139,11 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
               border: 'none',
               cursor: 'pointer',
               padding: 4,
-              borderRadius: 6,
+              borderRadius: 4,
               display: 'flex',
             }}
           >
-            <X size={18} style={{ color: 'var(--text-muted)' }} />
+            <X size={18} style={{ color: 'var(--ter)' }} />
           </button>
         </div>
 
@@ -153,7 +153,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
             <div
               style={{
                 padding: '10px 16px',
-                borderBottom: '1px solid var(--border)',
+                borderBottom: '1px solid var(--line)',
                 flexShrink: 0,
                 display: 'flex',
                 alignItems: 'flex-start',
@@ -165,7 +165,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
               <span
                 style={{
                   fontSize: 14,
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   paddingTop: 5,
                   flexShrink: 0,
                   lineHeight: 1,
@@ -182,10 +182,10 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 4,
-                    background: 'var(--accent)',
+                    background: 'var(--fill)',
                     color: '#fff',
                     border: 'none',
-                    borderRadius: 20,
+                    borderRadius: 12,
                     padding: '3px 8px 3px 4px',
                     fontSize: 13,
                     fontWeight: 500,
@@ -228,7 +228,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                 padding: '8px 20px 4px',
                 fontSize: 11,
                 fontWeight: 600,
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
                 flexShrink: 0,
@@ -245,8 +245,8 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                     key={i}
                     style={{
                       height: 60,
-                      borderRadius: 10,
-                      background: 'var(--skeleton, oklch(16% 0.005 260))',
+                      borderRadius: 8,
+                      background: 'var(--hover)',
                       marginBottom: 4,
                       animation: 'pulse 1.5s ease-in-out infinite',
                     }}
@@ -257,7 +257,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   style={{
                     textAlign: 'center',
                     padding: '32px 20px',
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     fontSize: 13,
                   }}
                 >
@@ -278,13 +278,13 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                         padding: '10px 12px',
                         background: 'none',
                         border: 'none',
-                        borderRadius: 10,
+                        borderRadius: 8,
                         cursor: 'pointer',
                         textAlign: 'left',
                         transition: 'background 0.1s',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'var(--sidebar-hover)';
+                        e.currentTarget.style.background = 'var(--hover)';
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background = 'none';
@@ -316,7 +316,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                             {u.name || u.username}
                           </span>
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: 12, color: 'var(--ter)' }}>
                           @{u.username}
                         </div>
                       </div>
@@ -327,8 +327,8 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                           width: 24,
                           height: 24,
                           borderRadius: '50%',
-                          border: sel ? 'none' : '2px solid var(--border)',
-                          background: sel ? 'var(--accent)' : 'transparent',
+                          border: sel ? 'none' : '2px solid var(--line)',
+                          background: sel ? 'var(--fill)' : 'transparent',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -358,7 +358,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
             <div
               style={{
                 padding: '12px 16px',
-                borderTop: '1px solid var(--border)',
+                borderTop: '1px solid var(--line)',
                 flexShrink: 0,
               }}
             >
@@ -371,9 +371,9 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   padding: '13px',
                   borderRadius: 12,
                   background:
-                    selected.length === 0 ? 'var(--border)' : 'var(--accent)',
+                    selected.length === 0 ? 'var(--line)' : 'var(--link)',
                   border: 'none',
-                  color: selected.length === 0 ? 'var(--text-muted)' : '#fff',
+                  color: selected.length === 0 ? 'var(--ter)' : '#fff',
                   fontWeight: 600,
                   fontSize: 15,
                   cursor: selected.length === 0 || isPending ? 'not-allowed' : 'pointer',
@@ -407,7 +407,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
                     marginBottom: 10,
@@ -424,8 +424,8 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                         alignItems: 'center',
                         gap: 6,
                         background: 'var(--bg)',
-                        border: '1px solid var(--border)',
-                        borderRadius: 20,
+                        border: '1px solid var(--line)',
+                        borderRadius: 12,
                         padding: '4px 10px 4px 4px',
                       }}
                     >
@@ -454,7 +454,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
                     marginBottom: 8,
@@ -473,8 +473,8 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   style={{
                     width: '100%',
                     background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
+                    border: '1px solid var(--line)',
+                    borderRadius: 8,
                     padding: '11px 14px',
                     fontSize: 14,
                     color: 'var(--text)',
@@ -483,16 +483,16 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                     boxSizing: 'border-box',
                   }}
                   onFocus={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--accent)';
+                    e.currentTarget.style.borderColor = 'var(--link)';
                   }}
                   onBlur={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--border)';
+                    e.currentTarget.style.borderColor = 'var(--line)';
                   }}
                 />
                 <div
                   style={{
                     fontSize: 12,
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     textAlign: 'right',
                     marginTop: 4,
                   }}
@@ -505,7 +505,7 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
             <div
               style={{
                 padding: '12px 16px',
-                borderTop: '1px solid var(--border)',
+                borderTop: '1px solid var(--line)',
                 flexShrink: 0,
               }}
             >
@@ -517,9 +517,9 @@ export function NewChatModal({ onClose, onRoomCreated }: NewChatModalProps) {
                   width: '100%',
                   padding: '13px',
                   borderRadius: 12,
-                  background: !groupName.trim() ? 'var(--border)' : 'var(--accent)',
+                  background: !groupName.trim() ? 'var(--line)' : 'var(--fill)',
                   border: 'none',
-                  color: !groupName.trim() ? 'var(--text-muted)' : '#fff',
+                  color: !groupName.trim() ? 'var(--ter)' : '#fff',
                   fontWeight: 600,
                   fontSize: 15,
                   cursor: !groupName.trim() || isPending ? 'not-allowed' : 'pointer',

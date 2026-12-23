@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, MapPin, Search } from 'lucide-react';
+import { CalendarDays, MapPin, Search } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -38,8 +38,8 @@ export default function AdminEventsPage() {
           <Link href={`/admin/events/${e.id}`} style={{ fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}>
             {e.title}
           </Link>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-            <MapPin size={11} strokeWidth={2} />
+          <div style={{ fontSize: 12, color: 'var(--ter)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+            <MapPin size={11} />
             {e.location || 'No venue'}
           </div>
         </div>
@@ -52,7 +52,7 @@ export default function AdminEventsPage() {
         e.audience && e.audience.length > 0 ? (
           <AudienceBadges audience={e.audience} max={2} />
         ) : (
-          <span style={{ color: 'var(--text-tertiary)' }}>—</span>
+          <span style={{ color: 'var(--ter)' }}>—</span>
         ),
     },
     {
@@ -68,7 +68,7 @@ export default function AdminEventsPage() {
       render: (e) => (
         <div style={{ fontSize: 13 }}>
           <div style={{ color: 'var(--text)' }}>{fmtDateTime(e.start_time)}</div>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>→ {fmtDateTime(e.end_time)}</div>
+          <div style={{ color: 'var(--ter)', fontSize: 12 }}>→ {fmtDateTime(e.end_time)}</div>
         </div>
       ),
     },
@@ -101,7 +101,7 @@ export default function AdminEventsPage() {
     >
       <div className="admin-toolbar">
         <div className="admin-search">
-          <Search size={16} strokeWidth={2} />
+          <Search size={16} />
           <input
             value={name}
             onChange={(e) => { setName(e.target.value); setPage(1); }}
@@ -128,7 +128,7 @@ export default function AdminEventsPage() {
       </div>
 
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<AdminEvent>
@@ -137,7 +137,7 @@ export default function AdminEventsPage() {
             rowKey={(e) => e.id}
             loading={q.isLoading}
             empty="No events match"
-            emptyIcon={<CalendarDays size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<CalendarDays size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>

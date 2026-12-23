@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, GraduationCap, MapPin, ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { CalendarClock, GraduationCap, MapPin, ShieldCheck, Users as UsersIcon } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -19,7 +19,7 @@ function RoleChip({ role }: { role: string }) {
   const cls = r === 'admin' ? 'admin-chip admin-chip-accent' : r === 'lecturer' ? 'admin-chip admin-chip-green' : 'admin-chip';
   return (
     <span className={cls}>
-      <ShieldCheck size={12} strokeWidth={2.2} />
+      <ShieldCheck size={12} />
       {role || 'user'}
     </span>
   );
@@ -71,7 +71,7 @@ export default function AdminUsersPage() {
             <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{u.username}</div>
+            <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{u.username}</div>
           </div>
         </div>
       ),
@@ -84,16 +84,16 @@ export default function AdminUsersPage() {
       sortValue: (u) => u.faculty?.faculty_name ?? '',
       render: (u) =>
         u.faculty?.faculty_name ? (
-          <span style={{ color: 'var(--text-secondary)' }}>{u.faculty.faculty_name}</span>
+          <span style={{ color: 'var(--sec)' }}>{u.faculty.faculty_name}</span>
         ) : (
-          <span style={{ color: 'var(--text-tertiary)' }}>—</span>
+          <span style={{ color: 'var(--ter)' }}>—</span>
         ),
     },
     {
       key: 'joined',
       header: 'Joined',
       sortValue: (u) => (u.created_at ? new Date(u.created_at).getTime() : 0),
-      render: (u) => <span style={{ color: 'var(--text-secondary)' }}>{fmtDate(u.created_at)}</span>,
+      render: (u) => <span style={{ color: 'var(--sec)' }}>{fmtDate(u.created_at)}</span>,
     },
     {
       key: 'actions',
@@ -142,7 +142,7 @@ export default function AdminUsersPage() {
       }
     >
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<AdminUser>
@@ -152,7 +152,7 @@ export default function AdminUsersPage() {
             loading={q.isLoading}
             onRowClick={(u) => setSelectedId(u.user_id)}
             empty="No users match"
-            emptyIcon={<UsersIcon size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<UsersIcon size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>
@@ -170,7 +170,7 @@ export default function AdminUsersPage() {
                 <img
                   src={detail.banner_url}
                   alt=""
-                  style={{ width: '100%', height: 96, objectFit: 'cover', borderRadius: '14px 14px 0 0', border: '1px solid var(--border)', borderBottom: 'none' }}
+                  style={{ width: '100%', height: 96, objectFit: 'cover', borderRadius: '14px 14px 0 0', border: '1px solid var(--line)', borderBottom: 'none' }}
                 />
               )}
               <div className="admin-detail-hero" style={detail.banner_url ? { borderRadius: '0 0 16px 16px' } : undefined}>
@@ -182,9 +182,9 @@ export default function AdminUsersPage() {
                     </span>
                     <RoleChip role={detail.role_name} />
                   </div>
-                  <div style={{ fontSize: 14, color: 'var(--text-tertiary)', marginTop: 2 }}>@{detail.username}</div>
+                  <div style={{ fontSize: 14, color: 'var(--ter)', marginTop: 2 }}>@{detail.username}</div>
                   {detail.bio && (
-                    <p style={{ marginTop: 8, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{detail.bio}</p>
+                    <p style={{ marginTop: 8, fontSize: 13, color: 'var(--sec)', lineHeight: 1.5 }}>{detail.bio}</p>
                   )}
                 </div>
               </div>
@@ -210,7 +210,7 @@ export default function AdminUsersPage() {
         }
       >
         {detailQ.isLoading && !detail && (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)' }}>Loading…</div>
+          <div style={{ padding: 24, textAlign: 'center', color: 'var(--ter)' }}>Loading…</div>
         )}
         {detail && detailTab === 'account' && (
           <>
@@ -222,7 +222,7 @@ export default function AdminUsersPage() {
             <DetailRow label="Onboarding">{detail.onboarding_completed ? 'Completed' : 'Incomplete'}</DetailRow>
             <DetailRow label="Joined">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <CalendarClock size={14} strokeWidth={2} style={{ color: 'var(--text-tertiary)' }} />
+                <CalendarClock size={14} style={{ color: 'var(--ter)' }} />
                 {fmtDateTime(detail.created_at)}
               </span>
             </DetailRow>
@@ -233,7 +233,7 @@ export default function AdminUsersPage() {
             <DetailRow label="Faculty">
               {detail.faculty?.faculty_name ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <GraduationCap size={14} strokeWidth={2} style={{ color: 'var(--text-tertiary)' }} />
+                  <GraduationCap size={14} style={{ color: 'var(--ter)' }} />
                   {detail.faculty.faculty_name}
                 </span>
               ) : (
@@ -243,7 +243,7 @@ export default function AdminUsersPage() {
             <DetailRow label="Campus">
               {detail.faculty_location ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <MapPin size={14} strokeWidth={2} style={{ color: 'var(--text-tertiary)' }} />
+                  <MapPin size={14} style={{ color: 'var(--ter)' }} />
                   {detail.faculty_location.name}
                 </span>
               ) : (

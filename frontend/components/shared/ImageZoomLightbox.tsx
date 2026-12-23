@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from '@/components/ui/icons';
 
 interface ImageZoomLightboxProps {
   images: string[];
@@ -69,7 +69,6 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
           border: 'none',
           cursor: 'default',
           background: 'rgba(0,0,0,0.8)',
-          backdropFilter: 'blur(8px)',
         }}
       />
 
@@ -85,8 +84,8 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
           width: 'auto',
           maxWidth: '92vw',
           maxHeight: '92vh',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           overflow: 'hidden',
           boxShadow: '0 12px 48px rgba(0,0,0,0.55)',
@@ -100,7 +99,7 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
             justifyContent: 'space-between',
             gap: 12,
             padding: '12px 14px 12px 18px',
-            borderBottom: '1px solid var(--border)',
+            borderBottom: '1px solid var(--line)',
             flexShrink: 0,
           }}
         >
@@ -121,7 +120,7 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
               </span>
             )}
             {multi && (
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0 }}>
+              <span style={{ fontSize: 12, color: 'var(--ter)', flexShrink: 0 }}>
                 {index + 1}/{images.length}
               </span>
             )}
@@ -208,7 +207,7 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
               justifyContent: 'center',
               gap: 6,
               padding: '10px 0 12px',
-              borderTop: '1px solid var(--border)',
+              borderTop: '1px solid var(--line)',
               flexShrink: 0,
             }}
           >
@@ -222,7 +221,7 @@ export function ImageZoomLightbox({ images, index, title, onClose, onNavigate }:
                   width: i === index ? 20 : 8,
                   height: 8,
                   borderRadius: 4,
-                  background: i === index ? 'var(--text)' : 'var(--border)',
+                  background: i === index ? 'var(--text)' : 'var(--line)',
                   border: 'none',
                   cursor: 'pointer',
                   padding: 0,

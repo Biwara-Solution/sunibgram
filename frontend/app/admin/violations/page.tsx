@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from '@/components/ui/icons';
 import { useAuthStore } from '@/stores/authStore';
 import { AdminPage } from '@/components/admin/AdminPage';
 import { DataTable, Column } from '@/components/admin/DataTable';
@@ -59,7 +59,7 @@ export default function AdminViolationsPage() {
 
   const columns: Column<Violation>[] = [
     { key: 'name', header: 'Name', sortValue: (r) => r.name?.toLowerCase(), render: (r) => <span style={{ fontWeight: 600 }}>{r.name}</span> },
-    { key: 'desc', header: 'Description', render: (r) => <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{r.description || '—'}</span> },
+    { key: 'desc', header: 'Description', render: (r) => <span style={{ color: 'var(--sec)', fontSize: 13 }}>{r.description || '—'}</span> },
     {
       key: 'actions',
       header: '',
@@ -97,7 +97,7 @@ export default function AdminViolationsPage() {
       }
     >
       {q.isError ? (
-        <div style={{ padding: 40, color: 'var(--coral)' }}>{(q.error as Error).message}</div>
+        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
       ) : (
         <>
           <DataTable<Violation>
@@ -106,7 +106,7 @@ export default function AdminViolationsPage() {
             rowKey={(r) => r.id}
             loading={q.isLoading}
             empty="No report types yet"
-            emptyIcon={<ShieldAlert size={28} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} />}
+            emptyIcon={<ShieldAlert size={28} style={{ color: 'var(--ter)' }} />}
           />
           <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </>

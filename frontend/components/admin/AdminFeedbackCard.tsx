@@ -1,6 +1,6 @@
 'use client';
 
-import { ThumbsUp, ThumbsDown, ImageIcon } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, ImageIcon } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { AdminFeedbackTypeBadge, AdminFeedbackStatusBadge } from './FeedbackBadges';
 import type { Feedback } from '@/lib/services/admin/types';
@@ -43,9 +43,9 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
         flexDirection: 'column',
         gap: 10,
         padding: 16,
-        border: '1px solid var(--border)',
-        borderRadius: 14,
-        background: 'var(--bg-card)',
+        border: '1px solid var(--line)',
+        borderRadius: 12,
+        background: 'var(--raise)',
         cursor: 'pointer',
       }}
     >
@@ -61,12 +61,12 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
               {author?.name ?? author?.username ?? 'Unknown'}
             </span>
             {author?.username && (
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{author.username}</span>
+              <span style={{ fontSize: 12, color: 'var(--ter)' }}>@{author.username}</span>
             )}
             {feedback.created_at && (
               <>
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>·</span>
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+                <span style={{ fontSize: 12, color: 'var(--ter)' }}>·</span>
+                <span style={{ fontSize: 12, color: 'var(--ter)' }}>
                   {formatRelativeTime(feedback.created_at)}
                 </span>
               </>
@@ -97,7 +97,7 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
         <p
           style={{
             fontSize: 13.5,
-            color: 'var(--text-secondary)',
+            color: 'var(--sec)',
             lineHeight: 1.5,
             margin: 0,
             display: '-webkit-box',
@@ -127,7 +127,7 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
                 height: 56,
                 objectFit: 'cover',
                 borderRadius: 8,
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 display: 'block',
                 cursor: 'zoom-in',
               }}
@@ -140,7 +140,7 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
                 alignItems: 'center',
                 gap: 4,
                 fontSize: 12,
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
               }}
             >
               <ImageIcon size={13} />+{extra}
@@ -149,12 +149,12 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
         </div>
       )}
 
-      <footer style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--text-tertiary)' }}>
+      <footer style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--ter)' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>
-          <ThumbsUp size={13} strokeWidth={2} /> {feedback.likes ?? 0}
+          <ThumbsUp size={13} /> {feedback.likes ?? 0}
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>
-          <ThumbsDown size={13} strokeWidth={2} /> {feedback.dislikes ?? 0}
+          <ThumbsDown size={13} /> {feedback.dislikes ?? 0}
         </span>
       </footer>
     </article>

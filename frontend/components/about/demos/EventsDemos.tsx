@@ -2,17 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  CalendarDays,
-  MapPin,
-  Users,
-  Heart,
-  MessageCircle,
-  MoreHorizontal,
-  Send,
-  Repeat2,
-  Bookmark,
-} from 'lucide-react';
+import { CalendarDays, MapPin, Users, Heart, MessageCircle, MoreHorizontal, Send, Repeat2, Bookmark } from '@/components/ui/icons';
 
 /* ------------------------------------------------------------------ */
 /*  Shared primitives — mirror real EventCard                          */
@@ -23,7 +13,7 @@ function DemoShell({ title, children }: { title: string; children: ReactNode }) 
     <div className="sg-demo-shell">
       <div className="sg-demo-shell-header">
         <span>{title}</span>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>
+        <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>
           Sunibgram preview
         </span>
       </div>
@@ -36,9 +26,9 @@ function SgAvatar({ size = 40 }: { size?: number }) {
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
       <svg viewBox="0 0 100 100" width={size} height={size}>
-        <circle cx="50" cy="50" r="50" fill="var(--bg-hover)" />
-        <circle cx="50" cy="38" r="18" fill="var(--text-tertiary)" />
-        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--text-tertiary)" />
+        <circle cx="50" cy="50" r="50" fill="var(--hover)" />
+        <circle cx="50" cy="38" r="18" fill="var(--ter)" />
+        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--ter)" />
       </svg>
     </div>
   );
@@ -50,10 +40,10 @@ function OfficialBadge({ official }: { official: boolean }) {
       style={{
         fontSize: 11,
         fontWeight: 600,
-        color: official ? 'var(--accent)' : 'var(--text-tertiary)',
-        background: official ? 'var(--accent-soft)' : 'transparent',
-        border: `1px solid ${official ? 'var(--accent-soft)' : 'var(--border)'}`,
-        borderRadius: 999,
+        color: official ? 'var(--link)' : 'var(--ter)',
+        background: official ? 'var(--hover)' : 'transparent',
+        border: `1px solid ${official ? 'var(--hover)' : 'var(--line)'}`,
+        borderRadius: 8,
         padding: '1px 8px',
         whiteSpace: 'nowrap',
       }}
@@ -69,7 +59,7 @@ function EventRow({
   location,
   official,
   live = false,
-  thumbTint = 'color-mix(in oklab, var(--accent) 14%, var(--bg-subtle))',
+  thumbTint = 'color-mix(in oklab, var(--link) 14%, var(--raise))',
 }: {
   title: string;
   date: string;
@@ -85,24 +75,24 @@ function EventRow({
         alignItems: 'center',
         gap: 12,
         padding: '14px 20px',
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--raise)',
       }}
     >
       <div
         style={{
           width: 56,
           height: 56,
-          borderRadius: 10,
+          borderRadius: 8,
           background: thumbTint,
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <CalendarDays size={22} color="var(--text-tertiary)" />
+        <CalendarDays size={22} color="var(--ter)" />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -118,7 +108,7 @@ function EventRow({
                 gap: 4,
                 fontSize: 11,
                 fontWeight: 700,
-                color: 'var(--green)',
+                color: 'var(--ok)',
               }}
             >
               <span
@@ -126,7 +116,7 @@ function EventRow({
                   width: 6,
                   height: 6,
                   borderRadius: '50%',
-                  background: 'var(--green)',
+                  background: 'var(--ok)',
                   animation: 'sg-pulse 1.6s ease-in-out infinite',
                 }}
               />
@@ -134,11 +124,11 @@ function EventRow({
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)' }}>
           <CalendarDays size={13} />
           {date}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ter)', marginTop: 2 }}>
           <MapPin size={13} />
           {location}
         </div>
@@ -171,9 +161,9 @@ export function EventsDemoOfficial() {
   }, []);
 
   const statusTone =
-    status === 'approved' ? { color: 'var(--green)',  label: 'Approved · Official' } :
-    status === 'revision' ? { color: 'var(--amber)',  label: 'Revision requested' } :
-    { color: 'var(--text-tertiary)', label: 'Pending admin review' };
+    status === 'approved' ? { color: 'var(--ok)',  label: 'Approved · Official' } :
+    status === 'revision' ? { color: 'var(--warn)',  label: 'Revision requested' } :
+    { color: 'var(--ter)', label: 'Pending admin review' };
 
   return (
     <DemoShell title="Submit an event">
@@ -183,9 +173,9 @@ export function EventsDemoOfficial() {
         location="Binus Anggrek"
         official={status === 'approved'}
       />
-      <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg-card)' }}>
+      <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--raise)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.05em' }}>
             STATUS
           </span>
           <motion.span
@@ -197,18 +187,18 @@ export function EventsDemoOfficial() {
               alignItems: 'center',
               gap: 6,
               padding: '3px 10px',
-              borderRadius: 999,
+              borderRadius: 8,
               border: `1px solid ${statusTone.color}`,
               color: statusTone.color,
               fontSize: 12,
               fontWeight: 700,
             }}
           >
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: statusTone.color }} />
+            <span style={{ width: 6, height: 6, borderRadius: 8, background: statusTone.color }} />
             {statusTone.label}
           </motion.span>
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 13, color: 'var(--ter)', lineHeight: 1.5 }}>
           Submissions go through faculty review. Once approved, the event lands on the campus feed with a verified Official badge.
         </div>
       </div>
@@ -250,20 +240,20 @@ export function EventsDemoStudentMeetups() {
 
   return (
     <DemoShell title="Create a meetup">
-      <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--bg-card)' }}>
+      <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--raise)' }}>
         {FIELDS.map((f, i) => (
           <div key={f.label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.05em' }}>
               {f.label.toUpperCase()}
             </span>
             <div
               style={{
-                border: '1px solid var(--border)',
-                borderRadius: 10,
+                border: '1px solid var(--line)',
+                borderRadius: 8,
                 padding: '8px 12px',
                 fontSize: 14,
-                color: i < filled ? 'var(--text)' : 'var(--text-tertiary)',
-                background: 'var(--bg-card)',
+                color: i < filled ? 'var(--text)' : 'var(--ter)',
+                background: 'var(--raise)',
                 minHeight: 36,
                 display: 'flex',
                 alignItems: 'center',
@@ -279,13 +269,13 @@ export function EventsDemoStudentMeetups() {
         ))}
         <motion.button
           animate={{
-            background: published ? 'var(--green)' : 'var(--accent)',
+            background: published ? 'var(--ok)' : 'var(--fill)',
             color: '#fff',
           }}
           style={{
             marginTop: 6,
             padding: '10px 14px',
-            borderRadius: 999,
+            borderRadius: 8,
             border: 'none',
             fontSize: 14,
             fontWeight: 700,
@@ -364,20 +354,20 @@ export function EventsDemoEventThreads() {
               display: 'flex',
               gap: 12,
               padding: '14px 20px',
-              borderBottom: '1px solid var(--border)',
-              background: 'var(--bg-card)',
+              borderBottom: '1px solid var(--line)',
+              background: 'var(--raise)',
             }}
           >
             <SgAvatar size={40} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{t.name}</span>
-                <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{t.handle}</span>
-                <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>·</span>
-                <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{t.time}</span>
+                <span style={{ fontSize: 13, color: 'var(--ter)' }}>{t.handle}</span>
+                <span style={{ fontSize: 13, color: 'var(--ter)' }}>·</span>
+                <span style={{ fontSize: 13, color: 'var(--ter)' }}>{t.time}</span>
                 <OfficialBadge official={t.tag === 'Official'} />
                 <span style={{ marginLeft: 'auto' }}>
-                  <MoreHorizontal size={16} color="var(--text-tertiary)" />
+                  <MoreHorizontal size={16} color="var(--ter)" />
                 </span>
               </div>
               <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{t.body}</div>
@@ -386,7 +376,7 @@ export function EventsDemoEventThreads() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   marginTop: 10,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   maxWidth: 320,
                 }}
               >
@@ -449,14 +439,14 @@ export function EventsDemoRSVPs() {
       <div
         style={{
           padding: '14px 20px',
-          background: 'var(--bg-card)',
+          background: 'var(--raise)',
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Users size={16} color="var(--text-tertiary)" />
+          <Users size={16} color="var(--ter)" />
           <motion.span
             key={count}
             initial={{ y: -4, opacity: 0 }}
@@ -465,7 +455,7 @@ export function EventsDemoRSVPs() {
           >
             {count}
           </motion.span>
-          <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>going</span>
+          <span style={{ fontSize: 14, color: 'var(--ter)' }}>going</span>
           <div style={{ flex: 1 }} />
           <div style={{ display: 'flex' }}>
             {Array.from({ length: avatarCount }).map((_, i) => (
@@ -474,7 +464,7 @@ export function EventsDemoRSVPs() {
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: i * 0.05 }}
-                style={{ marginLeft: i === 0 ? 0 : -10, border: '2px solid var(--bg-card)', borderRadius: '50%' }}
+                style={{ marginLeft: i === 0 ? 0 : -10, border: '2px solid var(--raise)', borderRadius: '50%' }}
               >
                 <SgAvatar size={26} />
               </motion.div>
@@ -483,13 +473,13 @@ export function EventsDemoRSVPs() {
         </div>
         <motion.button
           animate={{
-            background: going ? 'var(--accent)' : 'var(--bg-card)',
+            background: going ? 'var(--fill)' : 'var(--raise)',
             color: going ? '#fff' : 'var(--text)',
-            borderColor: going ? 'var(--accent)' : 'var(--border)',
+            borderColor: going ? 'var(--link)' : 'var(--line)',
           }}
           style={{
             padding: '10px 14px',
-            borderRadius: 999,
+            borderRadius: 8,
             border: '1px solid',
             fontSize: 14,
             fontWeight: 700,

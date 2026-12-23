@@ -12,7 +12,7 @@ export function shortTimeAgo(value: string | null | undefined): string {
   if (!value) return '';
   const trimmed = value.trim();
   if (/^(just\s*now|now)$/i.test(trimmed)) return 'now';
-  const match = trimmed.match(/^(\d+)\s*(second|minute|hour|day|week|month|year)s?(?:\s+ago)?$/i);
+  const match = trimmed.replace(/ ago$/, '').match(/^(\d+)\s*(second|minute|hour|day|week|month|year|s|m|h|d|w)s?$/i);
   if (!match) return trimmed;
   const n = match[1];
   const unit = match[2].toLowerCase();
@@ -25,13 +25,25 @@ export function shortTimeAgo(value: string | null | undefined): string {
     month: 'mo',
     year: 'y',
   };
-  return `${n}${map[unit] ?? ''}`;
+  return `${n}${map[unit] ?? unit}`;
+}
+
+/** The server writes times as "2026-12-24 18:30", always in Jakarta time. */
+export function parseTime(value: string): Date {
+  return new Date(`${value.replace(' ', 'T')}:00+07:00`);
+}
+
+/** 3300 is "3.3K", so a large number never breaks the row it is in. */
+export function shortCount(n: number): string {
+  if (n < 1000) return String(n);
+  const [value, unit] = n < 999_950 ? [n / 1000, 'K'] : [n / 1_000_000, 'M'];
+  return `${value < 100 ? Math.floor(value * 10) / 10 : Math.floor(value)}${unit}`;
 }
 
 // Parses "YYYY-MM-DD HH:mm" from backend and returns a relative time string.
 export function timeAgo(dateStr: string): string {
   if (!dateStr) return '';
-  const parsed = new Date(dateStr.replace(' ', 'T'));
+  const parsed = parseTime(dateStr);
   if (isNaN(parsed.getTime()) || parsed.getFullYear() < 2000) return '';
   const diff = Date.now() - parsed.getTime();
   const mins = Math.floor(diff / 60_000);

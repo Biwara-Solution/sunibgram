@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquare, Users, Calendar, Bookmark, Check, Heart } from 'lucide-react';
+import { MessageSquare, Users, Calendar, Bookmark, Check, Heart } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 
 type ActivityRow = {
@@ -49,11 +49,11 @@ function IconStack({ icons }: { icons: ReactNode[] }) {
             height: 22,
             borderRadius: '50%',
             background: 'var(--bg)',
-            border: '1px solid var(--border)',
+            border: '1px solid var(--line)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'var(--text-muted)',
+            color: 'var(--ter)',
             marginLeft: i === 0 ? 0 : -6,
           }}
         >
@@ -112,7 +112,7 @@ export function AboutSplitValue() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.65,
               marginTop: '20px',
@@ -142,14 +142,14 @@ export function AboutSplitValue() {
         >
           <div
             className="flex items-center justify-between"
-            style={{ paddingBottom: '14px', borderBottom: '1px solid var(--border)' }}
+            style={{ paddingBottom: '14px', borderBottom: '1px solid var(--line)' }}
           >
             <span
               style={{
                 fontSize: '0.6875rem',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
                 fontWeight: 600,
               }}
             >
@@ -161,7 +161,7 @@ export function AboutSplitValue() {
               animate={{ opacity: 1, y: 0 }}
               style={{
                 fontSize: '0.6875rem',
-                color: 'var(--text-tertiary)',
+                color: 'var(--ter)',
                 fontWeight: 600,
                 fontVariantNumeric: 'tabular-nums',
               }}
@@ -179,20 +179,20 @@ export function AboutSplitValue() {
                   className="flex items-center gap-3"
                   style={{
                     padding: '10px 0',
-                    borderBottom: i < ACTIVITY.length - 1 ? '1px solid var(--border)' : 'none',
+                    borderBottom: i < ACTIVITY.length - 1 ? '1px solid var(--line)' : 'none',
                   }}
                 >
                   <motion.span
                     animate={{
-                      background: done ? 'var(--green)' : 'rgba(0,0,0,0)',
-                      borderColor: done ? 'rgba(0,0,0,0)' : 'var(--border-strong)',
+                      background: done ? 'var(--ok)' : 'rgba(0,0,0,0)',
+                      borderColor: done ? 'rgba(0,0,0,0)' : 'var(--ctl)',
                     }}
                     transition={{ duration: 0.3 }}
                     style={{
                       width: 18,
                       height: 18,
                       borderRadius: '50%',
-                      border: '1.5px solid var(--border-strong)',
+                      border: '1.5px solid var(--ctl)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -209,7 +209,7 @@ export function AboutSplitValue() {
                           transition={{ type: 'spring', stiffness: 400, damping: 22 }}
                           style={{ display: 'inline-flex' }}
                         >
-                          <Check size={11} color="#fff" strokeWidth={3} />
+                          <Check size={11} color="#fff" />
                         </motion.span>
                       )}
                     </AnimatePresence>
@@ -217,7 +217,7 @@ export function AboutSplitValue() {
                   {row.icons}
                   <motion.span
                     animate={{
-                      color: done ? 'var(--text-tertiary)' : 'var(--text)',
+                      color: done ? 'var(--ter)' : 'var(--text)',
                     }}
                     transition={{ duration: 0.3 }}
                     style={{

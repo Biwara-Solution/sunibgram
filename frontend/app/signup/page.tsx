@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { Logo } from '@/components/ui/Logo';
 import { useForm } from 'react-hook-form';
 
@@ -216,7 +216,7 @@ export default function SignupPage() {
   return (
     <AuthSplitLayout>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
-        <Logo size={48} style={{ color: 'var(--text)' }} />
+        <Logo size={48} />
       </div>
 
       <div style={{ textAlign: 'center', marginBottom: step < 4 ? 20 : 28 }}>
@@ -225,15 +225,15 @@ export default function SignupPage() {
         </h1>
         {step === 4 ? (
           <>
-            <p style={{ fontSize: 14, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              We sent a 6-digit code to <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{email}</span>
+            <p style={{ fontSize: 14, color: 'var(--ter)', lineHeight: 1.5 }}>
+              We sent a 6-digit code to <span style={{ color: 'var(--sec)', fontWeight: 500 }}>{email}</span>
             </p>
-            <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: 6 }}>
-              Don&apos;t see it? Please check your <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>spam</span> or junk folder.
+            <p style={{ fontSize: 13, color: 'var(--ter)', lineHeight: 1.5, marginTop: 6 }}>
+              Don&apos;t see it? Please check your <span style={{ color: 'var(--sec)', fontWeight: 500 }}>spam</span> or junk folder.
             </p>
           </>
         ) : (
-          <p style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>{stepTitles[step].sub}</p>
+          <p style={{ fontSize: 14, color: 'var(--ter)' }}>{stepTitles[step].sub}</p>
         )}
       </div>
 
@@ -241,10 +241,10 @@ export default function SignupPage() {
       {step < 4 && (
         <div style={{ marginBottom: 28 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', letterSpacing: '0.02em' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ter)', letterSpacing: '0.02em' }}>
               STEP {step} OF 3
             </span>
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: 12, color: 'var(--ter)' }}>
               {step === 1 ? 'Account' : 'Profile'}
             </span>
           </div>
@@ -255,8 +255,8 @@ export default function SignupPage() {
                 style={{
                   flex: 1,
                   height: 4,
-                  borderRadius: 999,
-                  background: i <= step ? 'var(--accent)' : 'var(--border)',
+                  borderRadius: 8,
+                  background: i <= step ? 'var(--fill)' : 'var(--line)',
                   transition: 'background 0.2s ease',
                 }}
               />
@@ -265,7 +265,7 @@ export default function SignupPage() {
         </div>
       )}
 
-      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '28px 24px' }}>
+      <div style={{ background: 'var(--raise)', border: '1px solid var(--line)', borderRadius: 16, padding: '28px 24px' }}>
         {(step === 1 || step === 2 || step === 3) && (
           <RegisterForm
             register={register}
@@ -306,7 +306,7 @@ export default function SignupPage() {
                 onClick={() => { setStep(3); setServerError(''); }}
                 disabled={loading}
                 className="btn-ghost"
-                style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px 18px', border: '1px solid var(--border)', borderRadius: 10, background: 'transparent', color: 'var(--text)', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+                style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px 18px', border: '1px solid var(--line)', borderRadius: 8, background: 'transparent', color: 'var(--text)', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
               >
                 <ArrowLeft size={16} /> Back
               </button>
@@ -315,26 +315,26 @@ export default function SignupPage() {
                 onClick={onStep4}
                 disabled={loading}
                 className="btn-solid"
-                style={{ flex: 1, padding: '11px 0', background: loading ? 'var(--accent-soft)' : 'var(--accent)', border: 'none', borderRadius: 10, color: '#fff', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '-0.01em', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                style={{ flex: 1, padding: '11px 0', background: loading ? 'var(--hover)' : 'var(--fill)', border: 'none', borderRadius: 8, color: '#fff', fontWeight: 600, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '-0.01em', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
               >
                 {loading ? <><span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />Please wait…</> : 'Verify & Create Account'}
               </button>
             </div>
             <div style={{ textAlign: 'center', marginTop: 16 }}>
-              <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Didn&apos;t receive it? </span>
-              <button onClick={resendOtp} disabled={loading} className="hover-dim" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 500, fontFamily: 'inherit', padding: 0 }}>Resend code</button>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>Didn&apos;t receive it? </span>
+              <button onClick={resendOtp} disabled={loading} className="hover-dim" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--link)', fontSize: 13, fontWeight: 500, fontFamily: 'inherit', padding: 0 }}>Resend code</button>
             </div>
           </>
         )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>or</span>
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+        <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+        <span style={{ fontSize: 12, color: 'var(--ter)' }}>or</span>
+        <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
       </div>
-      <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--text-tertiary)' }}>
-        Already have an account? <Link href="/login" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>Sign in</Link>
+      <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--ter)' }}>
+        Already have an account? <Link href="/login" style={{ color: 'var(--link)', fontWeight: 500, textDecoration: 'none' }}>Sign in</Link>
       </div>
     </AuthSplitLayout>
   );

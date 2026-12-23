@@ -10,6 +10,6 @@ export function useUserReplies(
   return usePostList(
     ['threads', userId, 'replies'],
     (params, token) => getMyReplies(userId!, params, token),
-    !!userId && (options?.enabled ?? true)
+    { enabled: !!userId && (options?.enabled ?? true) }
   );
 }

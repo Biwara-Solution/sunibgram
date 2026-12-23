@@ -50,8 +50,8 @@ export function MentionHighlightTextarea({ value, onChange, placeholder, recogni
         <span
           key={key++}
           style={{
-            color: 'var(--accent)',
-            background: 'color-mix(in oklab, var(--accent) 12%, transparent)',
+            color: 'var(--link)',
+            background: 'color-mix(in oklab, var(--fill) 12%, transparent)',
             borderRadius: 4,
           }}
         >

@@ -10,6 +10,6 @@ export function useUserThreads(
   return usePostList(
     ['threads', userId],
     (params, token) => getMyThreads(userId!, params, token),
-    !!userId && (options?.enabled ?? true)
+    { enabled: !!userId && (options?.enabled ?? true) }
   );
 }

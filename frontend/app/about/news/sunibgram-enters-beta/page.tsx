@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { AboutFinalCTA } from '@/components/about/AboutFinalCTA';
 import { AboutHeroBackground } from '@/components/about/AboutHeroBackground';
 import { getNewsBySlug, formatNewsDate } from '@/lib/news';
@@ -59,7 +59,7 @@ export default function BetaAnnouncementPage() {
               style={{
                 marginTop: 28,
                 fontSize: 13,
-                color: 'var(--text-muted)',
+                color: 'var(--ter)',
                 letterSpacing: '0.02em',
                 textTransform: 'uppercase',
                 fontWeight: 600,

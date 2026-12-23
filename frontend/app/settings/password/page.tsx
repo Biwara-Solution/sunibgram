@@ -211,13 +211,13 @@ export default function PasswordSettingsPage() {
           </form>
         ) : step === 'otp' ? (
           <div>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 8 }}>
+            <p style={{ fontSize: 14, color: 'var(--sec)', marginBottom: 8 }}>
               We sent a 6-digit code to{' '}
               <strong style={{ color: 'var(--text)' }}>{email}</strong>. Enter it below to
               confirm the password change.
             </p>
-            <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: 18 }}>
-              Don&apos;t see it? Please check your <strong style={{ color: 'var(--text-secondary)' }}>spam</strong> or junk folder.
+            <p style={{ fontSize: 13, color: 'var(--ter)', lineHeight: 1.5, marginBottom: 18 }}>
+              Don&apos;t see it? Please check your <strong style={{ color: 'var(--sec)' }}>spam</strong> or junk folder.
             </p>
 
             <div style={{ marginBottom: 18 }}>
@@ -277,7 +277,7 @@ export default function PasswordSettingsPage() {
 const linkButtonStyle: React.CSSProperties = {
   background: 'none',
   border: 'none',
-  color: 'var(--accent)',
+  color: 'var(--link)',
   fontSize: 14,
   fontWeight: 500,
   cursor: 'pointer',
@@ -290,8 +290,8 @@ function SkeletonForm() {
     <>
       {[0, 1].map((i) => (
         <div key={i} style={{ marginBottom: 18 }}>
-          <div style={{ width: 110, height: 12, background: 'var(--bg-subtle)', borderRadius: 4, marginBottom: 8 }} />
-          <div style={{ width: '100%', height: 42, background: 'var(--bg-subtle)', borderRadius: 8 }} />
+          <div style={{ width: 110, height: 12, background: 'var(--raise)', borderRadius: 4, marginBottom: 8 }} />
+          <div style={{ width: '100%', height: 42, background: 'var(--raise)', borderRadius: 8 }} />
         </div>
       ))}
     </>

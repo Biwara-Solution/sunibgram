@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { X, ArrowRight } from 'lucide-react';
+import { X, ArrowRight } from '@/components/ui/icons';
 
 interface AboutIntroModalProps {
   /** Controlled by the onboarding gate in MainWrapper. */
@@ -29,7 +29,6 @@ export function AboutIntroModal({ open, onClose }: AboutIntroModalProps) {
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
         padding: 16,
       }}
     >
@@ -37,9 +36,9 @@ export function AboutIntroModal({ open, onClose }: AboutIntroModalProps) {
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 18,
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
+          borderRadius: 12,
           width: '100%',
           maxWidth: 360,
           padding: '22px 22px 18px',
@@ -59,7 +58,7 @@ export function AboutIntroModal({ open, onClose }: AboutIntroModalProps) {
             height: 28,
             border: 'none',
             background: 'transparent',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             cursor: 'pointer',
             opacity: 0.7,
           }}
@@ -70,7 +69,7 @@ export function AboutIntroModal({ open, onClose }: AboutIntroModalProps) {
         <h2 className="text-[19px] font-extrabold" style={{ marginTop: 4, color: 'var(--text)' }}>
           Welcome to Sunibgram
         </h2>
-        <p className="text-[13.5px]" style={{ marginTop: 6, lineHeight: 1.5, color: 'var(--text-tertiary)' }}>
+        <p className="text-[13.5px]" style={{ marginTop: 6, lineHeight: 1.5, color: 'var(--ter)' }}>
           The university exclusive space for Binus students. Share threads, join
           communities, and connect across campus.
         </p>
@@ -104,14 +103,14 @@ export function AboutIntroModal({ open, onClose }: AboutIntroModalProps) {
             e.currentTarget.style.opacity = '1';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--text-tertiary)';
+            e.currentTarget.style.color = 'var(--ter)';
             e.currentTarget.style.opacity = '0.85';
           }}
           className="text-[13.5px] font-semibold transition-colors hover:underline"
           style={{
             marginTop: 10,
             background: 'transparent',
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
             border: 'none',
             cursor: 'pointer',
             opacity: 0.85,

@@ -1,12 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { ArrowLeft, CalendarDays, MapPin, Pencil } from 'lucide-react';
+import { ArrowLeft, CalendarDays, MapPin, Pencil } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { ThreadCard } from '@/components/thread/ThreadCard';
-import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
+import { PostCard } from '@/components/post/PostCard';
+import { PostSkeleton } from '@/components/post/PostSkeleton';
 import { useEvent } from '@/hooks/useEvent';
 import { useEventJoin } from '@/hooks/useEventJoin';
 import { useEventPosts } from '@/hooks/useEventPosts';
@@ -95,9 +95,8 @@ function EventDetailHeader({ onBack }: { onBack: () => void }) {
         display: 'flex',
         alignItems: 'center',
         gap: 14,
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-blur)',
-        backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--bg)',
       }}
     >
       <button
@@ -117,7 +116,7 @@ function EventDetailHeader({ onBack }: { onBack: () => void }) {
           flexShrink: 0,
         }}
       >
-        <ArrowLeft size={20} strokeWidth={1.8} />
+        <ArrowLeft size={20} />
       </button>
       <div style={{ fontWeight: 700, fontSize: 17, color: 'var(--text)', letterSpacing: '-0.02em' }}>
         Event
@@ -153,15 +152,15 @@ function EventPostsPanel({
   if (query.isLoading) {
     return (
       <>
-        <ThreadCardSkeleton />
-        <ThreadCardSkeleton />
+        <PostSkeleton />
+        <PostSkeleton />
       </>
     );
   }
 
   if (query.isError) {
     return (
-      <div style={{ padding: '32px 20px', fontSize: 14, color: 'var(--coral)' }}>
+      <div style={{ padding: '32px 20px', fontSize: 14, color: 'var(--danger)' }}>
         {query.error.message}
       </div>
     );
@@ -185,11 +184,11 @@ function EventPostsPanel({
   return (
     <>
       {items.map((thread) => (
-        <ThreadCard key={`${mode}-${thread.id}`} thread={thread} />
+        <PostCard key={`${mode}-${thread.id}`} post={thread} />
       ))}
       <div ref={sentinelRef} />
       {query.isFetchingNextPage && (
-        <div style={{ padding: '20px', fontSize: 14, color: 'var(--text-tertiary)' }}>
+        <div style={{ padding: '20px', fontSize: 14, color: 'var(--ter)' }}>
           Loading more...
         </div>
       )}
@@ -212,10 +211,10 @@ export function EventDetailView({ eventId }: { eventId: string }) {
       <div>
         <EventDetailHeader onBack={() => router.back()} />
         <div className="animate-pulse" style={{ padding: 20 }}>
-          <div style={{ height: 280, borderRadius: 20, background: 'var(--bg-subtle)', marginBottom: 20 }} />
-          <div style={{ height: 28, width: '60%', borderRadius: 99, background: 'var(--bg-subtle)', marginBottom: 12 }} />
-          <div style={{ height: 16, width: '100%', borderRadius: 99, background: 'var(--bg-subtle)', marginBottom: 8 }} />
-          <div style={{ height: 16, width: '80%', borderRadius: 99, background: 'var(--bg-subtle)' }} />
+          <div style={{ height: 280, borderRadius: 12, background: 'var(--raise)', marginBottom: 20 }} />
+          <div style={{ height: 28, width: '60%', borderRadius: 99, background: 'var(--raise)', marginBottom: 12 }} />
+          <div style={{ height: 16, width: '100%', borderRadius: 99, background: 'var(--raise)', marginBottom: 8 }} />
+          <div style={{ height: 16, width: '80%', borderRadius: 99, background: 'var(--raise)' }} />
         </div>
       </div>
     );
@@ -225,7 +224,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
     return (
       <div>
         <EventDetailHeader onBack={() => router.back()} />
-        <div style={{ padding: '40px 20px', fontSize: 14, color: 'var(--coral)' }}>
+        <div style={{ padding: '40px 20px', fontSize: 14, color: 'var(--danger)' }}>
           Event could not be loaded.
         </div>
       </div>
@@ -241,7 +240,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
 
       {/* Banner */}
       {event.banner && (
-        <div style={{ borderBottom: '1px solid var(--border)' }}>
+        <div style={{ borderBottom: '1px solid var(--line)' }}>
           <img
             src={event.banner}
             alt={event.title}
@@ -251,17 +250,17 @@ export function EventDetailView({ eventId }: { eventId: string }) {
       )}
 
       {/* Event info */}
-      <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid var(--border)', position: 'relative' }}>
+      <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid var(--line)', position: 'relative' }}>
         <div style={{ marginBottom: 12 }}>
           <span
             style={{
               padding: '4px 12px',
-              borderRadius: 999,
+              borderRadius: 8,
               fontSize: 13,
               fontWeight: 600,
-              background: event.type === 'official' ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-              color: event.type === 'official' ? 'var(--accent)' : 'var(--text-secondary)',
-              border: `1px solid ${event.type === 'official' ? 'var(--accent-soft)' : 'var(--border)'}`,
+              background: event.type === 'official' ? 'var(--hover)' : 'var(--raise)',
+              color: event.type === 'official' ? 'var(--link)' : 'var(--sec)',
+              border: `1px solid ${event.type === 'official' ? 'var(--hover)' : 'var(--line)'}`,
             }}
           >
             {event.type === 'official' ? 'Official' : 'Unofficial'}
@@ -272,19 +271,19 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           {event.title}
         </h1>
 
-        <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 16 }}>
+        <p style={{ fontSize: 15, color: 'var(--sec)', lineHeight: 1.7, marginBottom: 16 }}>
           {event.description}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
           {event.location && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--text-tertiary)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ter)' }}>
               <MapPin size={15} style={{ flexShrink: 0 }} />
               {event.location}
             </span>
           )}
           {(event.startTime || event.endTime) && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--text-tertiary)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ter)' }}>
               <CalendarDays size={15} style={{ flexShrink: 0 }} />
               {formatDateTimeRange(event.startTime, event.endTime)}
             </span>
@@ -303,10 +302,10 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               onMouseLeave={() => setJoinHovered(false)}
               style={{
                 padding: '7px 18px',
-                borderRadius: 999,
-                border: `1px solid ${joinHovered && !leave.isPending ? 'var(--error, #e53e3e)' : 'var(--border)'}`,
+                borderRadius: 8,
+                border: `1px solid ${joinHovered && !leave.isPending ? 'var(--danger)' : 'var(--line)'}`,
                 background: 'transparent',
-                color: joinHovered && !leave.isPending ? 'var(--error, #e53e3e)' : 'var(--text)',
+                color: joinHovered && !leave.isPending ? 'var(--danger)' : 'var(--text)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: leave.isPending ? 'default' : 'pointer',
@@ -324,7 +323,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               disabled={join.isPending}
               style={{
                 padding: '7px 18px',
-                borderRadius: 999,
+                borderRadius: 8,
                 border: 'none',
                 background: 'var(--text)',
                 color: 'var(--bg)',
@@ -349,9 +348,9 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                 alignItems: 'center',
                 gap: 7,
                 padding: '8px 18px',
-                borderRadius: 999,
-                border: '1.5px solid var(--border)',
-                color: 'var(--text-secondary)',
+                borderRadius: 8,
+                border: '1.5px solid var(--line)',
+                color: 'var(--sec)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -371,9 +370,8 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           top: 0,
           zIndex: 10,
           display: 'flex',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          borderBottom: '1px solid var(--line)',
+          background: 'var(--bg)',
         }}
       >
         {(['official', 'discussion'] as const).map((tab) => (
@@ -387,11 +385,11 @@ export function EventDetailView({ eventId }: { eventId: string }) {
               padding: '13px 0',
               background: 'none',
               border: 'none',
-              borderBottom: activeTab === tab ? '2px solid var(--accent)' : '2px solid transparent',
+              borderBottom: activeTab === tab ? '2px solid var(--link)' : '2px solid transparent',
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: activeTab === tab ? 700 : 400,
-              color: activeTab === tab ? 'var(--text)' : 'var(--text-tertiary)',
+              color: activeTab === tab ? 'var(--text)' : 'var(--ter)',
               fontFamily: 'inherit',
               transition: 'all 0.15s',
             }}

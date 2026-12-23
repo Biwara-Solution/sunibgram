@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, ArrowDown, Minus, Trophy, Flame } from 'lucide-react';
+import { ArrowUp, ArrowDown, Minus } from '@/components/ui/icons';
+import { Trophy, Flame } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
 /*  Shared primitives — mirror real LeaderboardRow                     */
@@ -13,10 +14,10 @@ function DemoShell({ title, children }: { title: string; children: ReactNode }) 
     <div className="sg-demo-shell">
       <div className="sg-demo-shell-header">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Trophy size={14} color="var(--amber)" />
+          <Trophy size={14} color="var(--warn)" />
           {title}
         </span>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>This week</span>
+        <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>This week</span>
       </div>
       <div className="sg-demo-shell-body">{children}</div>
     </div>
@@ -27,9 +28,9 @@ function SgAvatar({ size = 40 }: { size?: number }) {
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
       <svg viewBox="0 0 100 100" width={size} height={size}>
-        <circle cx="50" cy="50" r="50" fill="var(--bg-hover)" />
-        <circle cx="50" cy="38" r="18" fill="var(--text-tertiary)" />
-        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--text-tertiary)" />
+        <circle cx="50" cy="50" r="50" fill="var(--hover)" />
+        <circle cx="50" cy="38" r="18" fill="var(--ter)" />
+        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--ter)" />
       </svg>
     </div>
   );
@@ -40,10 +41,10 @@ type Leader = { name: string; username: string; faculty: string; score: number }
 function LeaderRow({ leader, rank, delta }: { leader: Leader; rank: number; delta: 'up' | 'down' | 'same' }) {
   const Icon = delta === 'up' ? ArrowUp : delta === 'down' ? ArrowDown : Minus;
   const iconColor =
-    delta === 'up'   ? 'var(--green)'  :
-    delta === 'down' ? 'var(--coral)'  :
-    'var(--text-tertiary)';
-  const rankColor = rank <= 3 ? 'var(--text)' : 'var(--text-tertiary)';
+    delta === 'up'   ? 'var(--ok)'  :
+    delta === 'down' ? 'var(--danger)'  :
+    'var(--ter)';
+  const rankColor = rank <= 3 ? 'var(--text)' : 'var(--ter)';
 
   return (
     <motion.div
@@ -55,8 +56,8 @@ function LeaderRow({ leader, rank, delta }: { leader: Leader; rank: number; delt
         alignItems: 'center',
         gap: 12,
         padding: '14px 16px',
-        borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--raise)',
       }}
     >
       <span style={{ fontWeight: 700, fontSize: 14, color: rankColor, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
@@ -68,7 +69,7 @@ function LeaderRow({ leader, rank, delta }: { leader: Leader; rank: number; delt
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {leader.name}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+          <div style={{ fontSize: 12, color: 'var(--ter)' }}>
             @{leader.username} · {leader.faculty}
           </div>
         </div>
@@ -141,9 +142,9 @@ export function LeaderboardDemoWeekly() {
 /* ------------------------------------------------------------------ */
 
 const METRICS = [
-  { label: 'Replies received', target: 48, color: 'var(--accent)' },
-  { label: 'Reposts earned',   target: 32, color: 'var(--green)' },
-  { label: 'Likes from peers', target: 88, color: 'var(--coral)' },
+  { label: 'Replies received', target: 48, color: 'var(--link)' },
+  { label: 'Reposts earned',   target: 32, color: 'var(--ok)' },
+  { label: 'Likes from peers', target: 88, color: 'var(--danger)' },
 ];
 
 export function LeaderboardDemoScores() {
@@ -166,9 +167,9 @@ export function LeaderboardDemoScores() {
 
   return (
     <DemoShell title="Your engagement">
-      <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--bg-card)' }}>
+      <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--raise)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ter)', letterSpacing: '0.05em' }}>
             THIS WEEK
           </span>
           <motion.span
@@ -180,9 +181,9 @@ export function LeaderboardDemoScores() {
               alignItems: 'center',
               gap: 6,
               padding: '4px 12px',
-              borderRadius: 999,
-              background: 'var(--accent-soft)',
-              color: 'var(--accent)',
+              borderRadius: 8,
+              background: 'var(--hover)',
+              color: 'var(--link)',
               fontSize: 13,
               fontWeight: 700,
               fontVariantNumeric: 'tabular-nums',
@@ -195,7 +196,7 @@ export function LeaderboardDemoScores() {
         {METRICS.map((m, i) => (
           <div key={m.label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{m.label}</span>
+              <span style={{ fontSize: 13, color: 'var(--ter)' }}>{m.label}</span>
               <motion.span
                 key={values[i]}
                 initial={{ y: -4, opacity: 0 }}
@@ -208,8 +209,8 @@ export function LeaderboardDemoScores() {
             <div
               style={{
                 height: 6,
-                borderRadius: 999,
-                background: 'var(--bg-subtle)',
+                borderRadius: 8,
+                background: 'var(--raise)',
                 overflow: 'hidden',
               }}
             >
@@ -268,8 +269,8 @@ export function LeaderboardDemoFaculty() {
           display: 'flex',
           gap: 8,
           padding: '12px 20px',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-card)',
+          borderBottom: '1px solid var(--line)',
+          background: 'var(--raise)',
           overflowX: 'auto',
         }}
       >
@@ -277,12 +278,12 @@ export function LeaderboardDemoFaculty() {
           <motion.span
             key={f}
             animate={{
-              background: f === active ? 'var(--text)' : 'var(--bg-subtle)',
+              background: f === active ? 'var(--text)' : 'var(--raise)',
               color: f === active ? 'var(--bg)' : 'var(--text)',
             }}
             style={{
               padding: '6px 14px',
-              borderRadius: 999,
+              borderRadius: 8,
               fontSize: 13,
               fontWeight: 600,
               whiteSpace: 'nowrap',
@@ -352,13 +353,13 @@ export function LeaderboardDemoYourStats() {
 
   return (
     <DemoShell title="Your weekly score">
-      <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--bg-card)' }}>
+      <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--raise)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
               78
             </span>
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>this week</span>
+            <span style={{ fontSize: 12, color: 'var(--ter)' }}>this week</span>
           </div>
           <motion.span
             initial={{ opacity: 0 }}
@@ -368,9 +369,9 @@ export function LeaderboardDemoYourStats() {
               alignItems: 'center',
               gap: 6,
               padding: '4px 10px',
-              borderRadius: 999,
-              background: 'color-mix(in oklab, var(--green) 18%, transparent)',
-              color: 'var(--green)',
+              borderRadius: 8,
+              background: 'color-mix(in oklab, var(--ok) 18%, transparent)',
+              color: 'var(--ok)',
               fontSize: 12,
               fontWeight: 700,
             }}
@@ -387,7 +388,7 @@ export function LeaderboardDemoYourStats() {
               x2={W - PAD_RIGHT}
               y1={py(t)}
               y2={py(t)}
-              stroke="var(--border)"
+              stroke="var(--line)"
               strokeWidth="1"
               strokeDasharray="3 3"
             />
@@ -400,7 +401,7 @@ export function LeaderboardDemoYourStats() {
               x={PAD_LEFT - 6}
               y={py(t)}
               fontSize="11"
-              fill="var(--text-tertiary)"
+              fill="var(--ter)"
               textAnchor="end"
               dominantBaseline="middle"
             >
@@ -415,7 +416,7 @@ export function LeaderboardDemoYourStats() {
               x={px(i)}
               y={H - 6}
               fontSize="11"
-              fill="var(--text-tertiary)"
+              fill="var(--ter)"
               textAnchor="middle"
             >
               {l}

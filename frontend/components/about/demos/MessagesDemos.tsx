@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CheckCheck, Paperclip, FileText, ImageIcon, Send } from 'lucide-react';
+import { Check, CheckCheck, Paperclip, FileText, ImageIcon, Send } from '@/components/ui/icons';
 
 /* ------------------------------------------------------------------ */
 /*  Shared primitives — mirror real MessageBubble                      */
@@ -14,7 +14,7 @@ function DemoShell({ title, subtitle, children }: { title: string; subtitle?: st
       <div className="sg-demo-shell-header" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
         <span>{title}</span>
         {subtitle && (
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>{subtitle}</span>
+          <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 500 }}>{subtitle}</span>
         )}
       </div>
       <div
@@ -36,9 +36,9 @@ function SgAvatar({ size = 28 }: { size?: number }) {
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
       <svg viewBox="0 0 100 100" width={size} height={size}>
-        <circle cx="50" cy="50" r="50" fill="var(--bg-hover)" />
-        <circle cx="50" cy="38" r="18" fill="var(--text-tertiary)" />
-        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--text-tertiary)" />
+        <circle cx="50" cy="50" r="50" fill="var(--hover)" />
+        <circle cx="50" cy="38" r="18" fill="var(--ter)" />
+        <ellipse cx="50" cy="95" rx="32" ry="26" fill="var(--ter)" />
       </svg>
     </div>
   );
@@ -72,7 +72,7 @@ function Bubble({ own = false, showAvatar = false, children, bottomMeta }: Bubbl
           style={{
             padding: '9px 13px',
             borderRadius: own ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-            background: own ? 'var(--accent)' : 'var(--bg-subtle)',
+            background: own ? 'var(--fill)' : 'var(--raise)',
             color: own ? '#fff' : 'var(--text)',
             fontSize: 14,
             lineHeight: 1.45,
@@ -159,7 +159,7 @@ export function MessagesDemoGroups() {
   return (
     <DemoShell title="BNPC Final 2026" subtitle="4 members · group">
       <Bubble own={false} showAvatar>
-        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', display: 'block', marginBottom: 2 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--link)', display: 'block', marginBottom: 2 }}>
           Kevin
         </span>
         udh gw push solution problem D di branch dev, cek dulu ya
@@ -168,7 +168,7 @@ export function MessagesDemoGroups() {
         oke gw review setelah kelas, jam 4an
       </Bubble>
       <Bubble own={false} showAvatar>
-        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--coral)', display: 'block', marginBottom: 2 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)', display: 'block', marginBottom: 2 }}>
           Maya
         </span>
         gw nemu edge case di problem E, mau di-pair sama siapa?
@@ -185,13 +185,13 @@ export function MessagesDemoGroups() {
           style={{
             padding: '8px 13px',
             borderRadius: '18px 18px 18px 4px',
-            background: 'var(--bg-subtle)',
+            background: 'var(--raise)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
           }}
         >
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 600 }}>
+          <span style={{ fontSize: 12, color: 'var(--ter)', fontWeight: 600 }}>
             {TYPERS[typingIdx]} is typing
           </span>
           <span style={{ display: 'inline-flex', gap: 3 }}>
@@ -203,8 +203,8 @@ export function MessagesDemoGroups() {
                 style={{
                   width: 4,
                   height: 4,
-                  borderRadius: 999,
-                  background: 'var(--text-tertiary)',
+                  borderRadius: 8,
+                  background: 'var(--ter)',
                 }}
               />
             ))}
@@ -264,7 +264,7 @@ export function MessagesDemoMedia() {
                   gap: 10,
                   padding: '8px 12px',
                   borderRadius: '14px 14px 4px 14px',
-                  background: 'var(--accent)',
+                  background: 'var(--fill)',
                   color: '#fff',
                   maxWidth: 260,
                 }}
@@ -326,7 +326,7 @@ export function MessagesDemoReadReceipts() {
     state === 'sending'   ? 'Sending…' :
     state === 'sent'      ? 'Sent'     :
     state === 'delivered' ? 'Delivered' : 'Seen · 21:42';
-  const tickColor = state === 'seen' ? 'var(--accent)' : 'var(--text-tertiary)';
+  const tickColor = state === 'seen' ? 'var(--link)' : 'var(--ter)';
 
   return (
     <DemoShell title="Kevin" subtitle="@kevin">
@@ -347,7 +347,7 @@ export function MessagesDemoReadReceipts() {
             <CheckCheck size={13} />
           )}
         </motion.span>
-        <motion.span key={label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+        <motion.span key={label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontSize: 11, color: 'var(--ter)' }}>
           {label}
         </motion.span>
       </div>

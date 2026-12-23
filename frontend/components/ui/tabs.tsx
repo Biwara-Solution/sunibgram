@@ -42,8 +42,8 @@ export function TabsList({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('inline-flex rounded-2xl border p-1', className)}
-      style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+      className={cn('inline-flex rounded-xl border p-1', className)}
+      style={{ borderColor: 'var(--line)', background: 'var(--raise)' }}
       {...props}
     />
   );
@@ -70,8 +70,8 @@ export function TabsTrigger({
         className
       )}
       style={{
-        background: active ? 'var(--bg-card)' : hovered ? 'var(--bg-hover)' : 'transparent',
-        color: active || hovered ? 'var(--text)' : 'var(--text-secondary)',
+        background: active ? 'var(--raise)' : hovered ? 'var(--hover)' : 'transparent',
+        color: active || hovered ? 'var(--text)' : 'var(--sec)',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

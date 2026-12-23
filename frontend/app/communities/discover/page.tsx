@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
 import { CommunityDiscoverCard } from '@/components/community/CommunityDiscoverCard';
-import { CommunityThreadCard } from '@/components/community/CommunityThreadCard';
+import { PostCard } from '@/components/post/PostCard';
 import { CategoryFilterRow } from '@/components/community/CategoryFilterRow';
 import { EmptyState } from '@/components/shared/EmptyState';
 import {
@@ -60,8 +60,7 @@ export default function DiscoverCommunitiesPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          backdropFilter: 'blur(12px)',
-          borderBottom: isSearching ? 'none' : '1px solid var(--border)',
+          borderBottom: isSearching ? 'none' : '1px solid var(--line)',
           padding: '20px 14px',
           display: 'flex',
           gap: 10,
@@ -91,7 +90,7 @@ export default function DiscoverCommunitiesPage() {
               left: 11,
               top: '50%',
               transform: 'translateY(-50%)',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               pointerEvents: 'none',
               display: 'flex',
               alignItems: 'center',
@@ -107,9 +106,9 @@ export default function DiscoverCommunitiesPage() {
             style={{
               width: '100%',
               padding: '9px 36px 9px 36px',
-              borderRadius: 999,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-subtle)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
+              background: 'var(--raise)',
               color: 'var(--text)',
               fontSize: 14,
               outline: 'none',
@@ -125,7 +124,7 @@ export default function DiscoverCommunitiesPage() {
                 right: 10,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                background: 'var(--text-tertiary)',
+                background: 'var(--ter)',
                 border: 'none',
                 borderRadius: '50%',
                 width: 18,
@@ -149,7 +148,7 @@ export default function DiscoverCommunitiesPage() {
       {isSearching ? (
         <>
           {/* Search tabs */}
-          <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid var(--line)' }}>
             {(['communities', 'top', 'latest'] as SearchTab[]).map((tab) => (
               <button
                 key={tab}
@@ -160,7 +159,7 @@ export default function DiscoverCommunitiesPage() {
                   padding: '12px 0',
                   border: 'none',
                   borderBottom: searchTab === tab ? '2px solid var(--text)' : '2px solid transparent',
-                  color: searchTab === tab ? 'var(--text)' : 'var(--text-tertiary)',
+                  color: searchTab === tab ? 'var(--text)' : 'var(--ter)',
                   fontSize: 14,
                   fontWeight: searchTab === tab ? 700 : 400,
                   cursor: 'pointer',
@@ -175,7 +174,7 @@ export default function DiscoverCommunitiesPage() {
           {searchTab === 'communities' && (
             <>
               {discoverQuery.isLoading && (
-                <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>Loading...</div>
+                <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>Loading...</div>
               )}
               {discoverQuery.isError && (
                 <EmptyState title="Search failed" subtitle="Could not search communities." />
@@ -202,7 +201,7 @@ export default function DiscoverCommunitiesPage() {
           {searchTab === 'top' && (
             <>
               {topThreadsQuery.isLoading && (
-                <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>Loading...</div>
+                <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>Loading...</div>
               )}
               {topThreadsQuery.isError && (
                 <EmptyState title="Search failed" subtitle="Could not fetch top threads." />
@@ -212,7 +211,7 @@ export default function DiscoverCommunitiesPage() {
                   <EmptyState title="No threads found" subtitle={`No top results for "${query}"`} />
                 ) : (
                   (topThreadsQuery.data?.data ?? []).map((thread) => (
-                    <CommunityThreadCard key={thread.id} thread={thread} />
+                    <PostCard key={thread.id} post={thread} />
                   ))
                 )
               )}
@@ -222,7 +221,7 @@ export default function DiscoverCommunitiesPage() {
           {searchTab === 'latest' && (
             <>
               {latestThreadsQuery.isLoading && (
-                <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>Loading...</div>
+                <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>Loading...</div>
               )}
               {latestThreadsQuery.isError && (
                 <EmptyState title="Search failed" subtitle="Could not fetch latest threads." />
@@ -232,7 +231,7 @@ export default function DiscoverCommunitiesPage() {
                   <EmptyState title="No threads found" subtitle={`No latest results for "${query}"`} />
                 ) : (
                   (latestThreadsQuery.data?.data ?? []).map((thread) => (
-                    <CommunityThreadCard key={thread.id} thread={thread} />
+                    <PostCard key={thread.id} post={thread} />
                   ))
                 )
               )}
@@ -263,7 +262,7 @@ export default function DiscoverCommunitiesPage() {
 
 
           {discoverQuery.isLoading && (
-            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>Loading...</div>
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>Loading...</div>
           )}
           {discoverQuery.isError && (
             <EmptyState title="Failed to load" subtitle="Could not fetch communities." />

@@ -20,7 +20,7 @@ function MultipleMediaIcon() {
         top: 6,
         right: 6,
         background: 'rgba(0,0,0,0.65)',
-        borderRadius: 5,
+        borderRadius: 4,
         width: 24,
         height: 24,
         display: 'flex',
@@ -58,7 +58,7 @@ export function MediaGrid({ threads }: MediaGridProps) {
               aspectRatio: '1 / 1',
               overflow: 'hidden',
               cursor: 'pointer',
-              background: 'var(--bg-subtle)',
+              background: 'var(--raise)',
             }}
           >
             {isVideo(first.url) ? (

@@ -5,11 +5,11 @@ interface FeedbackStatusBadgeProps {
 }
 
 const STATUS_DOT: Record<FeedbackStatus, string> = {
-  open: 'var(--text-secondary)',
-  planned: 'var(--accent)',
-  in_progress: 'var(--amber)',
-  resolved: 'var(--green)',
-  rejected: 'var(--text-tertiary)',
+  open: 'var(--sec)',
+  planned: 'var(--link)',
+  in_progress: 'var(--warn)',
+  resolved: 'var(--ok)',
+  rejected: 'var(--ter)',
 };
 
 export function FeedbackStatusBadge({ status }: FeedbackStatusBadgeProps) {
@@ -21,7 +21,7 @@ export function FeedbackStatusBadge({ status }: FeedbackStatusBadgeProps) {
         gap: 6,
         padding: '2px 0',
         background: 'transparent',
-        color: 'var(--text-secondary)',
+        color: 'var(--sec)',
         fontSize: 11,
         fontWeight: 600,
         letterSpacing: '-0.005em',

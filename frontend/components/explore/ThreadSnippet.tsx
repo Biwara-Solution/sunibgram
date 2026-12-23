@@ -8,7 +8,7 @@ export function ThreadSnippet({ content, showDivider = true }: ThreadSnippetProp
     <div
       style={{
         padding: '14px 20px',
-        borderBottom: showDivider ? '1px solid var(--border)' : 'none',
+        borderBottom: showDivider ? '1px solid var(--line)' : 'none',
       }}
     >
       <p

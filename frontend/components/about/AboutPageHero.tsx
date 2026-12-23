@@ -64,7 +64,7 @@ export function AboutPageHero({
             style={{
               marginTop: 24,
               fontSize: 13,
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               letterSpacing: '0.01em',
             }}
           >

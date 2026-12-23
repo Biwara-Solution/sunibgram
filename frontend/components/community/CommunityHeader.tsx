@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Pencil, Trash2, MoreHorizontal, CalendarPlus } from 'lucide-react';
+import { Pencil, Trash2, MoreHorizontal, CalendarPlus } from '@/components/ui/icons';
 import type { CommunityData, CommunityRole } from '@/lib/services/communities';
 import { Avatar } from '@/components/shared/Avatar';
 
@@ -69,14 +69,14 @@ export function CommunityHeader({
   }, [menuOpen]);
 
   const adminIconBtn = (extra: React.CSSProperties = {}): React.CSSProperties => ({
-    border: '1px solid var(--border)',
-    borderRadius: 999,
+    border: '1px solid var(--line)',
+    borderRadius: 8,
     width: 36,
     height: 36,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    color: 'var(--text-tertiary)',
+    color: 'var(--ter)',
     cursor: 'pointer',
     flexShrink: 0,
     ...extra,
@@ -93,7 +93,7 @@ export function CommunityHeader({
     fontWeight: 500,
     color: 'var(--text)',
     border: 'none',
-    borderRadius: 10,
+    borderRadius: 8,
     cursor: 'pointer',
   };
 
@@ -111,10 +111,10 @@ export function CommunityHeader({
           onMouseLeave={() => setJoinedHovered(false)}
           style={{
             padding: '7px 18px',
-            borderRadius: 999,
-            border: `1px solid ${joinedHovered && !leavePending ? 'var(--error, #e53e3e)' : 'var(--border)'}`,
+            borderRadius: 8,
+            border: `1px solid ${joinedHovered && !leavePending ? 'var(--danger)' : 'var(--line)'}`,
             background: 'transparent',
-            color: joinedHovered && !leavePending ? 'var(--error, #e53e3e)' : 'var(--text)',
+            color: joinedHovered && !leavePending ? 'var(--danger)' : 'var(--text)',
             fontSize: 14,
             fontWeight: 600,
             cursor: leavePending ? 'default' : 'pointer',
@@ -135,10 +135,10 @@ export function CommunityHeader({
             disabled={cancelPending}
             style={{
               padding: '7px 18px',
-              borderRadius: 999,
-              border: '1px solid var(--border)',
+              borderRadius: 8,
+              border: '1px solid var(--line)',
               background: 'transparent',
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               fontSize: 14,
               fontWeight: 600,
               cursor: cancelPending ? 'default' : 'pointer',
@@ -156,7 +156,7 @@ export function CommunityHeader({
           className="btn-solid"
           style={{
             padding: '7px 18px',
-            borderRadius: 999,
+            borderRadius: 8,
             border: 'none',
             background: 'var(--text)',
             color: 'var(--bg)',
@@ -178,7 +178,7 @@ export function CommunityHeader({
         className="btn-solid"
         style={{
           padding: '7px 18px',
-          borderRadius: 999,
+          borderRadius: 8,
           border: 'none',
           background: 'var(--text)',
           color: 'var(--bg)',
@@ -201,7 +201,7 @@ export function CommunityHeader({
           height: 234,
           background: community.banner_url
             ? `url(${community.banner_url}) center/cover no-repeat`
-            : 'var(--bg-subtle)',
+            : 'var(--raise)',
         }}
       />
 
@@ -219,8 +219,8 @@ export function CommunityHeader({
               fontSize: 13,
               fontWeight: 600,
               color: 'var(--text)',
-              border: '1.5px solid var(--border)',
-              borderRadius: 999,
+              border: '1.5px solid var(--line)',
+              borderRadius: 8,
               padding: '2px 12px',
             }}>
               {community.category_name}
@@ -229,7 +229,7 @@ export function CommunityHeader({
         </div>
 
         {community.description && (
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0 0 12px' }}>
+          <p style={{ fontSize: 14, color: 'var(--sec)', lineHeight: 1.5, margin: '0 0 12px' }}>
             {community.description}
           </p>
         )}
@@ -266,7 +266,7 @@ export function CommunityHeader({
                 ))}
               </div>
             )}
-            <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>
+            <span style={{ fontSize: 14, color: 'var(--ter)' }}>
               <span style={{ fontWeight: 700, color: 'var(--text)' }}>
                 {community.member_count >= 1_000_000
                   ? `${(community.member_count / 1_000_000).toFixed(1)}M`
@@ -277,7 +277,7 @@ export function CommunityHeader({
               {' Members'}
             </span>
             {myRole === 'ADMIN' && (
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--link)' }}>
                 · Admin
               </span>
             )}
@@ -290,7 +290,7 @@ export function CommunityHeader({
               className="btn-ghost"
               style={{
                 ...adminIconBtn(),
-                color: isPinned ? 'var(--accent)' : 'var(--text-tertiary)',
+                color: isPinned ? 'var(--link)' : 'var(--ter)',
                 cursor: pinPending ? 'not-allowed' : 'pointer',
                 opacity: pinPending ? 0.5 : 1,
               }}
@@ -321,10 +321,10 @@ export function CommunityHeader({
                       top: 'calc(100% + 8px)',
                       right: 0,
                       minWidth: 200,
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 14,
-                      boxShadow: 'var(--shadow-dropdown)',
+                      background: 'var(--raise)',
+                      border: '1px solid var(--line)',
+                      borderRadius: 12,
+                      boxShadow: 'var(--shadow)',
                       padding: 8,
                       zIndex: 40,
                     }}
@@ -352,7 +352,7 @@ export function CommunityHeader({
                       className="tab-overflow-item"
                       onClick={() => { setMenuOpen(false); onDelete(); }}
                       disabled={deletePending}
-                      style={{ ...menuItemStyle, color: 'var(--coral, #e53e3e)' }}
+                      style={{ ...menuItemStyle, color: 'var(--danger)' }}
                     >
                       <Trash2 size={16} />
                       Delete community

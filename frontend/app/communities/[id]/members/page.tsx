@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from '@/components/ui/icons';
 import Link from 'next/link';
 import { Avatar } from '@/components/shared/Avatar';
 import { useCommunity, useCommunityUsers } from '@/hooks/useCommunities';
@@ -26,8 +26,8 @@ const ROLE_LABEL: Record<CommunityRole, string> = {
 };
 
 const ROLE_COLOR: Record<CommunityRole, string> = {
-  MEMBER: 'var(--text-tertiary)',
-  ADMIN: 'var(--coral)',
+  MEMBER: 'var(--ter)',
+  ADMIN: 'var(--danger)',
 };
 
 export default function CommunityMembersPage() {
@@ -115,9 +115,8 @@ export default function CommunityMembersPage() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
           padding: '14px 16px',
           display: 'flex',
           alignItems: 'center',
@@ -153,7 +152,7 @@ export default function CommunityMembersPage() {
             Members
           </div>
           {community && (
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+            <div style={{ fontSize: 13, color: 'var(--ter)' }}>
               {community.name}
             </div>
           )}
@@ -170,9 +169,9 @@ export default function CommunityMembersPage() {
           style={{
             width: '100%',
             padding: '10px 14px',
-            borderRadius: 999,
-            border: '1px solid var(--border)',
-            background: 'var(--bg-subtle)',
+            borderRadius: 8,
+            border: '1px solid var(--line)',
+            background: 'var(--raise)',
             color: 'var(--text)',
             fontSize: 14,
             outline: 'none',
@@ -187,7 +186,7 @@ export default function CommunityMembersPage() {
           display: 'flex',
           gap: 8,
           padding: '10px 16px',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           overflowX: 'auto',
           scrollbarWidth: 'none',
         }}
@@ -199,8 +198,8 @@ export default function CommunityMembersPage() {
             className="hover-dim"
             style={{
               padding: '5px 14px',
-              borderRadius: 999,
-              border: `1px solid ${roleFilter === tab.id ? 'var(--text)' : 'var(--border)'}`,
+              borderRadius: 8,
+              border: `1px solid ${roleFilter === tab.id ? 'var(--text)' : 'var(--line)'}`,
               background: roleFilter === tab.id ? 'var(--text)' : 'transparent',
               color: roleFilter === tab.id ? 'var(--bg)' : 'var(--text)',
               fontSize: 13,
@@ -222,7 +221,7 @@ export default function CommunityMembersPage() {
             style={{
               padding: '40px 0',
               textAlign: 'center',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 14,
             }}
           >
@@ -267,7 +266,7 @@ export default function CommunityMembersPage() {
                         {member.name || member.username}
                       </span>
                     </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+                    <div style={{ fontSize: 13, color: 'var(--ter)' }}>
                       @{member.username}
                     </div>
                   </div>
@@ -291,7 +290,7 @@ export default function CommunityMembersPage() {
                           alignItems: 'center',
                           gap: 4,
                           padding: '4px 10px',
-                          borderRadius: 999,
+                          borderRadius: 8,
                           border: `1px solid ${ROLE_COLOR[member.role]}`,
                           color: ROLE_COLOR[member.role],
                           fontSize: 12,
@@ -311,9 +310,9 @@ export default function CommunityMembersPage() {
                             position: 'absolute',
                             right: 0,
                             top: 'calc(100% + 6px)',
-                            background: 'var(--bg-card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: 10,
+                            background: 'var(--raise)',
+                            border: '1px solid var(--line)',
+                            borderRadius: 8,
                             overflow: 'hidden',
                             zIndex: 50,
                             minWidth: 140,
@@ -337,7 +336,7 @@ export default function CommunityMembersPage() {
                                 cursor: 'pointer',
                               }}
                               onMouseEnter={(e) => {
-                                (e.currentTarget as HTMLButtonElement).style.background = 'var(--bg-subtle)';
+                                (e.currentTarget as HTMLButtonElement).style.background = 'var(--raise)';
                               }}
                               onMouseLeave={(e) => {
                                 (e.currentTarget as HTMLButtonElement).style.background = 'none';
@@ -356,7 +355,7 @@ export default function CommunityMembersPage() {
                         fontWeight: 600,
                         color: ROLE_COLOR[member.role],
                         padding: '4px 10px',
-                        borderRadius: 999,
+                        borderRadius: 8,
                         border: `1px solid ${ROLE_COLOR[member.role]}`,
                       }}
                     >
@@ -366,7 +365,7 @@ export default function CommunityMembersPage() {
                 </div>
               </div>
               {i < members.length - 1 && (
-                <div style={{ height: 1, background: 'var(--border)', margin: '0 16px' }} />
+                <div style={{ height: 1, background: 'var(--line)', margin: '0 16px' }} />
               )}
             </div>
           );

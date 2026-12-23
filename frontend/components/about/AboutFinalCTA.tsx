@@ -24,7 +24,7 @@ export function AboutFinalCTA() {
           </h2>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.6,
               marginTop: '14px',

@@ -23,22 +23,22 @@ export function CommunityListCard({ community, showDivider = true, badge }: Comm
         padding: '14px 20px',
         background: 'transparent',
         border: 'none',
-        borderBottom: showDivider ? '1px solid var(--border)' : 'none',
+        borderBottom: showDivider ? '1px solid var(--line)' : 'none',
         cursor: 'pointer',
         textAlign: 'left',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
     >
       <div
         style={{
           width: 56,
           height: 56,
-          borderRadius: 10,
+          borderRadius: 8,
           background: community.banner_url
             ? `url(${community.banner_url}) center/cover no-repeat`
-            : 'var(--bg-subtle)',
-          border: '1px solid var(--border)',
+            : 'var(--raise)',
+          border: '1px solid var(--line)',
           flexShrink: 0,
         }}
       />
@@ -57,13 +57,13 @@ export function CommunityListCard({ community, showDivider = true, badge }: Comm
             {community.name}
           </span>
           {community.visibility === 'PRIVATE' && (
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>🔒</span>
+            <span style={{ fontSize: 12, color: 'var(--ter)' }}>🔒</span>
           )}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 2 }}>
+        <div style={{ fontSize: 13, color: 'var(--ter)', marginTop: 2 }}>
           {community.member_count.toLocaleString()} members
           {badge && (
-            <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>
+            <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: 'var(--link)' }}>
               {badge}
             </span>
           )}

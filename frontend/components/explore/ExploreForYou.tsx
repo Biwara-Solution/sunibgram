@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { TrendingEvents } from '@/components/layout/TrendingEvents';
 import { TrendingHashtags } from '@/components/layout/TrendingHashtags';
 import { WhoToFollow } from '@/components/layout/WhoToFollow';
-import { ThreadCard } from '@/components/thread/ThreadCard';
-import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
+import { PostCard } from '@/components/post/PostCard';
+import { PostSkeleton } from '@/components/post/PostSkeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useThreads } from '@/hooks/useThreads';
 import type { ThreadItem } from '@/lib/services/threads';
@@ -47,17 +47,17 @@ export function ExploreForYou() {
       </div>
 
       {feed.isLoading ? (
-        <div>{Array.from({ length: 4 }, (_, i) => <ThreadCardSkeleton key={i} />)}</div>
+        <div>{Array.from({ length: 4 }, (_, i) => <PostSkeleton key={i} />)}</div>
       ) : threads.length === 0 ? (
         <EmptyState title="Nothing here yet" subtitle="Posts from campus will appear here." />
       ) : (
         <div>
           {threads.map((thread: ThreadItem) => (
-            <ThreadCard key={thread.id} thread={thread} />
+            <PostCard key={thread.id} post={thread} />
           ))}
           <div ref={sentinelRef} style={{ height: 1 }} />
           {feed.isFetchingNextPage && (
-            <div>{Array.from({ length: 2 }, (_, i) => <ThreadCardSkeleton key={i} />)}</div>
+            <div>{Array.from({ length: 2 }, (_, i) => <PostSkeleton key={i} />)}</div>
           )}
         </div>
       )}

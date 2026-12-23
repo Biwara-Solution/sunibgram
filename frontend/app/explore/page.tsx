@@ -3,8 +3,8 @@
 import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ThreadCard } from '@/components/thread/ThreadCard';
-import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
+import { PostCard } from '@/components/post/PostCard';
+import { PostSkeleton } from '@/components/post/PostSkeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MediaGrid } from '@/components/shared/MediaGrid';
 import { ExploreSearchBar } from '@/components/explore/ExploreSearchBar';
@@ -50,8 +50,8 @@ function TabButton({ label, active, onClick }: { label: string; active: boolean;
         cursor: 'pointer',
         fontWeight: active ? 600 : 400,
         fontSize: 14,
-        color: active ? 'var(--text)' : 'var(--text-tertiary)',
-        borderBottom: active ? '2px solid var(--accent)' : '2px solid transparent',
+        color: active ? 'var(--text)' : 'var(--ter)',
+        borderBottom: active ? '2px solid var(--link)' : '2px solid transparent',
         marginBottom: -1,
         transition: 'all 0.15s ease',
         whiteSpace: 'nowrap',
@@ -67,7 +67,7 @@ function TabButton({ label, active, onClick }: { label: string; active: boolean;
 
 function TabBar({ active, onChange }: { active: ExploreTab; onChange: (tab: ExploreTab) => void }) {
   return (
-    <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
+    <div style={{ display: 'flex', borderBottom: '1px solid var(--line)' }}>
       {TABS.map((tab) => (
         <TabButton key={tab.id} label={tab.label} active={active === tab.id} onClick={() => onChange(tab.id)} />
       ))}
@@ -77,7 +77,7 @@ function TabBar({ active, onChange }: { active: ExploreTab; onChange: (tab: Expl
 
 function HomeTabBar({ active, onChange }: { active: HomeTab; onChange: (tab: HomeTab) => void }) {
   return (
-    <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
+    <div style={{ display: 'flex', borderBottom: '1px solid var(--line)' }}>
       {HOME_TABS.map((tab) => (
         <TabButton key={tab.id} label={tab.label} active={active === tab.id} onClick={() => onChange(tab.id)} />
       ))}
@@ -95,7 +95,7 @@ function SectionLabel({ title }: { title: string }) {
 
 function SectionDivider() {
   return (
-    <div style={{ height: 1, background: 'var(--border)' }} />
+    <div style={{ height: 1, background: 'var(--line)' }} />
   );
 }
 
@@ -109,14 +109,14 @@ function ShowMoreButton({ label, onClick }: { label: string; onClick: () => void
         padding: '14px 20px',
         background: 'none',
         border: 'none',
-        borderTop: '1px solid var(--border)',
+        borderTop: '1px solid var(--line)',
         cursor: 'pointer',
         textAlign: 'left',
         fontSize: 15,
-        color: 'var(--accent)',
+        color: 'var(--link)',
         fontFamily: 'inherit',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
     >
       {label}
@@ -142,7 +142,7 @@ function TabContent({
 
   if (tab === 'top') {
     const isLoading = topQuery.isLoading || topPeopleQuery.isLoading;
-    if (isLoading) return <>{Array.from({ length: 4 }, (_, i) => <ThreadCardSkeleton key={i} />)}</>;
+    if (isLoading) return <>{Array.from({ length: 4 }, (_, i) => <PostSkeleton key={i} />)}</>;
 
     const people = topPeopleQuery.data ?? [];
     const threads = topQuery.data?.data ?? [];
@@ -168,7 +168,7 @@ function TabContent({
         {threads.length > 0 && (
           <div>
             <SectionLabel title="Posts" />
-            {threads.map((t: ThreadItem) => <ThreadCard key={t.id} thread={t} />)}
+            {threads.map((t: ThreadItem) => <PostCard key={t.id} post={t} />)}
           </div>
         )}
       </>
@@ -176,26 +176,26 @@ function TabContent({
   }
 
   if (tab === 'latest') {
-    if (latestQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <ThreadCardSkeleton key={i} />)}</>;
+    if (latestQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}</>;
     if (!latestQuery.data?.data.length) return <EmptyState title="No results" subtitle={`No latest posts for "${query}"`} />;
-    return <>{latestQuery.data.data.map((t: ThreadItem) => <ThreadCard key={t.id} thread={t} />)}</>;
+    return <>{latestQuery.data.data.map((t: ThreadItem) => <PostCard key={t.id} post={t} />)}</>;
   }
 
   if (tab === 'people') {
-    if (peopleQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <ThreadCardSkeleton key={i} />)}</>;
+    if (peopleQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}</>;
     if (!peopleQuery.data?.length) return <EmptyState title="No people found" subtitle={`No accounts match "${query}"`} />;
     return <>{peopleQuery.data.map((p) => <PersonCard key={p.userId} person={p} />)}</>;
   }
 
   if (tab === 'media') {
-    if (mediaQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <ThreadCardSkeleton key={i} />)}</>;
+    if (mediaQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}</>;
     const mediaThreads = (mediaQuery.data?.data ?? []).filter((t) => t.media.length > 0);
     if (!mediaThreads.length) return <EmptyState title="No media" subtitle={`No media posts for "${query}"`} />;
     return <MediaGrid threads={mediaThreads} />;
   }
 
   if (tab === 'communities') {
-    if (communitiesQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <ThreadCardSkeleton key={i} />)}</>;
+    if (communitiesQuery.isLoading) return <>{Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}</>;
     if (!communitiesQuery.data?.length) return <EmptyState title="No communities" subtitle={`No communities match "${query}"`} />;
     return <>{communitiesQuery.data.map((c) => <CommunityCard key={c.communityId} community={c} />)}</>;
   }
@@ -243,8 +243,7 @@ function ExploreInner() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          background: 'var(--bg)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 16px' }}>

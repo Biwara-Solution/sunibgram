@@ -34,7 +34,7 @@ export default function MissionPage() {
           </p>
           <p
             style={{
-              color: 'var(--text-muted)',
+              color: 'var(--ter)',
               fontSize: '1rem',
               lineHeight: 1.65,
               marginTop: 18,

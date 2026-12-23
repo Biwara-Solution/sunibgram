@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { FollowListTab } from '@/components/profile/FollowListTab';
 import { useProfile } from '@/hooks/useProfile';
 
@@ -37,9 +37,8 @@ function FollowersPageInner() {
           position: 'sticky',
           top: 0,
           zIndex: 20,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg)',
+          borderBottom: '1px solid var(--line)',
           padding: '12px 16px',
           display: 'flex',
           alignItems: 'center',
@@ -63,7 +62,7 @@ function FollowersPageInner() {
             flexShrink: 0,
           }}
         >
-          <ArrowLeft size={20} strokeWidth={1.8} />
+          <ArrowLeft size={20} />
         </button>
         <div>
           <div
@@ -78,7 +77,7 @@ function FollowersPageInner() {
             {profile?.name ?? profile?.username ?? ''}
           </div>
           {profile?.username && (
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+            <div style={{ fontSize: 13, color: 'var(--ter)' }}>
               @{profile.username}
             </div>
           )}
@@ -91,12 +90,11 @@ function FollowersPageInner() {
         className="follow-page-tabs"
         style={{
           display: 'flex',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: '1px solid var(--line)',
           position: 'sticky',
           top: 65,
           zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
+          background: 'var(--bg)',
         }}
       >
         {TABS.map((tab) => (
@@ -114,8 +112,8 @@ function FollowersPageInner() {
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: activeTab === tab.id ? 700 : 400,
-              color: activeTab === tab.id ? 'var(--text)' : 'var(--text-tertiary)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent)' : '2px solid transparent',
+              color: activeTab === tab.id ? 'var(--text)' : 'var(--ter)',
+              borderBottom: activeTab === tab.id ? '2px solid var(--link)' : '2px solid transparent',
               fontFamily: 'inherit',
               letterSpacing: '-0.01em',
               whiteSpace: 'nowrap',

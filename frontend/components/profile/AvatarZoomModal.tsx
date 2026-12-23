@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 
 interface AvatarZoomModalProps {
@@ -59,7 +59,7 @@ export function AvatarZoomModal({ open, onClose, username, avatarUrl }: AvatarZo
           avatarUrl={avatarUrl}
           size={360}
           style={{
-            border: '4px solid var(--bg-card)',
+            border: '4px solid var(--raise)',
             boxShadow: '0 12px 48px rgba(0, 0, 0, 0.55)',
             maxWidth: '90vw',
             maxHeight: '90vw',

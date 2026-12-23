@@ -2,26 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Bookmark,
-  Heart,
-  MessageCircle,
-  Repeat2,
-  Send,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Trophy,
-  ArrowUp,
-  ArrowDown,
-  MoreHorizontal,
-  ChevronDown,
-  Globe,
-  Image as ImageIcon,
-  Film,
-  Smile,
-  BarChart3,
-} from 'lucide-react';
+import { Bookmark, Heart, MessageCircle, Repeat2, Send, TrendingUp, Minus, ArrowUp, ArrowDown, MoreHorizontal, ChevronDown, Globe, Film, Smile, BarChart3 } from '@/components/ui/icons';
+import { TrendingDown, Trophy, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
 
 /* ------------------------------------------------------------------ */
@@ -376,9 +358,9 @@ function TrendingRow({ trend, rank }: { trend: Trend; rank: number }) {
 
   const Icon = movement === 'up' ? TrendingUp : movement === 'down' ? TrendingDown : Minus;
   const iconColor =
-    movement === 'up' ? 'var(--green)' :
-    movement === 'down' ? 'var(--coral)' :
-    'var(--text-tertiary)';
+    movement === 'up' ? 'var(--ok)' :
+    movement === 'down' ? 'var(--danger)' :
+    'var(--ter)';
 
   return (
     <motion.li
@@ -496,7 +478,7 @@ function ThreadStage({
                   {/* Three-dots */}
                   <div className="flow-thread-actions">
                     <span className="flow-thread-dots">
-                      <MoreHorizontal size={18} strokeWidth={2} />
+                      <MoreHorizontal size={18} />
                     </span>
                   </div>
                 </div>
@@ -557,7 +539,7 @@ function ThreadStage({
 
                   <div className="flow-thread-actions">
                     <span className="flow-thread-dots">
-                      <MoreHorizontal size={18} strokeWidth={2} />
+                      <MoreHorizontal size={18} />
                     </span>
                   </div>
                 </div>
@@ -670,9 +652,9 @@ function ThreadComposer({
         <Avatar username="you" avatarUrl={null} size="md" />
         <div className="flow-composer-main">
           <button type="button" tabIndex={-1} className="flow-composer-audience">
-            <Globe size={13} strokeWidth={2.4} />
+            <Globe size={13} />
             <span>Everyone</span>
-            <ChevronDown size={12} strokeWidth={2.4} />
+            <ChevronDown size={12} />
           </button>
           <div ref={composerRef} className="flow-composer-textarea">
             {hasText ? (
@@ -685,7 +667,7 @@ function ThreadComposer({
             )}
           </div>
           <div className="flow-composer-reply-info">
-            <Globe size={12} strokeWidth={2.4} />
+            <Globe size={12} />
             <span>Everyone can reply</span>
           </div>
         </div>
@@ -694,9 +676,9 @@ function ThreadComposer({
       <div className="flow-composer-bottom">
         <div className="flow-composer-actions">
           <span className="flow-composer-action"><ImageIcon size={18} strokeWidth={2} /></span>
-          <span className="flow-composer-action"><Film size={18} strokeWidth={2} /></span>
-          <span className="flow-composer-action"><Smile size={18} strokeWidth={2} /></span>
-          <span className="flow-composer-action"><BarChart3 size={18} strokeWidth={2} /></span>
+          <span className="flow-composer-action"><Film size={18} /></span>
+          <span className="flow-composer-action"><Smile size={18} /></span>
+          <span className="flow-composer-action"><BarChart3 size={18} /></span>
         </div>
         <button
           ref={postBtnRef}
@@ -764,16 +746,16 @@ function ActionBarMock({
 }) {
   return (
     <div className="flow-action-bar" data-active={active ? 'true' : 'false'}>
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <MessageCircle size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <MessageCircle size={18} />
         <span className="flow-action-count">{comments}</span>
       </span>
       <span
         ref={repostRef}
         className="flow-action"
-        style={{ color: reposted ? 'var(--green)' : 'var(--text-tertiary)' }}
+        style={{ color: reposted ? 'var(--ok)' : 'var(--ter)' }}
       >
-        <Repeat2 size={18} strokeWidth={2} />
+        <Repeat2 size={18} />
         <span className="flow-action-count">{reposts}</span>
       </span>
       <motion.span
@@ -781,29 +763,29 @@ function ActionBarMock({
         className="flow-action"
         animate={liked ? { scale: [1, 1.35, 1] } : { scale: 1 }}
         transition={{ duration: 0.35 }}
-        style={{ color: liked ? 'var(--coral)' : 'var(--text-tertiary)' }}
+        style={{ color: liked ? 'var(--like)' : 'var(--ter)' }}
       >
         <Heart
           size={18}
-          strokeWidth={2}
-          fill={liked ? 'var(--coral)' : 'none'}
+         
+          fill={liked ? 'var(--like)' : 'none'}
         />
         <span className="flow-action-count">{likes}</span>
       </motion.span>
       <span
         ref={bookmarkRef}
         className="flow-action"
-        style={{ color: bookmarked ? 'var(--accent)' : 'var(--text-tertiary)' }}
+        style={{ color: bookmarked ? 'var(--link)' : 'var(--ter)' }}
       >
         <Bookmark
           size={18}
-          strokeWidth={2}
-          fill={bookmarked ? 'var(--accent)' : 'none'}
+         
+          fill={bookmarked ? 'var(--link)' : 'none'}
         />
         {bookmarks > 0 && <span className="flow-action-count">{bookmarks}</span>}
       </span>
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <Send size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <Send size={18} />
       </span>
     </div>
   );
@@ -819,12 +801,12 @@ function ReplyActionBar({
 }) {
   return (
     <div className="flow-action-bar" data-active="true">
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <MessageCircle size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <MessageCircle size={18} />
         <span className="flow-action-count">0</span>
       </span>
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <Repeat2 size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <Repeat2 size={18} />
         <span className="flow-action-count">0</span>
       </span>
       <motion.span 
@@ -832,20 +814,20 @@ function ReplyActionBar({
         className="flow-action" 
         animate={isLiked ? { scale: [1, 1.35, 1] } : { scale: 1 }}
         transition={{ duration: 0.35 }}
-        style={{ color: isLiked ? 'var(--coral)' : 'var(--text-tertiary)' }}
+        style={{ color: isLiked ? 'var(--like)' : 'var(--ter)' }}
       >
         <Heart 
           size={18} 
-          strokeWidth={2} 
-          fill={isLiked ? 'var(--coral)' : 'none'} 
+          
+          fill={isLiked ? 'var(--like)' : 'none'} 
         />
         <span className="flow-action-count">{isLiked ? 1 : 0}</span>
       </motion.span>
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <Bookmark size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <Bookmark size={18} />
       </span>
-      <span className="flow-action" style={{ color: 'var(--text-tertiary)' }}>
-        <Send size={18} strokeWidth={2} />
+      <span className="flow-action" style={{ color: 'var(--ter)' }}>
+        <Send size={18} />
       </span>
     </div>
   );
@@ -860,7 +842,7 @@ function LeaderboardPanel({ leaders }: { leaders: Leader[] }) {
     <aside className="flow-card flow-leaderboard">
       <header className="flow-card-header">
         <h3 className="flow-card-title">
-          <Trophy size={16} strokeWidth={2.2} style={{ color: 'var(--amber)' }} />
+          <Trophy size={16} strokeWidth={2.2} style={{ color: 'var(--warn)' }} />
           Campus leaderboard
         </h3>
       </header>
@@ -916,7 +898,7 @@ function LeaderRow({ leader, rank }: { leader: Leader; rank: number }) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
               className="flow-leader-arrow"
-              style={{ color: scoreDelta === 'up' ? 'var(--green)' : 'var(--coral)' }}
+              style={{ color: scoreDelta === 'up' ? 'var(--ok)' : 'var(--danger)' }}
             >
               {scoreDelta === 'up' ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
             </motion.span>

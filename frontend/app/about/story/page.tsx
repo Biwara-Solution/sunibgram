@@ -37,7 +37,7 @@ export default function StoryPage() {
               </p>
               <p
                 style={{
-                  color: 'var(--text-muted)',
+                  color: 'var(--ter)',
                   fontSize: '1rem',
                   lineHeight: 1.65,
                   marginTop: 18,
@@ -54,9 +54,9 @@ export default function StoryPage() {
 
             <div
               style={{
-                border: '1px solid var(--border)',
+                border: '1px solid var(--line)',
                 borderRadius: 16,
-                background: 'var(--bg-card)',
+                background: 'var(--raise)',
                 padding: '24px 28px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -68,7 +68,7 @@ export default function StoryPage() {
                   style={{
                     fontSize: 12,
                     fontWeight: 700,
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ter)',
                     letterSpacing: '0.08em',
                   }}
                 >
@@ -86,13 +86,13 @@ export default function StoryPage() {
                   had on day one.
                 </div>
               </div>
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
               <div>
                 <div
                   style={{
                     fontSize: 12,
                     fontWeight: 700,
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ter)',
                     letterSpacing: '0.08em',
                   }}
                 >
@@ -110,13 +110,13 @@ export default function StoryPage() {
                   campuses, and years.
                 </div>
               </div>
-              <div style={{ height: 1, background: 'var(--border)' }} />
+              <div style={{ height: 1, background: 'var(--line)' }} />
               <div>
                 <div
                   style={{
                     fontSize: 12,
                     fontWeight: 700,
-                    color: 'var(--accent)',
+                    color: 'var(--link)',
                     letterSpacing: '0.08em',
                   }}
                 >
@@ -169,9 +169,9 @@ export default function StoryPage() {
               <div
                 key={card.title}
                 style={{
-                  border: '1px solid var(--border)',
+                  border: '1px solid var(--line)',
                   borderRadius: 16,
-                  background: 'var(--bg-card)',
+                  background: 'var(--raise)',
                   padding: '22px 24px',
                 }}
               >
@@ -187,7 +187,7 @@ export default function StoryPage() {
                 </div>
                 <p
                   style={{
-                    color: 'var(--text-muted)',
+                    color: 'var(--ter)',
                     fontSize: 14.5,
                     lineHeight: 1.6,
                     marginTop: 10,

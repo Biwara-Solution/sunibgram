@@ -32,7 +32,7 @@ function UserRow({
         width: "100%",
         background: "none",
         border: "none",
-        borderBottom: "1px solid var(--border)",
+        borderBottom: "1px solid var(--line)",
         cursor: "pointer",
         textAlign: "left",
       }}
@@ -46,7 +46,7 @@ function UserRow({
         <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
           {user.name ?? user.username}
         </div>
-        <div style={{ fontSize: 13, color: "var(--text-tertiary)" }}>
+        <div style={{ fontSize: 13, color: "var(--ter)" }}>
           @{user.username}
         </div>
       </div>
@@ -90,8 +90,8 @@ export function FollowListModal({
     >
       <div
         style={{
-          background: "var(--bg-card)",
-          border: "1px solid var(--border)",
+          background: "var(--raise)",
+          border: "1px solid var(--line)",
           borderRadius: 16,
           width: "100%",
           maxWidth: 400,
@@ -106,7 +106,7 @@ export function FollowListModal({
             alignItems: "center",
             justifyContent: "space-between",
             padding: "14px 20px",
-            borderBottom: "1px solid var(--border)",
+            borderBottom: "1px solid var(--line)",
             flexShrink: 0,
           }}
         >
@@ -136,7 +136,7 @@ export function FollowListModal({
               style={{
                 padding: 24,
                 textAlign: "center",
-                color: "var(--text-tertiary)",
+                color: "var(--ter)",
                 fontSize: 14,
               }}
             >
@@ -148,7 +148,7 @@ export function FollowListModal({
               style={{
                 padding: 24,
                 textAlign: "center",
-                color: "var(--text-tertiary)",
+                color: "var(--ter)",
                 fontSize: 14,
               }}
             >
