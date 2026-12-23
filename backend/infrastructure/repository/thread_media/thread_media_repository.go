@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -52,7 +53,7 @@ func (r *ThreadMediaRepository) FindByThreadID(threadID uint) ([]threadmediamode
 		}
 	}
 	var media []threadmediamodel.ThreadMedia
-	if err := r.readDB.Where("thread_id = ?", threadID).Find(&media).Error; err != nil {
+	if err := r.readDB.Where("thread_id = ?", threadID).Order("media_id").Find(&media).Error; err != nil {
 		return nil, err
 	}
 	if r.cache != nil {
@@ -67,6 +68,8 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 	if len(threadIDs) == 0 {
 		return media, nil
 	}
+	// A page names a post twice when it also shows a reply to it. Its photos must come once.
+	threadIDs = slices.Compact(slices.Sorted(slices.Values(threadIDs)))
 	ctx := context.Background()
 	missing := threadIDs
 	if r.cache != nil {
@@ -92,7 +95,7 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 	}
 
 	var fetched []threadmediamodel.ThreadMedia
-	if err := r.readDB.Where("thread_id IN ?", missing).Find(&fetched).Error; err != nil {
+	if err := r.readDB.Where("thread_id IN ?", missing).Order("media_id").Find(&fetched).Error; err != nil {
 		return nil, err
 	}
 	media = append(media, fetched...)
