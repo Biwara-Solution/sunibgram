@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -25,7 +28,8 @@ const FacultyLocationTTL = 720 * time.Hour
 const OnboardingTTL = 720 * time.Hour
 
 type Cache struct {
-	client *redis.Client
+	client       *redis.Client
+	hits, misses atomic.Int64
 }
 
 func New() *Cache {
@@ -50,8 +54,10 @@ func New() *Cache {
 func (c *Cache) Get(ctx context.Context, key string, dest any) error {
 	b, err := c.client.Get(ctx, key).Bytes()
 	if err != nil {
+		c.misses.Add(1)
 		return err
 	}
+	c.hits.Add(1)
 	return json.Unmarshal(b, dest)
 }
 
@@ -61,6 +67,15 @@ func (c *Cache) Set(ctx context.Context, key string, value any, ttl time.Duratio
 		return err
 	}
 	return c.client.Set(ctx, key, b, ttl).Err()
+}
+
+// TakeStats returns the reads that found something and those that did not, since the last call.
+func (c *Cache) TakeStats() (hits, misses int64) {
+	return c.hits.Swap(0), c.misses.Swap(0)
+}
+
+func (c *Cache) Ping(ctx context.Context) error {
+	return c.client.Ping(ctx).Err()
 }
 
 // SetNX sets the key only if it does not already exist, with the given TTL.
@@ -129,6 +144,28 @@ func (c *Cache) Subscribe(ctx context.Context, channel string, handle func([]byt
 
 func (c *Cache) FlushDB(ctx context.Context) error {
 	return c.client.FlushDB(ctx).Err()
+}
+
+// ClearExcept deletes every key that starts with none of the prefixes.
+func (c *Cache) ClearExcept(ctx context.Context, keep ...string) error {
+	var cursor uint64
+	for {
+		keys, next, err := c.client.Scan(ctx, cursor, "*", 1000).Result()
+		if err != nil {
+			return fmt.Errorf("cache scan: %w", err)
+		}
+		keys = slices.DeleteFunc(keys, func(key string) bool {
+			return slices.ContainsFunc(keep, func(prefix string) bool { return strings.HasPrefix(key, prefix) })
+		})
+		if len(keys) > 0 {
+			if err := c.client.Unlink(ctx, keys...).Err(); err != nil {
+				return err
+			}
+		}
+		if cursor = next; cursor == 0 {
+			return nil
+		}
+	}
 }
 
 // DeleteByPattern removes all keys matching a glob pattern (e.g. "thread:roots:*").
@@ -245,6 +282,8 @@ func (c *Cache) MGet(ctx context.Context, keys []string) (map[string][]byte, err
 		}
 		out[keys[i]] = []byte(s)
 	}
+	c.hits.Add(int64(len(out)))
+	c.misses.Add(int64(len(keys) - len(out)))
 	return out, nil
 }
 

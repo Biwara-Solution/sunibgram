@@ -13,21 +13,26 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/helmet/v2"
+	"gorm.io/gorm"
 
-	verificationsvciface "github.com/sunibgram/domain/service/verification"
 	"github.com/sunibgram/infrastructure/cache"
-	"github.com/sunibgram/infrastructure/scheduler"
+	"github.com/sunibgram/webapi/middleware"
 	"github.com/sunibgram/webapi/router"
 	webapisocket "github.com/sunibgram/webapi/socket"
 )
 
-func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache) *fiber.App {
+func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache) *fiber.App {
 	app := fiber.New(fiber.Config{
-		BodyLimit:               25 * 1024 * 1024,
-		ReadTimeout:             15 * time.Second,
-		WriteTimeout:            30 * time.Second,
-		IdleTimeout:             60 * time.Second,
+		StreamRequestBody:            true, // see middleware.Uploads
+		DisablePreParseMultipartForm: true,
+		ReadTimeout:                  15 * time.Second,
+		WriteTimeout:                 30 * time.Second,
+		IdleTimeout:                  60 * time.Second,
 	})
+	app.Get("/health", health(db, c))
+	numbers := middleware.NewNumbers()
+	go numbers.Log(ctx, func() string { return cacheAndDatabase(db, c) })
+	app.Use(numbers.Count)
 	app.Use(recover.New())
 	app.Use(helmet.New(helmet.Config{
 		ContentSecurityPolicy: "default-src 'self'",
@@ -48,6 +53,7 @@ func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache
 		AllowCredentials: true,
 		MaxAge:           int((2 * time.Hour).Seconds()),
 	}))
+	app.Use(middleware.Uploads)
 	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, c)
 	registerRoutes(app, ctrls, c)
 	return app
@@ -64,8 +70,35 @@ func corsAllowOrigins() string {
 	return raw
 }
 
-func StartVerificationCodePurge(svc verificationsvciface.IVerificationService) {
-	go scheduler.RunVerificationCodePurge(context.Background(), svc)
+// health answers 503 when this server cannot work, so the load balancer sends people elsewhere.
+// Without Redis the app is slower but works, so that is only reported.
+func health(db *Database, c *cache.Cache) fiber.Handler {
+	return func(ctx *fiber.Ctx) error {
+		wait, cancel := context.WithTimeout(ctx.Context(), 2*time.Second)
+		defer cancel()
+		status, state := fiber.StatusOK, fiber.Map{"database": "up", "cache": "up"}
+		for _, conn := range []*gorm.DB{db.Write, db.Read} {
+			if pool, err := conn.DB(); err != nil || pool.PingContext(wait) != nil {
+				status, state["database"] = fiber.StatusServiceUnavailable, "down"
+			}
+		}
+		if c.Ping(wait) != nil {
+			state["cache"] = "down"
+		}
+		return ctx.Status(status).JSON(state)
+	}
+}
+
+func cacheAndDatabase(db *Database, c *cache.Cache) string {
+	hits, misses := c.TakeStats()
+	line := fmt.Sprintf("cache found %d of %d", hits, hits+misses)
+	for name, conn := range map[string]*gorm.DB{"read": db.Read, "write": db.Write} {
+		if pool, err := conn.DB(); err == nil {
+			s := pool.Stats()
+			line += fmt.Sprintf("; %s connections %d of %d in use, waited %d times since start", name, s.InUse, s.MaxOpenConnections, s.WaitCount)
+		}
+	}
+	return line
 }
 
 func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
@@ -121,10 +154,17 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 	)
 }
 
-func Listen(app *fiber.App) error {
-	addr := fmt.Sprintf(":%s", getEnv("PORT", ""))
-	fmt.Printf("server running on %s\n", addr)
-	return app.Listen(addr)
+// Serve runs until ctx ends, then lets the requests in progress finish.
+func Serve(ctx context.Context, app *fiber.App) error {
+	stopped := make(chan error, 1)
+	go func() { stopped <- app.Listen(":" + getEnv("PORT", "")) }()
+	select {
+	case err := <-stopped:
+		return err
+	case <-ctx.Done():
+		log.Print("stopping: finishing the requests in progress")
+		return app.ShutdownWithTimeout(20 * time.Second)
+	}
 }
 
 func getEnv(key, fallback string) string {

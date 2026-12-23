@@ -58,150 +58,39 @@ func scoresCacheKey(page, limit int) string {
 	return fmt.Sprintf("trending:users:weekly:scores:p%d:l%d", page, limit)
 }
 
-const trendingUserScoresSQL = `
-WITH window_start AS (SELECT NOW() - INTERVAL '7 days' AS ts),
-received AS (
-    SELECT t.user_id,
-        COUNT(DISTINCT CASE WHEN t.type = 'POST' THEN t.thread_id END) AS thread_count,
-        COALESCE(SUM(l.cnt), 0) AS likes_in,
-        COALESCE(SUM(b.cnt), 0) AS bookmarks_in,
-        COALESCE(SUM(rp.cnt), 0) AS reposts_in,
-        COALESCE(SUM(cm.cnt), 0) AS comments_in
-    FROM threads t
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM likes
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) l ON l.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM bookmarks
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) b ON b.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM reposts
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) rp ON rp.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT parent_id AS thread_id, COUNT(*) AS cnt FROM threads
-        WHERE type = 'REPLY' AND parent_id IS NOT NULL
-          AND created_at > (SELECT ts FROM window_start)
-        GROUP BY parent_id
-    ) cm ON cm.thread_id = t.thread_id
-    WHERE t.created_at > (SELECT ts FROM window_start)
-       OR l.cnt IS NOT NULL OR b.cnt IS NOT NULL
-       OR rp.cnt IS NOT NULL OR cm.cnt IS NOT NULL
-    GROUP BY t.user_id
-),
-given_acts AS (
-    SELECT user_id,
-        COUNT(*) FILTER (WHERE src = 'like')     AS likes_out,
-        COUNT(*) FILTER (WHERE src = 'bookmark') AS bookmarks_out,
-        COUNT(*) FILTER (WHERE src = 'comment')  AS comments_out,
-        COUNT(*) FILTER (WHERE src = 'post')     AS posts_out
-    FROM (
-        SELECT user_id, 'like' AS src FROM likes
-        WHERE created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'bookmark' FROM bookmarks
-        WHERE created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'comment' FROM threads
-        WHERE type = 'REPLY' AND created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'post' FROM threads
-        WHERE type = 'POST' AND created_at > (SELECT ts FROM window_start)
-    ) u
-    GROUP BY user_id
-)
-SELECT u.user_id,
-    COALESCE(rc.thread_count, 0)  AS thread_count,
-    COALESCE(rc.likes_in, 0)      AS likes_in,
-    COALESCE(rc.comments_in, 0)   AS comments_in,
-    COALESCE(rc.bookmarks_in, 0)  AS bookmarks_in,
-    COALESCE(rc.reposts_in, 0)    AS reposts_in,
-    COALESCE(gv.likes_out, 0)     AS likes_out,
-    COALESCE(gv.comments_out, 0)  AS comments_out,
-    COALESCE(gv.bookmarks_out, 0) AS bookmarks_out,
-    COALESCE(gv.posts_out, 0)     AS posts_out,
-    (
-        COALESCE(rc.likes_in, 0)
-        + 3 * COALESCE(rc.comments_in, 0)
-        + 4 * COALESCE(rc.bookmarks_in, 0)
-        + 5 * COALESCE(rc.reposts_in, 0)
-        + 0.2 * (
-            COALESCE(gv.likes_out, 0)
-            + 3 * COALESCE(gv.comments_out, 0)
-            + 4 * COALESCE(gv.bookmarks_out, 0)
-            + COALESCE(gv.posts_out, 0)
-        )
-    ) AS score
-FROM users u
-LEFT JOIN received   rc ON rc.user_id = u.user_id
-LEFT JOIN given_acts gv ON gv.user_id = u.user_id
-WHERE (rc.user_id IS NOT NULL OR gv.user_id IS NOT NULL)
-  AND u.role_id <> (SELECT role_id FROM roles WHERE name = ?)
-ORDER BY score DESC, u.user_id ASC
-LIMIT ? OFFSET ?
-`
+// Everything done this week: who did it (user_id) and to which post.
+const weekActsSQL = `
+WITH acts AS MATERIALIZED (
+    SELECT 'like' AS kind, user_id, thread_id FROM likes WHERE created_at > now() - INTERVAL '7 days'
+    UNION ALL SELECT 'bookmark', user_id, thread_id FROM bookmarks WHERE created_at > now() - INTERVAL '7 days'
+    UNION ALL SELECT 'repost', user_id, original_thread_id FROM threads WHERE type = 'REPOST' AND created_at > now() - INTERVAL '7 days'
+    UNION ALL SELECT 'comment', user_id, parent_id FROM threads WHERE type = 'REPLY' AND created_at > now() - INTERVAL '7 days'
+    UNION ALL SELECT 'post', user_id, thread_id FROM threads WHERE type = 'POST' AND created_at > now() - INTERVAL '7 days'
+)`
 
-const trendingUserAllScoresSQL = `
-WITH window_start AS (SELECT NOW() - INTERVAL '7 days' AS ts),
-received AS (
+// shortcut: it reads all likes of the week, seconds with 100,000 active people. Give likes an
+// index on created_at, or read the saved snapshots, before the leaderboard page is shown again.
+const trendingUserScoresSQL = weekActsSQL + `, per_post AS (
+    SELECT thread_id,
+        COUNT(*) FILTER (WHERE kind = 'like')     AS likes,
+        COUNT(*) FILTER (WHERE kind = 'bookmark') AS bookmarks,
+        COUNT(*) FILTER (WHERE kind = 'repost')   AS reposts,
+        COUNT(*) FILTER (WHERE kind = 'comment')  AS comments
+    FROM acts GROUP BY thread_id
+), received AS (
     SELECT t.user_id,
-        COUNT(DISTINCT CASE WHEN t.type = 'POST' THEN t.thread_id END) AS thread_count,
-        COALESCE(SUM(l.cnt), 0) AS likes_in,
-        COALESCE(SUM(b.cnt), 0) AS bookmarks_in,
-        COALESCE(SUM(rp.cnt), 0) AS reposts_in,
-        COALESCE(SUM(cm.cnt), 0) AS comments_in
-    FROM threads t
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM likes
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) l ON l.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM bookmarks
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) b ON b.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM reposts
-        WHERE created_at > (SELECT ts FROM window_start)
-        GROUP BY thread_id
-    ) rp ON rp.thread_id = t.thread_id
-    LEFT JOIN (
-        SELECT parent_id AS thread_id, COUNT(*) AS cnt FROM threads
-        WHERE type = 'REPLY' AND parent_id IS NOT NULL
-          AND created_at > (SELECT ts FROM window_start)
-        GROUP BY parent_id
-    ) cm ON cm.thread_id = t.thread_id
-    WHERE t.created_at > (SELECT ts FROM window_start)
-       OR l.cnt IS NOT NULL OR b.cnt IS NOT NULL
-       OR rp.cnt IS NOT NULL OR cm.cnt IS NOT NULL
+        COUNT(*) FILTER (WHERE t.type = 'POST') AS thread_count,
+        SUM(p.likes) AS likes_in, SUM(p.bookmarks) AS bookmarks_in,
+        SUM(p.reposts) AS reposts_in, SUM(p.comments) AS comments_in
+    FROM per_post p JOIN threads t ON t.thread_id = p.thread_id
     GROUP BY t.user_id
-),
-given_acts AS (
+), given_acts AS (
     SELECT user_id,
-        COUNT(*) FILTER (WHERE src = 'like')     AS likes_out,
-        COUNT(*) FILTER (WHERE src = 'bookmark') AS bookmarks_out,
-        COUNT(*) FILTER (WHERE src = 'comment')  AS comments_out,
-        COUNT(*) FILTER (WHERE src = 'post')     AS posts_out
-    FROM (
-        SELECT user_id, 'like' AS src FROM likes
-        WHERE created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'bookmark' FROM bookmarks
-        WHERE created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'comment' FROM threads
-        WHERE type = 'REPLY' AND created_at > (SELECT ts FROM window_start)
-        UNION ALL
-        SELECT user_id, 'post' FROM threads
-        WHERE type = 'POST' AND created_at > (SELECT ts FROM window_start)
-    ) u
-    GROUP BY user_id
+        COUNT(*) FILTER (WHERE kind = 'like')     AS likes_out,
+        COUNT(*) FILTER (WHERE kind = 'bookmark') AS bookmarks_out,
+        COUNT(*) FILTER (WHERE kind = 'comment')  AS comments_out,
+        COUNT(*) FILTER (WHERE kind = 'post')     AS posts_out
+    FROM acts GROUP BY user_id
 )
 SELECT u.user_id,
     COALESCE(rc.thread_count, 0)  AS thread_count,
@@ -233,37 +122,13 @@ WHERE (rc.user_id IS NOT NULL OR gv.user_id IS NOT NULL)
 ORDER BY score DESC, u.user_id ASC
 `
 
-const trendingUserCountSQL = `
-WITH window_start AS (SELECT NOW() - INTERVAL '7 days' AS ts),
-active_users AS (
-    SELECT user_id FROM threads
-    WHERE created_at > (SELECT ts FROM window_start)
+const trendingUserCountSQL = weekActsSQL + `
+SELECT COUNT(*) FROM users u
+WHERE u.role_id <> (SELECT role_id FROM roles WHERE name = ?) AND u.user_id IN (
+    SELECT user_id FROM acts
     UNION
-    SELECT user_id FROM likes
-    WHERE created_at > (SELECT ts FROM window_start)
-    UNION
-    SELECT user_id FROM bookmarks
-    WHERE created_at > (SELECT ts FROM window_start)
-    UNION
-    SELECT user_id FROM reposts
-    WHERE created_at > (SELECT ts FROM window_start)
-    UNION
-    SELECT t.user_id FROM threads t
-    JOIN likes l ON l.thread_id = t.thread_id
-    WHERE l.created_at > (SELECT ts FROM window_start)
-    UNION
-    SELECT t.user_id FROM threads t
-    JOIN bookmarks b ON b.thread_id = t.thread_id
-    WHERE b.created_at > (SELECT ts FROM window_start)
-    UNION
-    SELECT t.user_id FROM threads t
-    JOIN reposts rp ON rp.thread_id = t.thread_id
-    WHERE rp.created_at > (SELECT ts FROM window_start)
+    SELECT t.user_id FROM acts a JOIN threads t ON t.thread_id = a.thread_id
 )
-SELECT COUNT(*)
-FROM active_users a
-JOIN users u ON u.user_id = a.user_id
-WHERE u.role_id <> (SELECT role_id FROM roles WHERE name = ?)
 `
 
 const userInfoSQL = `
@@ -382,7 +247,7 @@ func (r *trendingUserRepository) loadScores(ctx context.Context, page, limit, of
 
 	var rows []scoreRow
 	if err := r.readDB.WithContext(ctx).
-		Raw(trendingUserScoresSQL, rolemodel.RoleAdmin, limit, offset).
+		Raw(trendingUserScoresSQL+"LIMIT ? OFFSET ?", rolemodel.RoleAdmin, limit, offset).
 		Scan(&rows).Error; err != nil {
 		return nil, 0, time.Time{}, err
 	}
@@ -494,9 +359,13 @@ func (r *trendingUserRepository) GetMyWeeklyTrending(ctx context.Context, viewer
 // Used by the snapshot scheduler — bypasses the cache so each run sees fresh data.
 func (r *trendingUserRepository) ComputeAllWeeklyScores(ctx context.Context) ([]trendinguserrepoiface.WeeklyScoreRow, error) {
 	var rows []scoreRow
-	if err := r.readDB.WithContext(ctx).
-		Raw(trendingUserAllScoresSQL, rolemodel.RoleAdmin).
-		Scan(&rows).Error; err != nil {
+	// A weekly job may take longer than a page.
+	if err := r.readDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SET LOCAL statement_timeout = '5min'").Error; err != nil {
+			return err
+		}
+		return tx.Raw(trendingUserScoresSQL, rolemodel.RoleAdmin).Scan(&rows).Error
+	}); err != nil {
 		return nil, err
 	}
 	out := make([]trendinguserrepoiface.WeeklyScoreRow, len(rows))

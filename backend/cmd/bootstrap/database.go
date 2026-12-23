@@ -2,7 +2,6 @@ package bootstrap
 
 import (
 	"context"
-	"log"
 
 	"gorm.io/gorm"
 
@@ -28,25 +27,17 @@ func NewDatabase() *Database {
 
 func NewCache() *cache.Cache {
 	c := cache.New()
-	if err := c.DeleteByPattern(context.Background(), "community:members:*"); err != nil {
-		log.Printf("community members cache startup flush error: %v", err)
-	}
 	middleware.Init(c)
 	webapisocket.InitRateLimiter(c)
 	return c
 }
 
-func StartWeeklySchedulers(db *gorm.DB) {
-	ctx := context.Background()
-	go scheduler.ResetWeeklyEventCounters(ctx, db)
-	go scheduler.ResetWeeklyHashtagCounters(ctx, db)
-}
-
-func StartFeedScoreScheduler(db *gorm.DB) {
-	scheduler.NewFeedScoreScheduler(db).Start(context.Background())
-	go scheduler.RunSeenPostPurge(context.Background(), db)
-}
-
-func StartTrendingUserSnapshotScheduler(repos *Repositories) {
-	scheduler.NewTrendingUserSnapshotScheduler(repos.TrendingUser, repos.TrendingUserSnapshot).Start(context.Background())
+func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Services) {
+	scheduler.Start(ctx, db.Write,
+		scheduler.FeedScores(db.Write),
+		scheduler.WeeklyCounters(db.Write),
+		scheduler.SeenPosts(db.Write),
+		scheduler.VerificationCodes(svcs.Verification),
+		scheduler.Leaderboard(repos.TrendingUser, repos.TrendingUserSnapshot),
+	)
 }

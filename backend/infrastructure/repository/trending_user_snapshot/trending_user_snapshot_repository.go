@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	snapshotByIDTTL   = 24 * time.Hour
-	userHistoryTTL    = 6 * time.Hour
+	snapshotByIDTTL    = 24 * time.Hour
+	userHistoryTTL     = 6 * time.Hour
 	availableMonthsTTL = 6 * time.Hour
 )
 
@@ -63,20 +63,13 @@ func (r *trendingUserSnapshotRepository) UpsertWeek(ctx context.Context, weekSta
 				"snapshot_at",
 			}),
 		}).
-		Create(&rows).Error; err != nil {
+		CreateInBatches(&rows, 1000).Error; err != nil { // one statement takes at most 65,535 values
 		return err
 	}
 
-	// Weekly snapshot batch landed. Drop all cached history pages + snapshot
-	// rows so readers see fresh ranks/scores. Per-user tags catch any caches
-	// for users in this batch; global tag catches anything missed.
+	// Every cached history page is registered under this tag.
 	if r.cache != nil {
-		tags := make([]string, 0, len(rows)+1)
-		tags = append(tags, infrarepoShared.TrendingHistoryGlobalTag())
-		for _, row := range rows {
-			tags = append(tags, infrarepoShared.TrendingUserHistoryTag(row.UserID))
-		}
-		_ = r.cache.InvalidateTags(ctx, tags...)
+		_ = r.cache.InvalidateTag(ctx, infrarepoShared.TrendingHistoryGlobalTag())
 	}
 	return nil
 }
@@ -114,10 +107,7 @@ func (r *trendingUserSnapshotRepository) FindByUserAndRange(ctx context.Context,
 
 	if r.cache != nil {
 		_ = r.cache.Set(ctx, key, rows, userHistoryTTL)
-		_ = r.cache.RegisterCacheKeyMany(ctx, []string{
-			infrarepoShared.TrendingUserHistoryTag(userID),
-			infrarepoShared.TrendingHistoryGlobalTag(),
-		}, key)
+		_ = r.cache.RegisterCacheKey(ctx, infrarepoShared.TrendingHistoryGlobalTag(), key)
 	}
 	return rows, nil
 }
@@ -151,10 +141,7 @@ func (r *trendingUserSnapshotRepository) FindAvailableMonths(ctx context.Context
 
 	if r.cache != nil {
 		_ = r.cache.Set(ctx, key, out, availableMonthsTTL)
-		_ = r.cache.RegisterCacheKeyMany(ctx, []string{
-			infrarepoShared.TrendingUserHistoryTag(userID),
-			infrarepoShared.TrendingHistoryGlobalTag(),
-		}, key)
+		_ = r.cache.RegisterCacheKey(ctx, infrarepoShared.TrendingHistoryGlobalTag(), key)
 	}
 	return out, nil
 }
@@ -177,10 +164,7 @@ func (r *trendingUserSnapshotRepository) FindByID(ctx context.Context, snapshotI
 
 	if r.cache != nil {
 		_ = r.cache.Set(ctx, key, row, snapshotByIDTTL)
-		_ = r.cache.RegisterCacheKeyMany(ctx, []string{
-			infrarepoShared.TrendingUserHistoryTag(row.UserID),
-			infrarepoShared.TrendingHistoryGlobalTag(),
-		}, key)
+		_ = r.cache.RegisterCacheKey(ctx, infrarepoShared.TrendingHistoryGlobalTag(), key)
 	}
 	return &row, nil
 }

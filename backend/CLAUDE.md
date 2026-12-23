@@ -129,7 +129,13 @@ else            → fiber.StatusBadRequest
 
 **Live events** — `hub.Send(userIDs, event, payload)` in `infrastructure/socket/hub.go` reaches people on every server through one Redis channel. Always address people, never rooms: read the members with `MemberIDs`, so someone who left gets nothing. A connection that falls 64 events behind is closed, and the app connects again and loads what it missed. Signing out closes the connection (`EndSessions`). `webapi/socket/socket.go` accepts only typing events from the app. In the frontend there is one connection, opened by `hooks/useLiveEvents.ts`; add new events there.
 
-**Schedulers** — `infrastructure/scheduler/` runs weekly cron jobs. Do not put business logic there; call service/repo methods directly.
+**Timed jobs** — add a `Job` in `infrastructure/scheduler/jobs.go` and list it in `StartJobs` (`cmd/bootstrap/database.go`). One server runs it once per period; a run that failed or was missed is done within a minute of the next chance, so a job must be safe to repeat. Never start your own ticker. Do not put business logic there.
+
+**Running it** — `/health` answers 503 when the database is gone (without Redis the app still works). Once a minute the log shows requests, speed, cache and connections; queries over 300 ms are logged too. On a stop signal the server closes live connections, finishes requests and the emails being sent.
+
+**Uploads** — `webapi/middleware/uploads.go` starts a request before its body has arrived, so sign-in is checked first. Limits: 25 MB for files, 1 MB for the rest.
+
+**Redis** — it also holds sessions, login limits and the email queue. Never flush it: use `ClearExcept`, as the admin button does. Give every cached page a time limit, because Redis drops what ends soonest when it is full.
 
 **Application helpers** — reusable logic in `application/helper/`. Use `pagination.go` for limit/offset validation, `hashtag_extractor.go` for parsing. Never put these in domain or webapi.
 

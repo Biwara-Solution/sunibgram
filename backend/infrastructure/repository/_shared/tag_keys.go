@@ -145,13 +145,6 @@ func TrendingHistoryGlobalTag() string {
 	return "tag:trending:history:global"
 }
 
-// TrendingUserHistoryTag covers trending:user-history:<uid>:* and
-// trending:available-months:<uid> for one user. Registered alongside
-// TrendingHistoryGlobalTag so scheduler upserts hit both surfaces.
-func TrendingUserHistoryTag(userID uint) string {
-	return fmt.Sprintf("tag:trending:history:user:%d", userID)
-}
-
 // FollowViewerTag covers cache keys that reflect one viewer's follow graph:
 // follow:mutual:<viewer>:* and trending:mutual-search:<viewer>:*. Invalidated
 // on Follow/Unfollow involving the viewer (as follower or following).

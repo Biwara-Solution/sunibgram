@@ -50,11 +50,12 @@ func (s *EmailService) QueueMail(ctx context.Context, to, subject, body string) 
 }
 
 func (s *EmailService) StartWorker(ctx context.Context) {
-	for {
-		payload, err := s.cache.BLPop(ctx, emailQueueKey, 0)
+	for ctx.Err() == nil {
+		// A short wait, not cancelled half way: an email taken from the queue would be lost.
+		payload, err := s.cache.BLPop(context.WithoutCancel(ctx), emailQueueKey, 2*time.Second)
 		if err != nil {
-			if ctx.Err() != nil {
-				return
+			if s.cache.Miss(err) {
+				continue
 			}
 			log.Printf("email worker dequeue error: %v", err)
 			time.Sleep(time.Second)

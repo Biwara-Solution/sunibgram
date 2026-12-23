@@ -32,8 +32,9 @@ type Hub struct {
 	id    string
 	cache *cache.Cache
 
-	mu    sync.Mutex
-	users map[uint]map[*connection]struct{}
+	mu     sync.Mutex
+	users  map[uint]map[*connection]struct{}
+	closed bool
 }
 
 // signal is what servers send each other.
@@ -44,6 +45,7 @@ type signal struct {
 	EndSessions []string        `json:"end_sessions,omitempty"`
 }
 
+// NewHub closes every connection when ctx ends.
 func NewHub(ctx context.Context, c *cache.Cache) sockethubsvciface.IHub {
 	h := &Hub{id: uuid.NewString(), cache: c, users: make(map[uint]map[*connection]struct{})}
 	go c.Subscribe(ctx, channel, func(data []byte) {
@@ -53,6 +55,7 @@ func NewHub(ctx context.Context, c *cache.Cache) sockethubsvciface.IHub {
 		}
 		h.apply(s)
 	})
+	context.AfterFunc(ctx, h.closeAll)
 	return h
 }
 
@@ -60,6 +63,10 @@ func (h *Hub) Connect(userID uint, sessionID string) (<-chan []byte, func()) {
 	c := &connection{userID: userID, sessionID: sessionID, messages: make(chan []byte, maxWaiting)}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.closed {
+		close(c.messages)
+		return c.messages, func() {}
+	}
 	if h.users[userID] == nil {
 		h.users[userID] = make(map[*connection]struct{})
 	}
@@ -117,6 +124,17 @@ func (h *Hub) apply(s signal) {
 			if slices.Contains(s.EndSessions, c.sessionID) {
 				h.remove(c)
 			}
+		}
+	}
+}
+
+func (h *Hub) closeAll() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.closed = true
+	for _, connections := range h.users {
+		for c := range connections {
+			h.remove(c)
 		}
 	}
 }

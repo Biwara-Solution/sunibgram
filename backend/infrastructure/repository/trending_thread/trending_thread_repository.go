@@ -111,7 +111,7 @@ thread_received AS (
         GROUP BY thread_id
     ) b ON b.thread_id = t.thread_id
     LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM reposts
+        SELECT thread_id, COUNT(*) AS cnt FROM (SELECT original_thread_id AS thread_id, user_id, created_at FROM threads WHERE type = 'REPOST') reposts
         WHERE created_at > (SELECT ts FROM window_start)
         GROUP BY thread_id
     ) rp ON rp.thread_id = t.thread_id

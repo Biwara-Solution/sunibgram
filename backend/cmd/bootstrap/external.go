@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"sync"
 
 	emailuc "github.com/sunibgram/application/usecase/email"
 	storageuc "github.com/sunibgram/application/usecase/storage"
@@ -21,16 +22,23 @@ type External struct {
 	SocketHub sockethubsvciface.IHub
 }
 
-func NewExternal(c *cache.Cache) *External {
+func NewExternal(ctx context.Context, c *cache.Cache) *External {
 	return &External{
 		Storage:   storageuc.NewStorageUsecase(storage.NewS3Client()),
 		Email:     emailuc.NewEmailService(infraemail.NewSMTPClient(), c),
-		SocketHub: infrasocket.NewHub(context.Background(), c),
+		SocketHub: infrasocket.NewHub(ctx, c),
 	}
 }
 
-func StartEmailWorkers(svc emailsvciface.IEmailService) {
-	for i := 0; i < emailWorkerCount; i++ {
-		go svc.StartWorker(context.Background())
+// StartEmailWorkers returns a function that waits until the emails being sent are gone.
+func StartEmailWorkers(ctx context.Context, svc emailsvciface.IEmailService) (wait func()) {
+	var workers sync.WaitGroup
+	for range emailWorkerCount {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			svc.StartWorker(ctx)
+		}()
 	}
+	return workers.Wait
 }

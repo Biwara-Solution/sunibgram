@@ -19,6 +19,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sunibgram_redis
+    # When full, what ends soonest goes first: pages kept for minutes, long before a sign-in.
+    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-ttl
     ports:
       - "6379:6379"
     volumes:
@@ -46,6 +48,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8080/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 40s
 
   # frontend:
   #   build:
