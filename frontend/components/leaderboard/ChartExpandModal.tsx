@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import { useMeasuredSize } from '@/hooks/useMeasuredSize';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingHistory } from '@/hooks/useMyTrendingHistory';
 import { useUserTrendingHistory } from '@/hooks/useUserTrendingHistory';
 import { useMutualCompareSearch } from '@/hooks/useMutualCompareSearch';
@@ -438,7 +437,6 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
                                   username: u.username,
                                   name: u.name,
                                   profile: u.profile,
-                                  isPremium: u.isPremium,
                                 },
                               })
                             }
@@ -474,7 +472,6 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
                                   username: u.username,
                                   name: u.name,
                                   profile: u.profile,
-                                  isPremium: u.isPremium,
                                 },
                               })
                             }
@@ -587,7 +584,6 @@ function CompareBar({
           />
           <Avatar username={u.username} avatarUrl={u.profile || null} size={20} />
           <span style={{ fontWeight: 600 }}>@{u.username}</span>
-          {u.isPremium && <VerifiedBadge size={12} />}
           <button
             type="button"
             onClick={() => onRemove(u.userId)}
@@ -675,7 +671,6 @@ function SearchResultRow({
           }}
         >
           {user.name || user.username}
-          {user.isPremium && <VerifiedBadge size={12} />}
         </div>
         <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>@{user.username}</div>
       </div>

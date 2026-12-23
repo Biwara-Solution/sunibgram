@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { FollowButton } from '@/components/shared/FollowButton';
 import type { ExplorePerson } from '@/lib/services/explore';
 
@@ -34,7 +33,6 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
               <span className="truncate text-[15px] font-bold" style={{ color: 'var(--text)' }}>
                 {person.name}
               </span>
-              {person.isPremium && <VerifiedBadge size={15} />}
             </div>
             <div className="truncate text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
               @{person.username}

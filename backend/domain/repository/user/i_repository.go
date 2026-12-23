@@ -25,8 +25,6 @@ type IUserRepository interface {
 	FindAllPaginated(page, limit int) ([]usermodel.User, int64, error)
 	UpdatePassword(userID uint, hashedPassword string) error
 	UpdateInfo(userID uint, name, username string) error
-	UpdatePremium(userID uint, premium bool) error
-	UpdatePremiumByIDs(userIDs []uint, premium bool) error
 	IsOnboarded(userID uint) (bool, error)
 	CompleteOnboarding(userID uint) error
 	// CountFollowablePeers counts non-admin users excluding the given user — the

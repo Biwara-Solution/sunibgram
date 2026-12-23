@@ -66,9 +66,3 @@ export const api = {
   delete: <T>(path: string, token?: string) =>
     request<T>(path, { method: 'DELETE', token }),
 };
-
-export const isInactiveCommunityError = (err: unknown): boolean =>
-  err instanceof Error && err.message.toLowerCase().includes('community is inactive');
-
-export const INACTIVE_COMMUNITY_TOAST =
-  'Please resubscribe your premium to perform this action.';

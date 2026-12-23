@@ -34,8 +34,6 @@ import (
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	notificationrepoiface "github.com/sunibgram/domain/repository/notification"
 	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
-	orderrepoiface "github.com/sunibgram/domain/repository/order"
-	premiumsubscriptionrepoiface "github.com/sunibgram/domain/repository/premium_subscription"
 	profilefieldchangerepoiface "github.com/sunibgram/domain/repository/profile_field_change"
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
@@ -89,8 +87,6 @@ import (
 	likerepo "github.com/sunibgram/infrastructure/repository/like"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	notificationusermuterepo "github.com/sunibgram/infrastructure/repository/notification_user_mute"
-	orderrepo "github.com/sunibgram/infrastructure/repository/order"
-	premiumsubscriptionrepo "github.com/sunibgram/infrastructure/repository/premium_subscription"
 	profilefieldchangerepo "github.com/sunibgram/infrastructure/repository/profile_field_change"
 	reportrepo "github.com/sunibgram/infrastructure/repository/report"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
@@ -154,8 +150,6 @@ type Repositories struct {
 	Feedback                    feedbackrepoiface.IFeedbackRepository
 	FeedbackMedia               feedbackmediarepoiface.IFeedbackMediaRepository
 	UserFaculty                 userfacultyrepoiface.IUserFacultyRepository
-	Order                       orderrepoiface.IOrderRepository
-	PremiumSubscription         premiumsubscriptionrepoiface.IPremiumSubscriptionRepository
 	ChatRoom                    chatroomrepoiface.IChatRoomRepository
 	Chat                        chatrepoiface.IChatRepository
 	ChatMedia                   chatmediarepoiface.IChatMediaRepository
@@ -215,8 +209,6 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		Feedback:                    feedbackrepo.NewFeedbackRepository(w, r, c),
 		FeedbackMedia:               feedbackmediarepo.NewFeedbackMediaRepository(w, r),
 		UserFaculty:                 userfacultyrepo.NewUserFacultyRepository(w, r, c),
-		Order:                       orderrepo.NewOrderRepository(w, r),
-		PremiumSubscription:         premiumsubscriptionrepo.NewPremiumSubscriptionRepository(w, r),
 		ChatRoom:                    chatroomrepo.NewChatRoomRepository(w, r, c),
 		Chat:                        chatrepo.NewChatRepository(w, r),
 		ChatMedia:                   chatmediarepo.NewChatMediaRepository(w, r),

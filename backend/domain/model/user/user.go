@@ -59,22 +59,21 @@ type User struct {
 	// FindByID preserves it. The User struct is never returned raw to clients —
 	// email exposure is gated by DTOs (e.g. UserProfileResponse only sets it on
 	// self-view). Password stays json:"-" — it must never serialize anywhere.
-	Email     string `gorm:"uniqueIndex;not null" json:"email"`
-	Password  string `gorm:"not null" json:"-"`
-	RoleID    uint   `gorm:"not null;default:1"`
-	IsPremium bool   `gorm:"not null;default:false"`
+	Email    string `gorm:"uniqueIndex;not null" json:"email"`
+	Password string `gorm:"not null" json:"-"`
+	RoleID   uint   `gorm:"not null;default:1"`
 	// OnboardingCompleted gates the first-time follow-5-people flow. Permanent
 	// once true (never reset on unfollow). Serialized so the FindByID Redis cache
 	// round-trip preserves it; exposed to clients only on self-view DTOs.
-	OnboardingCompleted bool           `gorm:"not null;default:false" json:"onboarding_completed"`
+	OnboardingCompleted bool `gorm:"not null;default:false" json:"onboarding_completed"`
 	// TermsAccepted records the user agreed to the Terms and Privacy Policy at
 	// registration. Required true to register; serialized so the FindByID Redis
 	// cache round-trip preserves it.
 	TermsAccepted bool           `gorm:"not null;default:false" json:"terms_accepted"`
 	Role          rolemodel.Role `gorm:"foreignKey:RoleID;references:RoleID"`
-	UserFaculty         *UserFaculty   `gorm:"foreignKey:UserID;references:UserID;<-:false"`
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	UserFaculty   *UserFaculty   `gorm:"foreignKey:UserID;references:UserID;<-:false"`
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 func (u *User) ValidateRegister() error {

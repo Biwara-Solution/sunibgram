@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { LogOut, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { Icon } from '@/components/ui/Icon';
 import { useAuthStore } from '@/stores/authStore';
 import { logout as logoutRequest } from '@/lib/services/auth';
@@ -123,7 +122,6 @@ export function MobileSidebarDrawer() {
             <div style={{ marginTop: 12 }}>
               <div className="mobile-drawer-name">
                 <span>{profile?.name ?? user?.username ?? '—'}</span>
-                {profile?.is_premium && <VerifiedBadge size={14} />}
               </div>
               <div className="mobile-drawer-handle">
                 @{profile?.username ?? user?.username ?? ''}

@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useOnboardingPeople } from '@/hooks/useExplore';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import { useFollowUser } from '@/hooks/useFollowUser';
@@ -63,7 +62,6 @@ function PersonRow({
           <span className="truncate text-[15px] font-bold" style={{ color: 'var(--text)' }}>
             {person.name}
           </span>
-          {person.isPremium && <VerifiedBadge size={15} />}
         </div>
         <div className="truncate text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
           @{person.username}

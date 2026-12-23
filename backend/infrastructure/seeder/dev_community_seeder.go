@@ -151,7 +151,6 @@ func seedDevCommunities(db *gorm.DB, users map[string]usermodel.User) map[string
 			Visibility:       communitymodel.CommunityVisibilityPublic,
 			BannerObjectName: "community-banner/demo-" + c.Slug + ".jpg",
 			MemberCount:      len(memberUsers),
-			IsActive:         true,
 		}
 		if catID != uuid.Nil {
 			community.CategoryID = &catID

@@ -143,7 +143,6 @@ func (c *CommunityMemberController) GetCommunityUsers(ctx *fiber.Ctx) error {
 			Username:    item.Username,
 			Name:        item.Name,
 			UserAvatar:  ctrlshared.BuildMediaURL(item.AvatarObjectName, c.profileService.GetURL),
-			IsPremium:   item.IsPremium,
 			Role:        string(item.Role),
 			IsFollowing: item.IsFollowing,
 		}

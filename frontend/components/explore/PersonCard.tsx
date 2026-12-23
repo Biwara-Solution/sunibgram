@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import type { ExplorePerson } from '@/lib/services/explore';
 
@@ -58,7 +57,6 @@ export function PersonCard({ person, showDivider = true }: PersonCardProps) {
             >
               {person.name}
             </span>
-            {person.isPremium && <VerifiedBadge size={15} />}
           </div>
           <div
             style={{

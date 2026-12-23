@@ -18,7 +18,6 @@ type CommunityResponse struct {
 	Visibility   string                                       `json:"visibility"`
 	BannerURL    string                                       `json:"banner_url"`
 	MemberCount  int                                          `json:"member_count"`
-	IsActive     bool                                         `json:"is_active"`
 	TopMembers   []CommunityTopMemberResponse                 `json:"top_members"`
 	CreatedAt    utils.FormattedTime                          `json:"created_at"`
 	UpdatedAt    utils.FormattedTime                          `json:"updated_at"`
@@ -67,7 +66,6 @@ type CommunityAboutCreatorResponse struct {
 	Username    string              `json:"username"`
 	AvatarURL   string              `json:"avatar_url"`
 	Bio         string              `json:"bio"`
-	IsPremium   bool                `json:"is_premium"`
 	IsFollowing bool                `json:"is_following"`
 	CreatedAt   utils.FormattedTime `json:"community_created_at"`
 }
@@ -78,7 +76,6 @@ type CommunityAboutMemberResponse struct {
 	Username    string `json:"username"`
 	AvatarURL   string `json:"avatar_url"`
 	Bio         string `json:"bio"`
-	IsPremium   bool   `json:"is_premium"`
 	IsFollowing bool   `json:"is_following"`
 }
 

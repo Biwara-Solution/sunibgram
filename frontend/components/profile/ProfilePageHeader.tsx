@@ -2,15 +2,13 @@
 
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 
 interface ProfilePageHeaderProps {
   name: string;
   threadCount: number;
-  isPremium?: boolean;
 }
 
-export function ProfilePageHeader({ name, threadCount, isPremium }: ProfilePageHeaderProps) {
+export function ProfilePageHeader({ name, threadCount }: ProfilePageHeaderProps) {
   const router = useRouter();
 
   return (
@@ -61,7 +59,6 @@ export function ProfilePageHeader({ name, threadCount, isPremium }: ProfilePageH
           }}
         >
           {name}
-          {isPremium && <VerifiedBadge size={16} />}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
           {threadCount} thread{threadCount !== 1 ? 's' : ''}

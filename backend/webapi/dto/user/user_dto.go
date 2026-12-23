@@ -19,7 +19,6 @@ type UserResponse struct {
 	RoleID    uint                `json:"role_id"`
 	RoleName  string              `json:"role_name"`
 	AvatarURL string              `json:"avatar_url,omitempty"`
-	IsPremium bool                `json:"is_premium"`
 	Faculty   *UserFacultyMini    `json:"faculty,omitempty"`
 	CreatedAt utils.FormattedTime `json:"created_at"`
 }

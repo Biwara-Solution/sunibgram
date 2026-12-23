@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 
 interface SettingsSection {
   href: string;
@@ -20,7 +19,6 @@ const SECTIONS: SettingsSection[] = [
   { href: '/settings/password',     icon: 'key',      label: 'Password',              description: 'Change account password' },
   { href: '/settings/blocked-users', icon: 'userX',   label: 'Blocked accounts',      description: 'People you’ve blocked' },
   { href: '/settings/muted-users',  icon: 'volumeX',  label: 'Muted accounts',        description: 'People you’ve muted' },
-  { href: '/settings/subscription', icon: 'premium',  label: 'Premium',               description: 'Manage your subscription' },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {
@@ -89,11 +87,7 @@ function SettingsNavItem({ section, active }: { section: SettingsSection; active
       onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--bg-hover)'; }}
       onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
     >
-      {section.icon === 'premium' ? (
-        <VerifiedBadge size={20} variant="mono" />
-      ) : (
-        <Icon name={section.icon} size={20} color="var(--text)" strokeWidth={1.8} />
-      )}
+      <Icon name={section.icon} size={20} color="var(--text)" strokeWidth={1.8} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.01em' }}>
           {section.label}

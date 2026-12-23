@@ -10,7 +10,6 @@ export interface NotificationActor {
   username: string;
   name: string;
   avatar_url: string;
-  is_premium: boolean;
   faculty?: NotificationFaculty | null;
 }
 

@@ -23,7 +23,6 @@ type NotificationSenderResponse struct {
 	Username  string                       `json:"username"`
 	Name      string                       `json:"name"`
 	AvatarURL string                       `json:"avatar_url"`
-	IsPremium bool                         `json:"is_premium"`
 	Faculty   *NotificationFacultyResponse `json:"faculty,omitempty"`
 }
 

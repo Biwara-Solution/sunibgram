@@ -15,7 +15,6 @@ type ExploreUserResponse struct {
 	Profile     string `json:"profile"`
 	Username    string `json:"username"`
 	Name        string `json:"name"`
-	IsPremium   bool   `json:"is_premium"`
 	IsFollowing bool   `json:"is_following"`
 }
 
@@ -25,7 +24,6 @@ type ExplorePeopleResponse struct {
 	Username       string `json:"username"`
 	Name           string `json:"name"`
 	Bio            string `json:"bio"`
-	IsPremium      bool   `json:"is_premium"`
 	IsFollowing    bool   `json:"is_following"`
 }
 

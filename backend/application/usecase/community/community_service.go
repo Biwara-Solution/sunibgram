@@ -26,8 +26,8 @@ import (
 	communitypinrepoiface "github.com/sunibgram/domain/repository/community_pin"
 	communityrulerepoiface "github.com/sunibgram/domain/repository/community_rule"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
+	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
 	communitysvciface "github.com/sunibgram/domain/service/community"
 	communityactionconfirmationsvciface "github.com/sunibgram/domain/service/community_action_confirmation"
@@ -79,12 +79,8 @@ func NewCommunityService(
 }
 
 func (s *CommunityService) Create(ctx context.Context, userID uint, name, description string, rules []string, categoryID *uuid.UUID, visibility communitymodel.CommunityVisibility, banner *multipart.FileHeader) (*communitymodel.Community, []communityrulemodel.CommunityRule, error) {
-	user, err := s.userRepo.FindByID(userID)
-	if err != nil {
+	if _, err := s.userRepo.FindByID(userID); err != nil {
 		return nil, nil, errors.New("user not found")
-	}
-	if !user.IsPremium {
-		return nil, nil, errors.New("premium subscription required to create a community")
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -158,9 +154,6 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 	community, err := s.communityRepo.FindByID(id)
 	if err != nil {
 		return nil, nil, errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return nil, nil, errors.New("community is inactive")
 	}
 	actor, err := s.memberRepo.FindMember(id, userID)
 	if err != nil || !IsCommunityAdmin(actor.Role) {
@@ -272,9 +265,6 @@ func (s *CommunityService) Delete(ctx context.Context, id, userID uint) error {
 	community, err := s.communityRepo.FindByID(id)
 	if err != nil {
 		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
 	}
 	actor, err := s.memberRepo.FindMember(id, userID)
 	if err != nil || !IsCommunityAdmin(actor.Role) {

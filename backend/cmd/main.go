@@ -20,7 +20,6 @@ func main() {
 	ctrls := bootstrap.NewControllers(svcs, ext, redisCache)
 
 	app := bootstrap.NewServer(ctrls, svcs, ext, redisCache)
-	bootstrap.StartSubscriptionExpiry(svcs.PremiumSubscription)
 	bootstrap.StartVerificationCodePurge(svcs.Verification)
 
 	if err := bootstrap.Listen(app); err != nil {

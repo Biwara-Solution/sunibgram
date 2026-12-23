@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import type { TrendingUser } from '@/lib/services/trendingUsers';
 
 interface UserStatsPanelProps {
@@ -109,7 +108,6 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
             >
               {user.name}
             </span>
-            {user.isPremium && <VerifiedBadge size={15} />}
           </div>
           <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{user.username}</div>
           {rank && (

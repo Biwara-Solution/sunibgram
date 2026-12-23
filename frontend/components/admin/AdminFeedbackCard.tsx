@@ -2,7 +2,6 @@
 
 import { ThumbsUp, ThumbsDown, ImageIcon } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { AdminFeedbackTypeBadge, AdminFeedbackStatusBadge } from './FeedbackBadges';
 import type { Feedback } from '@/lib/services/admin/types';
 
@@ -61,7 +60,6 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.01em' }}>
               {author?.name ?? author?.username ?? 'Unknown'}
             </span>
-            {author?.is_premium && <VerifiedBadge size={13} />}
             {author?.username && (
               <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{author.username}</span>
             )}

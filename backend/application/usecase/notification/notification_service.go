@@ -154,9 +154,9 @@ func (s *NotificationService) senderProfilesByUserID(notifications []notificatio
 
 	var wg sync.WaitGroup
 	var (
-		users         []usermodel.User
-		profiles      []userprofilemodel.UserProfile
-		userFaculties []usermodel.UserFaculty
+		users            []usermodel.User
+		profiles         []userprofilemodel.UserProfile
+		userFaculties    []usermodel.UserFaculty
 		uErr, pErr, fErr error
 	)
 	wg.Add(3)
@@ -205,7 +205,6 @@ func (s *NotificationService) senderProfilesByUserID(notifications []notificatio
 			Username:  users[i].UserName,
 			Name:      users[i].Name,
 			AvatarURL: avatarURL,
-			IsPremium: users[i].IsPremium,
 			Faculty:   facultiesByUserID[users[i].UserID],
 		}
 		senders[users[i].UserID] = sender
@@ -247,7 +246,6 @@ func (s *NotificationService) senderProfile(userID uint) (*notificationmodel.Not
 		Username:  user.UserName,
 		Name:      user.Name,
 		AvatarURL: avatarURL,
-		IsPremium: user.IsPremium,
 		Faculty:   faculty,
 	}
 	_ = s.notificationRepo.SetSenderCache(sender)

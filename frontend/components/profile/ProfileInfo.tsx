@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Calendar, ChevronRight } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { JoinedHoverCard } from '@/components/profile/JoinedHoverCard';
 import { ProfileOptionsMenu } from '@/components/profile/ProfileOptionsMenu';
 import { AvatarZoomModal } from '@/components/profile/AvatarZoomModal';
@@ -19,7 +18,6 @@ interface ProfileUser {
   following: number;
   followers: number;
   avatarUrl?: string | null;
-  isPremium?: boolean;
 }
 
 interface ProfileInfoProps {
@@ -198,7 +196,6 @@ export function ProfileInfo({
       <div style={{ marginTop: 10, paddingBottom: 16 }}>
         <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)', letterSpacing: '-0.03em', lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 6 }}>
           {user.name}
-          {user.isPremium && <VerifiedBadge size={19} />}
         </div>
         <div style={{ fontSize: 14, color: 'var(--text-tertiary)', marginTop: 2 }}>
           @{user.username}

@@ -275,21 +275,6 @@ All routes prefixed with the group name (no `/api/` prefix).
 | PATCH | /events/:id/revision | admin — JSON: `{note}` |
 | GET | /events/:id/threads?filter= | threads linked to event — filter: `official` |
 
-### Orders / Premium
-| Method | Endpoint | Notes |
-|---|---|---|
-| POST | /orders/premium | buy premium subscription |
-| POST | /orders/notification | Midtrans payment webhook |
-| GET | /orders/me | own orders |
-| GET | /orders/:id | |
-| PATCH | /orders/:id/cancel | |
-| GET | /orders | admin — all transactions |
-
-### Subscriptions
-| Method | Endpoint | Notes |
-|---|---|---|
-| POST | /subscriptions/trial/activate | activate free trial |
-
 ### Chats
 | Method | Endpoint | Notes |
 |---|---|---|
@@ -385,7 +370,6 @@ Must be provided as build-time ARGs in Docker — browser-side env vars are bake
 | 7 | Explore/Search (top, latest, people, media, communities) | Pending |
 | 8 | Chats (private + group rooms, messages, read receipts) | Pending |
 | 9 | Events (create, admin approve/decline/revision, event threads) | Pending |
-| 10 | Premium subscription (orders, Midtrans, free trial) | Pending |
 | 11 | Reports & Violations | Pending |
 | 12 | Trending hashtags, @mention autocomplete | Pending |
 | 13 | User settings (private account toggle) | Pending |

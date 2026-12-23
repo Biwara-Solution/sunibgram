@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
 import { ActionBar } from '@/components/shared/ActionBar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import { BookmarkCollectionPopover } from '@/components/bookmarks/BookmarkCollectionPopover';
 import { ShareModal } from '@/components/share/ShareModal';
@@ -147,7 +146,6 @@ export function ChainThreadCard({ thread, hideConnector = false, withDivider = f
                   {thread.author.name || thread.author.username}
                 </Link>
               </UserHoverCard>
-              {thread.author.is_premium && <VerifiedBadge size={15} />}
               <Link
                 href={`/profile/${thread.author.id}`}
                 onClick={(e) => e.stopPropagation()}

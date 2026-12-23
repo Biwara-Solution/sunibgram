@@ -24,7 +24,6 @@ export interface AdminUser {
   avatar_url?: string | null;
   banner_url?: string | null;
   bio?: string;
-  is_premium?: boolean;
   gender?: string;
   birthday_date?: string;
   follower_count?: number;
@@ -58,7 +57,6 @@ export interface ReportUser {
   user_id: number;
   username: string;
   avatar_url?: string | null;
-  is_premium?: boolean;
   faculty?: { faculty_id: number; faculty_name: string } | null;
 }
 
@@ -123,25 +121,12 @@ export interface TrendReason {
   label: string;
 }
 
-export interface Order {
-  id: number;
-  order_id: string;
-  user_id: number;
-  amount: number;
-  purpose: string;
-  status: string;
-  payment_type?: string;
-  created_at?: string;
-  updated_at?: string;
-}
-
 export interface FeedbackAuthor {
   user_id: number;
   username: string;
   name?: string;
   avatar?: string | null;
   user_avatar?: string | null;
-  is_premium?: boolean;
 }
 
 export interface Feedback {

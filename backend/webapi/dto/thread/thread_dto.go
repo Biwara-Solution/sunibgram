@@ -11,7 +11,6 @@ type MentionUserResponse struct {
 	UserID      string `json:"user_id"`
 	Username    string `json:"username"`
 	Name        string `json:"name"`
-	IsPremium   bool   `json:"is_premium"`
 	UserProfile string `json:"user_profile"`
 	IsFollowing bool   `json:"is_following"`
 }
@@ -74,7 +73,6 @@ type FeedAuthor struct {
 	ID        uint               `json:"id"`
 	Name      string             `json:"name"`
 	Username  string             `json:"username"`
-	IsPremium bool               `json:"is_premium"`
 	AvatarURL string             `json:"avatar_url,omitempty"`
 	Faculty   *FeedAuthorFaculty `json:"faculty,omitempty"`
 }

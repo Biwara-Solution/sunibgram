@@ -53,12 +53,11 @@ func SeedAdmin(db *gorm.DB) {
 	}
 
 	admin := usermodel.User{
-		Name:      name,
-		UserName:  username,
-		Email:     email,
-		Password:  string(hashed),
-		RoleID:    adminRole.RoleID,
-		IsPremium: true,
+		Name:     name,
+		UserName: username,
+		Email:    email,
+		Password: string(hashed),
+		RoleID:   adminRole.RoleID,
 	}
 
 	if err := db.Create(&admin).Error; err != nil {

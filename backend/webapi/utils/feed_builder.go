@@ -33,26 +33,25 @@ type avatarCacheProvider interface {
 }
 
 type FeedBuilder struct {
-	Media          threadmediasvciface.IThreadMediaService
-	LikeSvc        likesvciface.ILikeService
-	BookmarkSvc    bookmarksvciface.IBookmarkService
-	ThreadSvc      threadsvciface.IThreadService
-	PinSvc         threadpinsvciface.IThreadPinService
-	PollSvc        threadpollsvciface.IThreadPollService
-	ProfileSvc     userprofilesvciface.IUserProfileService
-	Cache          *cache.Cache
-	ViewerID       *uint
-	avatarCache    map[uint]string
-	isPremiumCache map[uint]bool
-	facultyCache   map[uint]*threaddto.FeedAuthorFaculty
-	flagsLoaded    bool
-	liked          map[uint]bool
-	bookmarked     map[uint]bool
-	reposted       map[uint]bool
-	pinned         map[uint]bool
-	pollsLoaded    bool
-	pollsByThread  map[uint]*threadpollmodel.ThreadPoll
-	pollUserVotes  map[uint]uint
+	Media         threadmediasvciface.IThreadMediaService
+	LikeSvc       likesvciface.ILikeService
+	BookmarkSvc   bookmarksvciface.IBookmarkService
+	ThreadSvc     threadsvciface.IThreadService
+	PinSvc        threadpinsvciface.IThreadPinService
+	PollSvc       threadpollsvciface.IThreadPollService
+	ProfileSvc    userprofilesvciface.IUserProfileService
+	Cache         *cache.Cache
+	ViewerID      *uint
+	avatarCache   map[uint]string
+	facultyCache  map[uint]*threaddto.FeedAuthorFaculty
+	flagsLoaded   bool
+	liked         map[uint]bool
+	bookmarked    map[uint]bool
+	reposted      map[uint]bool
+	pinned        map[uint]bool
+	pollsLoaded   bool
+	pollsByThread map[uint]*threadpollmodel.ThreadPoll
+	pollUserVotes map[uint]uint
 }
 
 func avatarCacheKey(userID uint) string {
@@ -93,7 +92,7 @@ func (fb *FeedBuilder) avatarCacheRepo() cacherepoiface.ICacheRepository {
 	return provider.AvatarCacheRepository()
 }
 
-// LoadAvatarsForUserIDs batch-fetches avatar URLs, is_premium, and faculty for the given user IDs.
+// LoadAvatarsForUserIDs batch-fetches avatar URLs and faculty for the given user IDs.
 // Avatar and profile_meta caches are independent (different keys, different TTLs) and resolved
 // in separate passes so a hot avatar cache does not mask a stale or missing profile_meta entry.
 func (fb *FeedBuilder) LoadAvatarsForUserIDs(userIDs []uint) {
@@ -102,9 +101,6 @@ func (fb *FeedBuilder) LoadAvatarsForUserIDs(userIDs []uint) {
 	}
 	if fb.avatarCache == nil {
 		fb.avatarCache = make(map[uint]string)
-	}
-	if fb.isPremiumCache == nil {
-		fb.isPremiumCache = make(map[uint]bool)
 	}
 	if fb.facultyCache == nil {
 		fb.facultyCache = make(map[uint]*threaddto.FeedAuthorFaculty)
@@ -202,12 +198,6 @@ func (fb *FeedBuilder) resolveProfileMeta(needed []uint) {
 	if len(metaMisses) == 0 {
 		return
 	}
-	users, errUsers := fb.ProfileSvc.GetUsers(metaMisses)
-	if errUsers == nil {
-		for _, u := range users {
-			fb.isPremiumCache[u.UserID] = u.IsPremium
-		}
-	}
 	faculties, errFac := fb.ProfileSvc.GetUserFaculties(metaMisses)
 	if errFac == nil {
 		for _, id := range metaMisses {
@@ -222,7 +212,7 @@ func (fb *FeedBuilder) resolveProfileMeta(needed []uint) {
 			}
 		}
 	}
-	if errUsers == nil && errFac == nil {
+	if errFac == nil {
 		fb.writeProfileMetaToCache(metaMisses)
 	}
 }
@@ -230,13 +220,12 @@ func (fb *FeedBuilder) resolveProfileMeta(needed []uint) {
 const profileMetaTTL = 24 * time.Hour
 
 type profileMetaCacheEntry struct {
-	IsPremium   bool   `json:"is_premium"`
 	FacultyID   uint   `json:"faculty_id,omitempty"`
 	FacultyName string `json:"faculty_name,omitempty"`
 	HasFaculty  bool   `json:"has_faculty"`
 }
 
-// ProfileMetaCacheKey is the Redis key for cached is_premium + faculty per user.
+// ProfileMetaCacheKey is the Redis key for cached faculty per user.
 // Exported so repository invalidation paths can target it.
 func ProfileMetaCacheKey(userID uint) string {
 	return fmt.Sprintf("user:meta:%d", userID)
@@ -246,7 +235,7 @@ func (fb *FeedBuilder) loadProfileMetaFromCache(userIDs []uint) (missing []uint)
 	if fb.Cache == nil {
 		missing = make([]uint, 0, len(userIDs))
 		for _, id := range userIDs {
-			if _, ok := fb.isPremiumCache[id]; ok {
+			if _, ok := fb.facultyCache[id]; ok {
 				continue
 			}
 			missing = append(missing, id)
@@ -257,7 +246,7 @@ func (fb *FeedBuilder) loadProfileMetaFromCache(userIDs []uint) (missing []uint)
 	pending := make([]uint, 0, len(userIDs))
 	pendingKeys := make([]string, 0, len(userIDs))
 	for _, id := range userIDs {
-		if _, ok := fb.isPremiumCache[id]; ok {
+		if _, ok := fb.facultyCache[id]; ok {
 			continue
 		}
 		pending = append(pending, id)
@@ -281,7 +270,6 @@ func (fb *FeedBuilder) loadProfileMetaFromCache(userIDs []uint) (missing []uint)
 			missing = append(missing, id)
 			continue
 		}
-		fb.isPremiumCache[id] = entry.IsPremium
 		if entry.HasFaculty {
 			fb.facultyCache[id] = &threaddto.FeedAuthorFaculty{
 				FacultyID:   entry.FacultyID,
@@ -301,7 +289,7 @@ func (fb *FeedBuilder) writeProfileMetaToCache(userIDs []uint) {
 	ctx := context.Background()
 	entries := make(map[string]any, len(userIDs))
 	for _, id := range userIDs {
-		entry := profileMetaCacheEntry{IsPremium: fb.isPremiumCache[id]}
+		entry := profileMetaCacheEntry{}
 		if f, ok := fb.facultyCache[id]; ok && f != nil {
 			entry.HasFaculty = true
 			entry.FacultyID = f.FacultyID
@@ -313,18 +301,13 @@ func (fb *FeedBuilder) writeProfileMetaToCache(userIDs []uint) {
 }
 
 // AuthorField builds a FeedAuthor from a User.
-// is_premium and faculty come from FeedBuilder caches (loaded fresh from DB via LoadAvatarsForUserIDs)
+// Faculty comes from the FeedBuilder cache (loaded fresh from DB via LoadAvatarsForUserIDs)
 // rather than the embedded User struct, which may be stale from a thread list cache.
 func (fb FeedBuilder) AuthorField(u usermodel.User) threaddto.FeedAuthor {
-	isPremium := u.IsPremium
-	if v, ok := fb.isPremiumCache[u.UserID]; ok {
-		isPremium = v
-	}
 	a := threaddto.FeedAuthor{
 		ID:        u.UserID,
 		Name:      u.Name,
 		Username:  u.UserName,
-		IsPremium: isPremium,
 		AvatarURL: fb.avatarCache[u.UserID],
 	}
 	if f, ok := fb.facultyCache[u.UserID]; ok {

@@ -46,9 +46,6 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 	if err != nil {
 		return errors.New("community not found")
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
 	// Cannot request to join a community owned by a blocked user (mutual hide).
 	if s.blockRepo != nil && userID != community.UserID {
 		blocked, err := s.blockRepo.IsBlocked(userID, community.UserID)
@@ -95,12 +92,8 @@ func (s *CommunityRequestService) Cancel(ctx context.Context, communityID, userI
 }
 
 func (s *CommunityRequestService) Approve(ctx context.Context, communityID, adminUserID, targetUserID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
 	}
 	adminMember, err := s.memberRepo.FindMember(communityID, adminUserID)
 	if err != nil || !communityuc.IsCommunityAdmin(adminMember.Role) {
@@ -132,12 +125,8 @@ func (s *CommunityRequestService) Approve(ctx context.Context, communityID, admi
 }
 
 func (s *CommunityRequestService) Decline(ctx context.Context, communityID, adminUserID, targetUserID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
 	}
 	adminMember, err := s.memberRepo.FindMember(communityID, adminUserID)
 	if err != nil || !communityuc.IsCommunityAdmin(adminMember.Role) {

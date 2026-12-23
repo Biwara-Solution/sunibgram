@@ -96,7 +96,6 @@ func (c *UserBlockController) toBlockedUserResponses(users []usermodel.User, pro
 			UserID:    user.UserID,
 			Name:      user.Name,
 			UserName:  user.UserName,
-			IsPremium: user.IsPremium,
 			AvatarURL: avatarURL,
 		}
 	}

@@ -104,7 +104,6 @@ func FollowListUserTag(userID uint, listType string) string {
 
 // FollowListGlobalTag covers every cached follow-list page across all users.
 // Registered alongside FollowListUserTag(uid, type) at each Set site.
-// Replaces DeleteByPattern("follows:user:*") in user_repository.invalidateUserPremiumCaches.
 func FollowListGlobalTag() string {
 	return "tag:follows:user:global"
 }
@@ -213,7 +212,7 @@ func ReportsIDTag() string {
 }
 
 // CommunityRequestsGlobalTag covers community:requests:* across all communities.
-// Used by user_profile_service / premium expiry / order approval for blanket
+// Used by user_profile_service for blanket
 // invalidation when enumerating affected communities is impractical.
 func CommunityRequestsGlobalTag() string {
 	return "tag:community:requests:global"

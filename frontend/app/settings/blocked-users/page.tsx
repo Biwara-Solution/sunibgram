@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { SettingsPanel } from '@/components/settings/SettingsPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useBlockedUsers, useUnblock } from '@/hooks/useBlockedUsers';
@@ -188,7 +187,6 @@ function BlockedUserRow({
           }}
         >
           {user.name}
-          {user.is_premium && <VerifiedBadge size={15} />}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{user.username}</div>
       </div>

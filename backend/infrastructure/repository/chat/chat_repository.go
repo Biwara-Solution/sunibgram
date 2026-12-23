@@ -22,7 +22,7 @@ func NewChatRepository(writeDB, readDB *gorm.DB) chatrepoiface.IChatRepository {
 }
 
 func chatSenderColumns(db *gorm.DB) *gorm.DB {
-	return db.Select("user_id, user_name, name, is_premium")
+	return db.Select("user_id, user_name, name")
 }
 
 func (r *ChatRepository) Save(chat *chatmodel.Chat) error {

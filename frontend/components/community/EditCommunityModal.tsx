@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useCategories } from '@/hooks/useCommunities';
 import { useUpdateCommunity } from '@/hooks/useCommunityMutations';
-import { INACTIVE_COMMUNITY_TOAST, isInactiveCommunityError } from '@/lib/api';
 import { ImageCropModal } from '@/components/profile/ImageCropModal';
 import type { CommunityData, CommunityVisibility } from '@/lib/services/communities';
 
@@ -78,10 +77,8 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
         categoryId: selectedCategoryId,
       });
       onSuccess();
-    } catch (err) {
-      if (isInactiveCommunityError(err)) {
-        toast.error(INACTIVE_COMMUNITY_TOAST);
-      }
+    } catch {
+      // The error is shown in the form.
     }
   }
 
@@ -294,11 +291,7 @@ export function EditCommunityModal({ community, onClose, onSuccess }: EditCommun
 
           {error && (
             <div style={{ fontSize: 13, color: 'var(--error, #e53e3e)' }}>
-              {isInactiveCommunityError(error)
-                ? INACTIVE_COMMUNITY_TOAST
-                : error instanceof Error
-                  ? error.message
-                  : 'Something went wrong'}
+              {error instanceof Error ? error.message : 'Something went wrong'}
             </div>
           )}
 

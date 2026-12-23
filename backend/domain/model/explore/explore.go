@@ -5,7 +5,6 @@ type ExploreUserResult struct {
 	Name             string
 	Username         string
 	Bio              string
-	IsPremium        bool
 	AvatarObjectName string
 	IsFollowing      bool
 }

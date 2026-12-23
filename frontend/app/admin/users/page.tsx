@@ -10,7 +10,6 @@ import { DetailModal, DetailRow } from '@/components/admin/DetailModal';
 import { Pager } from '@/components/admin/Pager';
 import { fmtDate, fmtDateTime } from '@/components/admin/format';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { listUsers, getUser } from '@/lib/services/admin/users';
 import { listRoles } from '@/lib/services/admin/roles';
 import type { AdminUser } from '@/lib/services/admin/types';
@@ -71,7 +70,6 @@ export default function AdminUsersPage() {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
-              {u.is_premium && <VerifiedBadge size={15} />}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{u.username}</div>
           </div>
@@ -181,7 +179,6 @@ export default function AdminUsersPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 20, color: 'var(--text)' }}>
                       {detail.name}
-                      {detail.is_premium && <VerifiedBadge size={18} />}
                     </span>
                     <RoleChip role={detail.role_name} />
                   </div>
@@ -221,15 +218,6 @@ export default function AdminUsersPage() {
             <DetailRow label="Email">{detail.email}</DetailRow>
             <DetailRow label="Role">
               <RoleChip role={detail.role_name} />
-            </DetailRow>
-            <DetailRow label="Premium">
-              {detail.is_premium ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <VerifiedBadge size={14} /> Yes
-                </span>
-              ) : (
-                'No'
-              )}
             </DetailRow>
             <DetailRow label="Onboarding">{detail.onboarding_completed ? 'Completed' : 'Incomplete'}</DetailRow>
             <DetailRow label="Joined">

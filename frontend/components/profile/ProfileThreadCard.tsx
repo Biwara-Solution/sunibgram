@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { Users, Repeat2, Pin } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
 import { ActionBar } from '@/components/shared/ActionBar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import { ThreadInlineEditor } from '@/components/thread/ThreadInlineEditor';
 import { ThreadOptionsMenu } from '@/components/thread/ThreadOptionsMenu';
@@ -170,7 +169,6 @@ export function ProfileThreadCard({ thread, replyingTo, replyingToId, hideParent
                     {thread.author.name || thread.author.username}
                   </Link>
                 </UserHoverCard>
-                {thread.author.is_premium && <VerifiedBadge size={15} />}
                 <Link
                   href={`/profile/${thread.author.id}`}
                   onClick={(e) => e.stopPropagation()}

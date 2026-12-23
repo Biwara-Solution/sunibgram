@@ -1,6 +1,5 @@
 import type { FeedParentContext } from '@/lib/services/threads';
 import { cn, shortTimeAgo } from '@/lib/utils';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import type { ThreadAuthorWithAvatar } from './threadUtils';
 import { truncateContent } from './threadUtils';
 
@@ -39,7 +38,6 @@ export function ThreadHeader({
           <span className="min-w-0 truncate text-sm font-bold" style={{ color: 'var(--text)' }}>
             {author.name || author.username}
           </span>
-          {author.is_premium && <VerifiedBadge size={15} />}
           <span className="min-w-0 truncate text-sm" style={{ color: 'var(--text-tertiary)' }}>
             @{author.username}
           </span>

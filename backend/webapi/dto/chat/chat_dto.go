@@ -68,19 +68,18 @@ type ChatReactionSummary struct {
 }
 
 type SharedThreadAuthor struct {
-	UserID    uint   `json:"user_id"`
-	Username  string `json:"username"`
-	Name      string `json:"name"`
-	IsPremium bool   `json:"is_premium"`
+	UserID   uint   `json:"user_id"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
 }
 
 type SharedThreadEmbed struct {
-	ThreadID      uint                `json:"thread_id"`
-	Content       string              `json:"content"`
-	Author        *SharedThreadAuthor `json:"author,omitempty"`
-	CommunityName *string             `json:"community_name,omitempty"`
+	ThreadID      uint                 `json:"thread_id"`
+	Content       string               `json:"content"`
+	Author        *SharedThreadAuthor  `json:"author,omitempty"`
+	CommunityName *string              `json:"community_name,omitempty"`
 	CreatedAt     *utils.FormattedTime `json:"created_at,omitempty"`
-	Deleted       bool                `json:"deleted"`
+	Deleted       bool                 `json:"deleted"`
 }
 
 type ChatResponse struct {

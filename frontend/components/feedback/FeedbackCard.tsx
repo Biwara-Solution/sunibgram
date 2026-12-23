@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ThumbsUp, ThumbsDown, Trash2 } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { DeletePostModal } from '@/components/shared/DeletePostModal';
 import { ImageZoomLightbox } from '@/components/shared/ImageZoomLightbox';
 import { FeedbackTypeBadge } from './FeedbackTypeBadge';
@@ -115,7 +114,6 @@ export function FeedbackCard({ feedback, view = 'grid' }: FeedbackCardProps) {
             >
               {feedback.author.name}
             </Link>
-            {feedback.author.is_premium && <VerifiedBadge size={14} />}
             <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
               @{feedback.author.username}
             </span>

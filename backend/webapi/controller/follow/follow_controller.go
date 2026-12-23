@@ -200,7 +200,6 @@ func (c *FollowController) toFollowUserResponses(users []usermodel.User, profile
 			UserID:    user.UserID,
 			Name:      user.Name,
 			UserName:  user.UserName,
-			IsPremium: user.IsPremium,
 			AvatarURL: avatarURL,
 		}
 	}

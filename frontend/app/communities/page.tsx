@@ -13,8 +13,6 @@ import {
   useMyCommunitiesThreadsFeed,
   useExploreCommunitiesThreads,
 } from '@/hooks/useCommunities';
-import { useMyProfile } from '@/hooks/useMyProfile';
-import { toast } from 'sonner';
 
 type Tab = 'home' | 'explore';
 
@@ -23,14 +21,8 @@ export default function CommunitiesPage() {
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
   const [showCreate, setShowCreate] = useState(false);
-  const { data: myProfile } = useMyProfile();
-  const isPremium = myProfile?.is_premium === true;
 
   function handleCreateClick() {
-    if (!isPremium) {
-      toast.error('Please subscribe to Premium to create a community.');
-      return;
-    }
     setShowCreate(true);
   }
 

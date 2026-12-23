@@ -425,10 +425,9 @@ func buildSharedThreadEmbed(chat *chatmodel.Chat) *chatdto.SharedThreadEmbed {
 		content = content[:280] + "…"
 	}
 	author := &chatdto.SharedThreadAuthor{
-		UserID:    thread.User.UserID,
-		Username:  thread.User.UserName,
-		Name:      thread.User.Name,
-		IsPremium: thread.User.IsPremium,
+		UserID:   thread.User.UserID,
+		Username: thread.User.UserName,
+		Name:     thread.User.Name,
 	}
 	var communityName *string
 	if thread.Community != nil && thread.Community.Name != "" {

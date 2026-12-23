@@ -6,10 +6,9 @@ import { ArrowLeft } from 'lucide-react';
 import { FollowListTab } from '@/components/profile/FollowListTab';
 import { useProfile } from '@/hooks/useProfile';
 
-type FollowTab = 'verified' | 'followers' | 'following';
+type FollowTab = 'followers' | 'following';
 
 const TABS: { id: FollowTab; label: string }[] = [
-  { id: 'verified', label: 'Verified followers' },
   { id: 'followers', label: 'Followers' },
   { id: 'following', label: 'Following' },
 ];
@@ -130,9 +129,6 @@ function FollowersPageInner() {
       </div>
 
       {/* Content */}
-      {activeTab === 'verified' && (
-        <FollowListTab userId={userId} type="followers" filterPremium />
-      )}
       {activeTab === 'followers' && (
         <FollowListTab userId={userId} type="followers" />
       )}

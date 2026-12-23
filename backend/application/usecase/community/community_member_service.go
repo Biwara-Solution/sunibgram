@@ -52,9 +52,6 @@ func (s *CommunityMemberService) Join(ctx context.Context, communityID, userID u
 	if err != nil {
 		return errors.New("community not found")
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
 	if _, err := s.memberRepo.FindMember(communityID, userID); err == nil {
 		return errors.New("already a member")
 	}
@@ -151,7 +148,6 @@ func (s *CommunityMemberService) GetCommunityUsers(ctx context.Context, communit
 			Username:         m.User.UserName,
 			Name:             m.User.Name,
 			AvatarObjectName: avatarObject,
-			IsPremium:        m.User.IsPremium,
 			Role:             m.Role,
 			IsFollowing:      followSet[m.UserID],
 		}
@@ -186,9 +182,6 @@ func (s *CommunityMemberService) RemoveMember(ctx context.Context, communityID, 
 	if err != nil {
 		return errors.New("community not found")
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
 	if err != nil || !IsCommunityAdmin(actor.Role) {
 		return errors.New("forbidden")
@@ -218,12 +211,8 @@ func (s *CommunityMemberService) UpdateRole(ctx context.Context, communityID, ac
 	if role != communitymembermodel.CommunityMemberRoleMember && role != communitymembermodel.CommunityMemberRoleAdmin {
 		return errors.New("invalid role")
 	}
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
 	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
 	if err != nil || !IsCommunityAdmin(actor.Role) {

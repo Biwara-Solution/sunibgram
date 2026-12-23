@@ -12,7 +12,6 @@ import {
   GraduationCap,
   LayoutDashboard,
   MessageSquareText,
-  Receipt,
   ShieldAlert,
   ShieldCheck,
   Tags,
@@ -44,7 +43,6 @@ const GROUPS: NavLink[][] = [
     { href: '/admin/categories', label: 'Categories', icon: Tags },
     { href: '/admin/violations', label: 'Report Types', icon: ShieldAlert },
   ],
-  [{ href: '/admin/orders', label: 'Orders', icon: Receipt }],
   [{ href: '/admin/database', label: 'Database', icon: Database }],
 ];
 

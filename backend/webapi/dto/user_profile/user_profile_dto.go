@@ -10,7 +10,6 @@ type UserProfileResponse struct {
 	Name                string                       `json:"name"`
 	Username            string                       `json:"username"`
 	Email               string                       `json:"email"`
-	IsPremium           bool                         `json:"is_premium"`
 	Gender              string                       `json:"gender"`
 	BirthdayDate        string                       `json:"birthday_date"`
 	Bio                 string                       `json:"bio"`

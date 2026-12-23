@@ -16,7 +16,6 @@ export interface CommunityData {
   visibility: CommunityVisibility;
   banner_url: string;
   member_count: number;
-  is_active: boolean;
   top_members: CommunityTopMemberData[];
   created_at: string;
   updated_at: string;
@@ -58,7 +57,6 @@ export interface CommunityRequestData {
   name: string;
   username: string;
   avatar_url: string;
-  is_premium: boolean;
   status: string;
   created_at: string;
 }
@@ -481,7 +479,6 @@ export interface CommunityAboutMember {
   name: string;
   avatar_url: string;
   bio: string;
-  is_premium: boolean;
   is_following: boolean;
 }
 
@@ -511,7 +508,6 @@ export interface CommunityUserData {
   username: string;
   name: string;
   user_avatar: string;
-  is_premium: boolean;
   role: CommunityRole;
   is_following: boolean;
 }

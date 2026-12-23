@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"os"
-
 	"github.com/sunibgram/infrastructure/cache"
 	authctrl "github.com/sunibgram/webapi/controller/auth"
 	bookmarkctrl "github.com/sunibgram/webapi/controller/bookmark"
@@ -31,8 +29,6 @@ import (
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
-	orderctrl "github.com/sunibgram/webapi/controller/order"
-	premiumsubscriptionctrl "github.com/sunibgram/webapi/controller/premium_subscription"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
@@ -92,9 +88,6 @@ type Controllers struct {
 	Faculty              *facultyctrl.FacultyController
 	FacultyLocation      *facultylocationctrl.FacultyLocationController
 	Feedback             *feedbackctrl.FeedbackController
-	Order                *orderctrl.OrderController
-	PremiumSubscription  *premiumsubscriptionctrl.PremiumSubscriptionController
-	DevSubscription      *premiumsubscriptionctrl.DevSubscriptionController
 	ChatRoom             *chatroomctrl.ChatRoomController
 	Chat                 *chatctrl.ChatController
 	Share                *sharectrl.ShareController
@@ -146,9 +139,6 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Faculty:              facultyctrl.NewFacultyController(svcs.Faculty),
 		FacultyLocation:      facultylocationctrl.NewFacultyLocationController(svcs.FacultyLocation),
 		Feedback:             feedbackctrl.NewFeedbackController(svcs.Feedback, svcs.FeedbackMedia, svcs.UserProfile, c),
-		Order:                orderctrl.NewOrderController(svcs.Order, os.Getenv("MIDTRANS_SERVER_KEY")),
-		PremiumSubscription:  premiumsubscriptionctrl.NewPremiumSubscriptionController(svcs.PremiumSubscription),
-		DevSubscription:      premiumsubscriptionctrl.NewDevSubscriptionController(svcs.PremiumSubscription),
 		ChatRoom:             chatroomctrl.NewChatRoomController(svcs.ChatRoom, ext.SocketHub),
 		Chat:                 chatctrl.NewChatController(svcs.Chat, svcs.ChatMedia, svcs.ChatReaction, ext.SocketHub),
 		Share:                sharectrl.NewShareController(svcs.Share, ext.Storage),

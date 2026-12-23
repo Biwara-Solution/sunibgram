@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"os"
-
 	authuc "github.com/sunibgram/application/usecase/auth"
 	bookmarkuc "github.com/sunibgram/application/usecase/bookmark"
 	bookmarkcollectionuc "github.com/sunibgram/application/usecase/bookmark_collection"
@@ -34,8 +32,6 @@ import (
 	likeuc "github.com/sunibgram/application/usecase/like"
 	notificationuc "github.com/sunibgram/application/usecase/notification"
 	notificationusermuteuc "github.com/sunibgram/application/usecase/notification_user_mute"
-	orderuc "github.com/sunibgram/application/usecase/order"
-	premiumsubscriptionuc "github.com/sunibgram/application/usecase/premium_subscription"
 	reportuc "github.com/sunibgram/application/usecase/report"
 	roleuc "github.com/sunibgram/application/usecase/role"
 	schemauc "github.com/sunibgram/application/usecase/schema"
@@ -85,8 +81,6 @@ import (
 	likesvciface "github.com/sunibgram/domain/service/like"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	notificationusermutesvciface "github.com/sunibgram/domain/service/notification_user_mute"
-	ordersvciface "github.com/sunibgram/domain/service/order"
-	premiumsubscriptionsvciface "github.com/sunibgram/domain/service/premium_subscription"
 	reportsvciface "github.com/sunibgram/domain/service/report"
 	rolesvciface "github.com/sunibgram/domain/service/role"
 	schemasvciface "github.com/sunibgram/domain/service/schema"
@@ -147,8 +141,6 @@ type Services struct {
 	FacultyLocation             facultylocationsvciface.IFacultyLocationService
 	Feedback                    feedbacksvciface.IFeedbackService
 	FeedbackMedia               feedbackmediasvciface.IFeedbackMediaService
-	Order                       ordersvciface.IOrderService
-	PremiumSubscription         premiumsubscriptionsvciface.IPremiumSubscriptionService
 	ChatRoom                    chatroomsvciface.IChatRoomService
 	Chat                        chatsvciface.IChatService
 	ChatMedia                   chatmediasvciface.IChatMediaService
@@ -217,8 +209,6 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		FacultyLocation:             facultylocationuc.NewFacultyLocationService(repos.FacultyLocation),
 		Feedback:                    feedbackuc.NewFeedbackService(repos.Feedback),
 		FeedbackMedia:               feedbackmediauc.NewFeedbackMediaService(repos.FeedbackMedia, ext.Storage),
-		Order:                       orderuc.NewOrderService(repos.Order, repos.User, repos.PremiumSubscription, repos.Community, repos.Cache, os.Getenv("MIDTRANS_SERVER_KEY"), os.Getenv("MIDTRANS_ENV")),
-		PremiumSubscription:         premiumsubscriptionuc.NewPremiumSubscriptionService(repos.User, repos.PremiumSubscription, repos.Community, repos.Cache),
 		ChatRoom:                    chatRoom,
 		Chat:                        chat,
 		ChatMedia:                   chatmediauc.NewChatMediaService(repos.Chat, repos.ChatMedia, ext.Storage),

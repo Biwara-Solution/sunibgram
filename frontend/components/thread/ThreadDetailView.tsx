@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { Avatar } from '@/components/shared/Avatar';
 import { ActionBar } from '@/components/shared/ActionBar';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useThreadActions } from '@/hooks/useThreadActions';
 import { ThreadInlineEditor } from '@/components/thread/ThreadInlineEditor';
 import { ThreadOptionsMenu } from '@/components/thread/ThreadOptionsMenu';
@@ -206,7 +205,6 @@ export function ThreadDetailView({ root, ancestors = [], belowChain = [], replie
                   {author.name}
                 </Link>
               </UserHoverCard>
-              {author.is_premium && <VerifiedBadge size={15} />}
               {root.is_pin && (
                 <span style={{ fontSize: 11, color: 'var(--text-tertiary)', marginLeft: 'auto' }}>Pinned</span>
               )}

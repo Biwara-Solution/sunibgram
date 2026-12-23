@@ -9,7 +9,6 @@ import {
   Flag,
   GraduationCap,
   LayoutDashboard,
-  Receipt,
   ShieldAlert,
   ShieldCheck,
   Tags,
@@ -22,7 +21,6 @@ import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { listUsers } from '@/lib/services/admin/users';
 import { listAdminEvents } from '@/lib/services/admin/events';
 import { listReports } from '@/lib/services/admin/reports';
-import { listOrders } from '@/lib/services/admin/orders';
 import { listFacultiesPaginated } from '@/lib/services/admin/faculties';
 import { listCategories } from '@/lib/services/admin/categories';
 import { listViolations } from '@/lib/services/admin/violations';
@@ -96,7 +94,6 @@ export default function AdminOverviewPage() {
   const usersQ = useQuery({ queryKey: ['admin', 'users', 'overview'], queryFn: () => listUsers(token!, 1, 1), enabled: !!token });
   const pendingEventsQ = useQuery({ queryKey: ['admin', 'events', 'pending', 'overview'], queryFn: () => listAdminEvents(token!, { status: 'pending', page: 1, limit: 1 }), enabled: !!token });
   const reportsQ = useQuery({ queryKey: ['admin', 'reports', 'overview'], queryFn: () => listReports(token!), enabled: !!token });
-  const ordersQ = useQuery({ queryKey: ['admin', 'orders', 'overview'], queryFn: () => listOrders(token!, 1, 1), enabled: !!token });
   const facultiesQ = useQuery({ queryKey: ['admin', 'faculties', 'overview'], queryFn: () => listFacultiesPaginated(token!, 1, 1), enabled: !!token });
   const categoriesQ = useQuery({ queryKey: ['admin', 'categories', 'overview'], queryFn: () => listCategories(token!), enabled: !!token });
   const violationsQ = useQuery({ queryKey: ['admin', 'violations', 'overview'], queryFn: () => listViolations(token!), enabled: !!token });
@@ -116,7 +113,6 @@ export default function AdminOverviewPage() {
     { label: 'Users', value: usersQ.data?.meta?.total ?? '—', icon: UsersIcon, href: '/admin/users', loading: usersQ.isLoading, hint: 'Registered accounts' },
     { label: 'Pending Events', value: pendingEventsQ.data?.meta?.total ?? '—', icon: CalendarDays, href: '/admin/events', loading: pendingEventsQ.isLoading, hint: 'Awaiting review' },
     { label: 'Reports', value: reportsQ.data?.length ?? '—', icon: Flag, href: '/admin/reports', loading: reportsQ.isLoading, hint: reportsQ.data ? `${openReports} open` : undefined },
-    { label: 'Orders', value: ordersQ.data?.meta?.total ?? '—', icon: Receipt, href: '/admin/orders', loading: ordersQ.isLoading, hint: 'Premium transactions' },
     { label: 'Faculties', value: facultiesQ.data?.meta?.total ?? '—', icon: GraduationCap, href: '/admin/faculties', loading: facultiesQ.isLoading, hint: 'Configured' },
     { label: 'Categories', value: categoriesQ.data?.length ?? '—', icon: Tags, href: '/admin/categories', loading: categoriesQ.isLoading, hint: 'Community categories' },
     { label: 'Report Types', value: violationsQ.data?.length ?? '—', icon: ShieldAlert, href: '/admin/violations', loading: violationsQ.isLoading, hint: 'Violation rules' },
@@ -144,7 +140,7 @@ export default function AdminOverviewPage() {
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Welcome back, admin</h2>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           Every card above links straight to its tab. Use the navigation bar to manage users, roles, reports, events,
-          faculties, report types, categories, orders and feedback. The Reports and Trending tabs include chart
+          faculties, report types, categories and feedback. The Reports and Trending tabs include chart
           breakdowns.
         </p>
       </div>

@@ -1,7 +1,6 @@
 package seeder
 
 import (
-	"fmt"
 	"log"
 	"time"
 
@@ -10,32 +9,11 @@ import (
 
 	feedbackmodel "github.com/sunibgram/domain/model/feedback"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
-	ordermodel "github.com/sunibgram/domain/model/order"
-	premiumsubscriptionmodel "github.com/sunibgram/domain/model/premium_subscription"
 	reportmodel "github.com/sunibgram/domain/model/report"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	usermodel "github.com/sunibgram/domain/model/user"
 	violationmodel "github.com/sunibgram/domain/model/violation"
 )
-
-type demoOrder struct {
-	User    string
-	Amount  int64
-	Status  string
-	Payment string
-	DaysAgo int
-}
-
-var demoOrders = []demoOrder{
-	{"devin.hi", 29000, "PAID", "gopay", 20},
-	{"bella.hi", 29000, "PAID", "qris", 12},
-	{"dina.hi", 29000, "PAID", "bank_transfer", 8},
-	{"hana.hi", 29000, "PENDING", "", 1},
-	{"jihan.hi", 29000, "PENDING", "", 0},
-	{"aldi.hi", 29000, "CANCELLED", "qris", 15},
-	{"eko.hi", 29000, "CANCELLED", "gopay", 6},
-	{"irfan.hi", 29000, "PAID", "qris", 3},
-}
 
 type demoFeedback struct {
 	User   string
@@ -68,37 +46,15 @@ var demoReportReasons = []struct {
 	{"jihan.hi", "Copyright Infringement", reportmodel.ReportStatusPending, "Reposted a paid course material without credit."},
 }
 
-// seedDevAdminData adds moderation, billing, feedback and notification demo rows
+// seedDevAdminData adds moderation, feedback and notification demo rows
 // that the admin dashboard and notification page need to look populated.
 func seedDevAdminData(db *gorm.DB, users map[string]usermodel.User) {
 	var existing int64
-	db.Model(&ordermodel.Order{}).Count(&existing)
+	db.Model(&feedbackmodel.Feedback{}).Count(&existing)
 	if existing > 0 {
 		return
 	}
 	now := time.Now()
-
-	for i, o := range demoOrders {
-		u, ok := users[o.User]
-		if !ok {
-			continue
-		}
-		at := now.AddDate(0, 0, -o.DaysAgo)
-		order := ordermodel.Order{
-			OrderID: fmt.Sprintf("SUNIB-PREMIUM-%04d", 1000+i), UserID: u.UserID, Amount: o.Amount,
-			Purpose: "PREMIUM", Status: o.Status, PaymentType: o.Payment, CreatedAt: at, UpdatedAt: at,
-		}
-		if err := db.Create(&order).Error; err != nil {
-			log.Printf("dev admin seeder: order failed: %v", err)
-			continue
-		}
-		if o.Status == "PAID" {
-			db.Model(&usermodel.User{}).Where("user_id = ?", u.UserID).Update("is_premium", true)
-			db.Create(&premiumsubscriptionmodel.PremiumSubscription{
-				UserID: u.UserID, SubscriptionStartDate: at, SubscriptionEndDate: at.AddDate(0, 1, 0),
-			})
-		}
-	}
 
 	for i, f := range demoFeedbacks {
 		u, ok := users[f.User]
@@ -163,5 +119,5 @@ func seedDevAdminData(db *gorm.DB, users map[string]usermodel.User) {
 		}
 		db.Create(&n)
 	}
-	log.Println("dev admin seeder: orders, feedback, reports, notifications seeded")
+	log.Println("dev admin seeder: feedback, reports, notifications seeded")
 }

@@ -323,7 +323,6 @@ func ToUserProfileResponse(fp *userprofilesvciface.FullProfile, getURL func(stri
 		Name:           fp.User.Name,
 		Username:       fp.User.UserName,
 		Email:          email,
-		IsPremium:      fp.User.IsPremium,
 		Gender:         gender,
 		BirthdayDate:   birthdayDate,
 		Bio:            bio,

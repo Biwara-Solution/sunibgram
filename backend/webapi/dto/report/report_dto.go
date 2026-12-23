@@ -37,7 +37,6 @@ type ReportUserResponse struct {
 	UserID     uint                   `json:"user_id"`
 	Username   string                 `json:"username"`
 	UserAvatar string                 `json:"user_avatar"`
-	IsPremium  bool                   `json:"is_premium"`
 	Faculty    *ReportFacultyResponse `json:"faculty,omitempty"`
 }
 

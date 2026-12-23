@@ -353,9 +353,8 @@ func (s *ReportService) buildReportUserInfo(users []usermodel.User, profiles []u
 	result := make(map[uint]*reportmodel.ReportUserInfo, len(users))
 	for _, user := range users {
 		info := &reportmodel.ReportUserInfo{
-			UserID:    user.UserID,
-			Username:  user.UserName,
-			IsPremium: user.IsPremium,
+			UserID:   user.UserID,
+			Username: user.UserName,
 		}
 		if profile, ok := profileByUser[user.UserID]; ok {
 			info.UserAvatar = buildReportAvatarURL(s.profileSvc, profile)

@@ -439,8 +439,7 @@ func (r *threadCached) FindMyCommunityThreads(userID uint, page, limit int) ([]t
 			Joins("JOIN communities ON communities.community_id = COALESCE(threads.community_id, original.community_id)").
 			Joins("JOIN community_members cm ON cm.community_id = COALESCE(threads.community_id, original.community_id) AND cm.user_id = ?", userID).
 			Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
-			Where("threads.type IN ?", threadTypes).
-			Where("communities.is_active = ?", true)
+			Where("threads.type IN ?", threadTypes)
 		if err := base.Count(&total).Error; err != nil {
 			return 0, err
 		}
@@ -485,7 +484,6 @@ func (r *threadCached) FindMyCommunityThreads(userID uint, page, limit int) ([]t
 		Joins("JOIN community_members cm ON cm.community_id = COALESCE(threads.community_id, original.community_id) AND cm.user_id = ?", userID).
 		Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
 		Where("threads.type IN ?", threadTypes).
-		Where("communities.is_active = ?", true).
 		Order("threads.created_at DESC").
 		Offset(offset).Limit(limit).
 		Find(&threads).Error; err != nil {
@@ -523,7 +521,6 @@ func (r *threadCached) FindAllCommunityThreads(userID uint, categoryID *uuid.UUI
 			Joins("LEFT JOIN user_relationships ur ON ur.follower_id = ? AND ur.following_id = threads.user_id", userID).
 			Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
 			Where("threads.type IN ?", []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeRepost), string(threadmodel.ThreadTypeReply)}).
-			Where("communities.is_active = ?", true).
 			Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 				communitymodel.CommunityVisibilityPublic, userID).
 			Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
@@ -576,7 +573,6 @@ func (r *threadCached) FindAllCommunityThreads(userID uint, categoryID *uuid.UUI
 		Joins("LEFT JOIN user_relationships ur ON ur.follower_id = ? AND ur.following_id = threads.user_id", userID).
 		Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
 		Where("threads.type IN ?", []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeRepost), string(threadmodel.ThreadTypeReply)}).
-		Where("communities.is_active = ?", true).
 		Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 			communitymodel.CommunityVisibilityPublic, userID).
 		Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
@@ -635,7 +631,6 @@ func (r *threadCached) findAllCommunityThreadsByQuery(userID uint, query string,
 			Joins("LEFT JOIN user_relationships ur ON ur.follower_id = ? AND ur.following_id = threads.user_id", userID).
 			Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
 			Where("threads.type IN ?", []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeRepost), string(threadmodel.ThreadTypeReply)}).
-			Where("communities.is_active = ?", true).
 			Where("(communities.name ILIKE ? OR COALESCE(NULLIF(threads.content, ''), original.content) ILIKE ?)", queryLike, queryLike).
 			Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 				communitymodel.CommunityVisibilityPublic, userID).
@@ -686,7 +681,6 @@ func (r *threadCached) findAllCommunityThreadsByQuery(userID uint, query string,
 		Joins("LEFT JOIN user_relationships ur ON ur.follower_id = ? AND ur.following_id = threads.user_id", userID).
 		Where("COALESCE(threads.community_id, original.community_id) IS NOT NULL").
 		Where("threads.type IN ?", []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeRepost), string(threadmodel.ThreadTypeReply)}).
-		Where("communities.is_active = ?", true).
 		Where("(communities.name ILIKE ? OR COALESCE(NULLIF(threads.content, ''), original.content) ILIKE ?)", queryLike, queryLike).
 		Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 			communitymodel.CommunityVisibilityPublic, userID).

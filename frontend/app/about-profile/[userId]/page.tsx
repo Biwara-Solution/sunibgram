@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Calendar, MapPin, BadgeCheck, AtSign, Globe, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, AtSign, Globe, ChevronDown } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useProfile } from '@/hooks/useProfile';
 import { useUsernameHistory } from '@/hooks/useUsernameHistory';
 
@@ -85,7 +84,6 @@ export default function AboutAccountPage() {
             <Avatar username={profile.name ?? profile.username} avatarUrl={profile.avatar} size="lg" />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
               <span style={{ fontWeight: 800, fontSize: 18, color: 'var(--text)', letterSpacing: '-0.02em' }}>{profile.name ?? profile.username}</span>
-              {profile.is_premium && <VerifiedBadge size={18} />}
             </div>
             <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>@{profile.username}</span>
           </div>
@@ -94,9 +92,6 @@ export default function AboutAccountPage() {
           <div>
             <Row icon={<Calendar size={20} strokeWidth={1.8} />} label="Date joined" value={monthYear(profile.created_at)} />
             <Row icon={<MapPin size={20} strokeWidth={1.8} />} label="Account based in" value={profile.faculty_location?.name ?? 'Indonesia'} />
-            {profile.is_premium && (
-              <Row icon={<BadgeCheck size={20} strokeWidth={1.8} />} label="Verified" value="This account is verified" />
-            )}
 
             {/* Username changes — expandable */}
             <button

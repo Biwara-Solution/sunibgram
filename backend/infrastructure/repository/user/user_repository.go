@@ -17,8 +17,8 @@ import (
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
-	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
+	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
@@ -222,37 +222,6 @@ func (r *UserRepository) UpdateInfo(userID uint, name, username string) error {
 	return nil
 }
 
-func (r *UserRepository) UpdatePremium(userID uint, premium bool) error {
-	if err := r.writeDB.Model(&usermodel.User{}).Where("user_id = ?", userID).Update("is_premium", premium).Error; err != nil {
-		return err
-	}
-	r.invalidateUser(userID)
-	r.invalidateProfileMeta(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
-	r.invalidateUserPremiumCaches()
-	r.invalidateUserThreadCaches(userID)
-	return nil
-}
-
-func (r *UserRepository) UpdatePremiumByIDs(userIDs []uint, premium bool) error {
-	if len(userIDs) == 0 {
-		return nil
-	}
-	if err := r.writeDB.Model(&usermodel.User{}).Where("user_id IN ?", userIDs).Update("is_premium", premium).Error; err != nil {
-		return err
-	}
-	for _, uid := range userIDs {
-		r.invalidateUser(uid)
-		r.invalidateProfileMeta(uid)
-		notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, uid)
-		r.invalidateUserThreadCaches(uid)
-	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
-	r.invalidateUserPremiumCaches()
-	return nil
-}
-
 // IsOnboarded reports whether the user finished first-time onboarding. The
 // terminal true state is cached long (OnboardingTTL); false is left uncached
 // (cheap to recompute, flips soon). Used for an idempotent completion guard.
@@ -333,30 +302,6 @@ func (r *UserRepository) invalidateProfileMeta(userID uint) {
 	r.cache.Delete(context.Background(), ProfileMetaKey(userID))
 }
 
-func (r *UserRepository) invalidateUserPremiumCaches() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "reports:all")
-	// Tag-based invalidation. infrarepoShared.CommunityMembersGlobalTag also covers the
-	// community:about:* surface (registered there alongside community:users:*
-	// at the Set sites).
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.CommunityMembersGlobalTag(),
-		infrarepoShared.CommunityIDGlobalTag(),
-	)
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ReportsIDTag(),
-		infrarepoShared.CommunityRequestsGlobalTag(),
-	)
-	// infrarepoShared.FollowListGlobalTag is registered alongside infrarepoShared.FollowListUserTag at every
-	// GetFollowing/GetFollowers Set site — drops every cached follow-list page
-	// in O(set size).
-	_ = r.cache.InvalidateTag(ctx, infrarepoShared.FollowListGlobalTag())
-}
-
 func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
 	if r.cache == nil {
 		return
@@ -411,7 +356,6 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 			users.user_id,
 			users.name,
 			users.user_name AS username,
-			users.is_premium,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 			FALSE AS is_following
 		`).
@@ -426,7 +370,7 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 		Where(`users.user_id NOT IN (
 			SELECT muted_user_id FROM notification_user_mutes WHERE user_id = ?)`, excludeUserID).
 		Where("users.user_name ILIKE ? ESCAPE '\\' OR users.name ILIKE ? ESCAPE '\\'", pattern, pattern).
-		Order("users.is_premium DESC, users.created_at DESC").
+		Order("users.created_at DESC").
 		Limit(10).
 		Scan(&rows).Error; err != nil {
 		return nil, err
@@ -437,7 +381,6 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 			UserID:           row.UserID,
 			Name:             row.Name,
 			Username:         row.Username,
-			IsPremium:        row.IsPremium,
 			AvatarObjectName: row.AvatarObjectName,
 		}
 	}

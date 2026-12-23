@@ -269,7 +269,6 @@ func (c *CommunityController) buildAboutResponse(about *communitysvciface.Commun
 		Username:    about.Creator.User.UserName,
 		AvatarURL:   creatorAvatar,
 		Bio:         creatorBio,
-		IsPremium:   about.Creator.User.IsPremium,
 		IsFollowing: about.Creator.IsFollowing,
 		CreatedAt:   utils.Wrap(comm.CreatedAt),
 	}
@@ -309,7 +308,6 @@ func (c *CommunityController) toAboutMemberResponses(users []communitysvciface.C
 			Username:    u.User.UserName,
 			AvatarURL:   avatarURL,
 			Bio:         bio,
-			IsPremium:   u.User.IsPremium,
 			IsFollowing: u.IsFollowing,
 		})
 	}
@@ -353,7 +351,6 @@ func (c *CommunityController) buildResponse(comm *communitymodel.Community, rule
 		Visibility:   string(comm.Visibility),
 		BannerURL:    bannerURL,
 		MemberCount:  comm.MemberCount,
-		IsActive:     comm.IsWritable(),
 		TopMembers:   topMembers,
 		CreatedAt:    utils.Wrap(comm.CreatedAt),
 		UpdatedAt:    utils.Wrap(comm.UpdatedAt),

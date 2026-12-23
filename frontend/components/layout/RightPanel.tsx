@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SearchDropdown } from './SearchDropdown';
-import { PremiumCard } from './PremiumCard';
 import { TrendingHashtags } from './TrendingHashtags';
 import { TrendingEvents } from './TrendingEvents';
 import { WhoToFollow } from './WhoToFollow';
@@ -28,9 +27,6 @@ export function RightPanel() {
 
         {/* Search dropdown — hidden on the explore page (it has its own search bar) */}
         {!isExplorePage && <SearchDropdown />}
-
-        {/* Premium trial card */}
-        <PremiumCard />
 
         {/* Today's News */}
         <TrendingEvents />

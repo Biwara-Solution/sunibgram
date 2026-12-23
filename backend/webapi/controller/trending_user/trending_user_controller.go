@@ -60,7 +60,6 @@ func (c *TrendingUserController) GetMyCurrent(ctx *fiber.Ctx) error {
 		resp.Username = u.Username
 		resp.Name = u.Name
 		resp.Profile = ctrlshared.BuildMediaURL(u.AvatarObjectName, c.profileService.GetURL)
-		resp.IsPremium = u.IsPremium
 		resp.Score = u.Score
 		resp.Detail = trendinguserdto.TrendingUserScoreDetail{
 			Received: trendinguserdto.TrendingUserReceivedDetail{
@@ -213,11 +212,10 @@ func (c *TrendingUserController) SearchMutualUsers(ctx *fiber.Ctx) error {
 	data := make([]trendinguserdto.MutualCompareUser, len(users))
 	for i, u := range users {
 		data[i] = trendinguserdto.MutualCompareUser{
-			UserID:    u.UserID,
-			Username:  u.Username,
-			Name:      u.Name,
-			Profile:   ctrlshared.BuildMediaURL(u.AvatarObjectName, c.profileService.GetURL),
-			IsPremium: u.IsPremium,
+			UserID:   u.UserID,
+			Username: u.Username,
+			Name:     u.Name,
+			Profile:  ctrlshared.BuildMediaURL(u.AvatarObjectName, c.profileService.GetURL),
 		}
 	}
 	return ctx.Status(fiber.StatusOK).JSON(trendinguserdto.MutualCompareSearchResponse{Data: data})
@@ -272,7 +270,6 @@ func (c *TrendingUserController) toResponse(result trendinguserrepoiface.Trendin
 			Username:    u.Username,
 			Name:        u.Name,
 			Profile:     ctrlshared.BuildMediaURL(u.AvatarObjectName, c.profileService.GetURL),
-			IsPremium:   u.IsPremium,
 			IsFollowing: u.IsFollowing,
 			Score:       u.Score,
 			Detail: trendinguserdto.TrendingUserScoreDetail{

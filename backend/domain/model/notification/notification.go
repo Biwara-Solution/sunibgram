@@ -21,6 +21,5 @@ type NotificationSender struct {
 	Username  string                `json:"username"`
 	Name      string                `json:"name"`
 	AvatarURL string                `json:"avatar_url"`
-	IsPremium bool                  `json:"is_premium"`
 	Faculty   *facultymodel.Faculty `json:"faculty,omitempty"`
 }

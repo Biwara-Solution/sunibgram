@@ -87,7 +87,6 @@ export interface FeedAuthor {
   id: number;
   name: string;
   username: string;
-  is_premium: boolean;
   avatar_url?: string | null;
   faculty?: FeedAuthorFaculty;
 }
@@ -447,7 +446,6 @@ export interface MentionUser {
   user_id: string;
   username: string;
   name: string;
-  is_premium: boolean;
   user_profile: string;
   is_following: boolean;
 }

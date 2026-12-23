@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { FollowButton } from '@/components/shared/FollowButton';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import type { TrendingUser } from '@/lib/services/trendingUsers';
@@ -111,7 +110,6 @@ export function LeaderboardRow({
               >
                 {user.name}
               </span>
-              {user.isPremium && <VerifiedBadge size={13} />}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{user.username}</div>
           </div>

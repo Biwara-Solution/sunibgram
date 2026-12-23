@@ -34,7 +34,6 @@ const DOMAINS: Record<string, string[]> = {
   'Community Events': ['community_events', 'community_event_invitees', 'community_event_comments', 'community_event_reactions'],
   Chat: ['chat_rooms', 'chat_room_members', 'chats', 'chat_media', 'chat_reads', 'chat_reactions'],
   Moderation: ['reports', 'violations', 'trend_reports', 'trend_report_reasons'],
-  Premium: ['premium_subscriptions', 'orders'],
   Bookmarks: ['bookmark_collections', 'bookmark_collection_items'],
   Analytics: ['trending_user_snapshots'],
   Lookups: ['faculties', 'faculty_locations', 'categories'],

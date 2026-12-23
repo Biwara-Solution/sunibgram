@@ -17,7 +17,6 @@ type TrendingThread struct {
 	Username         string
 	Name             string
 	AvatarObjectName string
-	IsPremium        bool
 
 	// Received by this thread, within the window.
 	LikesIn     int

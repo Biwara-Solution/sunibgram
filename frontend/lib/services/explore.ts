@@ -7,7 +7,6 @@ interface RawExploreUser {
   profile: string;
   username: string;
   name: string;
-  is_premium: boolean;
   is_following: boolean;
 }
 
@@ -17,7 +16,6 @@ interface RawExplorePerson {
   username: string;
   name: string;
   bio?: string;
-  is_premium: boolean;
   is_following: boolean;
 }
 
@@ -35,7 +33,6 @@ export interface ExploreUser {
   profile: string;
   username: string;
   name: string;
-  isPremium: boolean;
   isFollowing: boolean;
 }
 
@@ -45,7 +42,6 @@ export interface ExplorePerson {
   username: string;
   name: string;
   bio?: string;
-  isPremium: boolean;
   isFollowing: boolean;
 }
 
@@ -69,7 +65,6 @@ function mapPerson(raw: RawExplorePerson): ExplorePerson {
     username: raw.username,
     name: raw.name,
     bio: raw.bio ?? '',
-    isPremium: raw.is_premium,
     isFollowing: raw.is_following,
   };
 }
@@ -95,7 +90,6 @@ export async function searchExplore(q: string, token: string): Promise<ExploreSe
       profile: u.profile,
       username: u.username,
       name: u.name,
-      isPremium: u.is_premium,
       isFollowing: u.is_following,
     })),
     threads: raw.threads,

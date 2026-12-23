@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import type { TrendingUser } from '@/lib/services/trendingUsers';
 
 interface LeaderboardPodiumProps {
@@ -118,7 +117,6 @@ function PodiumColumn({ user, rank, onSelect }: PodiumColumnProps) {
           }}
         >
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name}</span>
-          {user.isPremium && <VerifiedBadge size={13} />}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{user.username}</div>
       </button>

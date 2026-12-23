@@ -250,7 +250,6 @@ func (r *followRepository) SearchMentionUsers(ctx context.Context, requesterID u
 			users.user_id,
 			users.name,
 			users.user_name AS username,
-			users.is_premium,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 			FALSE AS is_following
 		`).
@@ -270,7 +269,7 @@ func (r *followRepository) SearchMentionUsers(ctx context.Context, requesterID u
 		db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", requesterID)
 	}
 	if err := db.
-		Order("users.is_premium DESC, users.created_at DESC").
+		Order("users.created_at DESC").
 		Limit(10).
 		Scan(&rows).Error; err != nil {
 		return nil, err
@@ -282,8 +281,8 @@ func (r *followRepository) SearchMentionUsers(ctx context.Context, requesterID u
 // SearchMutualFollowIDs returns only the user IDs of mutual follows matching
 // the query. The IDs are cached under FollowViewerTag(viewerID) — invalidated
 // only when the follow graph changes (Follow / Unfollow). User-mutable fields
-// (name, username, avatar, is_premium) are NOT cached here; hydrate them with
-// HydrateCompareUsers per request so profile/premium edits show fresh.
+// (name, username, avatar) are NOT cached here; hydrate them with
+// HydrateCompareUsers per request so profile edits show fresh.
 func (r *followRepository) SearchMutualFollowIDs(ctx context.Context, viewerID uint, query string, limit int) ([]uint, error) {
 	if limit < 1 || limit > 50 {
 		limit = 10
@@ -323,9 +322,9 @@ func (r *followRepository) SearchMutualFollowIDs(ctx context.Context, viewerID u
 	return ids, nil
 }
 
-// HydrateCompareUsers loads fresh name/username/avatar/premium for a small set
-// of user IDs. Not cached — always reflects the latest profile/premium edits.
-// Ordered is_premium DESC, user_name ASC for stable display.
+// HydrateCompareUsers loads fresh name/username/avatar for a small set
+// of user IDs. Not cached — always reflects the latest profile edits.
+// Ordered by user_name for stable display.
 func (r *followRepository) HydrateCompareUsers(ctx context.Context, ids []uint) ([]exploremodel.ExploreUserResult, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -337,13 +336,12 @@ func (r *followRepository) HydrateCompareUsers(ctx context.Context, ids []uint) 
 			users.user_id,
 			users.name,
 			users.user_name AS username,
-			users.is_premium,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 			TRUE AS is_following
 		`).
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Where("users.user_id IN ?", ids).
-		Order("users.is_premium DESC, users.user_name ASC").
+		Order("users.user_name ASC").
 		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -392,7 +390,6 @@ func mentionRowsToResults(rows []explorerepo.ExploreUserRow) []exploremodel.Expl
 			UserID:           row.UserID,
 			Name:             row.Name,
 			Username:         row.Username,
-			IsPremium:        row.IsPremium,
 			AvatarObjectName: row.AvatarObjectName,
 			IsFollowing:      row.IsFollowing,
 		}

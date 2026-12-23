@@ -44,7 +44,7 @@ type ThreadDB struct {
 const ThreadFeedTTL = 5 * time.Minute
 
 func preloadThreadUser(db *gorm.DB) *gorm.DB {
-	return db.Select("user_id", "name", "user_name", "is_premium")
+	return db.Select("user_id", "name", "user_name")
 }
 
 // userJoinSelect returns a fresh sub-statement restricting the JOIN'd users
@@ -54,7 +54,7 @@ func preloadThreadUser(db *gorm.DB) *gorm.DB {
 func userJoinSelect(db *gorm.DB) *gorm.DB {
 	return db.Session(&gorm.Session{NewDB: true}).
 		Model(&usermodel.User{}).
-		Select("user_id", "name", "user_name", "is_premium")
+		Select("user_id", "name", "user_name")
 }
 
 // Phase 3 — single projected JOIN for all 1:1 relations. Main thread row +
@@ -70,11 +70,11 @@ func userJoinSelect(db *gorm.DB) *gorm.DB {
 // leaf (see gorm/callbacks/query.go:242 specifiedRelationsName check).
 //
 // userJoinSelect restricts the User column SELECT to (user_id, name,
-// user_name, is_premium) — same projection as the legacy preloadThreadUser.
+// user_name) — same projection as the legacy preloadThreadUser.
 // Password / email stay in the DB, never loaded into Go memory.
 //
-// Deep User.UserFaculty.Faculty chains intentionally NOT joined — faculty +
-// is_premium are overlayed via user:meta:<uid> in FeedBuilder.
+// Deep User.UserFaculty.Faculty chains intentionally NOT joined — faculty is
+// overlayed via user:meta:<uid> in FeedBuilder.
 //
 // Note: callers still add a raw `Joins("LEFT JOIN communities ON ...")` via
 // ApplyThreadVisibility for the unaliased visibility filter. That coexists

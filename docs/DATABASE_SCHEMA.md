@@ -21,7 +21,6 @@
 | Community Events | `community_events`, `community_event_invitees`, `community_event_comments`, `community_event_reactions` |
 | Chat | `chat_rooms`, `chat_room_members`, `chats`, `chat_media`, `chat_reads`, `chat_reactions` |
 | Moderation | `reports`, `violations`, `trend_reports`, `trend_report_reasons` |
-| Premium | `premium_subscriptions`, `orders` |
 | Bookmarks/Collections | `bookmark_collections`, `bookmark_collection_items` |
 | Analytics | `trending_user_snapshots` |
 | Lookups | `faculties`, `faculty_locations`, `categories` |
@@ -42,7 +41,6 @@ PK `user_id`. The central entity — almost everything FKs back to it.
 | email | string | unique, not null (@binus.ac.id) |
 | password | string | not null (never serialized) |
 | role_id | uint | FK → roles.role_id (default 1) |
-| is_premium | bool | default false |
 | onboarding_completed | bool | default false |
 | terms_accepted | bool | default false |
 | created_at / updated_at | time | |
@@ -363,7 +361,6 @@ PK `community_id`. Created/admin'd by a user.
 | visibility | varchar(10) | PUBLIC / PRIVATE |
 | banner_object_name | varchar(500) | nullable (S3) |
 | member_count | int | default 1 |
-| is_active | bool | default true (soft delete) |
 | created_at / updated_at | time | |
 
 ### community_members (M:N users ↔ communities)
@@ -586,35 +583,6 @@ PK `id` (UUID). Seeded lookup.
 | code | varchar(50) | unique (SPAM, MISLEADING…) |
 | label | varchar(120) | not null |
 | created_at / updated_at | timestamptz | |
-
----
-
-## 12. Premium
-
-### premium_subscriptions
-PK `id` (UUID). FK user_id → users (CASCADE).
-
-| Column | Type | Key |
-|--------|------|-----|
-| id | uuid | PK |
-| user_id | uint | FK → users.user_id |
-| is_trial | bool | default false |
-| subscription_start_date / subscription_end_date | time | not null |
-| created_at / updated_at | time | |
-
-### orders
-PK `id`. Payment orders.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| order_id | string | unique (external id) |
-| user_id | uint | FK → users.user_id |
-| amount | int64 | cents |
-| purpose | string | GENERAL / PREMIUM |
-| status | string | PENDING / COMPLETED / FAILED / CANCELLED |
-| payment_type | string | default '' |
-| created_at / updated_at | time | |
 
 ---
 
@@ -852,8 +820,6 @@ erDiagram
     hashtags ||--o{ trend_reports : ""
     trend_report_reasons ||--o{ trend_reports : ""
 
-    users ||--o{ premium_subscriptions : ""
-    users ||--o{ orders : ""
 
     users ||--o{ bookmark_collections : ""
     bookmark_collections ||--o{ bookmark_collection_items : ""

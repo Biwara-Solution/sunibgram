@@ -10,14 +10,12 @@ export interface BlockedUser {
   name: string;
   username: string;
   avatar: string | null;
-  is_premium: boolean;
 }
 
 interface BackendBlockedUser {
   user_id: number;
   name: string;
   username: string;
-  is_premium: boolean;
   avatar_url: string;
 }
 
@@ -32,7 +30,6 @@ function mapBlockedUser(raw: BackendBlockedUser): BlockedUser {
     name: raw.name,
     username: raw.username,
     avatar: raw.avatar_url || null,
-    is_premium: raw.is_premium,
   };
 }
 

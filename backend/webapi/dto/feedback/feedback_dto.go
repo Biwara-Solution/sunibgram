@@ -17,7 +17,6 @@ type FeedbackAuthor struct {
 	Username   string `json:"username"`
 	Name       string `json:"name"`
 	UserAvatar string `json:"user_avatar"`
-	IsPremium  bool   `json:"is_premium"`
 }
 
 type FeedbackResponse struct {

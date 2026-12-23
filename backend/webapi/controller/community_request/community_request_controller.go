@@ -149,7 +149,6 @@ func (c *CommunityRequestController) toCommunityRequestResponse(r *communityrequ
 		Name:        r.User.Name,
 		Username:    r.User.UserName,
 		AvatarURL:   avatarMap[r.UserID],
-		IsPremium:   r.User.IsPremium,
 		Status:      string(r.Status),
 		CreatedAt:   utils.Wrap(r.CreatedAt),
 	}

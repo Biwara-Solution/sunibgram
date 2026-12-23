@@ -18,7 +18,6 @@ import {
 import { useMeasuredSize } from '@/hooks/useMeasuredSize';
 import { Maximize2 } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingCurrent } from '@/hooks/useMyTrendingCurrent';
 import { useMyTrendingHistory } from '@/hooks/useMyTrendingHistory';
 import { SnapshotModal } from './SnapshotModal';
@@ -404,7 +403,6 @@ export function YourStats() {
                   >
                     {current.name || current.username}
                   </span>
-                  {current.isPremium && <VerifiedBadge size={15} />}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
                   @{current.username}

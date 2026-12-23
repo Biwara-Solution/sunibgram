@@ -132,7 +132,6 @@ func toNotificationSenderResponse(sender *notificationmodel.NotificationSender) 
 		Username:  sender.Username,
 		Name:      sender.Name,
 		AvatarURL: sender.AvatarURL,
-		IsPremium: sender.IsPremium,
 		Faculty:   faculty,
 	}
 }

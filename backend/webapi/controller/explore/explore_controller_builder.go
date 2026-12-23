@@ -33,7 +33,6 @@ func (c *ExploreController) toUserResponses(users []exploremodel.ExploreUserResu
 			Profile:     avatarURL,
 			Username:    item.Username,
 			Name:        item.Name,
-			IsPremium:   item.IsPremium,
 			IsFollowing: item.IsFollowing,
 		}
 	}
@@ -51,7 +50,6 @@ func (c *ExploreController) toPeopleResponses(users []exploremodel.ExploreUserRe
 			Username:       item.Username,
 			Name:           item.Name,
 			Bio:            item.Bio,
-			IsPremium:      item.IsPremium,
 			IsFollowing:    item.IsFollowing,
 		}
 	}
@@ -206,7 +204,6 @@ func (c *ExploreController) toCommunityResponse(comm *communitymodel.Community) 
 		Visibility:   string(comm.Visibility),
 		BannerURL:    bannerURL,
 		MemberCount:  comm.MemberCount,
-		IsActive:     comm.IsWritable(),
 		CreatedAt:    dtoutils.Wrap(comm.CreatedAt),
 		UpdatedAt:    dtoutils.Wrap(comm.UpdatedAt),
 	}

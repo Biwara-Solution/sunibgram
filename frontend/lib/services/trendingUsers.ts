@@ -5,7 +5,6 @@ interface RawTrendingUser {
   username: string;
   name: string;
   profile: string;
-  is_premium: boolean;
   is_following: boolean;
   score: number;
   detail: {
@@ -59,7 +58,6 @@ export interface TrendingUser {
   username: string;
   name: string;
   profile: string;
-  isPremium: boolean;
   isFollowing: boolean;
   score: number;
   received: TrendingUserReceived;
@@ -86,7 +84,6 @@ function mapTrendingUser(raw: RawTrendingUser): TrendingUser {
     username: raw.username,
     name: raw.name,
     profile: raw.profile,
-    isPremium: raw.is_premium,
     isFollowing: raw.is_following,
     score: raw.score,
     received: {
@@ -132,7 +129,6 @@ interface RawMyTrendingCurrent {
   username: string;
   name: string;
   profile: string;
-  is_premium: boolean;
   rank: number | null;
   score: number;
   detail: RawTrendingUser['detail'];
@@ -144,7 +140,6 @@ export interface MyTrendingCurrent {
   username: string;
   name: string;
   profile: string;
-  isPremium: boolean;
   rank: number | null;
   score: number;
   received: TrendingUserReceived;
@@ -159,7 +154,6 @@ export async function getMyTrendingCurrent(token: string): Promise<MyTrendingCur
     username: raw.username,
     name: raw.name,
     profile: raw.profile,
-    isPremium: raw.is_premium,
     rank: raw.rank,
     score: raw.score,
     received: {
@@ -342,7 +336,6 @@ interface RawMutualCompareUser {
   username: string;
   name: string;
   profile: string;
-  is_premium: boolean;
 }
 
 interface RawMutualCompareSearchResponse {
@@ -354,7 +347,6 @@ export interface MutualCompareUser {
   username: string;
   name: string;
   profile: string;
-  isPremium: boolean;
 }
 
 export async function searchMutualCompareUsers(
@@ -374,7 +366,6 @@ export async function searchMutualCompareUsers(
     username: u.username,
     name: u.name,
     profile: u.profile,
-    isPremium: u.is_premium,
   }));
 }
 

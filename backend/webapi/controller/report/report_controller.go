@@ -280,7 +280,6 @@ func toReportUserResponse(user *reportmodel.ReportUserInfo) *reportdto.ReportUse
 		UserID:     user.UserID,
 		Username:   user.Username,
 		UserAvatar: user.UserAvatar,
-		IsPremium:  user.IsPremium,
 	}
 	if user.Faculty != nil {
 		response.Faculty = &reportdto.ReportFacultyResponse{

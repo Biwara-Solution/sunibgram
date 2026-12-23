@@ -3,14 +3,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingSnapshot } from '@/hooks/useMyTrendingSnapshot';
 
 export interface SnapshotOwnerHint {
   username: string;
   name?: string;
   profile?: string | null;
-  isPremium?: boolean;
 }
 
 interface SnapshotModalProps {
@@ -181,7 +179,6 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                     }}
                   >
                     {ownerHint.name || ownerHint.username}
-                    {ownerHint.isPremium && <VerifiedBadge size={12} />}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
                     @{ownerHint.username}

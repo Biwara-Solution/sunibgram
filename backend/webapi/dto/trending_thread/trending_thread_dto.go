@@ -22,11 +22,10 @@ type TrendingThreadScoreDetail struct {
 }
 
 type TrendingThreadAuthor struct {
-	UserID    uint   `json:"userId"`
-	Username  string `json:"username"`
-	Name      string `json:"name"`
-	Profile   string `json:"profile"`
-	IsPremium bool   `json:"is_premium"`
+	UserID   uint   `json:"userId"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Profile  string `json:"profile"`
 }
 
 type TrendingThreadResponse struct {

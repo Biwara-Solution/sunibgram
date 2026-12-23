@@ -30,7 +30,7 @@ func NewTrendingThreadRepository(readDB *gorm.DB, c *cache.Cache) trendingthread
 }
 
 // scoreRow is the cached, viewer-agnostic aggregate per thread. Mutable fields
-// (content, author name/username/avatar/is_premium) are hydrated fresh on each
+// (content, author name/username/avatar) are hydrated fresh on each
 // request so edits/renames are never served stale. JSON tags keep the cached
 // blob compact; GORM scans by field name (snake_case), matching the SQL aliases.
 type scoreRow struct {
@@ -59,7 +59,6 @@ type threadInfoRow struct {
 	UserID           uint
 	Username         string
 	Name             string
-	IsPremium        bool
 	AvatarObjectName string
 }
 
@@ -156,7 +155,6 @@ SELECT t.thread_id,
     t.user_id,
     u.user_name AS username,
     u.name,
-    u.is_premium,
     COALESCE(up.avatar_object_name, '') AS avatar_object_name
 FROM threads t
 JOIN users u ON u.user_id = t.user_id
@@ -224,7 +222,6 @@ func (r *trendingThreadRepository) GetTopWeekly(ctx context.Context, viewerID ui
 			Username:         info.Username,
 			Name:             info.Name,
 			AvatarObjectName: info.AvatarObjectName,
-			IsPremium:        info.IsPremium,
 			LikesIn:          s.LikesIn,
 			CommentsIn:       s.CommentsIn,
 			BookmarksIn:      s.BookmarksIn,

@@ -96,7 +96,6 @@ func (c *NotificationUserMuteController) toMutedUserResponses(users []usermodel.
 			UserID:    user.UserID,
 			Name:      user.Name,
 			UserName:  user.UserName,
-			IsPremium: user.IsPremium,
 			AvatarURL: avatarURL,
 		}
 	}

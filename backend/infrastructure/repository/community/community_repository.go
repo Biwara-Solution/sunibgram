@@ -336,47 +336,6 @@ func (r *communityRepository) Delete(id uint) error {
 	return nil
 }
 
-func (r *communityRepository) DeactivateByOwnerIDs(ownerIDs []uint) error {
-	if len(ownerIDs) == 0 {
-		return nil
-	}
-	var communities []communitymodel.Community
-	_ = r.writeDB.Select("community_id").Where("user_id IN ?", ownerIDs).Find(&communities).Error
-	if err := r.writeDB.Model(&communitymodel.Community{}).
-		Where("user_id IN ?", ownerIDs).
-		Update("is_active", false).Error; err != nil {
-		return err
-	}
-	if r.cache != nil {
-		ctx := context.Background()
-		for _, c := range communities {
-			_ = r.cache.Delete(ctx, CommunityIDKey(c.CommunityID))
-			r.invalidateCommunityThreadCaches(ctx, c.CommunityID)
-		}
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-	}
-	return nil
-}
-
-func (r *communityRepository) ReactivateByOwnerID(ownerID uint) error {
-	var communities []communitymodel.Community
-	_ = r.writeDB.Select("community_id").Where("user_id = ?", ownerID).Find(&communities).Error
-	if err := r.writeDB.Model(&communitymodel.Community{}).
-		Where("user_id = ?", ownerID).
-		Update("is_active", true).Error; err != nil {
-		return err
-	}
-	if r.cache != nil {
-		ctx := context.Background()
-		for _, c := range communities {
-			_ = r.cache.Delete(ctx, CommunityIDKey(c.CommunityID))
-			r.invalidateCommunityThreadCaches(ctx, c.CommunityID)
-		}
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-	}
-	return nil
-}
-
 func (r *communityRepository) FindByCreatorID(userID uint, page, limit int) ([]communitymodel.Community, int64, error) {
 	ctx := context.Background()
 	key := communityCreatedKey(userID, page, limit)

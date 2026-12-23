@@ -108,9 +108,6 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 			if err != nil {
 				return nil, errors.New("community not found")
 			}
-			if !community.IsWritable() {
-				return nil, errors.New("community is inactive")
-			}
 			if community.Visibility == communitymodel.CommunityVisibilityPrivate {
 				if _, err := s.memberRepo.FindMember(*parent.CommunityID, userID); err != nil {
 					return nil, errors.New("you must be a member of the community to reply")
@@ -174,12 +171,8 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if err := s.requireEventJoined(userID, eventID); err != nil {
 		return nil, err
 	}
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return nil, errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return nil, errors.New("community is inactive")
 	}
 	if _, err := s.memberRepo.FindMember(communityID, userID); err != nil {
 		return nil, errors.New("forbidden")
@@ -219,9 +212,6 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 	if thread.Type == threadmodel.ThreadTypeRepost {
 		return nil, errors.New("cannot edit a repost")
 	}
-	if err := s.ensureThreadCommunityWritable(thread); err != nil {
-		return nil, err
-	}
 	thread.Content = content
 	if err := s.threadRepo.Update(thread); err != nil {
 		return nil, err
@@ -242,9 +232,6 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 	}
 	if thread.UserID != userID {
 		return errors.New("forbidden")
-	}
-	if err := s.ensureThreadCommunityWritable(thread); err != nil {
-		return err
 	}
 	if s.hashtagRepo != nil {
 		if err := s.hashtagRepo.UnlinkHashtagsFromThread(ctx, id); err != nil {
@@ -426,20 +413,6 @@ func (s *ThreadService) UpdateReplyPermission(ctx context.Context, threadID, use
 		return errors.New("reply_permission can only be set on root threads")
 	}
 	return s.threadRepo.UpdateReplyPermission(threadID, threadmodel.ReplyPermission(replyPermission))
-}
-
-func (s *ThreadService) ensureThreadCommunityWritable(thread *threadmodel.Thread) error {
-	if thread == nil || thread.CommunityID == nil {
-		return nil
-	}
-	community, err := s.communityRepo.FindByID(*thread.CommunityID)
-	if err != nil {
-		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
-	return nil
 }
 
 func validateThreadEventID(eventID *string) error {

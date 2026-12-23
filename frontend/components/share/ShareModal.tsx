@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useSearchShareUsers } from '@/hooks/useSearchShareUsers';
 import { useShareViaChat } from '@/hooks/useShareThread';
 import type { ShareUser } from '@/lib/services/share';
@@ -268,7 +267,6 @@ function UserRow({ user, selected, onToggle }: UserRowProps) {
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {user.name || user.username}
           </span>
-          {user.is_premium && <VerifiedBadge size={15} />}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{user.username}</div>
       </div>

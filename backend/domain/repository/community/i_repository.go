@@ -18,8 +18,6 @@ type ICommunityRepository interface {
 	Update(community *communitymodel.Community) error
 	UpdateWithTx(tx *gorm.DB, community *communitymodel.Community) error
 	Delete(id uint) error
-	DeactivateByOwnerIDs(ownerIDs []uint) error
-	ReactivateByOwnerID(ownerID uint) error
 	FindByCreatorID(userID uint, page, limit int) ([]communitymodel.Community, int64, error)
 	FindJoinedByUserID(userID uint, page, limit int) ([]communitymodel.Community, int64, error)
 }

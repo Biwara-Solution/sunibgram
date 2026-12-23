@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Users, Globe, Calendar } from 'lucide-react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useCommunityAbout } from '@/hooks/useCommunities';
 import type { CommunityAboutMember } from '@/lib/services/communities';
 
@@ -246,7 +245,6 @@ function MemberRow({ member }: { member: CommunityAboutMember }) {
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
             {member.name || member.username}
           </span>
-          {member.is_premium && <VerifiedBadge size={15} />}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>@{member.username}</div>
         {member.bio && (

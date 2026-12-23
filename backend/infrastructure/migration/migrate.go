@@ -36,8 +36,6 @@ import (
 	likemodel "github.com/sunibgram/domain/model/like"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	notificationusermutemodel "github.com/sunibgram/domain/model/notification_user_mute"
-	ordermodel "github.com/sunibgram/domain/model/order"
-	premiumsubscriptionmodel "github.com/sunibgram/domain/model/premium_subscription"
 	profilefieldchangemodel "github.com/sunibgram/domain/model/profile_field_change"
 	reportmodel "github.com/sunibgram/domain/model/report"
 	repostmodel "github.com/sunibgram/domain/model/repost"
@@ -110,7 +108,6 @@ func AutoMigrate(db *gorm.DB) {
 		&facultylocationmodel.FacultyLocation{},
 		&eventfacultylocationmodel.EventFacultyLocation{},
 		&usermodel.UserFaculty{},
-		&ordermodel.Order{},
 		&chatroommodel.ChatRoom{},
 		&chatroommembermodel.ChatRoomMember{},
 		&chatmodel.Chat{},
@@ -124,7 +121,6 @@ func AutoMigrate(db *gorm.DB) {
 		&feedbackmodel.Feedback{},
 		&feedbackmodel.FeedbackVote{},
 		&feedbackmediamodel.FeedbackMedia{},
-		&premiumsubscriptionmodel.PremiumSubscription{},
 		&trendingusersnapshotmodel.TrendingUserSnapshot{},
 	}
 

@@ -27,7 +27,6 @@ type TrendingUserResponse struct {
 	Username    string                  `json:"username"`
 	Name        string                  `json:"name"`
 	Profile     string                  `json:"profile"`
-	IsPremium   bool                    `json:"is_premium"`
 	IsFollowing bool                    `json:"is_following"`
 	Score       float64                 `json:"score"`
 	Detail      TrendingUserScoreDetail `json:"detail"`
@@ -48,15 +47,14 @@ type PaginatedTrendingUserResponse struct {
 }
 
 type MyTrendingCurrentResponse struct {
-	UserID    uint                    `json:"userId"`
-	Username  string                  `json:"username"`
-	Name      string                  `json:"name"`
-	Profile   string                  `json:"profile"`
-	IsPremium bool                    `json:"is_premium"`
-	Rank      *int                    `json:"rank"`
-	Score     float64                 `json:"score"`
-	Detail    TrendingUserScoreDetail `json:"detail"`
-	Meta      TrendingUserMeta        `json:"meta"`
+	UserID   uint                    `json:"userId"`
+	Username string                  `json:"username"`
+	Name     string                  `json:"name"`
+	Profile  string                  `json:"profile"`
+	Rank     *int                    `json:"rank"`
+	Score    float64                 `json:"score"`
+	Detail   TrendingUserScoreDetail `json:"detail"`
+	Meta     TrendingUserMeta        `json:"meta"`
 }
 
 type MyTrendingHistoryItem struct {
@@ -84,11 +82,10 @@ type MyTrendingHistoryResponse struct {
 }
 
 type MutualCompareUser struct {
-	UserID    uint   `json:"userId"`
-	Username  string `json:"username"`
-	Name      string `json:"name"`
-	Profile   string `json:"profile"`
-	IsPremium bool   `json:"is_premium"`
+	UserID   uint   `json:"userId"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Profile  string `json:"profile"`
 }
 
 type MutualCompareSearchResponse struct {

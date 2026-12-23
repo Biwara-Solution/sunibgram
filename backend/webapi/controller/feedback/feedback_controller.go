@@ -214,7 +214,6 @@ func (c *FeedbackController) toResponse(v *feedbacksvciface.FeedbackView, fb web
 		Username:   overlaid.Username,
 		Name:       overlaid.Name,
 		UserAvatar: overlaid.AvatarURL,
-		IsPremium:  overlaid.IsPremium,
 	}
 	return feedbackdto.FeedbackResponse{
 		ID:        f.ID.String(),

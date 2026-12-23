@@ -38,7 +38,6 @@ type ReportUserInfo struct {
 	UserID     uint
 	Username   string
 	UserAvatar string
-	IsPremium  bool
 	Faculty    *ReportUserFaculty
 }
 

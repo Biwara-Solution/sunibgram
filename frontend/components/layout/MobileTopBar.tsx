@@ -70,7 +70,6 @@ export function MobileTopBar() {
 
   const avatarSrc = profile?.avatar ?? null;
   const username = user?.username ?? 'Account';
-  const isPremium = profile?.is_premium ?? false;
 
   return (
     <header className="mobile-top-bar mobile-top-bar-root" role="banner">
@@ -85,14 +84,6 @@ export function MobileTopBar() {
 
       <Link href="/about" aria-label="About Sunibgram" className="mobile-top-bar-logo">
         <Logo size={28} style={{ color: 'var(--text)' }} />
-      </Link>
-
-      <Link
-        href="/settings/subscription"
-        className="mobile-top-bar-premium"
-        aria-label={isPremium ? 'Premium' : 'Upgrade to Premium'}
-      >
-        {isPremium ? 'Premium' : 'Upgrade'}
       </Link>
     </header>
   );

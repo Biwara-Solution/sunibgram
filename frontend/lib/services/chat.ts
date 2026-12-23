@@ -29,7 +29,6 @@ export interface SharedThreadAuthor {
   user_id: number;
   username: string;
   name: string;
-  is_premium: boolean;
 }
 
 export interface SharedThreadEmbed {

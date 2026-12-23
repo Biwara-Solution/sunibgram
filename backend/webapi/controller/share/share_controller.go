@@ -84,7 +84,6 @@ func (c *ShareController) SearchUsers(ctx *fiber.Ctx) error {
 			UserID:    u.UserID,
 			Name:      u.Name,
 			Username:  u.Username,
-			IsPremium: u.IsPremium,
 			AvatarURL: avatar,
 		}
 	}

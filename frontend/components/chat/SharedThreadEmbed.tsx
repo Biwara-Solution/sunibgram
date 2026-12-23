@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import type { SharedThreadEmbed as SharedThreadEmbedType } from '@/lib/services/chat';
 
 interface SharedThreadEmbedProps {
@@ -58,7 +57,6 @@ export function SharedThreadEmbed({ embed, isOwn }: SharedThreadEmbedProps) {
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {embed.author.name || embed.author.username}
         </span>
-        {embed.author.is_premium && <VerifiedBadge size={13} />}
         <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
           @{embed.author.username}
         </span>

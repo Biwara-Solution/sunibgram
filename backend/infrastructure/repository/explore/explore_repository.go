@@ -45,7 +45,6 @@ type ExploreUserRow struct {
 	Name             string
 	Username         string
 	Bio              string
-	IsPremium        bool
 	AvatarObjectName string
 	IsFollowing      bool
 }
@@ -223,7 +222,7 @@ func (r *exploreRepository) FindFacultySuggestions(ctx context.Context, requeste
 	db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", requesterID)
 	if err := db.
 		Group(suggestionGroupColumns).
-		Order("users.is_premium DESC, users.created_at DESC").
+		Order("users.created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Scan(&rows).Error; err != nil {
@@ -262,7 +261,7 @@ func (r *exploreRepository) FindMutualSuggestions(ctx context.Context, requester
 	db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", requesterID)
 	if err := db.
 		Group(suggestionGroupColumns).
-		Order("COUNT(DISTINCT followed.following_id) DESC, users.is_premium DESC, users.created_at DESC").
+		Order("COUNT(DISTINCT followed.following_id) DESC, users.created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Scan(&rows).Error; err != nil {
@@ -315,12 +314,11 @@ const suggestionSelectColumns = `
 	users.name,
 	users.user_name AS username,
 	COALESCE(user_profiles.bio, '') AS bio,
-	users.is_premium,
 	COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 	FALSE AS is_following
 `
 
-const suggestionGroupColumns = "users.user_id, users.name, users.user_name, users.is_premium, users.created_at, user_profiles.bio, user_profiles.avatar_object_name"
+const suggestionGroupColumns = "users.user_id, users.name, users.user_name, users.created_at, user_profiles.bio, user_profiles.avatar_object_name"
 
 func mapExploreUserRows(rows []ExploreUserRow) []exploremodel.ExploreUserResult {
 	users := make([]exploremodel.ExploreUserResult, len(rows))
@@ -330,7 +328,6 @@ func mapExploreUserRows(rows []ExploreUserRow) []exploremodel.ExploreUserResult 
 			Name:             row.Name,
 			Username:         row.Username,
 			Bio:              row.Bio,
-			IsPremium:        row.IsPremium,
 			AvatarObjectName: row.AvatarObjectName,
 			IsFollowing:      row.IsFollowing,
 		}
@@ -524,7 +521,6 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 			users.user_id,
 			users.name,
 			users.user_name AS username,
-			users.is_premium,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 			(user_relationships.following_id IS NOT NULL) AS is_following
 		`).
@@ -537,7 +533,7 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 		db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", viewerID)
 	}
 	if err := db.
-		Order("users.is_premium DESC, users.created_at DESC").
+		Order("users.created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Scan(&rows).Error; err != nil {
@@ -550,7 +546,6 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 			UserID:           row.UserID,
 			Name:             row.Name,
 			Username:         row.Username,
-			IsPremium:        row.IsPremium,
 			AvatarObjectName: row.AvatarObjectName,
 			IsFollowing:      row.IsFollowing,
 		}

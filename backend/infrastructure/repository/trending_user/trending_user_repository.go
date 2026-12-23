@@ -21,7 +21,7 @@ type trendingUserRepository struct {
 }
 
 // scoreRow holds the cached, viewer-agnostic aggregate per user. User-mutable
-// fields (name, username, avatar, is_premium) and the per-viewer is_following
+// fields (name, username, avatar) and the per-viewer is_following
 // flag are resolved fresh on each request.
 type scoreRow struct {
 	UserID       uint    `json:"u"`
@@ -47,7 +47,6 @@ type userInfoRow struct {
 	UserID           uint
 	Username         string
 	Name             string
-	IsPremium        bool
 	AvatarObjectName string
 }
 
@@ -271,7 +270,6 @@ const userInfoSQL = `
 SELECT u.user_id,
     u.user_name AS username,
     u.name,
-    u.is_premium,
     COALESCE(up.avatar_object_name, '') AS avatar_object_name
 FROM users u
 LEFT JOIN user_profiles up ON up.user_id = u.user_id
@@ -351,7 +349,6 @@ func (r *trendingUserRepository) GetWeeklyTrending(ctx context.Context, viewerID
 			Username:         info.Username,
 			Name:             info.Name,
 			AvatarObjectName: info.AvatarObjectName,
-			IsPremium:        info.IsPremium,
 			IsFollowing:      followingSet[s.UserID],
 			Score:            s.Score,
 			ThreadCount:      s.ThreadCount,
@@ -478,7 +475,6 @@ func (r *trendingUserRepository) GetMyWeeklyTrending(ctx context.Context, viewer
 		Username:         info.Username,
 		Name:             info.Name,
 		AvatarObjectName: info.AvatarObjectName,
-		IsPremium:        info.IsPremium,
 		IsFollowing:      false,
 		Score:            mine.Score,
 		ThreadCount:      mine.ThreadCount,

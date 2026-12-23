@@ -39,7 +39,6 @@ func (c *ThreadController) toMentionUserResponses(users []exploremodel.ExploreUs
 			UserID:      strconv.FormatUint(uint64(user.UserID), 10),
 			Username:    user.Username,
 			Name:        user.Name,
-			IsPremium:   user.IsPremium,
 			UserProfile: avatarURL,
 			IsFollowing: user.IsFollowing,
 		}

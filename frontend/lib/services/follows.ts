@@ -8,7 +8,6 @@ export interface FollowUser {
   user_id: number;
   name?: string;
   username: string;
-  is_premium?: boolean;
   avatar_url?: string | null;
 }
 

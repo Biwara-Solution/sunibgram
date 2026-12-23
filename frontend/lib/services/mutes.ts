@@ -10,14 +10,12 @@ export interface MutedUser {
   name: string;
   username: string;
   avatar: string | null;
-  is_premium: boolean;
 }
 
 interface BackendMutedUser {
   user_id: number;
   name: string;
   username: string;
-  is_premium: boolean;
   avatar_url: string;
 }
 
@@ -32,7 +30,6 @@ function mapMutedUser(raw: BackendMutedUser): MutedUser {
     name: raw.name,
     username: raw.username,
     avatar: raw.avatar_url || null,
-    is_premium: raw.is_premium,
   };
 }
 

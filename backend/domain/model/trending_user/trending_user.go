@@ -5,15 +5,14 @@ type TrendingUser struct {
 	Username         string
 	Name             string
 	AvatarObjectName string
-	IsPremium        bool
 	IsFollowing      bool
 	Score            float64
 
-	ThreadCount  int
-	LikesIn      int
-	CommentsIn   int
-	BookmarksIn  int
-	RepostsIn    int
+	ThreadCount int
+	LikesIn     int
+	CommentsIn  int
+	BookmarksIn int
+	RepostsIn   int
 
 	LikesOut     int
 	CommentsOut  int

@@ -4,7 +4,6 @@ import { useCallback, useRef, useState, type CSSProperties, type ReactNode } fro
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Avatar } from './Avatar';
-import { VerifiedBadge } from './VerifiedBadge';
 import { FollowButton } from './FollowButton';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuthStore } from '@/stores/authStore';
@@ -117,7 +116,6 @@ export function UserHoverCard({ userId, children, style }: UserHoverCardProps) {
                     <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)', letterSpacing: '-0.01em' }}>
                       {profile.name || profile.username}
                     </span>
-                    {profile.is_premium && <VerifiedBadge size={16} />}
                   </Link>
                   <div style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>@{profile.username}</div>
                 </div>

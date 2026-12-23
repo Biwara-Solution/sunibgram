@@ -12,7 +12,6 @@ require (
 	github.com/gofiber/helmet/v2 v2.2.26
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
-	github.com/midtrans/midtrans-go v1.3.8
 	github.com/redis/go-redis/v9 v9.19.0
 	golang.org/x/crypto v0.32.0
 	golang.org/x/sync v0.10.0

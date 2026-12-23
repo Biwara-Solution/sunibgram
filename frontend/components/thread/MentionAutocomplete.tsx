@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMentionSearch } from '@/hooks/thread/useMentionSearch';
 import type { MentionUser } from '@/lib/services/threads';
 
@@ -219,7 +218,6 @@ export function MentionAutocomplete({
                 >
                   {user.name || user.username}
                 </span>
-                {user.is_premium && <VerifiedBadge size={14} />}
               </div>
               <span
                 style={{

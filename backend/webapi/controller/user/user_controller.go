@@ -67,7 +67,6 @@ func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 			RoleID:    u.RoleID,
 			RoleName:  u.Role.Name,
 			AvatarURL: avatarByUser[u.UserID],
-			IsPremium: u.IsPremium,
 			CreatedAt: utils.Wrap(u.CreatedAt),
 		}
 		if f, ok := facultyByUser[u.UserID]; ok {

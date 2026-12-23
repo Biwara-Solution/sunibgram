@@ -14,7 +14,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/helmet/v2"
 
-	premiumsubscriptionsvciface "github.com/sunibgram/domain/service/premium_subscription"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/scheduler"
@@ -111,9 +110,6 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.Faculty,
 		ctrls.FacultyLocation,
 		ctrls.Feedback,
-		ctrls.Order,
-		ctrls.PremiumSubscription,
-		ctrls.DevSubscription,
 		ctrls.ChatRoom,
 		ctrls.Chat,
 		ctrls.Share,
@@ -125,10 +121,6 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.Schema,
 		c,
 	)
-}
-
-func StartSubscriptionExpiry(svc premiumsubscriptionsvciface.IPremiumSubscriptionService) {
-	go scheduler.RunSubscriptionExpiry(context.Background(), svc)
 }
 
 func Listen(app *fiber.App) error {

@@ -38,7 +38,6 @@ import { useJoinedCommunities } from '@/hooks/useCommunities';
 import { useMyJoinedEventItems } from '@/hooks/useMyJoinedEventItems';
 import { compressImages, IMAGE_MAX_BYTES } from '@/lib/compressImage';
 import { encodeMentions } from '@/lib/mentions';
-import { INACTIVE_COMMUNITY_TOAST, isInactiveCommunityError } from '@/lib/api';
 import { toast } from 'sonner';
 import { GifPicker } from '@/components/chat/GifPicker';
 import type { EmojiClickData } from 'emoji-picker-react';
@@ -407,7 +406,6 @@ export function PostComposer({ placeholder = 'What is happening?!', parentId, fo
             id: user?.id ?? 0,
             name: profile?.name ?? '',
             username: user?.username ?? '',
-            is_premium: false,
             avatar_url: profile?.avatar ?? null,
             faculty: undefined,
           },
@@ -464,7 +462,6 @@ export function PostComposer({ placeholder = 'What is happening?!', parentId, fo
             id: user?.id ?? 0,
             name: profile?.name ?? '',
             username: user?.username ?? '',
-            is_premium: false,
             avatar_url: profile?.avatar ?? null,
             faculty: undefined,
           },
@@ -552,10 +549,6 @@ export function PostComposer({ placeholder = 'What is happening?!', parentId, fo
       void queryClient.invalidateQueries({ queryKey: ['threads'] });
     },
     onError: (err) => {
-      if (isInactiveCommunityError(err)) {
-        toast.error(INACTIVE_COMMUNITY_TOAST);
-        return;
-      }
       toast.error(err.message || 'Failed to post.');
     },
   });

@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { Icon } from '@/components/ui/Icon';
 import { useAuthStore } from '@/stores/authStore';
 import { logout as logoutRequest } from '@/lib/services/auth';
@@ -454,7 +453,6 @@ export function Sidebar() {
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {profile?.name ?? user?.username ?? '—'}
               </span>
-              {profile?.is_premium && <VerifiedBadge size={14} />}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-on-dark-muted)' }}>
               {profile?.username ?? user?.username ?? ''}

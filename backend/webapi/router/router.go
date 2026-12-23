@@ -31,8 +31,6 @@ import (
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
-	orderctrl "github.com/sunibgram/webapi/controller/order"
-	premiumsubscriptionctrl "github.com/sunibgram/webapi/controller/premium_subscription"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
@@ -58,7 +56,6 @@ import (
 	chatroute "github.com/sunibgram/webapi/router/chat"
 	communityroute "github.com/sunibgram/webapi/router/community"
 	communityeventroute "github.com/sunibgram/webapi/router/community_event"
-	devroute "github.com/sunibgram/webapi/router/dev"
 	emailroute "github.com/sunibgram/webapi/router/email"
 	eventroute "github.com/sunibgram/webapi/router/event"
 	exploreroute "github.com/sunibgram/webapi/router/explore"
@@ -67,8 +64,6 @@ import (
 	feedbackroute "github.com/sunibgram/webapi/router/feedback"
 	hashtagroute "github.com/sunibgram/webapi/router/hashtag"
 	notificationroute "github.com/sunibgram/webapi/router/notification"
-	orderroute "github.com/sunibgram/webapi/router/order"
-	premiumsubscriptionroute "github.com/sunibgram/webapi/router/premium_subscription"
 	reportroute "github.com/sunibgram/webapi/router/report"
 	shareroute "github.com/sunibgram/webapi/router/share"
 	threadroute "github.com/sunibgram/webapi/router/thread"
@@ -122,9 +117,6 @@ func Register(
 	facultyCtrl *facultyctrl.FacultyController,
 	facultyLocationCtrl *facultylocationctrl.FacultyLocationController,
 	feedbackCtrl *feedbackctrl.FeedbackController,
-	orderCtrl *orderctrl.OrderController,
-	premiumSubscriptionCtrl *premiumsubscriptionctrl.PremiumSubscriptionController,
-	devSubscriptionCtrl *premiumsubscriptionctrl.DevSubscriptionController,
 	chatRoomCtrl *chatroomctrl.ChatRoomController,
 	chatCtrl *chatctrl.ChatController,
 	shareCtrl *sharectrl.ShareController,
@@ -159,9 +151,6 @@ func Register(
 	facultyroute.RegisterFacultyRoutes(api, facultyCtrl, profileCtrl, auth)
 	facultylocationroute.RegisterFacultyLocationRoutes(api, facultyLocationCtrl)
 	feedbackroute.RegisterFeedbackRoutes(api, feedbackCtrl, auth)
-	orderroute.RegisterOrderRoutes(api, orderCtrl, auth, c)
-	premiumsubscriptionroute.RegisterPremiumSubscriptionRoutes(api, premiumSubscriptionCtrl, auth)
-	devroute.RegisterDevRoutes(api, devSubscriptionCtrl, auth)
 	chatroute.RegisterChatRoutes(api, chatRoomCtrl, chatCtrl, auth)
 	shareroute.RegisterShareRoutes(api, shareCtrl, auth)
 	notificationroute.RegisterNotificationRoutes(api, notificationCtrl, auth)

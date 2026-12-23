@@ -21,7 +21,6 @@ export interface FeedbackAuthor {
   username: string;
   name: string;
   user_avatar: string;
-  is_premium: boolean;
 }
 
 export interface FeedbackResponse {

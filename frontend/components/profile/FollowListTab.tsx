@@ -3,7 +3,6 @@
 import { useRef, useEffect, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useFollowers } from '@/hooks/useFollowers';
 import { useFollowing } from '@/hooks/useFollowing';
@@ -17,7 +16,6 @@ type FollowListType = 'followers' | 'following';
 interface FollowListTabProps {
   userId: number | string;
   type: FollowListType;
-  filterPremium?: boolean;
 }
 
 interface FollowUserCardProps {
@@ -83,7 +81,6 @@ export function FollowUserCard({ user, initialIsFollowing }: FollowUserCardProps
           >
             {user.name ?? user.username}
           </div>
-          {user.is_premium && <VerifiedBadge size={15} />}
         </div>
         <div
           style={{
@@ -126,15 +123,14 @@ export function FollowUserCard({ user, initialIsFollowing }: FollowUserCardProps
   );
 }
 
-export function FollowListTab({ userId, type, filterPremium = false }: FollowListTabProps) {
+export function FollowListTab({ userId, type }: FollowListTabProps) {
   const currentUserId = useAuthStore((state) => state.user?.id);
   const followersQuery = useFollowers(userId);
   const followingQuery = useFollowing(userId);
   const query = type === 'followers' ? followersQuery : followingQuery;
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const allUsers = query.data?.pages.flatMap((p) => p.data) ?? [];
-  const users = filterPremium ? allUsers.filter((u) => u.is_premium) : allUsers;
+  const users = query.data?.pages.flatMap((p) => p.data) ?? [];
   const isOwnFollowingList = type === 'following' && currentUserId === Number(userId);
 
   useEffect(() => {
@@ -171,13 +167,11 @@ export function FollowListTab({ userId, type, filterPremium = false }: FollowLis
   if (users.length === 0) {
     return (
       <EmptyState
-        title={filterPremium ? 'No verified followers' : `No ${type} yet`}
+        title={`No ${type} yet`}
         subtitle={
-          filterPremium
-            ? 'Followers with premium accounts will appear here.'
-            : type === 'followers'
-              ? 'When people follow this profile, they will appear here.'
-              : 'Accounts followed by this profile will appear here.'
+          type === 'followers'
+            ? 'When people follow this profile, they will appear here.'
+            : 'Accounts followed by this profile will appear here.'
         }
       />
     );
