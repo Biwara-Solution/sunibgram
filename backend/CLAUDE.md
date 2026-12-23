@@ -104,6 +104,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
 - Recent lists continue after the last post seen, so new posts never shift or repeat rows.
+- Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Connections ask for a new plan per query (`infrastructure/config/db.go`).
 - Top lists rank the newest 1,000 matches and share the order for a minute.
 
 **Other lists** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.

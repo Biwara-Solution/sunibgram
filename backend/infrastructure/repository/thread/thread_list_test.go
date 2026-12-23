@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -274,4 +275,61 @@ func TestTopListRanksByReactions(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", sort, got, want)
 		}
 	}
+}
+
+// Following and My communities are read in two ways, depending on how many there are. Both must
+// give the same posts in the same order.
+func TestFollowingIsTheSameForFewAndMany(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2, 3, 4, 5)
+	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) VALUES (1,2),(1,3),(1,4)").Error)
+	must(t, db.Exec("INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (4,1)").Error)
+	must(t, db.Exec("INSERT INTO communities (community_id, user_id, name) VALUES (1,2,'a'),(2,2,'b')").Error)
+	must(t, db.Exec("INSERT INTO community_members (community_id, user_id) VALUES (1,1)").Error)
+	start := time.Now().Add(-time.Hour)
+	community := uint(1)
+	var following, mine []uint
+	for i := range 20 {
+		author := uint(2 + i%4) // 4 blocked the viewer, 5 is not followed
+		id := post(t, db, author, start.Add(time.Duration(i)*time.Second), func(p *threadmodel.Thread) {
+			if i%3 == 0 {
+				p.CommunityID = &community
+			}
+		})
+		if author == 2 || author == 3 {
+			following = append([]uint{id}, following...)
+		}
+		if i%3 == 0 && author != 4 {
+			mine = append([]uint{id}, mine...)
+		}
+	}
+	read := func(f threadmodel.ListFilter) (ids []uint) {
+		for cursor := ""; ; {
+			page, err := repo.List(ctx, 1, f, cursor, 3)
+			must(t, err)
+			for _, p := range page.Threads {
+				ids = append(ids, p.ThreadID)
+			}
+			if cursor = page.NextCursor; cursor == "" {
+				return ids
+			}
+		}
+	}
+	check := func(when string) {
+		t.Helper()
+		if got := read(threadmodel.ListFilter{Following: true}); !slices.Equal(got, following) {
+			t.Errorf("%s, following: %v, want %v", when, got, following)
+		}
+		if got := read(threadmodel.ListFilter{MyCommunities: true}); !slices.Equal(got, mine) {
+			t.Errorf("%s, my communities: %v, want %v", when, got, mine)
+		}
+	}
+	check("few")
+	must(t, db.Exec(`INSERT INTO users (user_id, name, user_name, email, password, role_id)
+		SELECT i, 'x', 'x'||i, 'x'||i||'@test', 'x', 1 FROM generate_series(1000, 1600) i`).Error)
+	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) SELECT 1, i FROM generate_series(1000, 1600) i").Error)
+	must(t, db.Exec("INSERT INTO communities (community_id, user_id, name) SELECT i, 2, 'c'||i FROM generate_series(1000, 1600) i").Error)
+	must(t, db.Exec("INSERT INTO community_members (community_id, user_id) SELECT i, 1 FROM generate_series(1000, 1600) i").Error)
+	check("many")
 }

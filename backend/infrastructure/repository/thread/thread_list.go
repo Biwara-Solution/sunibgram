@@ -22,6 +22,8 @@ const (
 	// shortcut: Top ranks the newest 1,000 matches. Raise it, or store a score per post, when
 	// people miss older popular posts.
 	topListPool = 1000
+	// Above this many followed people, walking through the newest posts finds enough of them sooner.
+	listOwnersMax = 500
 
 	likesSQL      = "threads.like_count"
 	engagementSQL = "(threads.like_count + 3 * threads.comment_count + 5 * threads.repost_count + 4 * threads.bookmark_count + 2 * threads.share_count)"
@@ -72,9 +74,30 @@ func (r *threadCached) List(ctx context.Context, viewerID uint, f threadmodel.Li
 
 // list reads a recent list, without the posts in skip.
 func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.ListFilter, skip []uint, cursor string, limit int) (*threadmodel.Page, error) {
+	// Following and My communities read the newest posts of each owner through the index. Walking
+	// through everyone's posts to find them takes five times longer, unless there are many owners.
+	owners, member, owner := "", "", ""
+	if f.Following {
+		owners, member, owner = "SELECT following_id FROM user_relationships WHERE follower_id = ?", "following_id", "user_id"
+	} else if f.MyCommunities {
+		owners, member, owner = "SELECT community_id FROM community_members WHERE user_id = ?", "community_members.community_id", "community_id"
+	}
+	many := false
+	if owners != "" {
+		if err := r.db.readDB.WithContext(ctx).Raw("SELECT EXISTS ("+owners+" OFFSET ?)", viewerID, listOwnersMax).Scan(&many).Error; err != nil {
+			return nil, err
+		}
+		f.Following, f.MyCommunities = false, false
+	}
 	q, at, err := r.listQuery(ctx, viewerID, f)
 	if err != nil {
 		return nil, err
+	}
+	if many {
+		// OFFSET 0 keeps the check per post, so the newest posts are read first.
+		q = q.Where("EXISTS ("+owners+" AND "+member+" = threads."+owner+" OFFSET 0)", viewerID)
+	} else if owners != "" {
+		q = q.Where("threads." + owner + " = owner.id")
 	}
 	if len(skip) > 0 {
 		q = q.Where("threads.thread_id NOT IN ?", skip)
@@ -87,10 +110,15 @@ func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.Li
 		q = q.Where("("+at+".created_at, "+at+".thread_id) < (?, ?)", after, id)
 	}
 	var rows []listRow
-	if err := onlyVisible(q, viewerID).
+	q = onlyVisible(q, viewerID).
 		Select("threads.thread_id, threads.parent_id, threads.original_thread_id, " + at + ".created_at AS at").
 		Order(at + ".created_at DESC, " + at + ".thread_id DESC").
-		Limit(limit + 1).Scan(&rows).Error; err != nil {
+		Limit(limit + 1)
+	if owners != "" && !many {
+		q = r.db.readDB.WithContext(ctx).Table("("+owners+") AS owner (id) CROSS JOIN LATERAL (?) AS post", viewerID, q).
+			Select("post.*").Order("at DESC, thread_id DESC").Limit(limit + 1)
+	}
+	if err := q.Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	next := ""

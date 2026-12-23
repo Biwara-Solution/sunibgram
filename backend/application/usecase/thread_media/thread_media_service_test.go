@@ -15,7 +15,9 @@ import (
 	storagesvciface "github.com/sunibgram/domain/service/storage"
 )
 
-type posts struct{ threadrepoiface.IThreadRepository }
+type posts struct {
+	threadrepoiface.IThreadRepository
+}
 
 func (posts) FindByID(uint) (*threadmodel.Thread, error) {
 	return &threadmodel.Thread{ThreadID: 1, UserID: 1}, nil

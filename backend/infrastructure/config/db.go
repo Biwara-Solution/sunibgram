@@ -60,8 +60,9 @@ func newPostgres(role string) *gorm.DB {
 	sslmode := os.Getenv("DB_SSLMODE")
 
 	// jit=off: compiling the privacy rules of a list took seconds, running them takes milliseconds.
+	// force_custom_plan: a plan that ignores the values reads 136,000 posts for a common search word.
 	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s statement_timeout=%d idle_in_transaction_session_timeout=30000 jit=off",
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s statement_timeout=%d idle_in_transaction_session_timeout=30000 jit=off plan_cache_mode=force_custom_plan",
 		host, port, user, pass, name, sslmode, statementTimeout.Milliseconds(),
 	)
 
