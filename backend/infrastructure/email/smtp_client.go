@@ -23,12 +23,14 @@ type SMTPClient struct {
 
 type pooledConn struct {
 	client *smtp.Client
+	conn   net.Conn
 	idleAt time.Time
 }
 
 const (
 	smtpIdleTimeout = 60 * time.Second
 	smtpDialTimeout = 10 * time.Second
+	smtpSendTimeout = 30 * time.Second
 )
 
 func NewSMTPClient() *SMTPClient {
@@ -47,12 +49,13 @@ func (c *SMTPClient) tlsConfig() *tls.Config {
 	}
 }
 
-func (c *SMTPClient) dial() (*smtp.Client, error) {
+func (c *SMTPClient) dial() (*pooledConn, error) {
 	addr := net.JoinHostPort(c.host, c.port)
 	conn, err := net.DialTimeout("tcp", addr, smtpDialTimeout)
 	if err != nil {
 		return nil, fmt.Errorf("smtp dial: %w", err)
 	}
+	_ = conn.SetDeadline(time.Now().Add(smtpSendTimeout))
 	client, err := smtp.NewClient(conn, c.host)
 	if err != nil {
 		conn.Close()
@@ -66,12 +69,12 @@ func (c *SMTPClient) dial() (*smtp.Client, error) {
 		client.Close()
 		return nil, fmt.Errorf("smtp auth: %w", err)
 	}
-	return client, nil
+	return &pooledConn{client: client, conn: conn}, nil
 }
 
 // acquire takes an idle pooled client whose age is within smtpIdleTimeout, or
 // dials a fresh one. Stale entries are closed and discarded.
-func (c *SMTPClient) acquire() (*smtp.Client, error) {
+func (c *SMTPClient) acquire() (*pooledConn, error) {
 	c.mu.Lock()
 	now := time.Now()
 	for len(c.pool) > 0 {
@@ -83,25 +86,23 @@ func (c *SMTPClient) acquire() (*smtp.Client, error) {
 			continue
 		}
 		c.mu.Unlock()
+		_ = pc.conn.SetDeadline(time.Now().Add(smtpSendTimeout))
 		if err := pc.client.Reset(); err != nil {
 			pc.client.Close()
 			c.mu.Lock()
 			continue
 		}
-		return pc.client, nil
+		return pc, nil
 	}
 	c.mu.Unlock()
 	return c.dial()
 }
 
-// release returns a healthy client to the pool. Callers pass nil to indicate a
-// poisoned client; nil clients are not pooled.
-func (c *SMTPClient) release(client *smtp.Client) {
-	if client == nil {
-		return
-	}
+// release returns a healthy connection to the pool.
+func (c *SMTPClient) release(pc *pooledConn) {
+	pc.idleAt = time.Now()
 	c.mu.Lock()
-	c.pool = append(c.pool, &pooledConn{client: client, idleAt: time.Now()})
+	c.pool = append(c.pool, pc)
 	c.mu.Unlock()
 }
 
@@ -111,10 +112,11 @@ func (c *SMTPClient) SendMail(to, subject, body string) error {
 		c.username, to, subject, body,
 	)
 
-	client, err := c.acquire()
+	pc, err := c.acquire()
 	if err != nil {
 		return err
 	}
+	client := pc.client
 
 	if err := client.Mail(c.username); err != nil {
 		client.Close()
@@ -138,6 +140,6 @@ func (c *SMTPClient) SendMail(to, subject, body string) error {
 		return fmt.Errorf("smtp body close: %w", err)
 	}
 
-	c.release(client)
+	c.release(pc)
 	return nil
 }

@@ -3,8 +3,11 @@ package emailuc
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"html"
 	"log"
+	"net/textproto"
 	"time"
 
 	emailsvciface "github.com/sunibgram/domain/service/email"
@@ -12,7 +15,10 @@ import (
 	"github.com/sunibgram/infrastructure/email"
 )
 
-const emailQueueKey = "email:queue"
+const (
+	emailQueueKey = "email:queue"
+	emailMaxTries = 5
+)
 
 // loginLogoSVG is the Sunibgram bolt mark (from frontend/components/ui/Logo.tsx)
 // flattened to a plain inline SVG. Rendered in supporting mail clients
@@ -23,6 +29,7 @@ type emailJob struct {
 	To      string `json:"to"`
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
+	Tries   int    `json:"tries,omitempty"`
 }
 
 type EmailService struct {
@@ -60,13 +67,27 @@ func (s *EmailService) StartWorker(ctx context.Context) {
 			continue
 		}
 		if err := s.SendMail(job.To, job.Subject, job.Body); err != nil {
-			log.Printf("email worker send error to=%s: %v", job.To, err)
+			job.Tries++
+			log.Printf("email worker send error try=%d: %v", job.Tries, err)
+			var reply *textproto.Error
+			refused := errors.As(err, &reply) && reply.Code >= 500
+			if refused || job.Tries >= emailMaxTries {
+				continue
+			}
+			// Back in the queue after a pause that doubles: 2, 4, 8, 16 seconds.
+			select {
+			case <-ctx.Done():
+			case <-time.After(time.Second << job.Tries):
+			}
+			if err := s.cache.RPush(context.WithoutCancel(ctx), emailQueueKey, job); err != nil {
+				log.Printf("email worker requeue error: %v", err)
+			}
 		}
 	}
 }
 
 func (s *EmailService) SendWelcomeOTP(to, code string) error {
-	subject := "Welcome to Sunibgram — Verify Your Email"
+	subject := "Your Sunibgram code"
 	body := fmt.Sprintf(`
 		<div style="font-family:sans-serif;max-width:480px;margin:auto">
 			<h2>Welcome to Sunibgram!</h2>
@@ -83,7 +104,7 @@ func (s *EmailService) SendWelcomeOTP(to, code string) error {
 // session. If the sign-in is unrecognized, the owner resets their password (which
 // revokes all sessions) via the app.
 func (s *EmailService) SendLoginAlert(to, device, ip string) error {
-	subject := "Sunibgram — New Sign-In to Your Account"
+	subject := "New sign-in to your Sunibgram account"
 	const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 	body := fmt.Sprintf(`
 		<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#ffffff;margin:0;padding:24px 0">
@@ -103,12 +124,12 @@ func (s *EmailService) SendLoginAlert(to, device, ip string) error {
 			</td></tr></table>
 			<p style="font-size:13px;color:#536471;line-height:1.5;margin:0">If you don't recognize this sign-in, <strong style="color:#0f1419">reset your password</strong> from the Sunibgram app to secure your account and sign out every device.</p>
 		</td></tr></table>
-		</td></tr></table>`, font, device, ip, loginLogoSVG)
+		</td></tr></table>`, font, html.EscapeString(device), html.EscapeString(ip), loginLogoSVG)
 	return s.QueueMail(context.Background(), to, subject, body)
 }
 
 func (s *EmailService) SendPasswordResetOTP(to, code string) error {
-	subject := "Sunibgram — Password Reset Code"
+	subject := "Your password reset code"
 	body := fmt.Sprintf(`
 		<div style="font-family:sans-serif;max-width:480px;margin:auto">
 			<h2>Password Reset</h2>
@@ -120,7 +141,7 @@ func (s *EmailService) SendPasswordResetOTP(to, code string) error {
 }
 
 func (s *EmailService) SendChangePasswordOTP(to, code string) error {
-	subject := "Sunibgram — Password Change Code"
+	subject := "Your password change code"
 	body := fmt.Sprintf(`
 		<div style="font-family:sans-serif;max-width:480px;margin:auto">
 			<h2>Confirm Password Change</h2>
