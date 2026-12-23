@@ -206,6 +206,10 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if f.Wanted {
 		q = q.Where(wantedSQL, sql.Named("v", viewerID))
 	}
+	if f.SeenOften {
+		q = q.Where(notHiddenSQL, sql.Named("v", viewerID)).
+			Where("threads.thread_id IN (SELECT thread_id FROM post_seen WHERE user_id = ? AND times >= ?)", viewerID, forYouMaxSeen)
+	}
 	if len(f.Types) > 0 {
 		q = q.Where("threads.type IN ?", f.Types)
 	}

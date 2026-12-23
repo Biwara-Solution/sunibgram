@@ -33,6 +33,7 @@ type ListFilter struct {
 	CollectionID   uint
 	HasMedia       bool
 	Wanted         bool // without posts marked Not interested or seen three times
+	SeenOften      bool // only posts seen three times, without those marked Not interested
 	Types          []ThreadType
 	Query          string
 	CommunityNames bool // Query also matches the community name

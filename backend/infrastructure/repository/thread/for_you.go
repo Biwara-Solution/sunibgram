@@ -24,9 +24,10 @@ const (
 const topicsSQL = `(SELECT 'c' || T.community_id AS key WHERE T.community_id IS NOT NULL
 	UNION ALL SELECT 'h' || h.hashtag_id FROM thread_hashtags h WHERE h.thread_id = T.thread_id)`
 
+const notHiddenSQL = `NOT EXISTS (SELECT 1 FROM post_hidden h WHERE h.user_id = @v AND h.thread_id IN (threads.thread_id, threads.original_thread_id))`
+
 // wantedSQL drops posts marked Not interested and posts already seen three times.
-var wantedSQL = fmt.Sprintf(`(
-	NOT EXISTS (SELECT 1 FROM post_hidden h WHERE h.user_id = @v AND h.thread_id IN (threads.thread_id, threads.original_thread_id))
+var wantedSQL = fmt.Sprintf(`(`+notHiddenSQL+`
 	AND NOT EXISTS (SELECT 1 FROM post_seen s WHERE s.user_id = @v AND s.times >= %d
 		AND s.thread_id = CASE WHEN threads.type = 'REPOST' THEN threads.original_thread_id ELSE threads.thread_id END))`, forYouMaxSeen)
 
@@ -118,9 +119,11 @@ var forYouPoolSQL = func() string {
 
 // ForYou returns one page of the ranked feed. The first page ranks a new list and keeps it for
 // the visit, so the order stays the same while the student scrolls. After the last ranked post
-// the feed goes on with everything else, newest first.
+// the feed goes on with everything else, newest first, and ends with the posts this student has
+// already seen three times. Without those, someone who reads everything would get an empty feed.
 //
-// Cursors: "r.<visit>.<place>" inside the ranked list, "o.<visit>.<recent cursor>" after it.
+// Cursors: "r.<visit>.<place>" inside the ranked list, "o.<visit>.<recent cursor>" in the older
+// posts and "s.<visit>.<recent cursor>" in the seen ones.
 func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error) {
 	part, visit, place := "r", "", "0"
 	if cursor == "" {
@@ -129,7 +132,7 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 		visit = hex.EncodeToString(raw)
 	} else {
 		fields := strings.Split(cursor, ".")
-		if len(fields) != 3 || (fields[0] != "r" && fields[0] != "o") || len(fields[1]) != 12 {
+		if len(fields) != 3 || (fields[0] != "r" && fields[0] != "o" && fields[0] != "s") || len(fields[1]) != 12 {
 			return nil, errInvalidCursor
 		}
 		part, visit, place = fields[0], fields[1], fields[2]
@@ -163,19 +166,30 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 			page.NextCursor = "o." + visit + "."
 			return page, nil
 		}
-		place = ""
+		part, place = "o", ""
 	}
 
-	rest, err := r.list(ctx, viewerID, threadmodel.ListFilter{Types: []threadmodel.ThreadType{threadmodel.ThreadTypePost}, Wanted: true}, ids, place, limit-len(page.Threads))
-	if err != nil {
-		return nil, err
+	for {
+		filter := threadmodel.ListFilter{Types: []threadmodel.ThreadType{threadmodel.ThreadTypePost}, Wanted: part == "o", SeenOften: part == "s"}
+		rest, err := r.list(ctx, viewerID, filter, ids, place, limit-len(page.Threads))
+		if err != nil {
+			return nil, err
+		}
+		page.Threads = append(page.Threads, rest.Threads...)
+		page.Parents = append(page.Parents, rest.Parents...)
+		if rest.NextCursor != "" {
+			page.NextCursor = part + "." + visit + "." + rest.NextCursor
+			return page, nil
+		}
+		if part == "s" {
+			return page, nil
+		}
+		part, place = "s", ""
+		if len(page.Threads) == limit {
+			page.NextCursor = "s." + visit + "."
+			return page, nil
+		}
 	}
-	page.Threads = append(page.Threads, rest.Threads...)
-	page.Parents = append(page.Parents, rest.Parents...)
-	if rest.NextCursor != "" {
-		page.NextCursor = "o." + visit + "." + rest.NextCursor
-	}
-	return page, nil
 }
 
 // forYouVisit returns the ranked posts of a visit. When they are gone (Redis down, or a tab left

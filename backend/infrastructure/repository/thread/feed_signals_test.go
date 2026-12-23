@@ -97,12 +97,30 @@ func TestForYouReasonsAndRecords(t *testing.T) {
 		}
 		must(t, repo.MarkSeen(ctx, me, []threadmodel.SeenPost{{ID: stranger}}))
 	}
-	got = feed()
-	if _, shown := got[stranger]; shown {
-		t.Error("a post seen three times is still shown")
+	page, err := repo.ForYou(ctx, me, "", 20)
+	must(t, err)
+	if list := ids(page); list[len(list)-1] != stranger || slices.Contains(list, repost) || page.NextCursor != "" {
+		t.Errorf("a post seen three times must come after all others and its reposts must go, got %v", list)
 	}
-	if _, shown := got[repost]; shown {
-		t.Error("a repost of a post seen three times is still shown")
+	// Someone who has read everything still gets a feed, page by page, each post once.
+	var everything []uint
+	must(t, db.Raw("SELECT thread_id FROM threads WHERE type = 'POST' ORDER BY created_at DESC, thread_id DESC").Scan(&everything).Error)
+	for _, id := range everything {
+		for range 3 {
+			must(t, repo.MarkSeen(ctx, 6, []threadmodel.SeenPost{{ID: id}}))
+		}
+	}
+	var again []uint
+	for cursor := ""; ; {
+		page, err := repo.ForYou(ctx, 6, cursor, 2)
+		must(t, err)
+		again = append(again, ids(page)...)
+		if cursor = page.NextCursor; cursor == "" {
+			break
+		}
+	}
+	if !slices.Equal(again, everything) {
+		t.Errorf("read everything: got %v, want %v", again, everything)
 	}
 
 	// Not interested, and undo.
@@ -117,7 +135,7 @@ func TestForYouReasonsAndRecords(t *testing.T) {
 
 	// When the feed cannot be ranked it is newest first, never empty.
 	must(t, db.Exec("ALTER TABLE likes RENAME TO likes_gone").Error)
-	page, err := repo.ForYou(ctx, me, "", 20)
+	page, err = repo.ForYou(ctx, me, "", 20)
 	must(t, db.Exec("ALTER TABLE likes_gone RENAME TO likes").Error)
 	must(t, err)
 	if list := ids(page); len(list) < 4 || list[0] != mine {
