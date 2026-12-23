@@ -35,9 +35,14 @@ func New() *Cache {
 	client := redis.NewClient(&redis.Options{
 		Addr:         addr,
 		Password:     password,
-		PoolSize:     20,
+		PoolSize:     50,
 		MinIdleConns: 5,
-		MaxRetries:   2,
+		MaxRetries:   1,
+		DialTimeout:  time.Second,
+		ReadTimeout:  time.Second,
+		WriteTimeout: time.Second,
+		PoolTimeout:  2 * time.Second,
+		Limiter:      &breaker{},
 	})
 	return &Cache{client: client}
 }
