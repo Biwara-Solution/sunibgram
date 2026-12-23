@@ -55,9 +55,6 @@ func NewReportService(
 func (s *ReportService) Create(reporterID uint, reportedUserID, reportedPostID *uint, violationID uuid.UUID, explanation string) error {
 	explanation = strings.TrimSpace(explanation)
 	var reportedOwnerID *uint
-	if explanation == "" {
-		return errors.New("explanation is required")
-	}
 	if utf8.RuneCountInString(explanation) > 2000 {
 		return errors.New("explanation must be 2000 characters or less")
 	}

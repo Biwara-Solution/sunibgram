@@ -60,6 +60,8 @@ type ThreadMedia struct {
 	MediaID    uint   `gorm:"primaryKey;autoIncrement"`
 	ThreadID   uint   `gorm:"not null"`
 	ObjectName string `gorm:"not null"`
+	Width      int
+	Height     int
 	CreatedAt  time.Time
 }
 

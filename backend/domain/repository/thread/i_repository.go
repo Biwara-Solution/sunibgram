@@ -20,6 +20,8 @@ type IThreadRepository interface {
 	CanSee(viewerID, threadID uint) (bool, error)
 	VisibleIDs(viewerID uint, threadIDs []uint) ([]uint, error)
 	FindVisible(viewerID, threadID uint) (*threadmodel.Thread, error)
+	// WhyHidden explains a post that FindVisible did not find. Nil when there is nothing to explain.
+	WhyHidden(viewerID, threadID uint) (*threadmodel.HiddenError, error)
 	List(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error)
 	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)
 	FindAround(ctx context.Context, viewerID, threadID uint) (*threadmodel.Page, error)

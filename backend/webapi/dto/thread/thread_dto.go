@@ -137,6 +137,8 @@ type FeedItemResponse struct {
 	IsBookmarked       bool                                 `json:"is_bookmarked"`
 	IsReposted         bool                                 `json:"is_reposted"`
 	IsPinned           bool                                 `json:"is_pin,omitempty"`
+	IsFollowing        bool                                 `json:"is_following"`
+	CannotReply        bool                                 `json:"cannot_reply,omitempty"`
 	PinnedByAdmin      *bool                                `json:"pinned_by_admin,omitempty"`
 	PinnedByEventAdmin *bool                                `json:"pinned_by_event_admin,omitempty"`
 }

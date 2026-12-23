@@ -20,6 +20,8 @@ type ExplorePeopleResponse struct {
 	Name           string `json:"name"`
 	Bio            string `json:"bio"`
 	IsFollowing    bool   `json:"is_following"`
+	Faculty        string `json:"faculty"`
+	MutualCount    int    `json:"mutual_count"`
 }
 
 type ExploreThreadResponse struct {

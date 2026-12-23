@@ -168,6 +168,7 @@ func (s *ThreadMediaService) uploadFiles(ctx context.Context, threadID uint, pre
 				return
 			}
 
+			width, height := mediamodel.ImageSize(file)
 			objectName, err := s.storage.Upload(ctx, prefix, file, header)
 			if err != nil {
 				errCh <- err
@@ -177,6 +178,8 @@ func (s *ThreadMediaService) uploadFiles(ctx context.Context, threadID uint, pre
 			media[i] = threadmediamodel.ThreadMedia{
 				ThreadID:   threadID,
 				ObjectName: objectName,
+				Width:      width,
+				Height:     height,
 			}
 		}()
 	}

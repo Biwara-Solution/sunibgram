@@ -51,7 +51,7 @@ func avatarCacheKey(userID uint) string {
 func (fb FeedBuilder) ToMediaResponses(media []threadmediamodel.ThreadMedia) []threadmediadto.ThreadMediaResponse {
 	result := make([]threadmediadto.ThreadMediaResponse, len(media))
 	for i, m := range media {
-		result[i] = threadmediadto.ThreadMediaResponse{MediaID: m.MediaID, URL: fb.Media.GetURL(m.ObjectName)}
+		result[i] = threadmediadto.ThreadMediaResponse{MediaID: m.MediaID, URL: fb.Media.GetURL(m.ObjectName), Width: m.Width, Height: m.Height}
 	}
 	return result
 }
@@ -369,7 +369,7 @@ func (fb *FeedBuilder) LoadPollsForThreadIDs(threadIDs []uint) {
 }
 
 // LoadViewerFlagsForThreads loads what the viewer already did with these posts: liked, saved,
-// reposted, pinned. A repost shows the flags of the post behind it.
+// reposted, pinned, following its author. A repost shows the flags of the post behind it.
 func (fb *FeedBuilder) LoadViewerFlagsForThreads(ctx context.Context, threads []threadmodel.Thread) {
 	if fb.ViewerID == nil || fb.ThreadSvc == nil {
 		return
@@ -417,6 +417,8 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 			IsBookmarked:       flags.Saved,
 			IsReposted:         flags.Reposted,
 			IsPinned:           flags.Pinned,
+			IsFollowing:        flags.Following,
+			CannotReply:        flags.CannotReply,
 		}
 	}
 	flags := fb.flags[t.ThreadID]
@@ -442,6 +444,8 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 		IsBookmarked:    flags.Saved,
 		IsReposted:      flags.Reposted,
 		IsPinned:        flags.Pinned,
+		IsFollowing:     flags.Following,
+		CannotReply:     flags.CannotReply,
 	}
 }
 

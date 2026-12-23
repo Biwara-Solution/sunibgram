@@ -181,6 +181,29 @@ func TestListsShowChangesAtOnce(t *testing.T) {
 		t.Errorf("flags: got %+v, want %+v", flags[id], want)
 	}
 
+	follow := func(from, to uint) {
+		must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) VALUES (?, ?)", from, to).Error)
+	}
+	replies := func(step string, permission threadmodel.ReplyPermission, following, cannotReply bool) {
+		t.Helper()
+		must(t, repo.UpdateReplyPermission(id, permission))
+		flags, err := repo.ViewerFlags(ctx, 2, []uint{id})
+		must(t, err)
+		if f := flags[id]; f.Following != following || f.CannotReply != cannotReply {
+			t.Errorf("%s: got %+v, want following %v and cannot reply %v", step, f, following, cannotReply)
+		}
+	}
+	replies("a stranger", threadmodel.ReplyPermissionFollowing, false, true)
+	follow(2, 1)
+	replies("following the author is not enough", threadmodel.ReplyPermissionFollowing, true, true)
+	must(t, db.Exec("DELETE FROM user_relationships").Error)
+	follow(1, 2)
+	replies("the author follows the viewer", threadmodel.ReplyPermissionFollowing, false, false)
+	replies("that is not mutual", threadmodel.ReplyPermissionMutual, false, true)
+	follow(2, 1)
+	replies("both follow", threadmodel.ReplyPermissionMutual, true, false)
+	replies("everyone", threadmodel.ReplyPermissionEveryone, true, false)
+
 	must(t, likes.Delete(2, id))
 	check("unlike", func(p threadmodel.Thread) bool { return p.LikeCount == 0 })
 

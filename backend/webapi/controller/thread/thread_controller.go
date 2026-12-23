@@ -1,6 +1,7 @@
 package threadctrl
 
 import (
+	"errors"
 	"mime/multipart"
 	"strconv"
 	"strings"
@@ -71,6 +72,10 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "polls are only allowed on post-type threads"})
 	}
 
+	if strings.TrimSpace(content) == "" && len(files) == 0 && !hasPoll {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
+	}
+
 	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, eventID, replyPermission)
 	if err != nil {
 		if err.Error() == "not allowed to reply to this thread" || err.Error() == "blocked" {
@@ -94,7 +99,7 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		}
 	}
 
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "thread created successfully"})
+	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
 }
 
 func (c *ThreadController) CreateEventThread(ctx *fiber.Ctx) error {
@@ -164,7 +169,7 @@ func (c *ThreadController) CreateEventThread(ctx *fiber.Ctx) error {
 		}
 	}
 
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "thread created successfully"})
+	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
 }
 
 func parseBoolForm(ctx *fiber.Ctx, key string) bool {
@@ -289,6 +294,10 @@ func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
 	page, err := c.threadService.GetChain(ctx.Context(), claims.UserID, id, sort, cursor, limit)
+	var hidden *threadmodel.HiddenError
+	if errors.As(err, &hidden) {
+		return ctx.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": hidden.Error(), "hidden": hidden})
+	}
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 

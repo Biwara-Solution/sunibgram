@@ -40,6 +40,17 @@ func (p Posts) SendPage(ctx *fiber.Ctx, viewerID uint, page *threadmodel.Page, e
 	return ctx.JSON(p.Page(page, viewerID))
 }
 
+// SendNew answers with the post that was just made, so the app can show it without loading a list
+// again. The post exists even when it cannot be read back yet, so that is not an error.
+func (p Posts) SendNew(ctx *fiber.Ctx, viewerID, threadID uint) error {
+	ctx.Status(fiber.StatusCreated)
+	thread, err := p.Threads.GetByID(viewerID, threadID)
+	if err != nil {
+		return ctx.JSON(fiber.Map{"id": threadID})
+	}
+	return ctx.JSON(p.Items([]threadmodel.Thread{*thread}, nil, viewerID)[0])
+}
+
 func (p Posts) Page(page *threadmodel.Page, viewerID uint) threaddto.PaginatedFeedResponse {
 	data := p.Items(page.Threads, page.Parents, viewerID)
 	for i := range page.ActionAt {

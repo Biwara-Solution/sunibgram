@@ -46,6 +46,8 @@ type ExploreUserRow struct {
 	Bio              string
 	AvatarObjectName string
 	IsFollowing      bool
+	FacultyName      string
+	MutualCount      int
 }
 
 type exploreThreadRow struct {
@@ -234,7 +236,7 @@ func (r *exploreRepository) FindMutualSuggestions(ctx context.Context, requester
 	var rows []ExploreUserRow
 	db := r.readDB.WithContext(ctx).
 		Table("user_relationships AS followed").
-		Select(suggestionSelectColumns).
+		Select(suggestionSelectColumns+", COUNT(DISTINCT followed.following_id) AS mutual_count").
 		Joins("JOIN user_relationships AS suggested ON suggested.follower_id = followed.following_id").
 		Joins("JOIN users ON users.user_id = suggested.following_id").
 		Joins("JOIN roles ON roles.role_id = users.role_id").
@@ -247,7 +249,7 @@ func (r *exploreRepository) FindMutualSuggestions(ctx context.Context, requester
 	db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", requesterID)
 	if err := db.
 		Group(suggestionGroupColumns).
-		Order("COUNT(DISTINCT followed.following_id) DESC, users.created_at DESC").
+		Order("mutual_count DESC, users.created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Scan(&rows).Error; err != nil {
@@ -302,8 +304,13 @@ const suggestionSelectColumns = `
 	users.user_name AS username,
 	COALESCE(user_profiles.bio, '') AS bio,
 	COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
-	FALSE AS is_following
-`
+	FALSE AS is_following,
+	` + facultyNameColumn
+
+// facultyNameColumn gives one faculty per person, also when someone has two.
+const facultyNameColumn = `COALESCE((SELECT f.faculty_name FROM user_faculties uf
+	JOIN faculties f ON f.faculty_id = uf.faculty_id
+	WHERE uf.user_id = users.user_id ORDER BY f.faculty_id LIMIT 1), '') AS faculty_name`
 
 const suggestionGroupColumns = "users.user_id, users.name, users.user_name, users.created_at, user_profiles.bio, user_profiles.avatar_object_name"
 
@@ -317,6 +324,8 @@ func mapExploreUserRows(rows []ExploreUserRow) []exploremodel.ExploreUserResult 
 			Bio:              row.Bio,
 			AvatarObjectName: row.AvatarObjectName,
 			IsFollowing:      row.IsFollowing,
+			FacultyName:      row.FacultyName,
+			MutualCount:      row.MutualCount,
 		}
 	}
 	return users
@@ -373,8 +382,8 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 			users.name,
 			users.user_name AS username,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
-			(user_relationships.following_id IS NOT NULL) AS is_following
-		`).
+			(user_relationships.following_id IS NOT NULL) AS is_following,
+			`+facultyNameColumn).
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Joins("LEFT JOIN user_relationships ON user_relationships.following_id = users.user_id AND user_relationships.follower_id = ?", viewerID).
@@ -395,17 +404,7 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 		return nil, err
 	}
 
-	users := make([]exploremodel.ExploreUserResult, len(rows))
-	for i, row := range rows {
-		users[i] = exploremodel.ExploreUserResult{
-			UserID:           row.UserID,
-			Name:             row.Name,
-			Username:         row.Username,
-			AvatarObjectName: row.AvatarObjectName,
-			IsFollowing:      row.IsFollowing,
-		}
-	}
-	return users, nil
+	return mapExploreUserRows(rows), nil
 }
 
 func (r *exploreRepository) exploreThreads(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreThreadResult, error) {

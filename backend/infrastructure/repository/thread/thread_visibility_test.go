@@ -105,6 +105,26 @@ func TestWhoCanSeeAPost(t *testing.T) {
 	if page, err := repo.FindAround(context.Background(), stranger, clubPost); err != nil || len(page.Threads) != 0 {
 		t.Errorf("a stranger must not be able to open a private community post, got %v %v", page, err)
 	}
+	for _, tc := range []struct {
+		name         string
+		viewer, post uint
+		want         string
+	}{
+		{"a private account", stranger, private, "private"},
+		{"a private account through a repost", stranger, privateRepost, "private"},
+		{"a private community", stranger, clubPost, "members"},
+		{"a muted author", muter, public, "muted"},
+		{"a block is not mentioned", blocked, public, ""},
+		{"a post that is gone", stranger, 99999, ""},
+	} {
+		why, err := repo.WhyHidden(tc.viewer, tc.post)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := why; (got == nil) != (tc.want == "") || (got != nil && got.Reason != tc.want) {
+			t.Errorf("%s: got %+v, want %q", tc.name, got, tc.want)
+		}
+	}
 	if _, err := repo.FindVisible(stranger, privateRepost); err == nil || err.Error() != "thread not found" {
 		t.Errorf("acting on a hidden post must say thread not found, got %v", err)
 	}

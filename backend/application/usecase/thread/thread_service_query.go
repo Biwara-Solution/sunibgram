@@ -76,6 +76,9 @@ func (s *ThreadService) Unhide(viewerID, threadID uint) error {
 func (s *ThreadService) GetChain(ctx context.Context, viewerID, threadID uint, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error) {
 	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
 	if err != nil {
+		if why, whyErr := s.threadRepo.WhyHidden(viewerID, threadID); whyErr == nil && why != nil {
+			return nil, why
+		}
 		return nil, err
 	}
 	replies, err := s.threadRepo.List(ctx, viewerID, threadmodel.ListFilter{

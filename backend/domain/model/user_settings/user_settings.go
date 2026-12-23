@@ -12,13 +12,15 @@ type UserTheme string
 const (
 	UserThemeBlack UserTheme = "black"
 	UserThemeWhite UserTheme = "white"
+	// UserThemeSystem follows the device.
+	UserThemeSystem UserTheme = "system"
 )
 
 type UserSettings struct {
 	UserID    uint           `gorm:"primaryKey;autoIncrement:false"`
 	User      usermodel.User `gorm:"foreignKey:UserID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	IsPrivate bool           `gorm:"not null;default:false"`
-	UserTheme UserTheme      `gorm:"type:varchar(20);not null;default:'black'"`
+	UserTheme UserTheme      `gorm:"type:varchar(20);not null;default:'system'"`
 }
 
 func (UserSettings) TableName() string {
@@ -33,9 +35,9 @@ func ParseUserTheme(raw string) UserTheme {
 // ValidateUserTheme reports whether t is an allowed theme value.
 func ValidateUserTheme(t UserTheme) error {
 	switch t {
-	case UserThemeBlack, UserThemeWhite:
+	case UserThemeBlack, UserThemeWhite, UserThemeSystem:
 		return nil
 	default:
-		return errors.New("user_theme must be one of: black, white")
+		return errors.New("user_theme must be one of: black, white, system")
 	}
 }

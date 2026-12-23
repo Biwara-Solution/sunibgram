@@ -44,6 +44,8 @@ func (c *ExploreController) toPeopleResponses(users []exploremodel.ExploreUserRe
 			Name:           item.Name,
 			Bio:            item.Bio,
 			IsFollowing:    item.IsFollowing,
+			Faculty:        item.FacultyName,
+			MutualCount:    item.MutualCount,
 		}
 	}
 	return responses

@@ -50,10 +50,26 @@ type Page struct {
 	NextCursor string
 }
 
-// ViewerFlags is what a viewer already did with a post.
+// HiddenError says why the viewer may not open a post, so the app can tell them what to do. A block
+// is never mentioned: that post is simply not found.
+type HiddenError struct {
+	// Reason is private, members or muted.
+	Reason        string `json:"reason"`
+	UserID        uint   `json:"user_id"`
+	Username      string `json:"username"`
+	CommunityID   uint   `json:"community_id,omitempty"`
+	CommunityName string `json:"community_name,omitempty"`
+}
+
+func (e *HiddenError) Error() string { return "you cannot see this post" }
+
+// ViewerFlags is what a viewer already did with a post and its author.
 type ViewerFlags struct {
-	Liked    bool
-	Saved    bool
-	Reposted bool
-	Pinned   bool
+	Liked     bool
+	Saved     bool
+	Reposted  bool
+	Pinned    bool
+	Following bool
+	// CannotReply: the author of the first post chose who can reply, and the viewer is not one of them.
+	CannotReply bool
 }

@@ -74,3 +74,30 @@ func (r *threadCached) FindVisible(viewerID, threadID uint) (*threadmodel.Thread
 	}
 	return thread, nil
 }
+
+func (r *threadCached) WhyHidden(viewerID, threadID uint) (*threadmodel.HiddenError, error) {
+	var why threadmodel.HiddenError
+	err := r.db.readDB.Raw(`
+		SELECT t.user_id, u.user_name AS username, c.community_id, c.name AS community_name, CASE
+			WHEN EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = t.user_id AND s.is_private)
+				AND NOT EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = t.user_id)
+				THEN 'private'
+			WHEN c.visibility <> 'PUBLIC'
+				AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.community_id AND m.user_id = @v)
+				THEN 'members'
+			WHEN EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = t.user_id)
+				THEN 'muted'
+			ELSE '' END AS reason
+		FROM threads opened
+		JOIN threads t ON t.thread_id = COALESCE(opened.original_thread_id, opened.thread_id)
+		JOIN users u ON u.user_id = t.user_id
+		LEFT JOIN communities c ON c.community_id = t.community_id
+		WHERE opened.thread_id = @id AND t.user_id <> @v AND NOT EXISTS (
+			SELECT 1 FROM user_blocks b
+			WHERE (b.blocker_id = @v AND b.blocked_id = t.user_id) OR (b.blocker_id = t.user_id AND b.blocked_id = @v))`,
+		sql.Named("v", viewerID), sql.Named("id", threadID)).Scan(&why).Error
+	if err != nil || why.Reason == "" {
+		return nil, err
+	}
+	return &why, nil
+}

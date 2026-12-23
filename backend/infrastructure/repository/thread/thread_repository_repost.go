@@ -40,7 +40,16 @@ func (r *threadCached) ViewerFlags(ctx context.Context, viewerID uint, threadIDs
 		SELECT 'liked' AS flag, thread_id FROM likes WHERE user_id = @v AND thread_id IN @ids
 		UNION ALL SELECT 'saved', thread_id FROM bookmarks WHERE user_id = @v AND thread_id IN @ids
 		UNION ALL SELECT 'reposted', original_thread_id FROM threads WHERE user_id = @v AND type = 'REPOST' AND original_thread_id IN @ids
-		UNION ALL SELECT 'pinned', thread_id FROM thread_pins WHERE user_id = @v AND thread_id IN @ids`,
+		UNION ALL SELECT 'pinned', thread_id FROM thread_pins WHERE user_id = @v AND thread_id IN @ids
+		UNION ALL SELECT 'following', t.thread_id FROM threads t
+			JOIN user_relationships f ON f.follower_id = @v AND f.following_id = t.user_id
+			WHERE t.thread_id IN @ids
+		UNION ALL SELECT 'closed', t.thread_id FROM threads t
+			JOIN threads root ON root.thread_id = COALESCE(t.root_id, t.thread_id)
+			WHERE t.thread_id IN @ids AND root.reply_permission <> 'EVERYONE' AND root.user_id <> @v AND NOT (
+				EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = root.user_id AND f.following_id = @v)
+				AND (root.reply_permission = 'FOLLOWING' OR
+					EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = root.user_id)))`,
 		sql.Named("v", viewerID), sql.Named("ids", threadIDs)).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -55,6 +64,10 @@ func (r *threadCached) ViewerFlags(ctx context.Context, viewerID uint, threadIDs
 			f.Reposted = true
 		case "pinned":
 			f.Pinned = true
+		case "following":
+			f.Following = true
+		case "closed":
+			f.CannotReply = true
 		}
 		flags[row.ThreadID] = f
 	}
