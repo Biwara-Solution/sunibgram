@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	userrelationshipmodel "github.com/sunibgram/domain/model/user_relationship"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
+	userrelationshipmodel "github.com/sunibgram/domain/model/user_relationship"
 )
 
 // SeedDev populates a rich, browseable demo dataset (users, UKM communities,
@@ -25,7 +25,7 @@ func SeedDev(db *gorm.DB) {
 	log.Println("dev seeder: SEED_DEV=true → seeding demo data")
 
 	// Reuse the working dummy-user creation (profiles + settings + faculty).
-	SeedDummy(db)
+	seedDummy(db)
 
 	users := loadDemoUsers(db)
 	if len(users) == 0 {

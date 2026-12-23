@@ -146,11 +146,6 @@ func AutoMigrate(db *gorm.DB) {
 	seeder.SeedFacultyLocation(db)
 	seeder.SeedAdmin(db)
 	seeder.SeedDev(db) // dev-only demo data, gated on SEED_DEV=true env
-	seeder.SeedDummy(db)
-	// seeder.SeedThreadWithReplies(db)
-	// seeder.SeedTrendingUserSnapshot(db)
-	// seeder.SeedMutualFollows(db)
-	// seeder.SeedTrendingActivity(db)
 }
 
 func createIndexes(db *gorm.DB) {

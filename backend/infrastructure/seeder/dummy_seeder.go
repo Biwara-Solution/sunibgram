@@ -2,6 +2,7 @@ package seeder
 
 import (
 	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -19,7 +20,6 @@ type dummyAccount struct {
 	Name         string
 	Username     string
 	Email        string
-	Password     string
 	RoleName     string
 	Gender       userprofilemodel.Gender
 	BirthdayDate time.Time
@@ -27,22 +27,29 @@ type dummyAccount struct {
 }
 
 var dummyAccounts = []dummyAccount{
-	{Name: "Octa", Username: "Octa.hi", Email: "octa@binus.ac.id", Password: "dummy123", RoleName: "admin", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 4, 12, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
-	{Name: "Devin", Username: "devin.hi", Email: "devin@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 8, 25, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
-	{Name: "chermiese", Username: "chermiese", Email: "chermiese@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 2, 19, 0, 0, 0, 0, time.UTC), FacultyName: "School of Design"},
-	{Name: "Aldi", Username: "aldi.hi", Email: "aldi@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 1, 14, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
-	{Name: "Bella", Username: "bella.hi", Email: "bella@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 6, 3, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
-	{Name: "Caesar", Username: "caesar.hi", Email: "caesar@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2001, 9, 21, 0, 0, 0, 0, time.UTC), FacultyName: "School of Accounting"},
-	{Name: "Dina", Username: "dina.hi", Email: "dina@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 12, 30, 0, 0, 0, 0, time.UTC), FacultyName: "School of Design"},
-	{Name: "Eko", Username: "eko.hi", Email: "eko@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 3, 8, 0, 0, 0, 0, time.UTC), FacultyName: "Faculty of Engineering"},
-	{Name: "Fira", Username: "fira.hi", Email: "fira@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 7, 17, 0, 0, 0, 0, time.UTC), FacultyName: "Faculty of Humanities"},
-	{Name: "Gilang", Username: "gilang.hi", Email: "gilang@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2001, 11, 2, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computing and Creative Arts"},
-	{Name: "Hana", Username: "hana.hi", Email: "hana@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2002, 5, 26, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
-	{Name: "Irfan", Username: "irfan.hi", Email: "irfan@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2003, 10, 11, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
-	{Name: "Jihan", Username: "jihan.hi", Email: "jihan@binus.ac.id", Password: "dummy123", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2002, 4, 5, 0, 0, 0, 0, time.UTC), FacultyName: "BINUS Business School"},
+	{Name: "Octa", Username: "Octa.hi", Email: "octa@binus.ac.id", RoleName: "admin", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 4, 12, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
+	{Name: "Devin", Username: "devin.hi", Email: "devin@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 8, 25, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
+	{Name: "chermiese", Username: "chermiese", Email: "chermiese@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 2, 19, 0, 0, 0, 0, time.UTC), FacultyName: "School of Design"},
+	{Name: "Aldi", Username: "aldi.hi", Email: "aldi@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 1, 14, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
+	{Name: "Bella", Username: "bella.hi", Email: "bella@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 6, 3, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
+	{Name: "Caesar", Username: "caesar.hi", Email: "caesar@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2001, 9, 21, 0, 0, 0, 0, time.UTC), FacultyName: "School of Accounting"},
+	{Name: "Dina", Username: "dina.hi", Email: "dina@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 12, 30, 0, 0, 0, 0, time.UTC), FacultyName: "School of Design"},
+	{Name: "Eko", Username: "eko.hi", Email: "eko@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2002, 3, 8, 0, 0, 0, 0, time.UTC), FacultyName: "Faculty of Engineering"},
+	{Name: "Fira", Username: "fira.hi", Email: "fira@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2003, 7, 17, 0, 0, 0, 0, time.UTC), FacultyName: "Faculty of Humanities"},
+	{Name: "Gilang", Username: "gilang.hi", Email: "gilang@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2001, 11, 2, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computing and Creative Arts"},
+	{Name: "Hana", Username: "hana.hi", Email: "hana@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2002, 5, 26, 0, 0, 0, 0, time.UTC), FacultyName: "School of Information Systems"},
+	{Name: "Irfan", Username: "irfan.hi", Email: "irfan@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderMale, BirthdayDate: time.Date(2003, 10, 11, 0, 0, 0, 0, time.UTC), FacultyName: "School of Computer Science"},
+	{Name: "Jihan", Username: "jihan.hi", Email: "jihan@binus.ac.id", RoleName: "user", Gender: userprofilemodel.GenderFemale, BirthdayDate: time.Date(2002, 4, 5, 0, 0, 0, 0, time.UTC), FacultyName: "BINUS Business School"},
 }
 
-func SeedDummy(db *gorm.DB) {
+// seedDummy creates the demo accounts. All of them share SEED_DEV_PASSWORD, so no
+// working password is stored in the source.
+func seedDummy(db *gorm.DB) {
+	password := os.Getenv("SEED_DEV_PASSWORD")
+	if password == "" {
+		log.Println("dev seeder: SEED_DEV_PASSWORD is empty, demo accounts not created")
+		return
+	}
 	roleCache := make(map[string]rolemodel.Role)
 	facultyCache := make(map[string]facultymodel.Faculty)
 
@@ -88,7 +95,7 @@ func SeedDummy(db *gorm.DB) {
 			continue
 		}
 
-		hashed, err := bcrypt.GenerateFromPassword([]byte(acc.Password), bcrypt.DefaultCost)
+		hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 		if err != nil {
 			log.Printf("dummy seeder: failed to hash password for %s: %v", acc.Email, err)
 			continue
