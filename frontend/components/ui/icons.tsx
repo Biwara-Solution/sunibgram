@@ -101,7 +101,7 @@ export const PinOff = draw(<path d="M9 4h6l-.8 6 3.3 3.5H6.5L9.8 10ZM12 13.5V20.
 export const LayoutDashboard = draw(<path d="M4 4h7v9H4ZM14.5 4H20v5h-5.5ZM14.5 12.5H20V20h-5.5ZM4 16.5h7V20H4Z"/>);
 export const LayoutGrid = LayoutDashboard;
 export const Database = draw(<path d="M4.5 6.5c0-1.7 3.4-3 7.5-3s7.5 1.3 7.5 3-3.4 3-7.5 3-7.5-1.3-7.5-3ZM4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>);
-export const FolderPlus = draw(<path d="M3.5 6h6l2 2.5h9V19h-17ZM12 11v5M9.5 13.5h5"/>);
+export const Folder = draw(<path d="M3.5 6h6l2 2.5h9V19h-17Z"/>);
 export const List = draw(<path d="M8.5 7H20M8.5 12H20M8.5 17H20M4 7h1.5M4 12h1.5M4 17h1.5"/>);
 export const Minus = draw(<path d="M5 12h14"/>);
 export const Paperclip = draw(<path d="m19.5 11.5-7.7 7.7a4.6 4.6 0 0 1-6.5-6.5l8-8a3 3 0 0 1 4.3 4.3l-7.9 7.9a1.5 1.5 0 0 1-2.1-2.1l7-7"/>);

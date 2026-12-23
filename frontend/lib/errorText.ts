@@ -12,6 +12,8 @@ const TEXTS: Record<string, string> = {
   'community not found': 'This community was deleted.',
   'event not found': 'This event was deleted.',
   'event is not approved': 'This event is not approved yet.',
+  'collection name already exists': 'You already have a collection with this name.',
+  'collection limit reached': 'You can have 50 collections.',
   'post is empty': 'Write something first.',
 };
 

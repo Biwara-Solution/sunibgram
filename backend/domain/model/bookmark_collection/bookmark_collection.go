@@ -12,7 +12,8 @@ type BookmarkCollection struct {
 	User        usermodel.User `gorm:"foreignKey:UserID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE" json:"-"`
 	Name        string         `gorm:"type:varchar(50);not null" json:"name"`
 	Description *string        `gorm:"type:text" json:"description,omitempty"`
-	ItemCount   int            `gorm:"not null;default:0" json:"item_count"`
+	ItemCount   int            `gorm:"->" json:"item_count"` // counted when it is read
+	HasPost     bool           `gorm:"->" json:"has_post"`   // for the post that FindByUserID was asked about
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 }
@@ -27,3 +28,4 @@ type BookmarkCollectionItem struct {
 
 const MaxCollectionsPerUser = 50
 const MaxCollectionNameLen = 50
+const MaxCollectionDescriptionLen = 200

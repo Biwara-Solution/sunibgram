@@ -38,7 +38,3 @@ func (r *BookmarkRepository) Delete(userID, threadID uint) error {
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, threadID)
 	return nil
 }
-
-func (r *BookmarkRepository) Exists(userID, threadID uint) (bool, error) {
-	return r.base.Exists(userID, threadID, &bookmarkmodel.Bookmark{})
-}

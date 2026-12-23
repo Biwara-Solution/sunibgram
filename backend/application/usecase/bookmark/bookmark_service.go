@@ -8,30 +8,22 @@ import (
 	bookmarkmodel "github.com/sunibgram/domain/model/bookmark"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	bookmarkrepoiface "github.com/sunibgram/domain/repository/bookmark"
-	bookmarkcollectionrepoiface "github.com/sunibgram/domain/repository/bookmark_collection"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
-	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
 type BookmarkService struct {
-	bookmarkRepo   bookmarkrepoiface.IBookmarkRepository
-	threadRepo     threadrepoiface.IThreadRepository
-	notification   notificationsvciface.INotificationService
-	collectionRepo bookmarkcollectionrepoiface.IBookmarkCollectionRepository
+	bookmarkRepo bookmarkrepoiface.IBookmarkRepository
+	threadRepo   threadrepoiface.IThreadRepository
 }
 
 func NewBookmarkService(
 	bookmarkRepo bookmarkrepoiface.IBookmarkRepository,
 	threadRepo threadrepoiface.IThreadRepository,
-	notification notificationsvciface.INotificationService,
-	collectionRepo bookmarkcollectionrepoiface.IBookmarkCollectionRepository,
 ) bookmarksvciface.IBookmarkService {
 	return &BookmarkService{
-		bookmarkRepo:   bookmarkRepo,
-		threadRepo:     threadRepo,
-		notification:   notification,
-		collectionRepo: collectionRepo,
+		bookmarkRepo: bookmarkRepo,
+		threadRepo:   threadRepo,
 	}
 }
 
@@ -40,19 +32,8 @@ func (s *BookmarkService) Bookmark(userID, threadID uint) (uint, error) {
 	if err != nil {
 		return 0, err
 	}
-	threadID = thread.ThreadID
-	exists, err := s.bookmarkRepo.Exists(userID, threadID)
-	if err != nil {
-		return 0, err
-	}
-	if exists {
-		return threadID, nil
-	}
-	if err := s.bookmarkRepo.Save(&bookmarkmodel.Bookmark{UserID: userID, ThreadID: threadID}); err != nil {
-		return 0, err
-	}
-	helper.SendInteractionNotification(s.notification, "bookmark", "bookmarked your thread", userID, thread.UserID, threadID)
-	return threadID, nil
+	// Saved posts are private, so the author gets no notice.
+	return thread.ThreadID, s.bookmarkRepo.Save(&bookmarkmodel.Bookmark{UserID: userID, ThreadID: thread.ThreadID})
 }
 
 func (s *BookmarkService) Unbookmark(userID, threadID uint) error {
@@ -63,20 +44,7 @@ func (s *BookmarkService) Unbookmark(userID, threadID uint) error {
 	if thread.Type == threadmodel.ThreadTypeRepost && thread.OriginalThreadID != nil {
 		threadID = *thread.OriginalThreadID
 	}
-	exists, err := s.bookmarkRepo.Exists(userID, threadID)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return nil
-	}
-	if err := s.bookmarkRepo.Delete(userID, threadID); err != nil {
-		return err
-	}
-	if s.collectionRepo != nil {
-		_ = s.collectionRepo.RemoveItemsByBookmark(userID, threadID)
-	}
-	return nil
+	return s.bookmarkRepo.Delete(userID, threadID)
 }
 
 func (s *BookmarkService) GetMyBookmarks(ctx context.Context, userID uint, cursor string, limit int) (*threadmodel.Page, error) {

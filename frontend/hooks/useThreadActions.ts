@@ -50,6 +50,10 @@ export function useThreadActions(post: ThreadItem) {
     onSuccess: (_data, { action }) => {
       const list = { like: ['likes', 'me'], save: ['bookmarks', 'me'], repost: ['threads', 'me', 'reposts'] }[action];
       queryClient.removeQueries({ queryKey: list, type: 'inactive' });
+      if (action !== 'save') return;
+      // A post that leaves Saved leaves its collections too.
+      queryClient.removeQueries({ queryKey: ['collections', 'posts'], type: 'inactive' });
+      void queryClient.invalidateQueries({ queryKey: ['collections', 'list'] });
     },
   });
 

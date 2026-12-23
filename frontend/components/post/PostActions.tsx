@@ -114,7 +114,7 @@ export function PostActions({ post, onReply }: PostActionsProps) {
         <Bookmark fill={post.is_bookmarked ? 'currentColor' : 'none'} />
       </button>
       {opened === 'share' && <ShareModal postId={id} onClose={close} />}
-      {opened === 'collections' && <SaveToCollection post={post} onClose={close} />}
+      {opened === 'collections' && <SaveToCollection postId={id} onClose={close} />}
     </div>
   );
 }

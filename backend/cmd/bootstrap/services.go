@@ -162,7 +162,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
 	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
-	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread, notification, repos.BookmarkCollection)
+	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread)
 	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
 	communityActionConfirmation := communityactionconfirmationuc.NewCommunityActionConfirmationService(repos.CommunityActionConfirmation)
 	eventActionConfirmation := eventactionconfirmationuc.NewEventActionConfirmationService(repos.EventActionConfirmation)

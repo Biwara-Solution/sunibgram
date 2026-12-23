@@ -15,7 +15,7 @@ import { Sidebar } from './Sidebar';
 
 const WITHOUT_FRAME = ['/login', '/signup', '/forgot-password', '/about'];
 /** These pages need the space of the right column themselves. */
-const WIDE = ['/settings', '/messages', '/admin'];
+const WIDE = ['/bookmarks', '/settings', '/messages', '/admin'];
 
 const isUnder = (pathname: string, paths: string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

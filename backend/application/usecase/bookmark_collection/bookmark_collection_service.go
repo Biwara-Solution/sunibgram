@@ -5,8 +5,10 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/sunibgram/application/helper"
+	bookmarkmodel "github.com/sunibgram/domain/model/bookmark"
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	bookmarkrepoiface "github.com/sunibgram/domain/repository/bookmark"
@@ -33,19 +35,22 @@ func NewBookmarkCollectionService(
 	}
 }
 
-func validateName(name string) (string, error) {
+func validate(name string, description *string) (string, error) {
 	n := strings.TrimSpace(name)
 	if n == "" {
 		return "", errors.New("name is required")
 	}
-	if len(n) > bookmarkcollectionmodel.MaxCollectionNameLen {
+	if utf8.RuneCountInString(n) > bookmarkcollectionmodel.MaxCollectionNameLen {
 		return "", errors.New("name too long")
+	}
+	if description != nil && utf8.RuneCountInString(*description) > bookmarkcollectionmodel.MaxCollectionDescriptionLen {
+		return "", errors.New("description too long")
 	}
 	return n, nil
 }
 
 func (s *BookmarkCollectionService) Create(userID uint, name string, description *string) (*bookmarkcollectionmodel.BookmarkCollection, error) {
-	n, err := validateName(name)
+	n, err := validate(name, description)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +94,7 @@ func (s *BookmarkCollectionService) Update(userID, collectionID uint, name strin
 	if _, err := s.ownCollection(userID, collectionID); err != nil {
 		return err
 	}
-	n, err := validateName(name)
+	n, err := validate(name, description)
 	if err != nil {
 		return err
 	}
@@ -110,8 +115,13 @@ func (s *BookmarkCollectionService) Delete(userID, collectionID uint) error {
 	return s.collectionRepo.Delete(collectionID)
 }
 
-func (s *BookmarkCollectionService) ListMine(userID uint) ([]bookmarkcollectionmodel.BookmarkCollection, error) {
-	return s.collectionRepo.FindByUserID(userID)
+func (s *BookmarkCollectionService) ListMine(userID, postID uint) ([]bookmarkcollectionmodel.BookmarkCollection, int64, error) {
+	list, err := s.collectionRepo.FindByUserID(userID, postID)
+	if err != nil {
+		return nil, 0, err
+	}
+	saved, err := s.collectionRepo.CountSaved(userID)
+	return list, saved, err
 }
 
 func (s *BookmarkCollectionService) GetMine(userID, collectionID uint) (*bookmarkcollectionmodel.BookmarkCollection, error) {
@@ -122,27 +132,17 @@ func (s *BookmarkCollectionService) AddThread(userID, collectionID, threadID uin
 	if _, err := s.ownCollection(userID, collectionID); err != nil {
 		return err
 	}
-	if _, err := s.threadRepo.FindVisible(userID, threadID); err != nil {
-		return err
-	}
-	bookmarked, err := s.bookmarkRepo.Exists(userID, threadID)
+	thread, err := s.threadRepo.FindVisible(userID, threadID)
 	if err != nil {
 		return err
 	}
-	if !bookmarked {
-		return errors.New("thread not bookmarked")
-	}
-	exists, err := s.collectionRepo.ItemExists(collectionID, threadID)
-	if err != nil {
+	if err := s.bookmarkRepo.Save(&bookmarkmodel.Bookmark{UserID: userID, ThreadID: thread.ThreadID}); err != nil {
 		return err
-	}
-	if exists {
-		return errors.New("thread already in collection")
 	}
 	return s.collectionRepo.AddItem(&bookmarkcollectionmodel.BookmarkCollectionItem{
 		CollectionID: collectionID,
 		UserID:       userID,
-		ThreadID:     threadID,
+		ThreadID:     thread.ThreadID,
 		CreatedAt:    time.Now(),
 	})
 }
@@ -150,13 +150,6 @@ func (s *BookmarkCollectionService) AddThread(userID, collectionID, threadID uin
 func (s *BookmarkCollectionService) RemoveThread(userID, collectionID, threadID uint) error {
 	if _, err := s.ownCollection(userID, collectionID); err != nil {
 		return err
-	}
-	exists, err := s.collectionRepo.ItemExists(collectionID, threadID)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return errors.New("thread not in collection")
 	}
 	return s.collectionRepo.RemoveItem(collectionID, threadID)
 }

@@ -39,7 +39,7 @@ func (c *BookmarkCollectionController) List(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	collections, err := c.svc.ListMine(claims.UserID)
+	collections, saved, err := c.svc.ListMine(claims.UserID, uint(max(ctx.QueryInt("post_id"), 0)))
 	if err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
@@ -47,7 +47,7 @@ func (c *BookmarkCollectionController) List(ctx *fiber.Ctx) error {
 	for i := range collections {
 		data[i] = bookmarkcollectiondto.ToCollectionResponse(&collections[i])
 	}
-	return ctx.Status(fiber.StatusOK).JSON(bookmarkcollectiondto.CollectionListResponse{Data: data})
+	return ctx.Status(fiber.StatusOK).JSON(bookmarkcollectiondto.CollectionListResponse{Data: data, SavedCount: saved})
 }
 
 func (c *BookmarkCollectionController) Get(ctx *fiber.Ctx) error {
