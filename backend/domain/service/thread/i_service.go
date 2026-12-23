@@ -25,4 +25,8 @@ type IThreadService interface {
 	ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error)
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
 	LastID(ctx context.Context) (uint, error)
+	MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error
+	// Hide marks a post Not interested: it leaves For you, and posts like it count less.
+	Hide(viewerID, threadID uint) error
+	Unhide(viewerID, threadID uint) error
 }

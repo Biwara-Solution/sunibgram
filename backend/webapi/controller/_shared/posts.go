@@ -46,6 +46,9 @@ func (p Posts) Page(page *threadmodel.Page, viewerID uint) threaddto.PaginatedFe
 		at := dtoutils.Wrap(page.ActionAt[i])
 		data[i].ActionAt = &at
 	}
+	for i := range page.Reasons {
+		data[i].Reason = &page.Reasons[i]
+	}
 	return threaddto.PaginatedFeedResponse{Data: data, Meta: threaddto.PostListMeta{NextCursor: page.NextCursor}}
 }
 

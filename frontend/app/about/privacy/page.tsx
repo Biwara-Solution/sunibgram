@@ -48,6 +48,15 @@ const SECTIONS: LegalSection[] = [
             abuse.
           </li>
           <li>
+            <strong>Posts you saw.</strong> Which posts were on your screen in Home, how
+            often and for how many seconds. We delete each record 30 days after you last
+            saw the post. The author sees only a total, never your name.
+          </li>
+          <li>
+            <strong>Posts you marked Not interested.</strong> Kept until you undo it or
+            the post is deleted.
+          </li>
+          <li>
             <strong>Technical metadata</strong> — IP address, browser, and device type,
             kept only as long as needed for security and rate-limiting.
           </li>
@@ -69,6 +78,11 @@ const SECTIONS: LegalSection[] = [
           <li>Provide and improve the Sunibgram features you sign up for.</li>
           <li>Verify that each account belongs to a current Binus student.</li>
           <li>Show the right content to the right people (faculty feeds, communities you joined, conversations you&apos;re part of).</li>
+          <li>
+            Choose and order the posts in For you. We use your likes, saves, replies,
+            reposts and follows, your faculty, campus and communities, and the posts you
+            saw or hid. We never use your messages for this.
+          </li>
           <li>Protect the platform from spam, abuse, and unauthorized access.</li>
           <li>Respond to your support requests and reports.</li>
         </ul>
@@ -216,7 +230,7 @@ export default function PrivacyAboutPage() {
         eyebrow="Privacy center"
         title="Your data, plainly explained."
         description="How Sunibgram collects, uses, and protects the information of verified Binus students. Written in plain language, no buried fine print."
-        meta="Last updated · January 2026"
+        meta="Last updated · December 2026"
       />
       <section className="about-content-section">
         <div className="about-container">

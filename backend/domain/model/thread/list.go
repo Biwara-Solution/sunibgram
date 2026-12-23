@@ -32,6 +32,7 @@ type ListFilter struct {
 	SavedByViewer  bool
 	CollectionID   uint
 	HasMedia       bool
+	Wanted         bool // without posts marked Not interested or seen three times
 	Types          []ThreadType
 	Query          string
 	CommunityNames bool // Query also matches the community name
@@ -39,12 +40,13 @@ type ListFilter struct {
 }
 
 // Page is one part of a list. Parents[i] is the post Threads[i] answers, or nil. ActionAt[i] is
-// when the viewer liked or saved Threads[i], and is nil for other lists. An empty NextCursor
-// means the list has ended.
+// when the viewer liked or saved Threads[i], and is nil for other lists. Reasons is filled for
+// For you only and may be shorter than Threads. An empty NextCursor means the list has ended.
 type Page struct {
 	Threads    []Thread
 	Parents    []*Thread
 	ActionAt   []time.Time
+	Reasons    []FeedReason
 	NextCursor string
 }
 

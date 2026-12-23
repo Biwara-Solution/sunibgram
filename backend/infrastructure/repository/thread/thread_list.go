@@ -2,6 +2,7 @@ package threadrepo
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -171,6 +172,9 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	}
 	if f.HasMedia {
 		q = q.Where("EXISTS (SELECT 1 FROM thread_media m WHERE m.thread_id = threads.thread_id)")
+	}
+	if f.Wanted {
+		q = q.Where(wantedSQL, sql.Named("v", viewerID))
 	}
 	if len(f.Types) > 0 {
 		q = q.Where("threads.type IN ?", f.Types)

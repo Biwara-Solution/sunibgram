@@ -214,6 +214,49 @@ func (c *ThreadController) GetNewFeedCount(ctx *fiber.Ctx) error {
 	return ctx.JSON(fiber.Map{"count": count})
 }
 
+// MarkSeen saves which posts were on screen, at most 50 at a time.
+func (c *ThreadController) MarkSeen(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	var req threaddto.SeenRequest
+	if err := ctx.BodyParser(&req); err != nil || len(req.Posts) == 0 || len(req.Posts) > 50 {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	for i := range req.Posts {
+		req.Posts[i].Seconds = min(max(req.Posts[i].Seconds, 0), 600)
+	}
+	if err := c.threadService.MarkSeen(ctx.Context(), claims.UserID, req.Posts); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
+}
+
+// Hide is the Not interested button.
+func (c *ThreadController) Hide(ctx *fiber.Ctx) error {
+	return c.setHidden(ctx, c.threadService.Hide)
+}
+
+func (c *ThreadController) Unhide(ctx *fiber.Ctx) error {
+	return c.setHidden(ctx, c.threadService.Unhide)
+}
+
+func (c *ThreadController) setHidden(ctx *fiber.Ctx, set func(viewerID, threadID uint) error) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	if err := set(claims.UserID, id); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
+}
+
 func (c *ThreadController) GetByID(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {

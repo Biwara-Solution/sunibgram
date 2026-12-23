@@ -108,7 +108,9 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Other lists** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.
 
-**For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts and `for_you_rank.go` orders it. Every number that shapes the feed is in `for_you_rank.go`. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first. `feed_score` is raw weighted engagement, written every minute by `infrastructure/scheduler/feed_score_scheduler.go`; the ranking applies the age.
+**For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts (own new posts, people you follow, your communities, liked by people you follow, your faculty, popular, new) and reads what the student did in the last 12 weeks. `for_you_rank.go` guesses what they will do with each post and orders the pool. Every number that shapes the feed is in that file, and `TestScoresMatchTheApprovedExample` holds the approved result. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first. If ranking fails the feed is newest first, never empty. `feed_score` is raw weighted engagement, written every minute by `infrastructure/scheduler/feed_score_scheduler.go`; the ranking applies the age. Private messages are never used, and no AI model.
+
+**Feed records** — `feed_signals.go`: `post_seen` (deleted after 30 days, see the Privacy page), `post_hidden` (Not interested; undo deletes the row) and `threads.view_count` (different people who saw it; not in the model, so saving a post can never overwrite it).
 
 `GET /threads/feed/new-count?since_id=<id>` counts posts after `meta.last_id` of the first For You page, up to 100.
 

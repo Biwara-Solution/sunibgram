@@ -125,6 +125,18 @@ export interface FeedParentContext {
   reply_permission?: string;
 }
 
+export interface FeedReason {
+  kind: '' | 'replies' | 'community' | 'following' | 'friends' | 'faculty' | 'popular' | 'new';
+  /** With 'friends': how many people the reader follows liked it. */
+  count?: number;
+}
+
+export interface SeenPost {
+  id: number;
+  /** 0 means scrolled past. */
+  seconds: number;
+}
+
 export interface FeedItemResponse {
   type: string;
   parent_context?: FeedParentContext;
@@ -137,6 +149,8 @@ export interface FeedItemResponse {
   updated_at: FormattedTime;
   time_ago: string;
   action_at?: FormattedTime;
+  /** For You only: why this post is here. */
+  reason?: FeedReason;
   reposted_at?: FormattedTime;
   reposted_by_id?: number;
   reposted_by_username?: string;
@@ -395,4 +409,8 @@ export async function searchMentions(q: string, token: string): Promise<MentionU
     token
   );
   return raw.data ?? [];
+}
+
+export function markSeen(posts: SeenPost[], token: string, keepalive?: boolean): Promise<void> {
+  return api.post<void>('/api/threads/seen', { posts }, token, keepalive);
 }

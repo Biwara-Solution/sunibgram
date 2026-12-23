@@ -44,6 +44,7 @@ func StartWeeklySchedulers(db *gorm.DB) {
 
 func StartFeedScoreScheduler(db *gorm.DB) {
 	scheduler.NewFeedScoreScheduler(db).Start(context.Background())
+	go scheduler.RunSeenPostPurge(context.Background(), db)
 }
 
 func StartTrendingUserSnapshotScheduler(repos *Repositories) {

@@ -41,21 +41,9 @@ func (s *FeedScoreScheduler) run() {
 	// IS DISTINCT FROM skips WAL writes for rows whose raw score did not move
 	// since the last tick — most cold threads stay constant after their first
 	// minute of life.
-	if err := s.db.Exec(`
-		UPDATE threads
-		SET feed_score = new_score
-		FROM (
-			SELECT thread_id,
-				(like_count::float + 3.0 * comment_count::float + 5.0 * repost_count::float + 4.0 * bookmark_count::float + 2.0 * share_count::float) AS new_score
-			FROM threads
-			WHERE created_at > NOW() - INTERVAL '7 days'
-		) computed
-		WHERE threads.thread_id = computed.thread_id
-		  AND threads.feed_score IS DISTINCT FROM computed.new_score
-	`).Error; err != nil {
+	const score = `(like_count + 3 * comment_count + 5 * repost_count + 4 * bookmark_count + 2 * share_count)::float`
+	if err := s.db.Exec(`UPDATE threads SET feed_score = ` + score + `
+		WHERE created_at > now() - interval '7 days' AND feed_score IS DISTINCT FROM ` + score).Error; err != nil {
 		log.Printf("feed score recompute failed: %v", err)
-		return
 	}
-
-	log.Println("feed scores recomputed")
 }

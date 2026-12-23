@@ -1,6 +1,7 @@
 package threaddto
 
 import (
+	threadmodel "github.com/sunibgram/domain/model/thread"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	threadmediadto "github.com/sunibgram/webapi/dto/thread_media"
 
@@ -122,6 +123,7 @@ type FeedItemResponse struct {
 	UpdatedAt          utils.FormattedTime                  `json:"updated_at"`
 	TimeAgo            string                               `json:"time_ago"`
 	ActionAt           *utils.FormattedTime                 `json:"action_at,omitempty"`
+	Reason             *threadmodel.FeedReason              `json:"reason,omitempty"`
 	RepostedAt         *utils.FormattedTime                 `json:"reposted_at,omitempty"`
 	RepostedByID       *uint                                `json:"reposted_by_id,omitempty"`
 	RepostedByUsername string                               `json:"reposted_by_username,omitempty"`
@@ -137,6 +139,11 @@ type FeedItemResponse struct {
 	IsPinned           bool                                 `json:"is_pin,omitempty"`
 	PinnedByAdmin      *bool                                `json:"pinned_by_admin,omitempty"`
 	PinnedByEventAdmin *bool                                `json:"pinned_by_event_admin,omitempty"`
+}
+
+// SeenRequest lists posts that were on screen and for how long.
+type SeenRequest struct {
+	Posts []threadmodel.SeenPost `json:"posts"`
 }
 
 // FeedMeta describes one page of a list with page numbers.

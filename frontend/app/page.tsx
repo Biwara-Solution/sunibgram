@@ -4,6 +4,7 @@ import { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CreatePostBox } from '@/components/shared/CreatePostBox';
 import { useQueryClient } from '@tanstack/react-query';
+import { SeenPost } from '@/components/thread/SeenPost';
 import { ThreadCard } from '@/components/thread/ThreadCard';
 import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
 import { NewPostsBanner } from '@/components/thread/NewPostsBanner';
@@ -401,7 +402,9 @@ export default function HomePage() {
       ) : activeThreads.length > 0 ? (
         <div>
           {activeThreads.map((thread: ThreadItem) => (
-            <ThreadCard key={thread.id} thread={thread} />
+            <SeenPost key={thread.id} id={thread.id}>
+              <ThreadCard thread={thread} />
+            </SeenPost>
           ))}
           <div ref={sentinelRef} style={{ height: 1 }} />
           {activeQuery.isFetchingNextPage && (

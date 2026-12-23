@@ -26,6 +26,9 @@ type IThreadRepository interface {
 	ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error)
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
 	LastID(ctx context.Context) (uint, error)
+	MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error
+	Hide(viewerID, threadID uint) error
+	Unhide(viewerID, threadID uint) error
 
 	ExistsRepost(userID, originalThreadID uint) (bool, error)
 	DeleteRepost(userID, originalThreadID uint) error

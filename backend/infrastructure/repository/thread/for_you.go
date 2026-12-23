@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -19,27 +20,100 @@ const (
 	newCountMax    = 100
 )
 
-// Every source is small and newest or best first, so the cost does not grow with the number of
-// posts in the database.
+// topicsSQL lists the topics of the post in alias T: its community and its hashtags.
+const topicsSQL = `(SELECT 'c' || T.community_id AS key WHERE T.community_id IS NOT NULL
+	UNION ALL SELECT 'h' || h.hashtag_id FROM thread_hashtags h WHERE h.thread_id = T.thread_id)`
+
+// wantedSQL drops posts marked Not interested and posts already seen three times.
+var wantedSQL = fmt.Sprintf(`(
+	NOT EXISTS (SELECT 1 FROM post_hidden h WHERE h.user_id = @v AND h.thread_id IN (threads.thread_id, threads.original_thread_id))
+	AND NOT EXISTS (SELECT 1 FROM post_seen s WHERE s.user_id = @v AND s.times >= %d
+		AND s.thread_id = CASE WHEN threads.type = 'REPOST' THEN threads.original_thread_id ELSE threads.thread_id END))`, forYouMaxSeen)
+
+// historySQL reads what the student did in the last 12 weeks.
+var historySQL = func() string {
+	topics := strings.ReplaceAll(topicsSQL, "T.", "t.")
+	return fmt.Sprintf(`WITH acted AS (
+		(SELECT thread_id, %d AS person, 0 AS reply, 1.0 AS topic, created_at AS at FROM likes
+			WHERE user_id = @v AND created_at > @history ORDER BY created_at DESC LIMIT 1000)
+		UNION ALL (SELECT thread_id, 0, 0, 1.0, created_at FROM bookmarks
+			WHERE user_id = @v AND created_at > @history ORDER BY created_at DESC LIMIT 1000)
+		UNION ALL (SELECT parent_id, %d, 1, 1.0, created_at FROM threads
+			WHERE user_id = @v AND created_at > @history AND parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 1000)
+		UNION ALL (SELECT original_thread_id, %d, 0, 0.0, created_at FROM threads
+			WHERE user_id = @v AND created_at > @history AND type = 'REPOST' ORDER BY created_at DESC LIMIT 1000)
+		UNION ALL (SELECT thread_id, 0, 0, CASE WHEN seconds = 0 THEN %g ELSE %g END, seen_at FROM post_seen
+			WHERE user_id = @v AND seen_at > now() - interval '7 days' AND (seconds = 0 OR seconds >= %d))
+	), weighed AS (
+		SELECT t.thread_id, t.user_id, t.community_id, a.person * a.age AS person, a.reply, a.topic * a.age AS topic
+		FROM (SELECT *, CASE WHEN at > now() - interval '15 minutes' THEN %g WHEN at > now() - interval '1 hour' THEN %g
+			WHEN at > now() - interval '7 days' THEN %g WHEN at > now() - interval '30 days' THEN %g ELSE 1 END AS age FROM acted) a
+		JOIN threads t ON t.thread_id = a.thread_id
+	)
+	SELECT 'p' || user_id AS key, sum(person) AS points, sum(reply) AS replies FROM weighed WHERE person > 0 GROUP BY user_id
+	UNION ALL SELECT topic.key, sum(t.topic), 0 FROM weighed t CROSS JOIN LATERAL %s topic WHERE t.topic <> 0 GROUP BY topic.key
+	UNION ALL SELECT 'x' || marked.key, count(*), 0 FROM post_hidden JOIN threads t ON t.thread_id = post_hidden.thread_id
+		CROSS JOIN LATERAL (SELECT 'p' || t.user_id AS key UNION ALL SELECT key FROM %s topic) marked
+		WHERE post_hidden.user_id = @v AND post_hidden.created_at > @history GROUP BY marked.key`,
+		pointsLike, pointsReply, pointsShare, pointsPass, pointsStay, staySeconds, last15Min, lastHour, lastWeek, lastMonth, topics, topics)
+}()
+
+// forYouPoolSQL gathers the posts to rank. Every source is small and newest or best first, so the
+// cost does not grow with the number of posts in the database.
 var forYouPoolSQL = func() string {
-	const columns = `SELECT threads.thread_id, threads.user_id, threads.created_at, threads.feed_score, threads.original_thread_id`
-	const recent = ` AND threads.created_at > @since AND (threads.parent_id IS NULL OR threads.like_count + threads.repost_count + threads.comment_count > 0) AND `
-	visible := threadVisibleSQL + ` AND ` + parentVisibleSQL
-	source := func(name, from, where, order string, limit int) string {
-		return fmt.Sprintf(`(%s, '%s' AS source FROM %s WHERE %s%s%s ORDER BY %s LIMIT %d)`, columns, name, from, where, recent, visible, order, limit)
+	// Who may see a post is checked once, after gathering. Seven copies of those rules cost the
+	// database more time to plan than to run.
+	always := ` AND threads.created_at > @since AND ` + wantedSQL
+	source := func(popular bool, from, where, order string, limit int) string {
+		return fmt.Sprintf(`(SELECT threads.thread_id, %t AS popular FROM %s WHERE %s%s ORDER BY %s LIMIT %d)`, popular, from, where, always, order, limit)
 	}
 	// Reads the newest posts of each person or community through the index, so posts by everyone
 	// else are never looked at.
 	each := func(owners, column string, limit int) string {
 		return fmt.Sprintf(`(%s) owner(id) CROSS JOIN LATERAL (SELECT * FROM threads t WHERE t.%s = owner.id AND t.created_at > @since ORDER BY t.created_at DESC, t.thread_id DESC LIMIT %d) threads`, owners, column, limit)
 	}
-	newest := `threads.created_at DESC, threads.thread_id DESC`
-	return `SELECT pool.*, COALESCE(src.feed_score, pool.feed_score) AS points FROM (` + strings.Join([]string{
-		source("follow", each(`SELECT CAST(@v AS bigint) UNION SELECT following_id FROM user_relationships WHERE follower_id = @v`, "user_id", 20), `TRUE`, newest, 300),
-		source("community", each(`SELECT community_id FROM community_members WHERE user_id = @v`, "community_id", 100), `TRUE`, newest, 200),
-		source("campus", `threads`, `threads.feed_score > 0 AND threads.type <> 'REPOST'`, `threads.feed_score DESC, threads.created_at DESC`, 200),
-		source("new", `threads`, `threads.type <> 'REPOST'`, newest, 100),
-	}, " UNION ALL ") + `) pool LEFT JOIN threads src ON src.thread_id = pool.original_thread_id`
+	const (
+		newest   = `threads.created_at DESC, threads.thread_id DESC`
+		answered = `(threads.parent_id IS NULL OR threads.like_count + threads.repost_count + threads.comment_count > 0)`
+		stranger = `threads.user_id <> @v AND threads.type <> 'REPOST' AND `
+	)
+	return `WITH follows AS MATERIALIZED (
+			SELECT following_id AS id FROM user_relationships WHERE follower_id = @v
+		), liked AS MATERIALIZED (
+			SELECT recent.thread_id, count(*) AS people FROM (SELECT id FROM follows LIMIT 500) f
+			CROSS JOIN LATERAL (SELECT thread_id FROM likes WHERE user_id = f.id AND created_at > now() - interval '3 days'
+				ORDER BY created_at DESC LIMIT 20) recent
+			GROUP BY recent.thread_id ORDER BY people DESC, recent.thread_id DESC LIMIT 1000
+		), pool AS (` + strings.Join([]string{
+		source(false, `threads`, `threads.user_id = @v AND threads.parent_id IS NULL AND threads.type <> 'REPOST' AND threads.created_at > @own`, newest, 5),
+		source(false, each(`SELECT id FROM follows`, "user_id", 20), answered, newest, 300),
+		source(false, each(`SELECT community_id FROM community_members WHERE user_id = @v`, "community_id", 100), stranger+answered, newest, 200),
+		source(false, `liked JOIN threads ON threads.thread_id = liked.thread_id`, stranger+answered, `liked.people DESC, `+newest, 100),
+		source(false, `threads`, stranger+answered+` AND threads.created_at > now() - interval '2 days' AND EXISTS (
+			SELECT 1 FROM user_faculties m JOIN user_faculties me ON me.faculty_id = m.faculty_id
+			WHERE m.user_id = threads.user_id AND me.user_id = @v OFFSET 0)`, newest, 100), // OFFSET 0: check each new post, do not list the whole faculty
+		source(true, `threads`, stranger+answered+` AND threads.feed_score > 0`, `threads.feed_score DESC, threads.created_at DESC`, 200),
+		source(false, `threads`, stranger+answered, newest, 100),
+	}, " UNION ALL ") + `)
+		SELECT t.thread_id, t.user_id, t.community_id, t.created_at, pool.popular,
+			CASE WHEN t.type = 'REPOST' THEN t.original_thread_id END AS repost_of,
+			p.like_count AS likes, p.comment_count AS replies, p.repost_count + p.share_count AS shares, p.bookmark_count AS saves,
+			p.view_count AS views, (SELECT count(*) FROM reports WHERE reported_post_id = p.thread_id) AS reports,
+			COALESCE(liked.people, 0) AS liked_by_followed, COALESCE(seen.times, 0) AS seen,
+			EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = t.user_id) AS followed,
+			EXISTS (SELECT 1 FROM user_faculties a JOIN user_faculties me ON me.faculty_id = a.faculty_id
+				WHERE a.user_id = t.user_id AND me.user_id = @v) AS same_faculty,
+			COALESCE((SELECT a.faculty_location_id = me.faculty_location_id FROM user_profiles a, user_profiles me
+				WHERE a.user_id = t.user_id AND me.user_id = @v), false) AS same_campus,
+			EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = t.community_id AND cm.user_id = @v) AS in_my_community,
+			COALESCE((SELECT string_agg(key, ' ') FROM ` + strings.ReplaceAll(topicsSQL, "T.", "p.") + ` topic), '') AS topics
+		FROM (SELECT threads.thread_id, found.popular FROM threads
+			JOIN (SELECT thread_id, bool_or(popular) AS popular FROM pool GROUP BY thread_id) found ON found.thread_id = threads.thread_id
+			WHERE ` + threadVisibleSQL + ` AND ` + parentVisibleSQL + `) pool
+		JOIN threads t ON t.thread_id = pool.thread_id
+		JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
+		LEFT JOIN liked ON liked.thread_id = p.thread_id
+		LEFT JOIN post_seen seen ON seen.user_id = @v AND seen.thread_id = p.thread_id`
 }()
 
 // ForYou returns one page of the ranked feed. The first page ranks a new list and keeps it for
@@ -60,9 +134,12 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 		}
 		part, visit, place = fields[0], fields[1], fields[2]
 	}
-	ids, err := r.forYouVisit(ctx, viewerID, visit)
-	if err != nil {
-		return nil, err
+	ranked := r.forYouVisit(ctx, viewerID, visit)
+	ids := make([]uint, len(ranked))
+	reasons := make(map[uint]threadmodel.FeedReason, len(ranked))
+	for i, post := range ranked {
+		ids[i] = post.ID
+		reasons[post.ID] = post.Reason
 	}
 
 	page := &threadmodel.Page{}
@@ -75,6 +152,9 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 		if page, next, err = r.pageOfIDs(ctx, viewerID, ids, offset, limit); err != nil {
 			return nil, err
 		}
+		for _, t := range page.Threads {
+			page.Reasons = append(page.Reasons, reasons[t.ThreadID])
+		}
 		if next < len(ids) {
 			page.NextCursor = fmt.Sprintf("r.%s.%d", visit, next)
 			return page, nil
@@ -86,7 +166,7 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 		place = ""
 	}
 
-	rest, err := r.list(ctx, viewerID, threadmodel.ListFilter{Types: []threadmodel.ThreadType{threadmodel.ThreadTypePost}}, ids, place, limit-len(page.Threads))
+	rest, err := r.list(ctx, viewerID, threadmodel.ListFilter{Types: []threadmodel.ThreadType{threadmodel.ThreadTypePost}, Wanted: true}, ids, place, limit-len(page.Threads))
 	if err != nil {
 		return nil, err
 	}
@@ -98,23 +178,37 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 	return page, nil
 }
 
-// forYouVisit returns the ranked ids of a visit. When they are gone (Redis down, or a tab left
-// open for long) it ranks again: the app already skips posts it has on screen.
-func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit string) ([]uint, error) {
+// forYouVisit returns the ranked posts of a visit. When they are gone (Redis down, or a tab left
+// open for long) it ranks again: the app already skips posts it has on screen. When ranking fails
+// the list is empty and the feed is newest first.
+func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit string) []rankedPost {
 	key := fmt.Sprintf("feed:foryou:%d:%s", viewerID, visit)
-	var ids []uint
-	if err := r.cache.Get(ctx, key, &ids); err == nil {
-		return ids, nil
+	var ranked []rankedPost
+	if err := r.cache.Get(ctx, key, &ranked); err == nil {
+		return ranked
 	}
 	now := time.Now()
+	db := r.db.readDB.WithContext(ctx)
 	var pool []candidate
-	if err := r.db.readDB.WithContext(ctx).Raw(forYouPoolSQL,
-		sql.Named("v", viewerID), sql.Named("since", now.Add(-forYouMaxAge))).Scan(&pool).Error; err != nil {
-		return nil, err
+	if err := db.Raw(forYouPoolSQL, sql.Named("v", viewerID), sql.Named("since", now.Add(-forYouMaxAge)),
+		sql.Named("own", now.Add(-forYouOwnFirst))).Scan(&pool).Error; err != nil {
+		log.Printf("for you: posts not ranked: %v", err)
+		return nil
 	}
-	ids = rankForYou(pool, now)
-	_ = r.cache.Set(ctx, key, ids, forYouVisitTTL)
-	return ids, nil
+	var rows []struct {
+		Key             string
+		Points, Replies float64
+	}
+	if err := db.Raw(historySQL, sql.Named("v", viewerID), sql.Named("history", now.Add(-historyMaxAge))).Scan(&rows).Error; err != nil {
+		log.Printf("for you: ranked without history: %v", err)
+	}
+	done := make(history, len(rows))
+	for _, row := range rows {
+		done[row.Key] = struct{ Points, Replies float64 }{row.Points, row.Replies}
+	}
+	ranked = rankForYou(viewerID, pool, done, now)
+	_ = r.cache.Set(ctx, key, ranked, forYouVisitTTL)
+	return ranked
 }
 
 // LastID is the newest post id. The app sends it back to ask how many posts came after it.

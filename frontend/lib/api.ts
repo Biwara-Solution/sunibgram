@@ -68,9 +68,10 @@ export const api = {
   get: <T>(path: string, token?: string) =>
     request<T>(path, { method: 'GET', token }),
 
-  post: <T>(path: string, body?: unknown, token?: string) =>
+  post: <T>(path: string, body?: unknown, token?: string, keepalive?: boolean) =>
     request<T>(path, {
       method: 'POST',
+      keepalive,
       body: body instanceof FormData ? body : JSON.stringify(body),
       token,
     }),

@@ -55,6 +55,22 @@ func (s *ThreadService) LastID(ctx context.Context) (uint, error) {
 	return s.threadRepo.LastID(ctx)
 }
 
+func (s *ThreadService) MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error {
+	return s.threadRepo.MarkSeen(ctx, viewerID, seen)
+}
+
+func (s *ThreadService) Hide(viewerID, threadID uint) error {
+	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
+	if err != nil {
+		return err
+	}
+	return s.threadRepo.Hide(viewerID, thread.ThreadID)
+}
+
+func (s *ThreadService) Unhide(viewerID, threadID uint) error {
+	return s.threadRepo.Unhide(viewerID, threadID)
+}
+
 // GetChain returns an open post. The first page holds the posts it answers, the post, what its
 // author added below it, and the first replies by others. Later pages hold more replies.
 func (s *ThreadService) GetChain(ctx context.Context, viewerID, threadID uint, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error) {
