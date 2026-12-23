@@ -6,7 +6,14 @@ import (
 )
 
 type IFollowService interface {
-	Follow(followerID, followingID uint) error
+	// Follow reports true when the account is private and the person now has to accept.
+	Follow(followerID, followingID uint) (requested bool, err error)
+	AcceptRequest(targetID, requesterID uint) error
+	DeclineRequest(targetID, requesterID uint) error
+	Requests(targetID uint, page, limit int) ([]usermodel.User, int64, error)
+	RequestedIDs(requesterID uint) ([]uint, error)
+	// Relations reports which of ids the viewer follows, and which follow the viewer.
+	Relations(viewerID uint, ids []uint) (following, followers map[uint]bool, err error)
 	Unfollow(followerID, followingID uint) error
 	GetStat(userID uint) (*userstatmodel.UserStat, error)
 	GetFollowing(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error)

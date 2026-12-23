@@ -436,6 +436,14 @@ func (c *ThreadController) GetMyPosts(ctx *fiber.Ctx) error {
 }
 
 func (c *ThreadController) GetMyReplies(ctx *fiber.Ctx) error {
+	return c.sendPostsOf(ctx, threadmodel.ThreadTypeReply)
+}
+
+func (c *ThreadController) GetUserReposts(ctx *fiber.Ctx) error {
+	return c.sendPostsOf(ctx, threadmodel.ThreadTypeRepost)
+}
+
+func (c *ThreadController) sendPostsOf(ctx *fiber.Ctx, kind threadmodel.ThreadType) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
@@ -447,7 +455,7 @@ func (c *ThreadController) GetMyReplies(ctx *fiber.Ctx) error {
 	cursor, limit := ctrlshared.ParseCursor(ctx)
 	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
 		AuthorID: userID,
-		Types:    []threadmodel.ThreadType{threadmodel.ThreadTypeReply},
+		Types:    []threadmodel.ThreadType{kind},
 	}, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }

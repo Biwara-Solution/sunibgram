@@ -154,9 +154,9 @@ type Services struct {
 }
 
 func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
-	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.Cache, ext.Storage)
+	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.UserSettings, repos.Cache, ext.Storage)
 	notification := notificationuc.NewNotificationService(repos.Notification, repos.User, repos.UserProfile, repos.UserFaculty, ext.Storage, ext.SocketHub, repos.NotificationUserMute)
-	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, notification)
+	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
 	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
@@ -176,7 +176,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		Role:                        roleuc.NewRoleService(repos.Role),
 		Schema:                      schemauc.NewSchemaService(repos.Schema),
 		User:                        useruc.NewUserService(repos.User, repos.Follow, repos.UserProfile),
-		UserSettings:                usersettingsuc.NewUserSettingsService(repos.UserSettings, repos.Thread),
+		UserSettings:                usersettingsuc.NewUserSettingsService(repos.UserSettings, follow, repos.Follow),
 		UserProfile:                 profile,
 		Verification:                verificationuc.NewVerificationService(repos.Verification, repos.User, ext.Email, c),
 		Notification:                notification,

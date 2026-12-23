@@ -39,6 +39,7 @@ func RegisterThreadRoutes(
 	threadsAuth.Get("/user/:userId/media", threadCtrl.GetMyMediaThread)
 	threadsAuth.Get("/user/:userID", threadCtrl.GetMyPosts)
 	threadsAuth.Get("/user/:userID/replies", threadCtrl.GetMyReplies)
+	threadsAuth.Get("/user/:userID/reposts", threadCtrl.GetUserReposts)
 	threadsAuth.Get("/:id", threadCtrl.GetByID)
 	threadsAuth.Get("/:id/chain", threadCtrl.GetChain)
 	threadsAuth.Put("/:id", threadCtrl.Update)

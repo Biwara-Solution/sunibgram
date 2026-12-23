@@ -5,10 +5,13 @@ import (
 )
 
 type FollowUserResponse struct {
-	UserID    uint   `json:"user_id"`
-	Name      string `json:"name"`
-	UserName  string `json:"username"`
-	AvatarURL string `json:"avatar_url"`
+	UserID      uint   `json:"user_id"`
+	Name        string `json:"name"`
+	UserName    string `json:"username"`
+	AvatarURL   string `json:"avatar_url"`
+	FacultyName string `json:"faculty_name,omitempty"`
+	IsFollowing bool   `json:"is_following"`
+	FollowsYou  bool   `json:"follows_you"`
 }
 
 type PaginatedFollowUsersResponse struct {

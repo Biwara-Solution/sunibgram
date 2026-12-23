@@ -30,6 +30,10 @@ func RegisterUserRoutes(api fiber.Router, followCtrl *followctrl.FollowControlle
 	follows := api.Group("/follows")
 	follows.Get("/me/following", auth, followCtrl.GetMyFollowing)
 	follows.Get("/me/followers", auth, followCtrl.GetMyFollowers)
+	follows.Get("/me/requests", auth, followCtrl.GetRequests)
+	follows.Post("/me/requests/:id", auth, followCtrl.AcceptRequest)
+	follows.Delete("/me/requests/:id", auth, followCtrl.DeclineRequest)
+	follows.Get("/me/requested", auth, followCtrl.GetRequested)
 	follows.Get("/:user_id/following", auth, followCtrl.GetFollowing)
 	follows.Get("/:user_id/followers", auth, followCtrl.GetFollowers)
 }

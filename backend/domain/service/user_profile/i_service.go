@@ -18,8 +18,11 @@ type FullProfile struct {
 	UserFaculty *usermodel.UserFaculty
 	IsFollowing bool
 	IsBlocked   bool
-	IsBlockedBy bool
-	IsMuted     bool
+	FollowsYou  bool
+	// FollowedBy names up to two people the viewer follows who follow this account.
+	FollowedBy []string
+	IsPrivate  bool
+	IsMuted    bool
 	// *ChangeAvailableAt are pre-computed earliest-next-change times for the
 	// rate-limited profile fields, set only while still within the cooldown.
 	// Rendered self-view only by the controller.

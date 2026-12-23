@@ -77,11 +77,22 @@ const (
 )
 
 func (r *followRepository) Follow(followerID, followingID uint) error {
+	return r.follow(followerID, followingID, false)
+}
+
+func (r *followRepository) follow(followerID, followingID uint, mustHaveAsked bool) error {
 	if followerID == followingID {
 		return errors.New("cannot follow yourself")
 	}
 
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		asked, err := takeRequest(tx, followerID, followingID)
+		if err != nil {
+			return err
+		}
+		if mustHaveAsked && !asked {
+			return errors.New("request not found")
+		}
 		result := tx.Clauses(clause.OnConflict{DoNothing: true}).
 			Create(&userrelationshipmodel.UserRelationship{FollowerID: followerID, FollowingID: followingID})
 		if result.Error != nil {
@@ -115,7 +126,14 @@ func (r *followRepository) Unfollow(followerID, followingID uint) error {
 		if result.Error != nil {
 			return result.Error
 		}
+		asked, err := takeRequest(tx, followerID, followingID)
+		if err != nil {
+			return err
+		}
 		if result.RowsAffected == 0 {
+			if asked {
+				return nil
+			}
 			return errors.New("not following")
 		}
 		return addToFollowCounts(tx, followerID, followingID, -1)

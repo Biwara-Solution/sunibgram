@@ -7,18 +7,20 @@ import (
 	"gorm.io/gorm"
 
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
-	threadrepoiface "github.com/sunibgram/domain/repository/thread"
+	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
+	followsvciface "github.com/sunibgram/domain/service/follow"
 	usersettingssvciface "github.com/sunibgram/domain/service/user_settings"
 )
 
 type UserSettingsService struct {
 	settingsRepo usersettingsrepoiface.IUserSettingsRepository
-	threadRepo   threadrepoiface.IThreadRepository
+	follows      followsvciface.IFollowService
+	followRepo   followrepoiface.IFollowRepository
 }
 
-func NewUserSettingsService(settingsRepo usersettingsrepoiface.IUserSettingsRepository, threadRepo threadrepoiface.IThreadRepository) usersettingssvciface.IUserSettingsService {
-	return &UserSettingsService{settingsRepo: settingsRepo, threadRepo: threadRepo}
+func NewUserSettingsService(settingsRepo usersettingsrepoiface.IUserSettingsRepository, follows followsvciface.IFollowService, followRepo followrepoiface.IFollowRepository) usersettingssvciface.IUserSettingsService {
+	return &UserSettingsService{settingsRepo: settingsRepo, follows: follows, followRepo: followRepo}
 }
 
 func (s *UserSettingsService) GetUserSettingByUserID(ctx context.Context, userID uint) (*usersettingsmodel.UserSettings, error) {
@@ -37,10 +39,20 @@ func (s *UserSettingsService) UpdateUserSetting(ctx context.Context, userID uint
 	if existing != nil && existing.UserID != userID {
 		return errors.New("only the owner can update this setting")
 	}
-	return s.settingsRepo.UpdateUserSetting(ctx, &usersettingsmodel.UserSettings{
+	if err := s.settingsRepo.UpdateUserSetting(ctx, &usersettingsmodel.UserSettings{
 		UserID:    userID,
 		IsPrivate: isPrivate,
-	})
+	}); err != nil || isPrivate {
+		return err
+	}
+	// A public account has nobody to accept, so everyone who waited follows it now.
+	waiting, err := s.followRepo.RequesterIDs(userID)
+	for _, id := range waiting {
+		if err := s.follows.AcceptRequest(userID, id); err != nil && err.Error() != "request not found" {
+			return err
+		}
+	}
+	return err
 }
 
 func (s *UserSettingsService) UpdateUserTheme(ctx context.Context, userID uint, theme string) error {
