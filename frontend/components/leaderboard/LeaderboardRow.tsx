@@ -131,7 +131,7 @@ export function LeaderboardRow({
         <span style={{ width: 1 }} />
       ) : (
         <div onClick={(e) => e.stopPropagation()}>
-          <FollowButton userId={user.userId} initialFollowing={user.isFollowing} />
+          <FollowButton userId={user.userId} username={user.username} initialFollowing={user.isFollowing} />
         </div>
       )}
     </div>

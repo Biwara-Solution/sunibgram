@@ -48,7 +48,7 @@ export function useThreadActions(post: ThreadItem) {
       toast.error(ACTIONS[action].failed);
     },
     onSuccess: (_data, { action }) => {
-      const list = { like: ['likes', 'me'], save: ['bookmarks', 'me'], repost: ['reposts'] }[action];
+      const list = { like: ['likes', 'me'], save: ['bookmarks', 'me'], repost: ['threads', 'me', 'reposts'] }[action];
       queryClient.removeQueries({ queryKey: list, type: 'inactive' });
     },
   });

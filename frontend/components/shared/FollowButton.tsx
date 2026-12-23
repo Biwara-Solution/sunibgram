@@ -1,34 +1,67 @@
 'use client';
 
 import { useState } from 'react';
+import { Ask } from '@/components/ui/Modal';
+import { useIsRequested } from '@/hooks/useFollowRequests';
 import { useFollowUser } from '@/hooks/useFollowUser';
 
 interface FollowButtonProps {
   userId: number;
-  username?: string;
+  username: string;
   initialFollowing: boolean;
+  /** Following it is a request, and leaving it means asking again. */
+  isPrivate?: boolean;
+  className?: string;
 }
 
-export function FollowButton({ userId, username, initialFollowing }: FollowButtonProps) {
+export function FollowButton({ userId, username, initialFollowing, isPrivate, className = 'button is-small' }: FollowButtonProps) {
   const [following, setFollowing] = useState(initialFollowing);
+  const [asking, setAsking] = useState(false);
+  const requested = useIsRequested(userId);
   const { follow, unfollow } = useFollowUser(userId);
 
-  const toggle = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const action = following ? unfollow : follow;
-    setFollowing(!following);
-    action.mutate(undefined, { onError: () => setFollowing(following) });
+  const start = () => {
+    setFollowing(!isPrivate);
+    follow.mutate(undefined, {
+      onSuccess: (answer) => setFollowing(!answer.requested),
+      onError: () => setFollowing(false),
+    });
+  };
+  const stop = () => {
+    setAsking(false);
+    setFollowing(false);
+    unfollow.mutate(undefined, { onError: () => setFollowing(!requested) });
   };
 
+  const [label, action] = requested
+    ? [isPrivate ? 'Requested. Cancel?' : 'Requested', stop]
+    : following
+      ? ['Following', isPrivate ? () => setAsking(true) : stop]
+      : [isPrivate ? 'Ask to follow' : 'Follow', start];
+
   return (
-    <button
-      type="button"
-      aria-label={username && `${following ? 'Unfollow' : 'Follow'} ${username}`}
-      onClick={toggle}
-      className="button is-small"
-    >
-      {following ? 'Following' : 'Follow'}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={`${label} ${username}`}
+        className={following || requested ? className.replace(' is-solid', '') : className}
+        onClick={(e) => {
+          e.stopPropagation();
+          action();
+        }}
+      >
+        {label}
+      </button>
+      {asking && (
+        <Ask
+          danger
+          title={`Unfollow ${username}?`}
+          text="Their account is private. You will have to ask to follow them again."
+          ok="Unfollow"
+          onOk={stop}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }

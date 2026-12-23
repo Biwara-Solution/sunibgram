@@ -31,10 +31,12 @@ const (
 
 var errInvalidCursor = errors.New("invalid cursor")
 
-// parentVisibleSQL drops a reply when the viewer may not see the post it answers.
+// parentVisibleSQL drops a reply when the viewer may not see the post it answers. People still
+// find their own reply when that post was deleted. Others do not: it could have been private.
 var parentVisibleSQL = `(threads.parent_id IS NULL OR EXISTS (
 	SELECT 1 FROM threads parent WHERE parent.thread_id = threads.parent_id
-	AND ` + strings.ReplaceAll(postVisibleSQL, "T.", "parent.") + `))`
+	AND ` + strings.ReplaceAll(postVisibleSQL, "T.", "parent.") + `)
+	OR threads.user_id = @v AND NOT EXISTS (SELECT 1 FROM threads parent WHERE parent.thread_id = threads.parent_id))`
 
 type listRow struct {
 	ThreadID         uint

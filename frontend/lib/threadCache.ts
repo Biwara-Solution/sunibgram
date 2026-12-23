@@ -69,8 +69,13 @@ export function removePost(queryClient: QueryClient, id: number) {
   changePosts(queryClient, (post) => (postIdOf(post) === id ? null : post));
 }
 
+/** Out of every list except the ones on their own profile. */
 export function removePostsBy(queryClient: QueryClient, userId: number) {
-  changePosts(queryClient, (post) => (post.author.id === userId || post.reposted_by_id === userId ? null : post));
+  changePosts(
+    queryClient,
+    (post) => (post.author.id === userId || post.reposted_by_id === userId ? null : post),
+    { predicate: ({ queryKey }) => queryKey[0] !== 'threads' || queryKey[1] !== userId },
+  );
 }
 
 /** A post that some list has already loaded, so its page can show it at once. */

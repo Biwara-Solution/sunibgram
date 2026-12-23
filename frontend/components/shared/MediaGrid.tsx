@@ -1,85 +1,35 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Images, Play } from '@/components/ui/icons';
 
 export interface MediaThreadItem {
   id: number;
   media: { url: string }[];
 }
 
-function isVideo(url: string): boolean {
-  const ext = url.toLowerCase().split('?')[0];
-  return ext.endsWith('.mp4') || ext.endsWith('.webm') || ext.endsWith('.mov') || ext.endsWith('.ogg');
-}
+const isVideo = (url: string) => /\.(mp4|webm|mov|ogg)$/i.test(url.split('?')[0]);
 
-function MultipleMediaIcon() {
+/** The first photo or video of each post. A tap opens the post. */
+export function MediaGrid({ threads }: { threads: MediaThreadItem[] }) {
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 6,
-        right: 6,
-        background: 'rgba(0,0,0,0.65)',
-        borderRadius: 4,
-        width: 24,
-        height: 24,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {/* Stacked squares — same as X's multiple-media indicator */}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="8" y="8" width="13" height="13" rx="2" />
-        <path d="M4 16V5a2 2 0 0 1 2-2h11" />
-      </svg>
-    </div>
-  );
-}
-
-interface MediaGridProps {
-  threads: MediaThreadItem[];
-}
-
-export function MediaGrid({ threads }: MediaGridProps) {
-  const router = useRouter();
-
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
-      {threads.map((thread) => {
-        const first = thread.media[0];
+    <ul className="media-grid">
+      {threads.map(({ id, media }) => {
+        const video = isVideo(media[0].url);
         return (
-          <div
-            key={thread.id}
-            className="media-grid-item"
-            onClick={() => router.push(`/thread/${thread.id}`)}
-            style={{
-              position: 'relative',
-              aspectRatio: '1 / 1',
-              overflow: 'hidden',
-              cursor: 'pointer',
-              background: 'var(--raise)',
-            }}
-          >
-            {isVideo(first.url) ? (
-              <video
-                src={first.url}
-                muted
-                preload="metadata"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
-              />
-            ) : (
-              <img
-                src={first.url}
-                alt=""
-                loading="lazy"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-              />
-            )}
-            {thread.media.length > 1 && <MultipleMediaIcon />}
-          </div>
+          <li key={id}>
+            <Link href={`/thread/${id}`} aria-label={`Open post with ${media.length > 1 ? `${media.length} photos or videos` : video ? 'a video' : 'a photo'}`}>
+              {video ? (
+                <video src={media[0].url} muted playsInline preload="metadata" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={media[0].url} alt="" width={206} height={206} loading="lazy" />
+              )}
+              {(video || media.length > 1) && (
+                <span className="media-grid-mark">{video ? <Play size={16} /> : <Images size={16} />}</span>
+              )}
+            </Link>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

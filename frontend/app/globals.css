@@ -705,6 +705,7 @@ html:has(dialog[open]) {
 .dialog-foot {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
@@ -1699,6 +1700,214 @@ html:has(dialog[open]) {
   margin-top: 14px;
 }
 
+/* Profile */
+.profile-head {
+  padding: 22px 20px 16px;
+}
+.profile-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile-top > div {
+  min-width: 0;
+}
+.profile-top h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+.profile-top p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 15px;
+}
+.profile-top > button {
+  flex: none;
+  align-self: flex-start;
+  border-radius: 50%;
+}
+.profile-bio {
+  max-width: 460px;
+  margin-top: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.profile-facts {
+  margin-top: 12px;
+  color: var(--ter);
+  font-size: 14px;
+  line-height: 21px;
+}
+.profile-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.profile-buttons > .button {
+  flex: 1;
+  min-width: 0;
+}
+.profile-photo {
+  display: block;
+  width: 100%;
+}
+.profile-photo > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.profile-todo {
+  padding: 0 20px 18px;
+}
+.profile-todo > h2 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-todo > button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.profile-todo > button:hover {
+  background: var(--hover);
+}
+.profile-todo span {
+  display: block;
+  flex: 1;
+  color: var(--ter);
+  font-size: 14px;
+}
+.profile-todo b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.media-grid a {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: var(--raise);
+}
+.media-grid a:hover {
+  opacity: 0.88;
+}
+.media-grid a:focus-visible {
+  outline-offset: -2px;
+}
+.media-grid img,
+.media-grid video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-grid-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+}
+.edit-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.edit-profile small {
+  color: var(--ter);
+  font-size: 13px;
+}
+.edit-profile small.error-text {
+  margin: 0;
+  color: var(--danger);
+}
+.edit-profile .field input:read-only,
+.edit-profile .field :disabled {
+  border-color: var(--line);
+  color: var(--ter);
+}
+.edit-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.crop-area {
+  position: relative;
+  height: 320px;
+  background: #000;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  color: var(--sec);
+  font-size: 14px;
+}
+.crop-zoom > input {
+  flex: 1;
+  height: 28px;
+  accent-color: var(--fill);
+}
+.account-facts {
+  padding: 8px 20px 24px;
+}
+.account-facts dt {
+  margin-top: 16px;
+  color: var(--ter);
+  font-size: 14px;
+}
+
+/* A person in a list */
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0;
+}
+.person-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.person-row p {
+  color: var(--ter);
+  font-size: 13px;
+  line-height: 18px;
+}
+.person-row p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.people .person-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
 /* Posts far off the screen are not drawn, so a long feed stays fast. */
 .post-slot {
   border-bottom: 1px solid var(--line);
@@ -1752,15 +1961,6 @@ html:has(dialog[open]) {
   /* When MobileTopBar gone, SettingsPanel's own sticky header should sit
      flush at top (top: 0), not bumped to 52px by the generic offset rule. */
   body:has(.settings-shell.is-detail) .app-main [style*="position: sticky"] {
-    top: 0 !important;
-  }
-
-  /* Profile followers/following page: page header already shows back + name,
-     drop MobileTopBar so user sees a single X-style header. */
-  body:has(.follow-page-shell) .top-bar {
-    display: none !important;
-  }
-  .app-main .follow-page-shell .follow-page-header[style*="position: sticky"] {
     top: 0 !important;
   }
 
@@ -1989,17 +2189,6 @@ html:has(dialog[open]) {
 }
 .hover-brighten:hover {
   filter: brightness(1.35);
-}
-
-/* Media grid thumbnail — zoom + dim on hover */
-.media-grid-item img,
-.media-grid-item video {
-  transition: transform 0.25s ease, filter 0.25s ease;
-}
-.media-grid-item:hover img,
-.media-grid-item:hover video {
-  transform: scale(1.05);
-  filter: brightness(0.9);
 }
 
 /* Onboarding follow-list row — subtle rounded hover, no border. */

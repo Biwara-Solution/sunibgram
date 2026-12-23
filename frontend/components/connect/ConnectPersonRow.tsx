@@ -39,7 +39,7 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
             </div>
           </div>
 
-          <FollowButton userId={person.userId} initialFollowing={person.isFollowing} />
+          <FollowButton userId={person.userId} username={person.username} initialFollowing={person.isFollowing} />
         </div>
 
         {person.bio && (

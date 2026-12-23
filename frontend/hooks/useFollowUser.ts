@@ -1,72 +1,85 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import { followUser, unfollowUser } from '@/lib/services/follows';
 import type { UserProfile } from '@/lib/services/profile';
 import { patchPostsBy } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
+import { requestedKey } from './useFollowRequests';
 
-function isProfileQueryKey(value: number | string | null | undefined): value is number | string {
-  return value !== null && value !== undefined && value !== '';
-}
-
-export function useFollowUser(
-  userId: number | string | null | undefined,
-  profileQueryKeys: Array<number | string | null | undefined> = [userId]
-) {
+/** Follow and unfollow. The screen changes at once, and goes back if the server refuses. */
+export function useFollowUser(userId: number) {
   const token = useAuthStore((s) => s.token);
   const myId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
-  const resolvedProfileQueryKeys = profileQueryKeys.filter(isProfileQueryKey);
 
-  function patchTarget(is_following: boolean, delta: number) {
-    patchPostsBy(queryClient, Number(userId), (post) => ({ ...post, is_following }));
-    resolvedProfileQueryKeys.forEach((profileQueryKey) => {
-      queryClient.setQueryData<UserProfile>(['profile', profileQueryKey], (old) =>
-        old ? { ...old, is_following, followers_count: Math.max(0, (old.followers_count ?? 0) + delta) } : old
-      );
-    });
-  }
-
-  function patchMe(delta: number) {
-    queryClient.setQueryData<UserProfile>(['profile', 'me'], (old) =>
-      old ? { ...old, following_count: Math.max(0, (old.following_count ?? 0) + delta) } : old
+  const setFollowing = (is_following: boolean) => {
+    const by = is_following ? 1 : -1;
+    patchPostsBy(queryClient, userId, (post) => ({ ...post, is_following }));
+    queryClient.setQueryData<UserProfile>(['profile', userId], (old) =>
+      old && { ...old, is_following, followers_count: Math.max(0, (old.followers_count ?? 0) + by) }
     );
-  }
+    queryClient.setQueryData<UserProfile>(['profile', 'me'], (old) =>
+      old && { ...old, following_count: Math.max(0, (old.following_count ?? 0) + by) }
+    );
+  };
 
-  function invalidateAll() {
-    resolvedProfileQueryKeys.forEach((profileQueryKey) => {
-      void queryClient.invalidateQueries({ queryKey: ['profile', profileQueryKey] });
+  const setRequested = (requested: boolean) =>
+    queryClient.setQueryData<number[]>(requestedKey, (ids = []) => {
+      const others = ids.filter((id) => id !== userId);
+      return requested ? [...others, userId] : others;
     });
-    void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });
-    void queryClient.invalidateQueries({ queryKey: ['followers', userId] });
-    if (myId) void queryClient.invalidateQueries({ queryKey: ['following', myId] });
-  }
+
+  const isRequested = () => !!queryClient.getQueryData<number[]>(requestedKey)?.includes(userId);
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+    // An open list keeps its rows, so a wrong tap can be taken back.
+    void queryClient.invalidateQueries({ queryKey: ['followers', userId], refetchType: 'none' });
+    void queryClient.invalidateQueries({ queryKey: ['following', myId], refetchType: 'none' });
+  };
 
   const follow = useMutation({
-    mutationFn: () => {
-      if (!token || userId === null || userId === undefined || userId === '') {
-        throw new Error('A valid user id is required to follow this user.');
-      }
-
-      return followUser(userId, token);
+    mutationFn: () => followUser(userId, token!),
+    onMutate: () => {
+      const asks = !!queryClient.getQueryData<UserProfile>(['profile', userId])?.is_private;
+      if (asks) setRequested(true);
+      else setFollowing(true);
+      return { asks };
     },
-    onMutate: () => { patchTarget(true, 1); patchMe(1); },
-    onError: () => { patchTarget(false, -1); patchMe(-1); },
-    onSuccess: invalidateAll,
+    onSuccess: ({ requested }, _v, { asks }) => {
+      if (requested !== asks) setFollowing(!requested);
+      if (requested || asks) {
+        setRequested(requested);
+        // The list may have been on its way when this began.
+        void queryClient.invalidateQueries({ queryKey: requestedKey });
+      }
+      refresh();
+    },
+    onError: (error, _v, context) => {
+      if (context?.asks) setRequested(false);
+      else setFollowing(false);
+      toast.error(errorText(error, "Couldn't follow. Try again."));
+    },
   });
 
+  /** Also takes back a request that nobody answered yet. */
   const unfollow = useMutation({
-    mutationFn: () => {
-      if (!token || userId === null || userId === undefined || userId === '') {
-        throw new Error('A valid user id is required to unfollow this user.');
-      }
-
-      return unfollowUser(userId, token);
+    mutationFn: () => unfollowUser(userId, token!),
+    onMutate: () => {
+      const asked = isRequested();
+      if (asked) setRequested(false);
+      else setFollowing(false);
+      return { asked };
     },
-    onMutate: () => { patchTarget(false, -1); patchMe(-1); },
-    onError: () => { patchTarget(true, 1); patchMe(1); },
-    onSuccess: invalidateAll,
+    onSuccess: refresh,
+    onError: (_error, _v, context) => {
+      if (context?.asked) setRequested(true);
+      else setFollowing(true);
+      toast.error(context?.asked ? "Couldn't cancel the request. Try again." : "Couldn't unfollow. Try again.");
+    },
   });
 
   return { follow, unfollow };

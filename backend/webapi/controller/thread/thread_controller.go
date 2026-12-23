@@ -418,7 +418,7 @@ func (c *ThreadController) GetMyPosts(ctx *fiber.Ctx) error {
 	cursor, limit := ctrlshared.ParseCursor(ctx)
 	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
 		AuthorID: userID,
-		Types:    []threadmodel.ThreadType{threadmodel.ThreadTypePost, threadmodel.ThreadTypeRepost},
+		Types:    []threadmodel.ThreadType{threadmodel.ThreadTypePost},
 	}, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)

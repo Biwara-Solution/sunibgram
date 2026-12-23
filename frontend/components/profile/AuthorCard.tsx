@@ -42,6 +42,7 @@ export function AuthorCard({ postId }: { postId: number }) {
             userId={author.id}
             username={author.username}
             initialFollowing={!!author.is_following}
+            isPrivate={author.is_private}
           />
           <MessageButton userId={author.id} />
         </div>

@@ -1,35 +1,36 @@
 'use client';
 
 import Link from 'next/link';
-import { useMyProfile } from '@/hooks/useMyProfile';
-import type { ExplorePerson } from '@/lib/services/explore';
+import { useAuthStore } from '@/stores/authStore';
 import { Avatar } from './Avatar';
 import { FacultyTag } from './FacultyTag';
 import { FollowButton } from './FollowButton';
 
-function useReason(person: ExplorePerson): string {
-  const { data: me } = useMyProfile();
-  if (person.mutualCount === 1) return '1 person you follow follows them';
-  if (person.mutualCount > 1) return `${person.mutualCount} people you follow follow them`;
-  if (person.faculty && person.faculty === me?.faculty?.faculty_name) return 'In your faculty';
-  return person.name;
+interface PersonRowProps {
+  userId: number;
+  username: string;
+  avatarUrl?: string | null;
+  faculty?: string | null;
+  isFollowing: boolean;
+  /** The second line: a name, or why this person is in the list. */
+  text: string;
 }
 
-export function PersonRow({ person }: { person: ExplorePerson }) {
-  const reason = useReason(person);
+export function PersonRow({ userId, username, avatarUrl, faculty, isFollowing, text }: PersonRowProps) {
+  const isMe = useAuthStore((s) => s.user?.id) === userId;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '9px 0' }}>
-      <Avatar username={person.username} avatarUrl={person.userProfilePic} size={36} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Link href={`/profile/${person.userId}`} className="link truncate" style={{ fontSize: 14.5, fontWeight: 600 }}>
-            {person.username}
+    <div className="person-row">
+      <Avatar username={username} avatarUrl={avatarUrl} size={36} />
+      <div>
+        <p>
+          <Link href={`/profile/${userId}`} className="link truncate">
+            {username}
           </Link>
-          <FacultyTag name={person.faculty} />
-        </div>
-        <div style={{ color: 'var(--ter)', fontSize: 13, lineHeight: '18px' }}>{reason}</div>
+          <FacultyTag name={faculty} />
+        </p>
+        <p className="truncate">{text}</p>
       </div>
-      <FollowButton userId={person.userId} username={person.username} initialFollowing={person.isFollowing} />
+      {!isMe && <FollowButton userId={userId} username={username} initialFollowing={isFollowing} />}
     </div>
   );
 }

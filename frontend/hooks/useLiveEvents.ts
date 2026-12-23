@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { receivedKey, requestedKey } from '@/hooks/useFollowRequests';
 import { openLiveSocket, type LiveEvent } from '@/lib/liveSocket';
 import type { ChatMessage, ChatRoom } from '@/lib/services/chat';
 import type { NotificationItem, PaginatedNotificationResponse } from '@/lib/services/notifications';
@@ -175,5 +176,11 @@ function newNotification(queryClient: QueryClient, { Notification: n, Actor: act
     const [first, ...rest] = old.pages;
     return { ...old, pages: [{ ...first, data: [item, ...first.data] }, ...rest] };
   });
+  if (n.Type === 'follow_request') void queryClient.invalidateQueries({ queryKey: receivedKey });
+  if (n.Type === 'follow_accepted') {
+    void queryClient.invalidateQueries({ queryKey: requestedKey });
+    void queryClient.invalidateQueries({ queryKey: ['profile', actor.user_id] });
+    queryClient.removeQueries({ queryKey: ['threads', actor.user_id] });
+  }
   useNotificationStore.getState().increment();
 }

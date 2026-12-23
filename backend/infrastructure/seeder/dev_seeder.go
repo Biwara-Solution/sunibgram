@@ -160,4 +160,13 @@ func seedDevFollows(db *gorm.DB, users map[string]usermodel.User) {
 			log.Printf("dev seeder: follow %s→%s failed: %v", e.follower, e.following, err)
 		}
 	}
+	if err := db.Exec(`INSERT INTO user_stats (user_id, follower_count, following_count)
+		SELECT user_id,
+			(SELECT count(*) FROM user_relationships WHERE following_id = users.user_id),
+			(SELECT count(*) FROM user_relationships WHERE follower_id = users.user_id)
+		FROM users
+		ON CONFLICT (user_id) DO UPDATE
+		SET follower_count = excluded.follower_count, following_count = excluded.following_count`).Error; err != nil {
+		log.Printf("dev seeder: follow counts failed: %v", err)
+	}
 }

@@ -130,6 +130,14 @@ func TestReplyIsHiddenWithThePostItAnswers(t *testing.T) {
 	if len(page.Threads) != 0 {
 		t.Error("a reply to a private account must be hidden from a stranger")
 	}
+	must(t, db.Exec("DELETE FROM threads WHERE thread_id = ?", question).Error)
+	for viewer, want := range map[uint]int{2: 1, 3: 0} {
+		page, err = repo.List(ctx, viewer, replies, "", 10)
+		must(t, err)
+		if len(page.Threads) != want {
+			t.Errorf("after the post is deleted, person %d must find %d replies, got %d", viewer, want, len(page.Threads))
+		}
+	}
 }
 
 func TestListsShowChangesAtOnce(t *testing.T) {

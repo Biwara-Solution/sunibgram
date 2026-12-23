@@ -10,6 +10,8 @@ import { PersonRow } from '@/components/shared/PersonRow';
 import { useTrendingEvents } from '@/hooks/useEventsFeed';
 import { useSuggestedPeoplePreview } from '@/hooks/useExplore';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useMyProfile } from '@/hooks/useMyProfile';
+import type { ExplorePerson } from '@/lib/services/explore';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -26,9 +28,16 @@ export function RightPanel() {
   return fits ? <Panel /> : null;
 }
 
+function reason({ mutualCount, faculty, name }: ExplorePerson, myFaculty?: string): string {
+  if (mutualCount === 1) return '1 person you follow follows them';
+  if (mutualCount > 1) return `${mutualCount} people you follow follow them`;
+  return faculty && faculty === myFaculty ? 'In your faculty' : name;
+}
+
 function Panel() {
   const router = useRouter();
   const postId = Number(/^\/thread\/(\d+)/.exec(usePathname())?.[1]);
+  const { data: me } = useMyProfile();
   const people = useSuggestedPeoplePreview().data ?? [];
   const { data: events = [] } = useTrendingEvents();
   const [openedAt] = useState(Date.now);
@@ -54,7 +63,15 @@ function Panel() {
         <section>
           <h2>People you may know</h2>
           {people.map((person) => (
-            <PersonRow key={person.userId} person={person} />
+            <PersonRow
+              key={person.userId}
+              userId={person.userId}
+              username={person.username}
+              avatarUrl={person.userProfilePic}
+              faculty={person.faculty}
+              isFollowing={person.isFollowing}
+              text={reason(person, me?.faculty?.faculty_name)}
+            />
           ))}
         </section>
       )}

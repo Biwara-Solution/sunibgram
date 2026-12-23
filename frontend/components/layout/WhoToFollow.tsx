@@ -82,7 +82,7 @@ export function WhoToFollow({ bare = false }: WhoToFollowProps) {
               </div>
             </div>
 
-            <FollowButton userId={person.userId} initialFollowing={person.isFollowing} />
+            <FollowButton userId={person.userId} username={person.username} initialFollowing={person.isFollowing} />
           </div>
         ))}
       </div>

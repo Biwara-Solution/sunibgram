@@ -1,0 +1,50 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { blockUser, unblockUser } from '@/lib/services/blocks';
+import { muteUser, unmuteUser } from '@/lib/services/mutes';
+import type { UserProfile } from '@/lib/services/profile';
+import { removePostsBy } from '@/lib/threadCache';
+import { useAuthStore } from '@/stores/authStore';
+
+const ACTIONS = {
+  mute: { flag: 'is_muted', on: muteUser, off: unmuteUser, done: ['Muted', 'Unmuted'] },
+  block: { flag: 'is_blocked', on: blockUser, off: unblockUser, done: ['Blocked', 'Unblocked'] },
+} as const;
+
+/** Mute and block, from someone's profile. */
+export function useAccountAction(userId: number, username: string) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+
+  const set = (kind: keyof typeof ACTIONS, on: boolean) =>
+    queryClient.setQueryData<UserProfile>(['profile', userId], (old) => old && { ...old, [ACTIONS[kind].flag]: on });
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: ({ kind, on }: { kind: keyof typeof ACTIONS; on: boolean }) =>
+      (on ? ACTIONS[kind].on : ACTIONS[kind].off)(userId, token!),
+    onMutate: ({ kind, on }) => {
+      // Their posts load as soon as the block is gone here, so it has to be gone on the server first.
+      if (kind === 'mute' || on) set(kind, on);
+    },
+    onError: (_error, { kind, on }) => {
+      set(kind, !on);
+      toast.error("Couldn't save that. Try again.");
+    },
+    onSuccess: (_data, { kind, on }) => {
+      if (kind === 'block') {
+        queryClient.removeQueries({ queryKey: ['threads', userId] });
+        void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });
+      }
+      if (on) removePostsBy(queryClient, userId);
+      else set(kind, false);
+      toast(`${ACTIONS[kind].done[on ? 0 : 1]} ${username}`, {
+        action: on ? { label: 'Undo', onClick: () => mutate({ kind, on: false }) } : undefined,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+    },
+  });
+
+  return { act: mutate, isPending };
+}
