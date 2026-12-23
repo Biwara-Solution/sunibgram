@@ -125,7 +125,9 @@ else            → fiber.StatusBadRequest
 
 **Mutation responses** — `fiber.Map{"message": "xxx successfully"}`. GET endpoints return full DTOs.
 
-**Counters** — `gorm.Expr("GREATEST(count - 1, 0)")` for decrement. Then drop the cached post with `ForgetPosts`.
+**Counters** — save or delete the record and change its number in one transaction, and only when a row was really added or removed (`InteractionRepo.Add/Remove`, `addToFollowCounts`, `addToMemberCount`). Then drop the cached copy (`ForgetPosts` for a post).
+
+**Search cache** — search pages are kept per person for a minute. After a follow, block, mute or join call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes use it.
 
 **Live events** — `hub.Send(userIDs, event, payload)` in `infrastructure/socket/hub.go` reaches people on every server through one Redis channel. Always address people, never rooms: read the members with `MemberIDs`, so someone who left gets nothing. A connection that falls 64 events behind is closed, and the app connects again and loads what it missed. Signing out closes the connection (`EndSessions`). `webapi/socket/socket.go` accepts only typing events from the app. In the frontend there is one connection, opened by `hooks/useLiveEvents.ts`; add new events there.
 

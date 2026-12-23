@@ -113,9 +113,6 @@ func (s *CommunityRequestService) Approve(ctx context.Context, communityID, admi
 	if err := s.memberRepo.Save(member); err != nil {
 		return err
 	}
-	if err := s.memberRepo.UpdateMemberCount(communityID, 1); err != nil {
-		return err
-	}
 	return nil
 }
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -80,32 +81,27 @@ func (r *followRepository) Follow(followerID, followingID uint) error {
 		return errors.New("cannot follow yourself")
 	}
 
-	rel := userrelationshipmodel.UserRelationship{FollowerID: followerID, FollowingID: followingID}
-	if err := r.writeDB.Create(&rel).Error; err != nil {
-		return errors.New("already following")
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		result := tx.Clauses(clause.OnConflict{DoNothing: true}).
+			Create(&userrelationshipmodel.UserRelationship{FollowerID: followerID, FollowingID: followingID})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("already following")
+		}
+		return addToFollowCounts(tx, followerID, followingID, 1)
+	}); err != nil {
+		return err
 	}
 
-	// atomic DB counter update for both users
-	r.writeDB.Exec(`
-		INSERT INTO user_stats (user_id, follower_count, following_count)
-		VALUES (?, 1, 0)
-		ON CONFLICT (user_id) DO UPDATE SET follower_count = user_stats.follower_count + 1
-	`, followingID)
-	r.writeDB.Exec(`
-		INSERT INTO user_stats (user_id, follower_count, following_count)
-		VALUES (?, 0, 1)
-		ON CONFLICT (user_id) DO UPDATE SET following_count = user_stats.following_count + 1
-	`, followerID)
-
-	// patch Redis cache for both
-	r.patchStatCache(followerID, 0, 1)
-	r.patchStatCache(followingID, 1, 0)
+	r.cache.Delete(context.Background(), userStatKey(followerID), userStatKey(followingID))
 	r.invalidateFollowLists(followerID, followingID)
 	ctx := context.Background()
 	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
 	r.cache.Delete(ctx, userFollowingKey(followerID))
 	r.cache.Delete(ctx, userFollowingSetKey(followerID))
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, followerID)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
 		infrarepoShared.FollowViewerTag(followingID),
@@ -114,31 +110,55 @@ func (r *followRepository) Follow(followerID, followingID uint) error {
 }
 
 func (r *followRepository) Unfollow(followerID, followingID uint) error {
-	result := r.writeDB.Delete(&userrelationshipmodel.UserRelationship{}, "follower_id = ? AND following_id = ?", followerID, followingID)
-	if result.RowsAffected == 0 {
-		return errors.New("not following")
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		result := tx.Delete(&userrelationshipmodel.UserRelationship{}, "follower_id = ? AND following_id = ?", followerID, followingID)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("not following")
+		}
+		return addToFollowCounts(tx, followerID, followingID, -1)
+	}); err != nil {
+		return err
 	}
 
-	r.writeDB.Exec(`
-		UPDATE user_stats SET follower_count = GREATEST(follower_count - 1, 0) WHERE user_id = ?
-	`, followingID)
-	r.writeDB.Exec(`
-		UPDATE user_stats SET following_count = GREATEST(following_count - 1, 0) WHERE user_id = ?
-	`, followerID)
-
-	r.patchStatCache(followerID, 0, -1)
-	r.patchStatCache(followingID, -1, 0)
+	r.cache.Delete(context.Background(), userStatKey(followerID), userStatKey(followingID))
 	r.invalidateFollowLists(followerID, followingID)
 	ctx := context.Background()
 	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
 	r.cache.Delete(ctx, userFollowingKey(followerID))
 	r.cache.Delete(ctx, userFollowingSetKey(followerID))
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, followerID)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
 		infrarepoShared.FollowViewerTag(followingID),
 	)
 	return nil
+}
+
+// addToFollowCounts writes both rows in the order of the ids, so two people who follow each other
+// at the same moment never wait for one another.
+func addToFollowCounts(tx *gorm.DB, followerID, followingID uint, delta int) error {
+	add := func(userID uint, followers, following int) error {
+		return tx.Exec(`
+			INSERT INTO user_stats AS s (user_id, follower_count, following_count)
+			VALUES (?, GREATEST(?, 0), GREATEST(?, 0))
+			ON CONFLICT (user_id) DO UPDATE SET
+				follower_count = GREATEST(s.follower_count + ?, 0),
+				following_count = GREATEST(s.following_count + ?, 0)
+		`, userID, followers, following, followers, following).Error
+	}
+	if followerID < followingID {
+		if err := add(followerID, 0, delta); err != nil {
+			return err
+		}
+		return add(followingID, delta, 0)
+	}
+	if err := add(followingID, delta, 0); err != nil {
+		return err
+	}
+	return add(followerID, 0, delta)
 }
 
 func (r *followRepository) Exists(followerID, followingID uint) (bool, error) {
@@ -472,18 +492,4 @@ func (r *followRepository) invalidateFollowLists(followerID, followingID uint) {
 		infrarepoShared.FollowListUserTag(followerID, "following"),
 		infrarepoShared.FollowListUserTag(followingID, "followers"),
 	)
-}
-
-func (r *followRepository) patchStatCache(userID uint, followerDelta, followingDelta int) {
-	ctx := context.Background()
-	key := userStatKey(userID)
-	var stat userstatmodel.UserStat
-	if err := r.cache.Get(ctx, key, &stat); err != nil {
-		if err := r.writeDB.FirstOrCreate(&stat, userstatmodel.UserStat{UserID: userID}).Error; err != nil {
-			return
-		}
-	}
-	stat.FollowerCount = max(stat.FollowerCount+followerDelta, 0)
-	stat.FollowingCount = max(stat.FollowingCount+followingDelta, 0)
-	r.cache.Set(ctx, key, stat, r.ttl)
 }

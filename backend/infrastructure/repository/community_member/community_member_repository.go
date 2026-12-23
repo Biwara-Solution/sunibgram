@@ -38,7 +38,20 @@ type cachedCommunityMembers struct {
 }
 
 func (r *communityMemberRepository) Save(member *communitymembermodel.CommunityMember) error {
-	return r.SaveWithTx(r.writeDB, member)
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(member)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("already a member")
+		}
+		return addToMemberCount(tx, member.CommunityID, 1)
+	}); err != nil {
+		return err
+	}
+	r.invalidateCommunityMemberChange(member.CommunityID, member.UserID)
+	return nil
 }
 
 func (r *communityMemberRepository) SaveWithTx(tx *gorm.DB, member *communitymembermodel.CommunityMember) error {
@@ -212,12 +225,17 @@ func (r *communityMemberRepository) FindTopMembers(communityID uint, limit int) 
 }
 
 func (r *communityMemberRepository) Delete(communityID, userID uint) error {
-	result := r.writeDB.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
-	if result.RowsAffected == 0 {
-		return errors.New("member not found")
-	}
-	if result.Error != nil {
-		return result.Error
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		result := tx.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("member not found")
+		}
+		return addToMemberCount(tx, communityID, -1)
+	}); err != nil {
+		return err
 	}
 	r.invalidateCommunityMemberChange(communityID, userID)
 	return nil
@@ -283,25 +301,12 @@ func (r *communityMemberRepository) CountAdmins(communityID uint) (int64, error)
 	return count, nil
 }
 
-func (r *communityMemberRepository) UpdateMemberCount(communityID uint, delta int) error {
-	var expr interface{}
-	if delta >= 0 {
-		expr = gorm.Expr("member_count + ?", delta)
-	} else {
-		expr = gorm.Expr("GREATEST(member_count + ?, 0)", delta)
-	}
-	if err := r.writeDB.Model(&communitymodel.Community{}).
-		Where("community_id = ?", communityID).
-		UpdateColumn("member_count", expr).Error; err != nil {
-		return err
-	}
-	// Lists of communities show the new number when their entry expires.
-	if r.cache != nil {
-		_ = r.cache.Delete(context.Background(), communityrepo.CommunityIDKey(communityID))
-	}
-	return nil
+func addToMemberCount(tx *gorm.DB, communityID uint, delta int) error {
+	return tx.Model(&communitymodel.Community{}).Where("community_id = ?", communityID).
+		UpdateColumn("member_count", gorm.Expr("GREATEST(member_count + ?, 0)", delta)).Error
 }
 
+// Lists of communities show the new number when their entry expires.
 func (r *communityMemberRepository) invalidateCommunityMemberChange(communityID, userID uint) {
 	if r.cache == nil {
 		return
@@ -312,7 +317,7 @@ func (r *communityMemberRepository) invalidateCommunityMemberChange(communityID,
 		infrarepoShared.CommunityMembersTag(communityID),
 		infrarepoShared.CommunityListsByUserTag(userID),
 	)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }
 
 func (r *communityMemberRepository) invalidateCommunityMemberRole(communityID uint) {

@@ -89,7 +89,11 @@ func (r *exploreRepository) ExploreSearch(ctx context.Context, query string, req
 	result = exploremodel.ExploreResult{Users: users, Threads: threads}
 	if r.cache != nil {
 		if err := r.cache.Set(ctx, key, result, exploreSearchTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreGlobalTag(), key)
+			var viewer uint
+			if requesterID != nil {
+				viewer = *requesterID
+			}
+			r.registerKey(ctx, viewer, key)
 		}
 	}
 	return &result, nil
@@ -116,7 +120,7 @@ func (r *exploreRepository) FindPeople(ctx context.Context, query string, reques
 	}
 	if r.cache != nil {
 		if err := r.cache.Set(ctx, key, users, r.ttl); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreGlobalTag(), key)
+			r.registerKey(ctx, requesterID, key)
 		}
 	}
 	return users, nil
@@ -172,7 +176,7 @@ func (r *exploreRepository) FindCommunities(ctx context.Context, query string, r
 	result = cachedExploreCommunities{Communities: communities, Total: total}
 	if r.cache != nil {
 		if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreGlobalTag(), key)
+			r.registerKey(ctx, requesterID, key)
 		}
 	}
 	return communities, total, nil
@@ -212,7 +216,7 @@ func (r *exploreRepository) FindFacultySuggestions(ctx context.Context, requeste
 	}
 
 	users := mapExploreUserRows(rows)
-	r.cacheSuggestions(ctx, key, users)
+	r.cacheSuggestions(ctx, requesterID, key, users)
 	return users, nil
 }
 
@@ -251,12 +255,13 @@ func (r *exploreRepository) FindMutualSuggestions(ctx context.Context, requester
 	}
 
 	users := mapExploreUserRows(rows)
-	r.cacheSuggestions(ctx, key, users)
+	r.cacheSuggestions(ctx, requesterID, key, users)
 	return users, nil
 }
 
 // FindRandomSuggestions returns random people on the app whom the requester does
 // not already follow. Used as the last-resort fallback for the preview widget.
+// shortcut: it sorts everyone, 75 ms with 100,000 people. Pick a random starting id when the app grows past that.
 func (r *exploreRepository) FindRandomSuggestions(ctx context.Context, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {
 	limit, offset := clampExploreLimitOffset(limit, page)
 
@@ -285,7 +290,7 @@ func (r *exploreRepository) FindRandomSuggestions(ctx context.Context, requester
 	}
 
 	users := mapExploreUserRows(rows)
-	r.cacheSuggestions(ctx, key, users)
+	r.cacheSuggestions(ctx, requesterID, key, users)
 	return users, nil
 }
 
@@ -328,13 +333,17 @@ func (r *exploreRepository) getCachedSuggestions(ctx context.Context, key string
 	return nil, false
 }
 
-func (r *exploreRepository) cacheSuggestions(ctx context.Context, key string, users []exploremodel.ExploreUserResult) {
+func (r *exploreRepository) cacheSuggestions(ctx context.Context, requesterID uint, key string, users []exploremodel.ExploreUserResult) {
 	if r.cache == nil {
 		return
 	}
 	if err := r.cache.Set(ctx, key, users, r.ttl); err == nil {
-		r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreGlobalTag(), key)
+		r.registerKey(ctx, requesterID, key)
 	}
+}
+
+func (r *exploreRepository) registerKey(ctx context.Context, viewerID uint, key string) {
+	r.cache.RegisterCacheKeyMany(ctx, []string{infrarepoShared.ExploreGlobalTag(), infrarepoShared.ExploreViewerTag(viewerID)}, key)
 }
 
 // clampExploreLimitOffset normalizes the limit/page pair and returns the

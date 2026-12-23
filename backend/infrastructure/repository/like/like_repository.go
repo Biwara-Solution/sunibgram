@@ -6,7 +6,6 @@ import (
 	"gorm.io/gorm"
 
 	likemodel "github.com/sunibgram/domain/model/like"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
@@ -24,11 +23,10 @@ func NewLikeRepository(writeDB, readDB *gorm.DB, c *cache.Cache) likerepoiface.I
 }
 
 func (r *LikeRepository) Save(like *likemodel.Like) error {
-	if err := r.base.SaveRecord(like); err != nil {
+	added, err := r.base.Add(like, like.ThreadID, "like_count")
+	if err != nil || !added {
 		return err
 	}
-	r.base.WriteDB.Model(&threadmodel.Thread{}).Where("thread_id = ?", like.ThreadID).
-		UpdateColumn("like_count", gorm.Expr("like_count + 1"))
 	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, like.ThreadID, "like_count", 1)
 	hashtagrepo.PatchHashtagCounterByThreadID(r.base.WriteDB, r.base.Cache, like.ThreadID, "like_count", 1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, like.ThreadID)
@@ -36,11 +34,10 @@ func (r *LikeRepository) Save(like *likemodel.Like) error {
 }
 
 func (r *LikeRepository) Delete(userID, threadID uint) error {
-	if err := r.base.DeleteRecord(userID, threadID, &likemodel.Like{}); err != nil {
+	removed, err := r.base.Remove(userID, threadID, &likemodel.Like{}, "like_count")
+	if err != nil || !removed {
 		return err
 	}
-	r.base.WriteDB.Model(&threadmodel.Thread{}).Where("thread_id = ?", threadID).
-		UpdateColumn("like_count", gorm.Expr("GREATEST(like_count - 1, 0)"))
 	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, threadID, "like_count", -1)
 	hashtagrepo.PatchHashtagCounterByThreadID(r.base.WriteDB, r.base.Cache, threadID, "like_count", -1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, threadID)

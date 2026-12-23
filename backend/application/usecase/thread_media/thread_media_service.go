@@ -53,44 +53,10 @@ func (s *ThreadMediaService) Upload(ctx context.Context, threadID, userID uint, 
 	}
 
 	if err := s.mediaRepo.SaveAll(media); err != nil {
+		s.deleteFiles(ctx, media)
 		return nil, err
 	}
 	return media, nil
-}
-
-// Update deletes all existing media for the thread and uploads the new set.
-func (s *ThreadMediaService) Update(ctx context.Context, threadID, userID uint, files []*multipart.FileHeader) error {
-	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
-		return err
-	}
-
-	thread, err := s.threadRepo.FindByID(threadID)
-	if err != nil {
-		return errors.New("thread not found")
-	}
-	if thread.UserID != userID {
-		return errors.New("forbidden")
-	}
-
-	existing, _ := s.mediaRepo.FindByThreadID(threadID)
-	for _, m := range existing {
-		if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
-			log.Printf("thread media orphan: %s: %v", m.ObjectName, err)
-		}
-	}
-	_ = s.mediaRepo.DeleteByThreadID(threadID)
-
-	_, prefix, err := s.storage.ResolveBucketAndPrefix("post")
-	if err != nil {
-		return err
-	}
-
-	media, err := s.uploadFiles(ctx, threadID, prefix, files)
-	if err != nil {
-		return err
-	}
-
-	return s.mediaRepo.SaveAll(media)
 }
 
 func (s *ThreadMediaService) UpdateGranular(ctx context.Context, threadID, userID uint, keepIDs []uint, files []*multipart.FileHeader) error {
@@ -133,33 +99,41 @@ func (s *ThreadMediaService) UpdateGranular(ctx context.Context, threadID, userI
 		}
 	}
 
-	if len(deleteIDs) > 0 {
-		deleted, err := s.mediaRepo.DeleteByIDs(deleteIDs)
+	// The new files are safe before the old ones go, so a failed upload loses nothing.
+	if len(files) > 0 {
+		_, prefix, err := s.storage.ResolveBucketAndPrefix("post")
 		if err != nil {
 			return err
 		}
-		for _, m := range deleted {
-			if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
-			log.Printf("thread media orphan: %s: %v", m.ObjectName, err)
+		media, err := s.uploadFiles(ctx, threadID, prefix, files)
+		if err != nil {
+			return err
 		}
+		if err := s.mediaRepo.SaveAll(media); err != nil {
+			s.deleteFiles(ctx, media)
+			return err
 		}
 	}
-
-	if len(files) == 0 {
+	if len(deleteIDs) == 0 {
 		return nil
 	}
-
-	_, prefix, err := s.storage.ResolveBucketAndPrefix("post")
+	deleted, err := s.mediaRepo.DeleteByIDs(deleteIDs)
 	if err != nil {
 		return err
 	}
+	s.deleteFiles(ctx, deleted)
+	return nil
+}
 
-	media, err := s.uploadFiles(ctx, threadID, prefix, files)
-	if err != nil {
-		return err
+func (s *ThreadMediaService) deleteFiles(ctx context.Context, media []threadmediamodel.ThreadMedia) {
+	for _, m := range media {
+		if m.ObjectName == "" {
+			continue
+		}
+		if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
+			log.Printf("thread media orphan: %s: %v", m.ObjectName, err)
+		}
 	}
-
-	return s.mediaRepo.SaveAll(media)
 }
 
 func (s *ThreadMediaService) uploadFiles(ctx context.Context, threadID uint, prefix string, files []*multipart.FileHeader) ([]threadmediamodel.ThreadMedia, error) {
@@ -211,6 +185,7 @@ func (s *ThreadMediaService) uploadFiles(ctx context.Context, threadID uint, pre
 	close(errCh)
 	for err := range errCh {
 		if err != nil {
+			s.deleteFiles(ctx, media)
 			return nil, err
 		}
 	}
@@ -222,12 +197,11 @@ func (s *ThreadMediaService) DeleteByThread(ctx context.Context, threadID uint) 
 	if err != nil {
 		return err
 	}
-	for _, m := range media {
-		if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
-			log.Printf("thread media orphan: %s: %v", m.ObjectName, err)
-		}
+	if err := s.mediaRepo.DeleteByThreadID(threadID); err != nil {
+		return err
 	}
-	return s.mediaRepo.DeleteByThreadID(threadID)
+	s.deleteFiles(ctx, media)
+	return nil
 }
 
 func (s *ThreadMediaService) GetByThreadID(threadID uint) ([]threadmediamodel.ThreadMedia, error) {
@@ -266,11 +240,7 @@ func (s *ThreadMediaService) Delete(ctx context.Context, threadID, userID uint, 
 	if err != nil {
 		return err
 	}
-	for _, m := range deleted {
-		if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
-			log.Printf("thread media orphan: %s: %v", m.ObjectName, err)
-		}
-	}
+	s.deleteFiles(ctx, deleted)
 	return nil
 }
 

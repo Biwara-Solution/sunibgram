@@ -103,6 +103,11 @@ func ExploreGlobalTag() string {
 	return "tag:explore:global"
 }
 
+// ExploreViewerTag covers the explore:* keys of one person.
+func ExploreViewerTag(viewerID uint) string {
+	return fmt.Sprintf("tag:explore:viewer:%d", viewerID)
+}
+
 // CommunityListsByUserTag covers community:created:<uid>:* and
 // community:joined:<uid>:* for one user's community membership listings.
 func CommunityListsByUserTag(userID uint) string {

@@ -62,9 +62,6 @@ func (s *CommunityMemberService) Join(ctx context.Context, communityID, userID u
 	if err := s.memberRepo.Save(member); err != nil {
 		return err
 	}
-	if err := s.memberRepo.UpdateMemberCount(communityID, 1); err != nil {
-		return err
-	}
 	return nil
 }
 
@@ -90,9 +87,6 @@ func (s *CommunityMemberService) Leave(ctx context.Context, communityID, userID 
 		}
 	}
 	if err := s.memberRepo.Delete(communityID, userID); err != nil {
-		return err
-	}
-	if err := s.memberRepo.UpdateMemberCount(communityID, -1); err != nil {
 		return err
 	}
 	return nil
@@ -187,9 +181,6 @@ func (s *CommunityMemberService) RemoveMember(ctx context.Context, communityID, 
 		return errors.New("member not found")
 	}
 	if err := s.memberRepo.Delete(communityID, targetUserID); err != nil {
-		return err
-	}
-	if err := s.memberRepo.UpdateMemberCount(communityID, -1); err != nil {
 		return err
 	}
 	return nil

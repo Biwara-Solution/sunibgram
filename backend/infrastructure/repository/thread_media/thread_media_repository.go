@@ -11,7 +11,6 @@ import (
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	threadmediarepoiface "github.com/sunibgram/domain/repository/thread_media"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 // Thread media is immutable for the life of a thread (set at creation, dropped
@@ -40,7 +39,6 @@ func (r *ThreadMediaRepository) SaveAll(media []threadmediamodel.ThreadMedia) er
 	if err := r.writeDB.Create(&media).Error; err != nil {
 		return err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia(uniqueThreadIDs(media))
 	return nil
 }
@@ -121,7 +119,6 @@ func (r *ThreadMediaRepository) DeleteByThreadID(threadID uint) error {
 	if err := r.writeDB.Where("thread_id = ?", threadID).Delete(&threadmediamodel.ThreadMedia{}).Error; err != nil {
 		return err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia([]uint{threadID})
 	return nil
 }
@@ -134,7 +131,6 @@ func (r *ThreadMediaRepository) DeleteByIDs(ids []uint) ([]threadmediamodel.Thre
 	if err := r.writeDB.Where("media_id IN ?", ids).Delete(&threadmediamodel.ThreadMedia{}).Error; err != nil {
 		return nil, err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia(uniqueThreadIDs(media))
 	return media, nil
 }

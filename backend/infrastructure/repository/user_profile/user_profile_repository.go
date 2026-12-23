@@ -46,7 +46,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 		r.invalidateUser(profile.UserID)
 		ctx := context.Background()
 		notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+		infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
 		if r.cache != nil {
 			_ = r.cache.InvalidateTags(ctx,
 				infrarepoShared.CommunityMembersGlobalTag(),
@@ -64,7 +64,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 	r.invalidateUser(profile.UserID)
 	ctx := context.Background()
 	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
 	if r.cache != nil {
 		_ = r.cache.InvalidateTags(ctx,
 			infrarepoShared.CommunityMembersGlobalTag(),

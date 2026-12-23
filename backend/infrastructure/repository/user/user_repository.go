@@ -77,7 +77,6 @@ func (r *UserRepository) Save(user *usermodel.User) error {
 		return err
 	}
 	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	return nil
 }
 
@@ -92,7 +91,6 @@ func (r *UserRepository) SaveWithProfile(user *usermodel.User, profile *userprof
 		return err
 	}
 	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	return nil
 }
 
@@ -145,7 +143,6 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 		)
 	}
 	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 	return nil
 }
 
@@ -217,7 +214,6 @@ func (r *UserRepository) UpdateInfo(userID uint, name, username string) error {
 	}
 	r.invalidateUser(userID)
 	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateUserThreadCaches(userID)
 	return nil
 }

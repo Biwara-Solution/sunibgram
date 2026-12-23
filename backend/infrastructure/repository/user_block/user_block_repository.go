@@ -65,7 +65,7 @@ func (r *userBlockRepository) Unblock(blockerID, blockedID uint) error {
 func (r *userBlockRepository) invalidate(blockerID, blockedID uint) {
 	ctx := context.Background()
 	r.cache.Delete(ctx, blockExistsKey(blockerID, blockedID))
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, blockerID, blockedID)
 }
 
 func (r *userBlockRepository) IsBlocked(viewerID, targetID uint) (bool, error) {

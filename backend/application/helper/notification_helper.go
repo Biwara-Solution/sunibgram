@@ -22,6 +22,23 @@ func HasTagAllMention(content string) bool {
 	return tagAllPattern.MatchString(content)
 }
 
+// At most this many notices are written at once. The rest wait, so a busy post never takes the
+// database connections the pages need.
+var notices = make(chan struct{}, 8)
+
+func inBackground(send func()) {
+	go func() {
+		notices <- struct{}{}
+		defer func() {
+			<-notices
+			if r := recover(); r != nil {
+				log.Printf("notification panic: %v", r)
+			}
+		}()
+		send()
+	}()
+}
+
 func SendCommentNotification(
 	notificationService notificationsvciface.INotificationService,
 	actorUserID uint,
@@ -51,12 +68,7 @@ func SendInteractionNotification(
 	}
 
 	ref := referenceID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("notification helper panic: %v", r)
-			}
-		}()
+	inBackground(func() {
 		_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
 			Type:            notificationType,
 			Message:         message,
@@ -64,7 +76,7 @@ func SendInteractionNotification(
 			RecipientUserID: recipientUserID,
 			ReferenceID:     &ref,
 		})
-	}()
+	})
 }
 
 // SendCommunityEventInviteNotifications notifies each tagged user that they were
@@ -81,12 +93,7 @@ func SendCommunityEventInviteNotifications(
 		return
 	}
 	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event invite notification panic: %v", r)
-			}
-		}()
+	inBackground(func() {
 		seen := make(map[uint]struct{}, len(recipientUserIDs))
 		for _, recipientID := range recipientUserIDs {
 			if recipientID == actorUserID {
@@ -114,7 +121,7 @@ func SendCommunityEventInviteNotifications(
 				ReferenceID:     &ref,
 			})
 		}
-	}()
+	})
 }
 
 // SendCommunityEventMentionNotifications extracts @username mentions from a
@@ -137,12 +144,7 @@ func SendCommunityEventMentionNotifications(
 		return
 	}
 	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event mention notification panic: %v", r)
-			}
-		}()
+	inBackground(func() {
 		for _, username := range usernames {
 			user, err := userRepo.FindByUserName(username)
 			if err != nil {
@@ -169,7 +171,7 @@ func SendCommunityEventMentionNotifications(
 				ReferenceID:     &ref,
 			})
 		}
-	}()
+	})
 }
 
 // SendCommunityEventTagAllNotifications notifies every invitee that they were
@@ -187,12 +189,7 @@ func SendCommunityEventTagAllNotifications(
 		return
 	}
 	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event tag-all notification panic: %v", r)
-			}
-		}()
+	inBackground(func() {
 		seen := make(map[uint]struct{}, len(recipientUserIDs))
 		for _, recipientID := range recipientUserIDs {
 			if recipientID == actorUserID {
@@ -220,7 +217,7 @@ func SendCommunityEventTagAllNotifications(
 				ReferenceID:     &ref,
 			})
 		}
-	}()
+	})
 }
 
 // extractMentionUsernames returns the de-duplicated lowercase usernames found in
@@ -286,12 +283,7 @@ func SendMentionNotifications(
 		usernames = append(usernames, username)
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("mention notification panic: %v", r)
-			}
-		}()
+	inBackground(func() {
 		ref := threadID
 		for _, username := range usernames {
 			user, err := userRepo.FindByUserName(username)
@@ -321,5 +313,5 @@ func SendMentionNotifications(
 				ReferenceID:     &ref,
 			})
 		}
-	}()
+	})
 }
