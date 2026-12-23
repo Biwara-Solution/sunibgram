@@ -519,7 +519,7 @@ func (r *threadCached) findForYouOwn(ctx context.Context, userID uint, version i
 		started := time.Now()
 		recencyCutoff, freshCutoff := forYouRecencyBounds()
 		var threads []threadmodel.Thread
-		query := PreloadThreadDetails(r.db.readDB.WithContext(ctx)).
+		query := ApplyThreadVisibility(PreloadThreadDetails(r.db.readDB.WithContext(ctx)), &userID).
 			Where("threads.user_id = ?", userID).
 			Where("threads.created_at > ?", recencyCutoff).
 			Where("threads.type IN ?", forYouFeedTypes(true))
@@ -557,7 +557,7 @@ func (r *threadCached) findForYouFollowing(ctx context.Context, userID uint, ver
 		started := time.Now()
 		recencyCutoff, freshCutoff := forYouRecencyBounds()
 		var threads []threadmodel.Thread
-		query := PreloadThreadDetails(r.db.readDB.WithContext(ctx)).
+		query := ApplyThreadVisibility(PreloadThreadDetails(r.db.readDB.WithContext(ctx)), &userID).
 			Joins("JOIN user_relationships ON user_relationships.following_id = threads.user_id").
 			Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
 			Joins("LEFT JOIN community_members ON community_members.community_id = threads.community_id AND community_members.user_id = ?", userID).
@@ -599,7 +599,7 @@ func (r *threadCached) findForYouCommunity(ctx context.Context, userID uint, ver
 		started := time.Now()
 		recencyCutoff, freshCutoff := forYouRecencyBounds()
 		var threads []threadmodel.Thread
-		query := PreloadThreadDetails(r.db.readDB.WithContext(ctx)).
+		query := ApplyThreadVisibility(PreloadThreadDetails(r.db.readDB.WithContext(ctx)), &userID).
 			Joins("JOIN community_members ON community_members.community_id = threads.community_id").
 			Where("community_members.user_id = ?", userID).
 			Where("threads.created_at > ?", recencyCutoff).
@@ -645,7 +645,7 @@ func (r *threadCached) findForYouGlobal(ctx context.Context) ([]threadmodel.Thre
 		started := time.Now()
 		recencyCutoff, freshCutoff := forYouRecencyBounds()
 		var threads []threadmodel.Thread
-		query := PreloadThreadDetails(r.db.readDB.WithContext(ctx)).
+		query := ApplyThreadVisibility(PreloadThreadDetails(r.db.readDB.WithContext(ctx)), nil).
 			Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
 			Joins("LEFT JOIN user_settings ON user_settings.user_id = threads.user_id").
 			Where("threads.created_at > ?", recencyCutoff).

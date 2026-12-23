@@ -266,35 +266,18 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 }
 
 func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error {
-	original, err := s.threadRepo.FindByID(threadID)
+	original, err := s.threadRepo.FindVisible(userID, threadID)
 	if err != nil {
-		return errors.New("thread not found")
-	}
-	if original.Type == threadmodel.ThreadTypeRepost {
-		return errors.New("cannot repost a repost")
-	}
-	if err := CanViewPrivateUser(ctx, s.settingsRepo, s.followRepo, &userID, original.UserID); err != nil {
 		return err
 	}
-	// Cannot repost a blocked user's thread (mutual hide).
-	if s.blockRepo != nil && userID != original.UserID {
-		blocked, err := s.blockRepo.IsBlocked(userID, original.UserID)
+	threadID = original.ThreadID
+	if original.UserID != userID {
+		private, err := s.settingsRepo.IsUserPrivate(ctx, original.UserID)
 		if err != nil {
 			return err
 		}
-		if blocked {
-			return errors.New("blocked")
-		}
-	}
-	if original.CommunityID != nil {
-		community, err := s.communityRepo.FindByID(*original.CommunityID)
-		if err != nil {
-			return errors.New("community not found")
-		}
-		if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-			if _, err := s.memberRepo.FindMember(*original.CommunityID, userID); err != nil {
-				return errors.New("you must be a member of the community to repost this thread")
-			}
+		if private {
+			return errors.New("posts from private accounts can't be reposted")
 		}
 	}
 	exists, err := s.threadRepo.ExistsRepost(userID, threadID)

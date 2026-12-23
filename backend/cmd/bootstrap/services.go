@@ -161,9 +161,9 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
 	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
 	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, repos.User)
-	like := likeuc.NewLikeService(repos.Like, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification)
-	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.BookmarkCollection)
-	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread, repos.UserSettings, repos.Follow)
+	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
+	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread, notification, repos.BookmarkCollection)
+	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
 	communityActionConfirmation := communityactionconfirmationuc.NewCommunityActionConfirmationService(repos.CommunityActionConfirmation)
 	eventActionConfirmation := eventactionconfirmationuc.NewEventActionConfirmationService(repos.EventActionConfirmation)
 	chatRoom := chatroomuc.NewChatRoomService(repos.ChatRoom, repos.User, repos.UserBlock, ext.Storage)
@@ -214,7 +214,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		ChatMedia:                   chatmediauc.NewChatMediaService(repos.Chat, repos.ChatMedia, ext.Storage),
 		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom, repos.UserBlock),
 		Share:                       share,
-		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, repos.UserBlock, ext.Storage),
+		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, ext.Storage),
 		EventThreadPin:              eventthreadpinuc.NewEventThreadPinService(repos.EventThreadPin, repos.Event, repos.Thread),
 		TrendingUser:                trendinguseruc.NewTrendingUserService(repos.TrendingUser, repos.TrendingUserSnapshot, repos.Follow),
 		TrendingThread:              trendingthreaduc.NewTrendingThreadService(repos.TrendingThread),

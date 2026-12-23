@@ -319,7 +319,6 @@ func (r *threadCached) Delete(id uint) error {
 
 	r.likes.DeleteByThreadID(id)
 	r.bookmarks.DeleteByThreadID(id)
-	r.reposts.DeleteByThreadID(id)
 	eventID, hasEvent := infrarepoShared.EventIDForThread(r.db.readDB, id)
 	if hasEvent {
 		infrarepoShared.PatchEventCounter(r.db.writeDB, r.cache, eventID, "thread_count", -1)

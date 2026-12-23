@@ -104,7 +104,7 @@ func (c *CommunityThreadController) GetCommunityThreadsBySort(ctx *fiber.Ctx) er
 					break
 				}
 			}
-			if pinned, ferr := c.threadService.GetByID(pin.ThreadID); ferr == nil && pinned != nil {
+			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
 				threads = append([]threadmodel.Thread{*pinned}, threads...)
 				parents = append([]*threadmodel.Thread{nil}, parents...)
 			} else {
@@ -234,7 +234,7 @@ func (c *CommunityThreadController) getCommunityThreads(
 					break
 				}
 			}
-			if pinned, ferr := c.threadService.GetByID(pin.ThreadID); ferr == nil && pinned != nil {
+			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
 				threads = append([]threadmodel.Thread{*pinned}, threads...)
 				parents = append([]*threadmodel.Thread{nil}, parents...)
 			} else {

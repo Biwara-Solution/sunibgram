@@ -9,28 +9,24 @@ import (
 	"time"
 
 	storageuc "github.com/sunibgram/application/usecase/storage"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	threadpollrepoiface "github.com/sunibgram/domain/repository/thread_poll"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
 )
 
 type ThreadPollService struct {
 	threadRepo threadrepoiface.IThreadRepository
 	pollRepo   threadpollrepoiface.IThreadPollRepository
-	blockRepo  userblockrepoiface.IUserBlockRepository
 	storage    *storageuc.StorageUsecase
 }
 
 func NewThreadPollService(
 	threadRepo threadrepoiface.IThreadRepository,
 	pollRepo threadpollrepoiface.IThreadPollRepository,
-	blockRepo userblockrepoiface.IUserBlockRepository,
 	storage *storageuc.StorageUsecase,
 ) threadpollsvciface.IThreadPollService {
-	return &ThreadPollService{threadRepo: threadRepo, pollRepo: pollRepo, blockRepo: blockRepo, storage: storage}
+	return &ThreadPollService{threadRepo: threadRepo, pollRepo: pollRepo, storage: storage}
 }
 
 func (s *ThreadPollService) Create(ctx context.Context, threadID, userID uint, input threadpollsvciface.CreatePollInput) (*threadpollmodel.ThreadPoll, error) {
@@ -145,32 +141,14 @@ func (s *ThreadPollService) GetForThreads(threadIDs []uint, requesterID uint) (m
 }
 
 func (s *ThreadPollService) Vote(ctx context.Context, threadID, optionID, userID uint) (*threadpollmodel.ThreadPoll, *uint, error) {
-	thread, err := s.threadRepo.FindByID(threadID)
+	thread, err := s.threadRepo.FindVisible(userID, threadID)
 	if err != nil {
-		return nil, nil, errors.New("thread not found")
+		return nil, nil, err
 	}
-	resolvedThreadID := threadID
-	resolvedOwnerID := thread.UserID
-	if thread.Type == threadmodel.ThreadTypeRepost && thread.OriginalThreadID != nil {
-		resolvedThreadID = *thread.OriginalThreadID
-		if original, err := s.threadRepo.FindByID(resolvedThreadID); err == nil {
-			resolvedOwnerID = original.UserID
-		}
-	}
-	if resolvedOwnerID == userID {
+	if thread.UserID == userID {
 		return nil, nil, errors.New("forbidden: cannot vote on your own poll")
 	}
-	// Cannot vote on a blocked user's poll (mutual hide).
-	if s.blockRepo != nil {
-		blocked, err := s.blockRepo.IsBlocked(userID, resolvedOwnerID)
-		if err != nil {
-			return nil, nil, err
-		}
-		if blocked {
-			return nil, nil, errors.New("blocked")
-		}
-	}
-	poll, err := s.pollRepo.FindByThreadID(resolvedThreadID)
+	poll, err := s.pollRepo.FindByThreadID(thread.ThreadID)
 	if err != nil {
 		return nil, nil, errors.New("poll not found")
 	}
@@ -184,10 +162,10 @@ func (s *ThreadPollService) Vote(ctx context.Context, threadID, optionID, userID
 	if option.PollID != poll.PollID {
 		return nil, nil, errors.New("option does not belong to poll")
 	}
-	if err := s.pollRepo.CastVote(poll.PollID, resolvedThreadID, optionID, userID); err != nil {
+	if err := s.pollRepo.CastVote(poll.PollID, thread.ThreadID, optionID, userID); err != nil {
 		return nil, nil, err
 	}
-	refreshed, err := s.pollRepo.FindByThreadID(resolvedThreadID)
+	refreshed, err := s.pollRepo.FindByThreadID(thread.ThreadID)
 	if err != nil {
 		return nil, nil, err
 	}

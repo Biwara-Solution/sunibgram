@@ -1,20 +1,16 @@
 package bookmarkcollectionuc
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"time"
 
 	"github.com/sunibgram/application/helper"
-	threaduc "github.com/sunibgram/application/usecase/thread"
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	bookmarkrepoiface "github.com/sunibgram/domain/repository/bookmark"
 	bookmarkcollectionrepoiface "github.com/sunibgram/domain/repository/bookmark_collection"
-	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
-	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	bookmarkcollectionsvciface "github.com/sunibgram/domain/service/bookmark_collection"
 )
 
@@ -22,23 +18,17 @@ type BookmarkCollectionService struct {
 	collectionRepo bookmarkcollectionrepoiface.IBookmarkCollectionRepository
 	bookmarkRepo   bookmarkrepoiface.IBookmarkRepository
 	threadRepo     threadrepoiface.IThreadRepository
-	settingsRepo   usersettingsrepoiface.IUserSettingsRepository
-	followRepo     followrepoiface.IFollowRepository
 }
 
 func NewBookmarkCollectionService(
 	collectionRepo bookmarkcollectionrepoiface.IBookmarkCollectionRepository,
 	bookmarkRepo bookmarkrepoiface.IBookmarkRepository,
 	threadRepo threadrepoiface.IThreadRepository,
-	settingsRepo usersettingsrepoiface.IUserSettingsRepository,
-	followRepo followrepoiface.IFollowRepository,
 ) bookmarkcollectionsvciface.IBookmarkCollectionService {
 	return &BookmarkCollectionService{
 		collectionRepo: collectionRepo,
 		bookmarkRepo:   bookmarkRepo,
 		threadRepo:     threadRepo,
-		settingsRepo:   settingsRepo,
-		followRepo:     followRepo,
 	}
 }
 
@@ -131,11 +121,7 @@ func (s *BookmarkCollectionService) AddThread(userID, collectionID, threadID uin
 	if _, err := s.ownCollection(userID, collectionID); err != nil {
 		return err
 	}
-	thread, err := s.threadRepo.FindByID(threadID)
-	if err != nil {
-		return errors.New("thread not found")
-	}
-	if err := threaduc.CanViewPrivateUser(context.Background(), s.settingsRepo, s.followRepo, &userID, thread.UserID); err != nil {
+	if _, err := s.threadRepo.FindVisible(userID, threadID); err != nil {
 		return err
 	}
 	bookmarked, err := s.bookmarkRepo.Exists(userID, threadID)

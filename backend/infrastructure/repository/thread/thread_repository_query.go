@@ -94,22 +94,20 @@ func (r *threadCached) FindRoots(requesterID *uint, page, limit int) ([]threadmo
 	return threads, total, nil
 }
 
-func (r *threadCached) FindChain(anchorID uint) (threadmodel.Thread, []threadmodel.Thread, []threadmodel.Thread, error) {
+func (r *threadCached) FindChain(anchorID, viewerID uint) (threadmodel.Thread, []threadmodel.Thread, []threadmodel.Thread, error) {
 	var anchor threadmodel.Thread
-	if err := preloadThreadParentDetails(r.db.readDB).
-		Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
+	if err := ApplyThreadVisibility(preloadThreadParentDetails(r.db.readDB), &viewerID).
 		Where("threads.thread_id = ?", anchorID).
-		Where("threads.community_id IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
 		First(&anchor).Error; err != nil {
 		return threadmodel.Thread{}, nil, nil, err
 	}
 
-	ancestors, err := r.findAncestors(anchor)
+	ancestors, err := r.findAncestors(anchor, viewerID)
 	if err != nil {
 		return threadmodel.Thread{}, nil, nil, err
 	}
 
-	children, err := r.findChainChildren(anchorID, anchor.UserID)
+	children, err := r.findChainChildren(anchorID, anchor.UserID, viewerID)
 	if err != nil {
 		return threadmodel.Thread{}, nil, nil, err
 	}
@@ -120,7 +118,7 @@ func (r *threadCached) FindChain(anchorID uint) (threadmodel.Thread, []threadmod
 // self-thread continuation — i.e. descendants reached by following parent_id
 // links where every step (parent in the chain AND the child) is authored by
 // the anchor's owner. This surfaces X-style self-reply chains in one call.
-func (r *threadCached) findChainChildren(anchorID, anchorUserID uint) ([]threadmodel.Thread, error) {
+func (r *threadCached) findChainChildren(anchorID, anchorUserID, viewerID uint) ([]threadmodel.Thread, error) {
 	var childIDs []uint
 	const cteSQL = `
 		WITH RECURSIVE owner_descendants AS (
@@ -145,10 +143,8 @@ func (r *threadCached) findChainChildren(anchorID, anchorUserID uint) ([]threadm
 	}
 
 	var rows []threadmodel.Thread
-	if err := preloadThreadParentDetails(r.db.readDB).
-		Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
+	if err := ApplyThreadVisibility(preloadThreadParentDetails(r.db.readDB), &viewerID).
 		Where("threads.thread_id IN ?", childIDs).
-		Where("threads.community_id IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -166,7 +162,7 @@ func (r *threadCached) findChainChildren(anchorID, anchorUserID uint) ([]threadm
 	return ordered, nil
 }
 
-func (r *threadCached) findAncestors(anchor threadmodel.Thread) ([]threadmodel.Thread, error) {
+func (r *threadCached) findAncestors(anchor threadmodel.Thread, viewerID uint) ([]threadmodel.Thread, error) {
 	if anchor.ParentID == nil {
 		return nil, nil
 	}
@@ -193,10 +189,8 @@ func (r *threadCached) findAncestors(anchor threadmodel.Thread) ([]threadmodel.T
 	}
 
 	var rows []threadmodel.Thread
-	if err := preloadThreadParentDetails(r.db.readDB).
-		Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
+	if err := ApplyThreadVisibility(preloadThreadParentDetails(r.db.readDB), &viewerID).
 		Where("threads.thread_id IN ?", ancestorIDs).
-		Where("threads.community_id IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -524,7 +518,7 @@ func (r *threadCached) FindAllCommunityThreads(userID uint, categoryID *uuid.UUI
 			Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 				communitymodel.CommunityVisibilityPublic, userID).
 			Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
-		base = ApplyBlockFilter(base, userID)
+		base = ApplyThreadVisibility(base, &userID)
 		if categoryID != nil {
 			base = base.Where("communities.category_id = ?", categoryID)
 		}
@@ -576,7 +570,7 @@ func (r *threadCached) FindAllCommunityThreads(userID uint, categoryID *uuid.UUI
 		Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 			communitymodel.CommunityVisibilityPublic, userID).
 		Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
-	query = ApplyBlockFilter(query, userID)
+	query = ApplyThreadVisibility(query, &userID)
 	if categoryID != nil {
 		query = query.Where("communities.category_id = ?", categoryID)
 	}
@@ -635,7 +629,7 @@ func (r *threadCached) findAllCommunityThreadsByQuery(userID uint, query string,
 			Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 				communitymodel.CommunityVisibilityPublic, userID).
 			Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
-		base = ApplyBlockFilter(base, userID)
+		base = ApplyThreadVisibility(base, &userID)
 		if err := base.Count(&total).Error; err != nil {
 			return 0, err
 		}
@@ -685,7 +679,7 @@ func (r *threadCached) findAllCommunityThreadsByQuery(userID uint, query string,
 		Where("communities.visibility = ? OR communities.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)",
 			communitymodel.CommunityVisibilityPublic, userID).
 		Where("threads.user_id = ? OR COALESCE(us.is_private, false) = false OR ur.following_id IS NOT NULL", userID)
-	dataQuery = ApplyBlockFilter(dataQuery, userID)
+	dataQuery = ApplyThreadVisibility(dataQuery, &userID)
 	if err := dataQuery.
 		Order(orderClause).
 		Offset(offset).Limit(limit).

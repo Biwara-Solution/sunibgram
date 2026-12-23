@@ -7,7 +7,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	communitymodel "github.com/sunibgram/domain/model/community"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
@@ -272,29 +271,9 @@ func (c *ThreadController) GetByID(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	thread, err := c.threadService.GetByID(id)
+	thread, err := c.threadService.GetByID(claims.UserID, id)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
-	}
-
-	if thread.CommunityID != nil && thread.Community != nil && thread.Community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		if !c.memberService.IsMember(*thread.CommunityID, claims.UserID) {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-	}
-	if err := c.threadService.CanViewUserThreads(ctx.Context(), claims.UserID, thread.UserID); err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "you can't view this account"})
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	// Hide a muted author's post on direct GET (one-way mute), matching feed-level filtering.
-	if muted, mErr := c.threadService.IsAuthorMutedBy(claims.UserID, thread.UserID); mErr == nil && muted {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	media, _ := c.mediaService.GetByThreadID(id)
@@ -315,25 +294,15 @@ func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	root, err := c.threadService.GetByID(id)
-	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
-	}
-
-	if root.CommunityID != nil && root.Community != nil && root.Community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		if !c.memberService.IsMember(*root.CommunityID, claims.UserID) {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
+	if _, err := c.threadService.GetByID(claims.UserID, id); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	page, limit := ctrlshared.ParsePagination(ctx)
 
 	threads, total, err := c.threadService.GetChain(ctx.Context(), id, claims.UserID, page, limit)
 	if err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	// Build a set of thread IDs already present in the chain so we don't
@@ -343,8 +312,7 @@ func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 		chainIDs[t.ThreadID] = struct{}{}
 	}
 
-	// Collect unique parent IDs that are not already part of the chain, then
-	// fetch them all in one batched call instead of one query per parent.
+	// Parents the viewer may not see stay empty.
 	parentCache := make(map[uint]*threadmodel.Thread)
 	missingParentIDs := make([]uint, 0)
 	for _, t := range threads {
@@ -361,12 +329,9 @@ func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 		parentCache[pid] = nil // mark queued (dedups repeated parents)
 		missingParentIDs = append(missingParentIDs, pid)
 	}
-	if len(missingParentIDs) > 0 {
-		if fetched, err := c.threadService.GetByIDs(missingParentIDs); err == nil {
-			for i := range fetched {
-				p := fetched[i]
-				parentCache[p.ThreadID] = &p
-			}
+	for _, pid := range missingParentIDs {
+		if parent, err := c.threadService.GetByID(claims.UserID, pid); err == nil {
+			parentCache[pid] = parent
 		}
 	}
 

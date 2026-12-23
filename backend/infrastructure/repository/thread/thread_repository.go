@@ -19,7 +19,6 @@ type threadCached struct {
 	ttl       time.Duration
 	likes     *infrarepoShared.InteractionRepo
 	bookmarks *infrarepoShared.InteractionRepo
-	reposts   *infrarepoShared.InteractionRepo
 	// forYouSingleflight coalesces concurrent cache-miss requests against the
 	// same For You source key onto a single underlying DB query. Eliminates
 	// thundering-herd at TTL expiry.
@@ -98,31 +97,8 @@ func preloadThreadParentDetails(db *gorm.DB) *gorm.DB {
 		Preload("ThreadEvents.Event")
 }
 
-func ApplyThreadVisibility(db *gorm.DB, requesterID *uint) *gorm.DB {
-	db = db.Joins("LEFT JOIN user_settings thread_visibility_settings ON thread_visibility_settings.user_id = threads.user_id")
-	if requesterID == nil {
-		return db.Where("COALESCE(thread_visibility_settings.is_private, false) = ?", false)
-	}
-	db = ApplyBlockFilter(db, *requesterID)
-	db = db.Joins("LEFT JOIN user_relationships thread_visibility_relationships ON thread_visibility_relationships.follower_id = ? AND thread_visibility_relationships.following_id = threads.user_id", *requesterID)
-	return db.Where(
-		"threads.user_id = ? OR COALESCE(thread_visibility_settings.is_private, false) = ? OR thread_visibility_relationships.following_id IS NOT NULL",
-		*requesterID,
-		false,
-	)
-}
-
-// ApplyBlockFilter excludes threads authored by users blocked by the requester
-// or who have blocked the requester (mutual hide). Use it directly on feed
-// queries that build their own visibility joins instead of ApplyThreadVisibility.
-func ApplyBlockFilter(db *gorm.DB, requesterID uint) *gorm.DB {
-	return ApplyBlockFilterOnColumn(db, "threads.user_id", requesterID)
-}
-
-// ApplyBlockFilterOnColumn is ApplyBlockFilter for queries whose author/user id
-// lives in a different column (e.g. users.user_id in explore searches). It also
-// excludes authors the requester has muted (one-way), so every thread-visibility
-// consumer hides muted users' posts alongside blocked users'.
+// ApplyBlockFilterOnColumn hides people the viewer blocked, muted or is blocked by, for
+// queries about users. Queries about posts use ApplyThreadVisibility.
 func ApplyBlockFilterOnColumn(db *gorm.DB, userColumn string, requesterID uint) *gorm.DB {
 	return db.Where(userColumn+` NOT IN (
 		SELECT blocked_id FROM user_blocks WHERE blocker_id = ?
@@ -147,7 +123,6 @@ func NewThreadRepository(writeDB, readDB *gorm.DB, c *cache.Cache) (threadrepoif
 		ttl:       cache.DefaultTTL,
 		likes:     infrarepoShared.NewInteractionRepo(writeDB, readDB, c, "likes", PreloadThreadDetails),
 		bookmarks: infrarepoShared.NewInteractionRepo(writeDB, readDB, c, "bookmarks", PreloadThreadDetails),
-		reposts:   infrarepoShared.NewInteractionRepo(writeDB, readDB, c, "reposts", PreloadThreadDetails),
 	}
 	return r, r.patchCachedCount
 }

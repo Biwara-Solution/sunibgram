@@ -16,7 +16,9 @@ type IThreadRepository interface {
 	FindByIDs(ids []uint) ([]threadmodel.Thread, error)
 	FindRoots(requesterID *uint, page, limit int) ([]threadmodel.Thread, int64, error)
 	FindByRootID(rootID uint, page, limit int) ([]threadmodel.Thread, int64, error)
-	FindChain(anchorID uint) (threadmodel.Thread, []threadmodel.Thread, []threadmodel.Thread, error)
+	CanSee(viewerID, threadID uint) (bool, error)
+	FindVisible(viewerID, threadID uint) (*threadmodel.Thread, error)
+	FindChain(anchorID, viewerID uint) (threadmodel.Thread, []threadmodel.Thread, []threadmodel.Thread, error)
 	Update(thread *threadmodel.Thread) error
 	UpdateReplyPermission(threadID uint, replyPermission threadmodel.ReplyPermission) error
 	Delete(id uint) error

@@ -14,12 +14,16 @@ import (
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 )
 
-func (s *ThreadService) GetByID(id uint) (*threadmodel.Thread, error) {
+// GetByID returns one post, or "thread not found" when the viewer may not see it.
+func (s *ThreadService) GetByID(viewerID, id uint) (*threadmodel.Thread, error) {
+	visible, err := s.threadRepo.CanSee(viewerID, id)
+	if err != nil {
+		return nil, err
+	}
+	if !visible {
+		return nil, errors.New("thread not found")
+	}
 	return s.threadRepo.FindByID(id)
-}
-
-func (s *ThreadService) GetByIDs(ids []uint) ([]threadmodel.Thread, error) {
-	return s.threadRepo.FindByIDs(ids)
 }
 
 func (s *ThreadService) GetRoots(ctx context.Context, requesterID *uint, page, limit int) ([]threadmodel.Thread, int64, error) {
@@ -73,14 +77,14 @@ func (s *ThreadService) GetNewForYouSinceID(ctx context.Context, userID, sinceID
 }
 
 func (s *ThreadService) GetChain(ctx context.Context, anchorID, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error) {
-	anchor, ancestors, children, err := s.threadRepo.FindChain(anchorID)
+	anchor, ancestors, children, err := s.threadRepo.FindChain(anchorID, requesterID)
 	if err != nil {
 		return nil, 0, errors.New("thread not found")
 	}
 
 	// For repost threads, redirect the chain to the original thread so replies are visible.
 	if anchor.Type == threadmodel.ThreadTypeRepost && anchor.OriginalThreadID != nil {
-		anchor, ancestors, children, err = s.threadRepo.FindChain(*anchor.OriginalThreadID)
+		anchor, ancestors, children, err = s.threadRepo.FindChain(*anchor.OriginalThreadID, requesterID)
 		if err != nil {
 			return nil, 0, errors.New("thread not found")
 		}
@@ -112,16 +116,6 @@ func (s *ThreadService) GetChain(ctx context.Context, anchorID, requesterID uint
 		end = len(filtered)
 	}
 	return filtered[offset:end], total, nil
-}
-
-// IsAuthorMutedBy reports whether viewerID has muted authorID (one-way). Used to
-// hide a muted author's post on direct single-thread GET, matching the feed-level
-// mute filtering applied everywhere else.
-func (s *ThreadService) IsAuthorMutedBy(viewerID, authorID uint) (bool, error) {
-	if s.muteRepo == nil || viewerID == 0 || viewerID == authorID {
-		return false, nil
-	}
-	return s.muteRepo.IsMuted(viewerID, authorID)
 }
 
 func (s *ThreadService) CanViewUserThreads(ctx context.Context, requesterID, targetUserID uint) error {

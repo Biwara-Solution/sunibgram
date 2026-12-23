@@ -38,7 +38,6 @@ import (
 	notificationusermutemodel "github.com/sunibgram/domain/model/notification_user_mute"
 	profilefieldchangemodel "github.com/sunibgram/domain/model/profile_field_change"
 	reportmodel "github.com/sunibgram/domain/model/report"
-	repostmodel "github.com/sunibgram/domain/model/repost"
 	rolemodel "github.com/sunibgram/domain/model/role"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
@@ -81,7 +80,6 @@ func AutoMigrate(db *gorm.DB) {
 		&threadpollmodel.ThreadPollOption{},
 		&threadpollmodel.ThreadPollVote{},
 		&likemodel.Like{},
-		&repostmodel.Repost{},
 		&bookmarkmodel.Bookmark{},
 		&bookmarkcollectionmodel.BookmarkCollection{},
 		&bookmarkcollectionmodel.BookmarkCollectionItem{},
@@ -223,7 +221,6 @@ func createIndexes(db *gorm.DB) {
 		// (no Sort node, skip-to-offset). Read-only optimization.
 		"CREATE INDEX IF NOT EXISTS idx_likes_user_created ON likes(user_id, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_bookmarks_user_created ON bookmarks(user_id, created_at DESC)",
-		"CREATE INDEX IF NOT EXISTS idx_reposts_user_created ON reposts(user_id, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_event_participants_user_joined ON event_participants(user_id, joined_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_user_event_pins_user_created ON user_event_pins(user_id, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_user_community_pins_user_created ON user_community_pins(user_id, created_at DESC)",

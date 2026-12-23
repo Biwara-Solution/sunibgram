@@ -101,7 +101,6 @@ func (r *threadCached) invalidate(ctx context.Context, threadID uint, rootID *ui
 func (r *threadCached) invalidateInteractions(ctx context.Context, threadID uint) {
 	r.likes.InvalidateByThreadID(ctx, threadID)
 	r.bookmarks.InvalidateByThreadID(ctx, threadID)
-	r.reposts.InvalidateByThreadID(ctx, threadID)
 }
 
 // invalidateUserFeedCache drops thread:userfeed/usermedia/following entries

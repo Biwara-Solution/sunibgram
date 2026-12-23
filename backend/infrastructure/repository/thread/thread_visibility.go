@@ -1,0 +1,71 @@
+package threadrepo
+
+import (
+	"database/sql"
+	"errors"
+	"strings"
+
+	"gorm.io/gorm"
+
+	threadmodel "github.com/sunibgram/domain/model/thread"
+)
+
+// postVisibleSQL decides whether viewer @v may see the post in alias T. It covers the
+// author (private account, block, mute) and the community the post belongs to.
+const postVisibleSQL = `(
+	(T.user_id = @v OR (
+		(NOT EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = T.user_id AND s.is_private)
+			OR EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = T.user_id))
+		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = @v AND b.blocked_id = T.user_id)
+		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = T.user_id AND b.blocked_id = @v)
+		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)))
+	AND (T.community_id IS NULL
+		OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = T.community_id AND c.visibility = 'PUBLIC')
+		OR EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = T.community_id AND cm.user_id = @v)))`
+
+// A repost is visible only when the post behind it is visible too.
+var threadVisibleSQL = strings.ReplaceAll(postVisibleSQL, "T.", "threads.") + `
+	AND (threads.type <> 'REPOST' OR EXISTS (
+		SELECT 1 FROM threads src WHERE src.thread_id = threads.original_thread_id
+		AND ` + strings.ReplaceAll(postVisibleSQL, "T.", "src.") + `))`
+
+// ApplyThreadVisibility keeps only posts the viewer may see. Every list of posts must use it.
+// A nil viewer is a guest: public accounts and public communities only.
+func ApplyThreadVisibility(db *gorm.DB, viewerID *uint) *gorm.DB {
+	var viewer uint
+	if viewerID != nil {
+		viewer = *viewerID
+	}
+	return db.Where("("+threadVisibleSQL+")", sql.Named("v", viewer))
+}
+
+// CanSee reports whether the viewer may open one post.
+func (r *threadCached) CanSee(viewerID, threadID uint) (bool, error) {
+	var ids []uint
+	err := ApplyThreadVisibility(r.db.readDB.Table("threads"), &viewerID).
+		Where("threads.thread_id = ?", threadID).Pluck("threads.thread_id", &ids).Error
+	return len(ids) > 0, err
+}
+
+// FindVisible loads the post a viewer acts on (like, save, repost, share, vote). A repost
+// resolves to the post behind it. A post the viewer may not see is reported as not found.
+func (r *threadCached) FindVisible(viewerID, threadID uint) (*threadmodel.Thread, error) {
+	thread, err := r.FindByID(threadID)
+	if err == nil && thread.Type == threadmodel.ThreadTypeRepost && thread.OriginalThreadID != nil {
+		thread, err = r.FindByID(*thread.OriginalThreadID)
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, errors.New("thread not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	visible, err := r.CanSee(viewerID, thread.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+	if !visible {
+		return nil, errors.New("thread not found")
+	}
+	return thread, nil
+}

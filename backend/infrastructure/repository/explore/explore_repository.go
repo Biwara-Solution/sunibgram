@@ -565,9 +565,7 @@ func (r *exploreRepository) exploreThreads(ctx context.Context, query string, re
 		Where("threads.community_id IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
 		Where("COALESCE(thread_visibility_settings.is_private, false) = ?", false).
 		Where("threads.content ILIKE ? ESCAPE '\\'", pattern)
-	if requesterID != nil && *requesterID != 0 {
-		db = threadrepo.ApplyBlockFilter(db, *requesterID)
-	}
+	db = threadrepo.ApplyThreadVisibility(db, requesterID)
 	if err := db.
 		Order("threads.content, threads.created_at DESC").
 		Offset(offset).

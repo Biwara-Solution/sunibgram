@@ -301,7 +301,7 @@ func (c *EventController) GetThreads(ctx *fiber.Ctx) error {
 					break
 				}
 			}
-			if pinned, ferr := c.threadService.GetByID(pin.ThreadID); ferr == nil && pinned != nil {
+			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
 				threads = append([]threadmodel.Thread{*pinned}, threads...)
 				parents = append([]*threadmodel.Thread{nil}, parents...)
 			} else {

@@ -57,13 +57,7 @@ func (c *LikeController) Like(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.likeService.Like(claims.UserID, threadID); err != nil {
-		if err.Error() == "thread not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusConflict).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "liked successfully"})
@@ -81,7 +75,7 @@ func (c *LikeController) Unlike(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.likeService.Unlike(claims.UserID, threadID); err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "unliked successfully"})

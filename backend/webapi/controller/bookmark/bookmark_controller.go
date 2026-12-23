@@ -58,13 +58,7 @@ func (c *BookmarkController) Bookmark(ctx *fiber.Ctx) error {
 
 	bookmarkID, err := c.bookmarkService.Bookmark(claims.UserID, threadID)
 	if err != nil {
-		if err.Error() == "thread not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusConflict).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{
@@ -85,7 +79,7 @@ func (c *BookmarkController) Unbookmark(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.bookmarkService.Unbookmark(claims.UserID, threadID); err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "unbookmarked successfully"})
