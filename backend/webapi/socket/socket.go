@@ -11,7 +11,6 @@ import (
 	fibersocketio "github.com/gofiber/contrib/socketio"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
-	"github.com/golang-jwt/jwt/v5"
 
 	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
@@ -20,16 +19,12 @@ import (
 	"github.com/sunibgram/webapi/middleware"
 )
 
-const expectedIssuer = "sunibgram-api"
-
 var wsConnectLimiter *ratelimit.RateLimiter
 
 // InitRateLimiter wires the per-person WS connect limiter at boot. Called from bootstrap.
 func InitRateLimiter(c *cache.Cache) {
 	wsConnectLimiter = ratelimit.New(c, "ws_connect", 30, time.Minute)
 }
-
-const claimKindAccess = "access"
 
 func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvciface.IChatRoomService, notificationHandler *NotificationHandler, sessionCache *cache.Cache) {
 	handler := NewChatHandler(hub, roomService)
@@ -67,6 +62,7 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvcif
 		if err := wsConnectLimiter.Allow(strconv.Itoa(int(userID))); err != nil {
 			return middleware.TooManyRequests(c, err)
 		}
+		c.Locals(userIDAttribute, userID)
 		// Echo the chosen subprotocol back so the browser handshake succeeds
 		// when the client passed the JWT via Sec-WebSocket-Protocol.
 		if proto, _ := subprotocolToken(c.Get("Sec-WebSocket-Protocol")); proto != "" {
@@ -76,20 +72,8 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvcif
 	})
 
 	app.Get("/ws", fibersocketio.New(func(kws *fibersocketio.Websocket) {
-		// Re-authenticate from connection-scoped state; kws.Locals may not
-		// carry Fiber context locals set by middleware across the WebSocket
-		// upgrade boundary. Prefer Sec-WebSocket-Protocol; fall back to query
-		// (legacy). Query path remains for backward compatibility but should
-		// be retired once clients migrate.
-		var tokenStr string
-		if _, token := subprotocolToken(kws.Conn.Headers("Sec-WebSocket-Protocol")); token != "" {
-			tokenStr = token
-		}
-		if tokenStr == "" {
-			tokenStr = kws.Query("token")
-		}
-		userID, err := validateToken(tokenStr, sessionCache)
-		if err != nil {
+		userID, ok := kws.Locals(userIDAttribute).(uint)
+		if !ok {
 			kws.Close()
 			return
 		}
@@ -135,9 +119,6 @@ func authenticateSocket(c *fiber.Ctx, sessionCache *cache.Cache) (uint, error) {
 			tokenStr = token
 		}
 	}
-	if tokenStr == "" {
-		tokenStr = c.Query("token")
-	}
 	return validateToken(tokenStr, sessionCache)
 }
 
@@ -146,7 +127,7 @@ func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, error) {
 		return 0, errors.New("missing token")
 	}
 
-	claims, err := parseAccessToken(tokenStr)
+	claims, err := middleware.ParseAccessToken(tokenStr)
 	if err != nil {
 		return 0, err
 	}
@@ -171,30 +152,6 @@ func bearerToken(header string) string {
 		return ""
 	}
 	return strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
-}
-
-func parseAccessToken(tokenStr string) (jwt.MapClaims, error) {
-	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
-		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-			return nil, errors.New("unexpected signing method")
-		}
-		return middleware.JWTSecret(), nil
-	})
-	if err != nil || !token.Valid {
-		return nil, errors.New("invalid or expired token")
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil, errors.New("invalid token claims")
-	}
-	if kind, _ := claims["kind"].(string); kind != claimKindAccess {
-		return nil, errors.New("wrong token type")
-	}
-	if iss, _ := claims["iss"].(string); iss != "" && iss != expectedIssuer {
-		return nil, errors.New("invalid token issuer")
-	}
-	return claims, nil
 }
 
 func numericClaim(value any) (uint, bool) {

@@ -27,7 +27,7 @@ func requestWithSession(t *testing.T, redisAddr, sid string) int {
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": 7, "sid": sid, "kind": claimKindAccess, "type": claimKindAccess, "iss": expectedIssuer,
 		"exp": time.Now().Add(time.Minute).Unix(),
-	}).SignedString(JWTSecret())
+	}).SignedString(cachedJWTSecret)
 	if err != nil {
 		t.Fatal(err)
 	}

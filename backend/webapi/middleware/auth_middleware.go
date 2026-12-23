@@ -40,12 +40,6 @@ func Init(c *cache.Cache) {
 	cachedJWTSecret = []byte(secret)
 }
 
-// JWTSecret returns the cached JWT secret loaded at boot via Init.
-// Exposed so the socket package can share the same secret without re-reading env.
-func JWTSecret() []byte {
-	return cachedJWTSecret
-}
-
 func Auth() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		header := c.Get("Authorization")
@@ -54,7 +48,7 @@ func Auth() fiber.Handler {
 		}
 
 		tokenStr := strings.TrimPrefix(header, "Bearer ")
-		claims, err := parseAccessToken(tokenStr)
+		claims, err := ParseAccessToken(tokenStr)
 		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": err.Error()})
 		}
@@ -92,7 +86,7 @@ func OptionalAuth() fiber.Handler {
 		}
 
 		tokenStr := strings.TrimPrefix(header, "Bearer ")
-		claims, err := parseAccessToken(tokenStr)
+		claims, err := ParseAccessToken(tokenStr)
 		if err != nil {
 			return c.Next()
 		}
@@ -128,7 +122,8 @@ func AdminOnly() fiber.Handler {
 	}
 }
 
-func parseAccessToken(tokenStr string) (jwt.MapClaims, error) {
+// ParseAccessToken checks the signature, expiry, kind and issuer of an access token.
+func ParseAccessToken(tokenStr string) (jwt.MapClaims, error) {
 	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
 		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
 			return nil, errors.New("unexpected signing method")
