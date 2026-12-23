@@ -15,6 +15,7 @@ import (
 	chatsvciface "github.com/sunibgram/domain/service/chat"
 	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 	sharesvciface "github.com/sunibgram/domain/service/share"
+	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 )
 
 type ShareService struct {
@@ -25,6 +26,7 @@ type ShareService struct {
 	chatService    chatsvciface.IChatService
 	roomService    chatroomsvciface.IChatRoomService
 	storageUsecase *storageuc.StorageUsecase
+	hub            sockethubsvciface.IHub
 }
 
 func NewShareService(
@@ -35,6 +37,7 @@ func NewShareService(
 	chatService chatsvciface.IChatService,
 	roomService chatroomsvciface.IChatRoomService,
 	storageUsecase *storageuc.StorageUsecase,
+	hub sockethubsvciface.IHub,
 ) sharesvciface.IShareService {
 	return &ShareService{
 		threadRepo:     threadRepo,
@@ -44,6 +47,7 @@ func NewShareService(
 		chatService:    chatService,
 		roomService:    roomService,
 		storageUsecase: storageUsecase,
+		hub:            hub,
 	}
 }
 
@@ -115,6 +119,8 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 		if _, err := s.chatService.Send(ctx, room.RoomID, senderID, trimmedMessage, nil, nil, &sharedID); err != nil {
 			continue
 		}
+		// The app loads the message itself, so a post the recipient may not see stays hidden.
+		s.hub.Send([]uint{senderID, recipientID}, "room:changed", map[string]uint{"room_id": room.RoomID})
 		sent++
 	}
 	if sent == 0 {

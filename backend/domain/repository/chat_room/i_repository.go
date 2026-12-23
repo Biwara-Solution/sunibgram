@@ -65,6 +65,9 @@ type IChatRoomRepository interface {
 	MarkRead(roomID, userID, chatID uint) (bool, error)
 	// ReadUpTo returns the newest message that every member has read.
 	ReadUpTo(roomID uint) (uint, error)
-	// GetUserRoomIDs returns all room IDs the user is a member of.
-	GetUserRoomIDs(userID uint) ([]uint, error)
+	MemberIDs(roomID uint) ([]uint, error)
+	// PrivatePartnerIDs returns everyone the user has a private room with.
+	PrivatePartnerIDs(userID uint) ([]uint, error)
+	// UnreadRooms returns the rooms with unread messages and the muted rooms.
+	UnreadRooms(userID uint) (unread, muted []uint, err error)
 }

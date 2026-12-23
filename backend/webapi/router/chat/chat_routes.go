@@ -13,6 +13,7 @@ func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomCon
 	chats.Post("/rooms/private", chatRoomCtrl.CreatePrivate)
 	chats.Post("/rooms/group", chatRoomCtrl.CreateGroup)
 	chats.Get("/rooms", chatRoomCtrl.GetMyRooms)
+	chats.Get("/unread", chatRoomCtrl.GetUnread)
 	chats.Get("/rooms/:id", chatRoomCtrl.GetByID)
 	chats.Get("/rooms/:id/members", chatRoomCtrl.GetMembers)
 	chats.Post("/rooms/:id/members", chatRoomCtrl.AddMember)

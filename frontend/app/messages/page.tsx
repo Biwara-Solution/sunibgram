@@ -9,17 +9,17 @@ import { MessageList } from '@/components/chat/MessageList';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { NewChatModal } from '@/components/chat/NewChatModal';
 import { GroupSettingsModal } from '@/components/chat/GroupSettingsModal';
-import { useChatSocket } from '@/hooks/useChatSocket';
 import { useChatMessages } from '@/hooks/chat/useChatMessages';
-import { useChatRoom, useChatRooms } from '@/hooks/chat/useChatRooms';
+import { useChatRoom } from '@/hooks/chat/useChatRooms';
 import { useMarkRead } from '@/hooks/chat/useMarkRead';
-import { updateRoom } from '@/hooks/chat/chatCache';
+import { setRoomUnread } from '@/hooks/chat/chatCache';
 import { useProfile } from '@/hooks/useProfile';
 import { useChatStore } from '@/stores/chatStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useDeleteMessage } from '@/hooks/chat/useDeleteMessage';
 import { useAddReaction, useRemoveReaction, useSwapReaction } from '@/hooks/chat/useReactToMessage';
 import { useSearchParams } from 'next/navigation';
+import { sendTyping } from '@/lib/liveSocket';
 import type { ChatMessage } from '@/lib/services/chat';
 
 function RoomDeepLink({ onSelectRoom }: { onSelectRoom: (id: number | null) => void }) {
@@ -33,10 +33,9 @@ function RoomDeepLink({ onSelectRoom }: { onSelectRoom: (id: number | null) => v
 }
 
 export default function MessagesPage() {
-  const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  const { activeRoomId, setActiveRoomId } = useChatStore();
+  const { activeRoomId, setActiveRoomId, typingByRoom } = useChatStore();
   const [showNewChat, setShowNewChat] = useState(false);
   const [showGroupSettings, setShowGroupSettings] = useState(false);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
@@ -88,22 +87,6 @@ export default function MessagesPage() {
     swapReaction.mutate({ chatId, oldEmoji, newEmoji });
   }, [swapReaction]);
 
-  // Single WebSocket connection for the entire messages page
-  const { joinRoom, startTyping, stopTyping, typingUsersByRoom, status: socketStatus } = useChatSocket({
-    accessToken: token,
-    currentUserId: user?.id,
-    activeRoomId,
-  });
-
-  const { data: allRooms } = useChatRooms();
-
-  // Auto-join ALL rooms when the socket opens so we receive broadcasts for every room
-  // (enables real-time updates in conversation list, avatar changes, etc.)
-  useEffect(() => {
-    if (socketStatus !== 'open' || !allRooms) return;
-    allRooms.forEach((r) => joinRoom(r.room_id));
-  }, [socketStatus, allRooms, joinRoom]);
-
   const messagesQuery = useChatMessages(activeRoomId);
   const activeRoom = useChatRoom(activeRoomId);
   const messages = useMemo(() => messagesQuery.data?.pages.flatMap((page) => page.data) ?? [], [messagesQuery.data]);
@@ -113,14 +96,11 @@ export default function MessagesPage() {
   const otherUserId = activeRoom?.type === 'private' ? activeRoom.other_user?.user_id : undefined;
   const { data: otherProfile } = useProfile(otherUserId ?? null);
 
-  // Join the active room when it changes and zero out its unread count.
-  // Edit/reply drafts are reset by handleSelectRoom (the only path that
-  // changes activeRoomId from UI), so this effect stays pure of setState.
   useEffect(() => {
-    if (!activeRoomId) return;
-    joinRoom(activeRoomId);
-    updateRoom(queryClient, activeRoomId, (room) => ({ ...room, unread_count: 0 }));
-  }, [activeRoomId, joinRoom, queryClient]);
+    if (activeRoomId) setRoomUnread(queryClient, activeRoomId, false);
+  }, [activeRoomId, queryClient]);
+  // Away from this page no room is open, so new messages count as unread again.
+  useEffect(() => () => setActiveRoomId(null), [setActiveRoomId]);
 
   const newestFromOthers = messages.find((m) => m.sender.id !== user?.id && m.chat_id > 0)?.chat_id;
   useEffect(() => {
@@ -130,19 +110,19 @@ export default function MessagesPage() {
   // Whether anyone else is currently typing in this room
   const isTyping = useMemo(() => {
     if (!activeRoomId || !user) return false;
-    const typingIds = typingUsersByRoom[activeRoomId] ?? [];
+    const typingIds = typingByRoom[activeRoomId] ?? [];
     return typingIds.some((id) => id !== user.id);
-  }, [typingUsersByRoom, activeRoomId, user]);
+  }, [typingByRoom, activeRoomId, user]);
 
   // Typing user display names — used by MessageList for the bubble label (if any)
   const typingUserNames = useMemo(() => {
     if (!activeRoomId) return [];
-    const typingIds = typingUsersByRoom[activeRoomId] ?? [];
+    const typingIds = typingByRoom[activeRoomId] ?? [];
     if (typingIds.length === 0) return [];
     const nameMap = new Map<number, string>();
     messages.forEach((m) => nameMap.set(m.sender.id, m.sender.username));
     return typingIds.map((uid) => nameMap.get(uid) ?? `User ${uid}`);
-  }, [typingUsersByRoom, activeRoomId, messages]);
+  }, [typingByRoom, activeRoomId, messages]);
 
   return (
     <div
@@ -163,7 +143,7 @@ export default function MessagesPage() {
           activeRoomId={activeRoomId}
           onRoomSelect={handleSelectRoom}
           onNewChat={() => setShowNewChat(true)}
-          typingUsersByRoom={typingUsersByRoom}
+          typingUsersByRoom={typingByRoom}
         />
       </div>
 
@@ -215,8 +195,8 @@ export default function MessagesPage() {
               onCancelEdit={handleCancelEdit}
               replyingTo={replyingTo}
               onCancelReply={handleCancelReply}
-              onStartTyping={startTyping}
-              onStopTyping={stopTyping}
+              onStartTyping={(roomId) => sendTyping(roomId, true)}
+              onStopTyping={(roomId) => sendTyping(roomId, false)}
             />
           </>
         ) : (

@@ -16,6 +16,7 @@ import (
 	chatsvciface "github.com/sunibgram/domain/service/chat"
 	chatmediasvciface "github.com/sunibgram/domain/service/chat_media"
 	chatreactionsvciface "github.com/sunibgram/domain/service/chat_reaction"
+	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	dtoutils "github.com/sunibgram/webapi/dto/_shared"
@@ -27,15 +28,12 @@ type ChatController struct {
 	chatService         chatsvciface.IChatService
 	chatMediaService    chatmediasvciface.IChatMediaService
 	chatReactionService chatreactionsvciface.IChatReactionService
+	rooms               chatroomsvciface.IChatRoomService
 	hub                 sockethubsvciface.IHub
 }
 
-func NewChatController(chatService chatsvciface.IChatService, chatMediaService chatmediasvciface.IChatMediaService, chatReactionService chatreactionsvciface.IChatReactionService, hubs ...sockethubsvciface.IHub) *ChatController {
-	var hub sockethubsvciface.IHub
-	if len(hubs) > 0 {
-		hub = hubs[0]
-	}
-	return &ChatController{chatService: chatService, chatMediaService: chatMediaService, chatReactionService: chatReactionService, hub: hub}
+func NewChatController(chatService chatsvciface.IChatService, chatMediaService chatmediasvciface.IChatMediaService, chatReactionService chatreactionsvciface.IChatReactionService, rooms chatroomsvciface.IChatRoomService, hub sockethubsvciface.IHub) *ChatController {
+	return &ChatController{chatService: chatService, chatMediaService: chatMediaService, chatReactionService: chatReactionService, rooms: rooms, hub: hub}
 }
 
 func (c *ChatController) Send(ctx *fiber.Ctx) error {
@@ -282,10 +280,12 @@ func (c *ChatController) RemoveReaction(ctx *fiber.Ctx) error {
 }
 
 func (c *ChatController) broadcastRoom(roomID uint, event string, payload any) {
-	if c.hub == nil {
+	members, err := c.rooms.MemberIDs(roomID)
+	if err != nil {
+		log.Printf("live event %s not sent to room %d: %v", event, roomID, err)
 		return
 	}
-	c.hub.Broadcast(roomID, event, payload)
+	c.hub.Send(members, event, payload)
 }
 
 func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chatmediamodel.ChatMedia {

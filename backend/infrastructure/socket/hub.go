@@ -1,186 +1,134 @@
 package socket
 
 import (
+	"context"
 	"encoding/json"
+	"log"
+	"slices"
 	"sync"
 
-	fibersocketio "github.com/gofiber/contrib/socketio"
+	"github.com/google/uuid"
 
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
+	"github.com/sunibgram/infrastructure/cache"
 )
 
+const (
+	channel = "live"
+	// How far a slow connection may fall behind before it is closed. The app then connects again
+	// and loads what it missed, so one bad phone never holds up the others.
+	maxWaiting = 64
+)
+
+type connection struct {
+	userID    uint
+	sessionID string
+	messages  chan []byte
+}
+
+// Hub knows the connections of this server. Every event also goes through Redis to the other
+// servers. When Redis is down, people on the same server still get it.
 type Hub struct {
-	mu          sync.RWMutex
-	rooms       map[uint]map[string]struct{}
-	connections map[string]map[uint]struct{}
-	users       map[uint]map[string]struct{}
-	connUsers   map[string]uint
+	id    string
+	cache *cache.Cache
+
+	mu    sync.Mutex
+	users map[uint]map[*connection]struct{}
 }
 
-type envelope struct {
-	Event string `json:"event"`
-	Data  any    `json:"data"`
+// signal is what servers send each other.
+type signal struct {
+	From        string          `json:"from"`
+	UserIDs     []uint          `json:"users,omitempty"`
+	Message     json.RawMessage `json:"message,omitempty"`
+	EndSessions []string        `json:"end_sessions,omitempty"`
 }
 
-func NewHub() sockethubsvciface.IHub {
-	return &Hub{
-		rooms:       make(map[uint]map[string]struct{}),
-		connections: make(map[string]map[uint]struct{}),
-		users:       make(map[uint]map[string]struct{}),
-		connUsers:   make(map[string]uint),
-	}
+func NewHub(ctx context.Context, c *cache.Cache) sockethubsvciface.IHub {
+	h := &Hub{id: uuid.NewString(), cache: c, users: make(map[uint]map[*connection]struct{})}
+	go c.Subscribe(ctx, channel, func(data []byte) {
+		var s signal
+		if err := json.Unmarshal(data, &s); err != nil || s.From == h.id {
+			return
+		}
+		h.apply(s)
+	})
+	return h
 }
 
-func (h *Hub) Register(connID string, userID uint) {
+func (h *Hub) Connect(userID uint, sessionID string) (<-chan []byte, func()) {
+	c := &connection{userID: userID, sessionID: sessionID, messages: make(chan []byte, maxWaiting)}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-
-	h.connUsers[connID] = userID
 	if h.users[userID] == nil {
-		h.users[userID] = make(map[string]struct{})
+		h.users[userID] = make(map[*connection]struct{})
 	}
-	h.users[userID][connID] = struct{}{}
+	h.users[userID][c] = struct{}{}
+	return c.messages, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.remove(c)
+	}
 }
 
-func (h *Hub) Unregister(connID string) {
+func (h *Hub) Send(userIDs []uint, event string, payload any) {
+	if len(userIDs) == 0 {
+		return
+	}
+	message, err := json.Marshal(map[string]any{"event": event, "data": payload})
+	if err != nil {
+		log.Printf("live event %s not sent: %v", event, err)
+		return
+	}
+	h.everywhere(signal{UserIDs: userIDs, Message: message})
+}
+
+func (h *Hub) EndSessions(sessionIDs ...string) {
+	if len(sessionIDs) > 0 {
+		h.everywhere(signal{EndSessions: sessionIDs})
+	}
+}
+
+func (h *Hub) everywhere(s signal) {
+	h.apply(s)
+	s.From = h.id
+	if err := h.cache.Publish(context.Background(), channel, s); err != nil {
+		log.Printf("live event did not reach the other servers: %v", err)
+	}
+}
+
+func (h *Hub) apply(s signal) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-
-	if roomIDs, ok := h.connections[connID]; ok {
-		for roomID := range roomIDs {
-			delete(h.rooms[roomID], connID)
-			if len(h.rooms[roomID]) == 0 {
-				delete(h.rooms, roomID)
+	for _, userID := range s.UserIDs {
+		for c := range h.users[userID] {
+			select {
+			case c.messages <- s.Message:
+			default:
+				h.remove(c)
 			}
 		}
-		delete(h.connections, connID)
 	}
-
-	if userID, ok := h.connUsers[connID]; ok {
-		delete(h.users[userID], connID)
-		if len(h.users[userID]) == 0 {
-			delete(h.users, userID)
-		}
-		delete(h.connUsers, connID)
+	if len(s.EndSessions) == 0 {
+		return
 	}
-}
-
-func (h *Hub) Join(roomID uint, connID string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if h.rooms[roomID] == nil {
-		h.rooms[roomID] = make(map[string]struct{})
-	}
-	h.rooms[roomID][connID] = struct{}{}
-
-	if h.connections[connID] == nil {
-		h.connections[connID] = make(map[uint]struct{})
-	}
-	h.connections[connID][roomID] = struct{}{}
-}
-
-func (h *Hub) Leave(roomID uint, connID string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if connIDs, ok := h.rooms[roomID]; ok {
-		delete(connIDs, connID)
-		if len(connIDs) == 0 {
-			delete(h.rooms, roomID)
-		}
-	}
-	if roomIDs, ok := h.connections[connID]; ok {
-		delete(roomIDs, roomID)
-		if len(roomIDs) == 0 {
-			delete(h.connections, connID)
+	for _, connections := range h.users {
+		for c := range connections {
+			if slices.Contains(s.EndSessions, c.sessionID) {
+				h.remove(c)
+			}
 		}
 	}
 }
 
-func (h *Hub) IsInRoom(roomID uint, connID string) bool {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	_, ok := h.rooms[roomID][connID]
-	return ok
-}
-
-func (h *Hub) Broadcast(roomID uint, event string, payload any) {
-	connIDs := h.roomConnIDs(roomID)
-	if len(connIDs) == 0 {
+// remove needs the lock. It may run twice for one connection.
+func (h *Hub) remove(c *connection) {
+	if _, ok := h.users[c.userID][c]; !ok {
 		return
 	}
-
-	message, err := encode(event, payload)
-	if err != nil {
-		return
+	close(c.messages)
+	delete(h.users[c.userID], c)
+	if len(h.users[c.userID]) == 0 {
+		delete(h.users, c.userID)
 	}
-	fibersocketio.EmitToList(connIDs, message, fibersocketio.TextMessage)
-}
-
-func (h *Hub) EmitToUser(userID uint, event string, payload any) {
-	connIDs := h.userConnIDs(userID)
-	if len(connIDs) == 0 {
-		return
-	}
-
-	message, err := encode(event, payload)
-	if err != nil {
-		return
-	}
-	fibersocketio.EmitToList(connIDs, message, fibersocketio.TextMessage)
-}
-
-// BroadcastAll emits to every connected user. Used for global signals like
-// "feed:new" where every viewer should re-check their for-you count rather
-// than wait for the next 3-min poll. Hub holds in-memory conn state only; if
-// the backend ever scales horizontally, replace this with a Redis fanout.
-func (h *Hub) BroadcastAll(event string, payload any) {
-	connIDs := h.allConnIDs()
-	if len(connIDs) == 0 {
-		return
-	}
-	message, err := encode(event, payload)
-	if err != nil {
-		return
-	}
-	fibersocketio.EmitToList(connIDs, message, fibersocketio.TextMessage)
-}
-
-func (h *Hub) allConnIDs() []string {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	connIDs := make([]string, 0, len(h.connUsers))
-	for connID := range h.connUsers {
-		connIDs = append(connIDs, connID)
-	}
-	return connIDs
-}
-
-func (h *Hub) roomConnIDs(roomID uint) []string {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	connIDs := make([]string, 0, len(h.rooms[roomID]))
-	for connID := range h.rooms[roomID] {
-		connIDs = append(connIDs, connID)
-	}
-	return connIDs
-}
-
-func (h *Hub) userConnIDs(userID uint) []string {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	connIDs := make([]string, 0, len(h.users[userID]))
-	for connID := range h.users[userID] {
-		connIDs = append(connIDs, connID)
-	}
-	return connIDs
-}
-
-func encode(event string, payload any) ([]byte, error) {
-	return json.Marshal(envelope{Event: event, Data: payload})
 }

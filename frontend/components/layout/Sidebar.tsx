@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { logout as logoutRequest } from '@/lib/services/auth';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { useComposeStore } from '@/stores/composeStore';
+import { useUnreadChats } from '@/hooks/chat/useUnreadChats';
 import { useNotificationStore } from '@/stores/notificationStore';
 
 interface NavItem {
@@ -158,7 +159,10 @@ export function Sidebar() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [moreOpen]);
   const openCompose = useComposeStore((s) => s.openCompose);
-  const unreadNotifications = useNotificationStore((s) => s.unreadCount);
+  const badges: Record<string, number> = {
+    notifications: useNotificationStore((s) => s.unreadCount),
+    messages: useUnreadChats(),
+  };
 
   const handleLogout = async () => {
     const token = useAuthStore.getState().token;
@@ -207,9 +211,7 @@ export function Sidebar() {
       {/* Nav items */}
       <div style={{ padding: '0 10px 0 10px', paddingRight: isCollapsed ? 10 : 20, flex: 1 }}>
         {NAV_ITEMS.map((item) => {
-          const badge = item.id === 'notifications' && unreadNotifications > 0
-            ? (unreadNotifications > 99 ? 99 : unreadNotifications)
-            : item.badge;
+          const badge = badges[item.id] ? Math.min(badges[item.id], 99) : item.badge;
           return (
             <SidebarItem key={item.id} item={{ ...item, badge }} active={isActive(item)} collapsed={isCollapsed} />
           );

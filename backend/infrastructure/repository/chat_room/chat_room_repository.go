@@ -364,12 +364,49 @@ func (r *ChatRoomRepository) FindMembers(roomID, viewerID uint) ([]chatroomrepoi
 	return members, err
 }
 
-func (r *ChatRoomRepository) GetUserRoomIDs(userID uint) ([]uint, error) {
+func (r *ChatRoomRepository) MemberIDs(roomID uint) ([]uint, error) {
 	var ids []uint
-	err := r.readDB.Model(&chatroommembermodel.ChatRoomMember{}).
-		Where("user_id = ?", userID).
-		Pluck("room_id", &ids).Error
+	err := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", roomID).Pluck("user_id", &ids).Error
 	return ids, err
+}
+
+func (r *ChatRoomRepository) PrivatePartnerIDs(userID uint) ([]uint, error) {
+	var ids []uint
+	err := r.readDB.Raw(`SELECT o.user_id FROM chat_room_members m
+		JOIN chat_rooms r ON r.room_id = m.room_id AND r.type = 'private'
+		JOIN chat_room_members o ON o.room_id = m.room_id AND o.user_id <> m.user_id
+		WHERE m.user_id = ?`, userID).Scan(&ids).Error
+	return ids, err
+}
+
+func (r *ChatRoomRepository) UnreadRooms(userID uint) (unread, muted []uint, err error) {
+	var rooms []struct {
+		RoomID          uint
+		IsMuted, Unread bool
+	}
+	err = r.readDB.Raw(`SELECT * FROM (
+			SELECT m.room_id, m.is_muted, EXISTS (
+				SELECT 1 FROM chats c WHERE c.room_id = m.room_id AND c.chat_id > m.last_read_chat_id
+					AND c.deleted_at IS NULL AND c.sender_id <> @user
+			) AND NOT EXISTS (
+				SELECT 1 FROM chat_rooms r
+				JOIN chat_room_members o ON o.room_id = r.room_id AND o.user_id <> @user
+				JOIN user_blocks b ON (b.blocker_id = @user AND b.blocked_id = o.user_id)
+					OR (b.blocker_id = o.user_id AND b.blocked_id = @user)
+				WHERE r.room_id = m.room_id AND r.type = 'private'
+			) AS unread
+			FROM chat_room_members m WHERE m.user_id = @user
+		) rooms WHERE unread OR is_muted`, sql.Named("user", userID)).Scan(&rooms).Error
+	unread, muted = []uint{}, []uint{}
+	for _, room := range rooms {
+		if room.Unread {
+			unread = append(unread, room.RoomID)
+		}
+		if room.IsMuted {
+			muted = append(muted, room.RoomID)
+		}
+	}
+	return unread, muted, err
 }
 
 func (r *ChatRoomRepository) ToggleMute(roomID, userID uint) (bool, error) {

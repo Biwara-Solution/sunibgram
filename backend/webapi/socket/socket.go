@@ -2,13 +2,13 @@ package socket
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	fibersocketio "github.com/gofiber/contrib/socketio"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 
@@ -26,43 +26,33 @@ func InitRateLimiter(c *cache.Cache) {
 	wsConnectLimiter = ratelimit.New(c, "ws_connect", 30, time.Minute)
 }
 
-func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvciface.IChatRoomService, notificationHandler *NotificationHandler, sessionCache *cache.Cache) {
-	handler := NewChatHandler(hub, roomService)
+const (
+	pingEvery    = 25 * time.Second
+	answerWithin = 60 * time.Second // a connection that stays silent this long is gone
+	writeWithin  = 10 * time.Second
+	maxMessage   = 4096
+	// Typing is the only thing the app sends, twice per burst.
+	maxEvents   = 40
+	eventsPer   = 10 * time.Second
+	sessionAttr = "session_id"
+	userAttr    = "user_id"
+)
 
-	fibersocketio.On(fibersocketio.EventMessage, func(ep *fibersocketio.EventPayload) {
-		event, _, err := parseClientEvent(ep.Data)
-		if err != nil {
-			emitSocketError(ep.Kws, err.Error())
-			return
-		}
-
-		switch event {
-		case "notification:get", "notification:delete":
-			if notificationHandler == nil {
-				emitSocketError(ep.Kws, "unsupported event")
-				return
-			}
-			notificationHandler.HandleMessage(ep)
-		default:
-			handler.HandleMessage(ep)
-		}
-	})
-	fibersocketio.On(fibersocketio.EventDisconnect, handler.HandleDisconnect)
-	fibersocketio.On(fibersocketio.EventClose, handler.HandleDisconnect)
-
+func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IChatRoomService, sessionCache *cache.Cache) {
 	app.Use("/ws", func(c *fiber.Ctx) error {
 		if !websocket.IsWebSocketUpgrade(c) {
 			return fiber.ErrUpgradeRequired
 		}
 
-		userID, err := authenticateSocket(c, sessionCache)
+		userID, sessionID, err := authenticateSocket(c, sessionCache)
 		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": err.Error()})
 		}
 		if err := wsConnectLimiter.Allow(strconv.Itoa(int(userID))); err != nil {
 			return middleware.TooManyRequests(c, err)
 		}
-		c.Locals(userIDAttribute, userID)
+		c.Locals(userAttr, userID)
+		c.Locals(sessionAttr, sessionID)
 		// Echo the chosen subprotocol back so the browser handshake succeeds
 		// when the client passed the JWT via Sec-WebSocket-Protocol.
 		if proto, _ := subprotocolToken(c.Get("Sec-WebSocket-Protocol")); proto != "" {
@@ -71,16 +61,70 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvcif
 		return c.Next()
 	})
 
-	app.Get("/ws", fibersocketio.New(func(kws *fibersocketio.Websocket) {
-		userID, ok := kws.Locals(userIDAttribute).(uint)
-		if !ok {
-			kws.Close()
+	app.Get("/ws", websocket.New(func(conn *websocket.Conn) {
+		userID, _ := conn.Locals(userAttr).(uint)
+		sessionID, _ := conn.Locals(sessionAttr).(string)
+		messages, disconnect := hub.Connect(userID, sessionID)
+		written := make(chan struct{})
+		go func() {
+			defer close(written)
+			defer conn.Close() // ends the reading below
+			write(conn, messages)
+		}()
+		read(conn, userID, hub, rooms)
+		disconnect()
+		<-written
+	}))
+}
+
+func write(conn *websocket.Conn, messages <-chan []byte) {
+	ping := time.NewTicker(pingEvery)
+	defer ping.Stop()
+	for {
+		kind, data := websocket.PingMessage, []byte(nil)
+		select {
+		case message, open := <-messages:
+			if !open {
+				_ = conn.WriteControl(websocket.CloseMessage, nil, time.Now().Add(time.Second))
+				return
+			}
+			kind, data = websocket.TextMessage, message
+		case <-ping.C:
+		}
+		_ = conn.SetWriteDeadline(time.Now().Add(writeWithin))
+		if err := conn.WriteMessage(kind, data); err != nil {
 			return
 		}
+	}
+}
 
-		hub.Register(kws.UUID, userID)
-		kws.SetAttribute(userIDAttribute, userID)
-	}))
+func read(conn *websocket.Conn, userID uint, hub sockethubsvciface.IHub, rooms chatroomsvciface.IChatRoomService) {
+	conn.SetReadLimit(maxMessage)
+	stillThere := func(string) error { return conn.SetReadDeadline(time.Now().Add(answerWithin)) }
+	_ = stillThere("")
+	conn.SetPongHandler(stillThere)
+
+	events, since := 0, time.Now()
+	for {
+		_, data, err := conn.ReadMessage()
+		if err != nil {
+			return
+		}
+		if time.Since(since) > eventsPer {
+			events, since = 0, time.Now()
+		}
+		if events++; events > maxEvents {
+			return
+		}
+		var input struct {
+			Event  string `json:"event"`
+			RoomID uint   `json:"room_id"`
+		}
+		if json.Unmarshal(data, &input) != nil || (input.Event != "typing:start" && input.Event != "typing:stop") {
+			continue
+		}
+		hub.Send(rooms.TypingAudience(input.RoomID, userID), input.Event, map[string]uint{"room_id": input.RoomID, "user_id": userID})
+	}
 }
 
 // subprotocolName is the WebSocket subprotocol the server announces to
@@ -112,7 +156,7 @@ func subprotocolToken(header string) (string, string) {
 	return "", ""
 }
 
-func authenticateSocket(c *fiber.Ctx, sessionCache *cache.Cache) (uint, error) {
+func authenticateSocket(c *fiber.Ctx, sessionCache *cache.Cache) (uint, string, error) {
 	tokenStr := bearerToken(c.Get("Authorization"))
 	if tokenStr == "" {
 		if _, token := subprotocolToken(c.Get("Sec-WebSocket-Protocol")); token != "" {
@@ -122,29 +166,29 @@ func authenticateSocket(c *fiber.Ctx, sessionCache *cache.Cache) (uint, error) {
 	return validateToken(tokenStr, sessionCache)
 }
 
-func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, error) {
+func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, string, error) {
 	if tokenStr == "" {
-		return 0, errors.New("missing token")
+		return 0, "", errors.New("missing token")
 	}
 
 	claims, err := middleware.ParseAccessToken(tokenStr)
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 
 	sid, _ := claims["sid"].(string)
 	if sid != "" && sessionCache != nil {
 		var uid uint
 		if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil && sessionCache.Miss(err) {
-			return 0, errors.New("session expired or revoked")
+			return 0, "", errors.New("session expired or revoked")
 		}
 	}
 
 	userID, ok := numericClaim(claims["user_id"])
 	if !ok || userID == 0 {
-		return 0, errors.New("invalid token claims")
+		return 0, "", errors.New("invalid token claims")
 	}
-	return userID, nil
+	return userID, sid, nil
 }
 
 func bearerToken(header string) string {

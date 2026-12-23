@@ -112,6 +112,15 @@ export function getMyRooms(token: string, cursor?: string): Promise<ChatRoomsRes
   return api.get<ChatRoomsResponse>(`/api/chats/rooms${cursorQuery({ cursor, limit: 30 })}`, token);
 }
 
+export interface UnreadRooms {
+  unread: number[];
+  muted: number[];
+}
+
+export function getUnreadRooms(token: string): Promise<UnreadRooms> {
+  return api.get<UnreadRooms>('/api/chats/unread', token);
+}
+
 export function getRoom(roomId: number, token: string): Promise<ChatRoom> {
   return api.get<ChatRoom>(`/api/chats/rooms/${roomId}`, token);
 }

@@ -5,11 +5,13 @@ import type {
   ChatReactionSummary,
   ChatRoom,
   ChatRoomsResponse,
+  UnreadRooms,
 } from '@/lib/services/chat';
 
 type Pages<T> = InfiniteData<T, string | undefined>;
 
 export const roomsKey = ['chat', 'rooms', 'list'] as const;
+export const unreadKey = ['chat', 'unread'] as const;
 export const messagesKey = (roomId: number | null) => ['chat', 'messages', roomId] as const;
 
 /** Every change to the loaded rooms. They become one page, so rooms can move between pages. */
@@ -23,6 +25,15 @@ export function updateRooms(queryClient: QueryClient, change: (rooms: ChatRoom[]
 
 export function updateRoom(queryClient: QueryClient, roomId: number, change: (room: ChatRoom) => ChatRoom) {
   updateRooms(queryClient, (rooms) => rooms.map((room) => (room.room_id === roomId ? change(room) : room)));
+}
+
+/** Keeps the Messages badge right. A room that is read also loses its own count. */
+export function setRoomUnread(queryClient: QueryClient, roomId: number, unread: boolean) {
+  queryClient.setQueryData<UnreadRooms>(unreadKey, (old) => {
+    if (!old || old.unread.includes(roomId) === unread) return old;
+    return { ...old, unread: unread ? [...old.unread, roomId] : old.unread.filter((id) => id !== roomId) };
+  });
+  if (!unread) updateRoom(queryClient, roomId, (room) => ({ ...room, unread_count: 0 }));
 }
 
 function changePages(

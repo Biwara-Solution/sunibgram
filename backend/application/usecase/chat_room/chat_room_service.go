@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"mime/multipart"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -272,11 +273,27 @@ func (s *ChatRoomService) DeleteGroup(ctx context.Context, roomID, requesterID u
 	return nil
 }
 
-// IsPrivateRoomBlocked is used by the socket layer to seal join and typing after a block. When the
-// check itself fails the room counts as blocked.
-func (s *ChatRoomService) IsPrivateRoomBlocked(roomID, userID uint) bool {
-	blocked, err := s.roomRepo.IsPrivateRoomBlocked(roomID, userID)
-	return blocked || err != nil
+func (s *ChatRoomService) TypingAudience(roomID, userID uint) []uint {
+	members, err := s.roomRepo.MemberIDs(roomID)
+	if err != nil || !slices.Contains(members, userID) {
+		return nil
+	}
+	if blocked, err := s.roomRepo.IsPrivateRoomBlocked(roomID, userID); err != nil || blocked {
+		return nil
+	}
+	return slices.DeleteFunc(members, func(id uint) bool { return id == userID })
+}
+
+func (s *ChatRoomService) MemberIDs(roomID uint) ([]uint, error) {
+	return s.roomRepo.MemberIDs(roomID)
+}
+
+func (s *ChatRoomService) PrivatePartnerIDs(userID uint) ([]uint, error) {
+	return s.roomRepo.PrivatePartnerIDs(userID)
+}
+
+func (s *ChatRoomService) UnreadRooms(userID uint) (unread, muted []uint, err error) {
+	return s.roomRepo.UnreadRooms(userID)
 }
 
 func (s *ChatRoomService) ListRooms(userID uint, cursor string, limit int) ([]chatroomsvciface.ChatRoomWithParticipant, string, error) {
@@ -322,10 +339,6 @@ func (s *ChatRoomService) withParticipant(r *chatroomrepoiface.RoomForUser) chat
 		result.LastMessage = &last
 	}
 	return result
-}
-
-func (s *ChatRoomService) GetUserRoomIDs(userID uint) ([]uint, error) {
-	return s.roomRepo.GetUserRoomIDs(userID)
 }
 
 func (s *ChatRoomService) ToggleMute(ctx context.Context, roomID, userID uint) (bool, error) {

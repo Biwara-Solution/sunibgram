@@ -145,3 +145,9 @@ type MessagesResponse struct {
 	Data []ChatResponse `json:"data"`
 	Meta MessagesMeta   `json:"meta"`
 }
+
+// UnreadRoomsResponse lists room ids. A muted room does not count for the badge.
+type UnreadRoomsResponse struct {
+	Unread []uint `json:"unread"`
+	Muted  []uint `json:"muted"`
+}

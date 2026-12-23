@@ -1,4 +1,4 @@
-import { Heart, Repeat2, UserPlus, MessageCircle, AtSign, Bookmark, MessageSquare, Bell, CalendarDays } from 'lucide-react';
+import { Heart, Repeat2, UserPlus, MessageCircle, AtSign, Bookmark, Bell, CalendarDays } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface NotificationTypeConfig {
@@ -13,7 +13,6 @@ const TYPE_MAP: Record<string, NotificationTypeConfig> = {
   comment:      { Icon: MessageCircle,  color: '#6366f1' },
   mention:      { Icon: AtSign,         color: '#a855f7' },
   bookmark:     { Icon: Bookmark,       color: '#f59e0b' },
-  chat_message: { Icon: MessageSquare,  color: '#0ea5e9' },
   community_event_invite:  { Icon: CalendarDays, color: '#14b8a6' },
   community_event_mention: { Icon: AtSign,       color: '#a855f7' },
 };

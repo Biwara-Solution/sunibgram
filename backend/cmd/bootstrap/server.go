@@ -48,7 +48,7 @@ func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache
 		AllowCredentials: true,
 		MaxAge:           int((2 * time.Hour).Seconds()),
 	}))
-	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, ctrls.NotificationHandler, c)
+	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, c)
 	registerRoutes(app, ctrls, c)
 	return app
 }

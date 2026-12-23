@@ -167,12 +167,12 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	communityActionConfirmation := communityactionconfirmationuc.NewCommunityActionConfirmationService(repos.CommunityActionConfirmation)
 	eventActionConfirmation := eventactionconfirmationuc.NewEventActionConfirmationService(repos.EventActionConfirmation)
 	chatRoom := chatroomuc.NewChatRoomService(repos.ChatRoom, repos.User, repos.UserBlock, ext.Storage)
-	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.Thread, notification)
-	share := shareuc.NewShareService(repos.Thread, repos.User, repos.Chat, repos.UserBlock, chat, chatRoom, ext.Storage)
+	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.Thread)
+	share := shareuc.NewShareService(repos.Thread, repos.User, repos.Chat, repos.UserBlock, chat, chatRoom, ext.Storage, ext.SocketHub)
 
 	return &Services{
 		Cache:                       cacheuc.NewCacheService(repos.Cache),
-		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c),
+		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c, ext.SocketHub),
 		Role:                        roleuc.NewRoleService(repos.Role),
 		Schema:                      schemauc.NewSchemaService(repos.Schema),
 		User:                        useruc.NewUserService(repos.User, repos.Follow, repos.UserProfile),

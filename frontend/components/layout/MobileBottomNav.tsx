@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
+import { useUnreadChats } from '@/hooks/chat/useUnreadChats';
 import { useNotificationStore } from '@/stores/notificationStore';
 
 interface MobileNavItem {
@@ -26,13 +27,16 @@ function isActive(pathname: string, href: string): boolean {
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const unread = useNotificationStore((s) => s.unreadCount);
+  const badges: Record<string, number> = {
+    notifications: useNotificationStore((s) => s.unreadCount),
+    messages: useUnreadChats(),
+  };
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Primary">
       {ITEMS.map((item) => {
         const active = isActive(pathname, item.href);
-        const badge = item.id === 'notifications' && unread > 0 ? (unread > 99 ? 99 : unread) : undefined;
+        const badge = Math.min(badges[item.id] ?? 0, 99);
         const color = active ? 'var(--text)' : 'var(--text-tertiary)';
         return (
           <Link
@@ -44,7 +48,7 @@ export function MobileBottomNav() {
           >
             <span style={{ position: 'relative', display: 'inline-flex' }}>
               <Icon name={item.icon} size={26} color={color} strokeWidth={active ? 2.2 : 1.8} />
-              {badge !== undefined && (
+              {badge > 0 && (
                 <span className="mobile-bottom-nav-badge">{badge}</span>
               )}
             </span>

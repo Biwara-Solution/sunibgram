@@ -13,17 +13,16 @@ import { NewPostModal } from '@/components/shared/NewPostModal';
 import { ReplyModal } from '@/components/shared/ReplyModal';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { AboutIntroModal } from '@/components/onboarding/AboutIntroModal';
-import { useNotificationSocket } from '@/hooks/useNotificationSocket';
+import { useLiveEvents } from '@/hooks/useLiveEvents';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
 import { useMyProfile } from '@/hooks/useMyProfile';
-import { useAuthStore } from '@/stores/authStore';
 
 const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/about'];
 const NO_RIGHT_PANEL_PATHS = ['/settings', '/messages'];
 
-function NotificationSocketMount() {
-  const token = useAuthStore((s) => s.token);
-  useNotificationSocket({ accessToken: token });
+// Its own component, so a live event never draws the whole page again.
+function LiveEvents() {
+  useLiveEvents();
   return null;
 }
 
@@ -67,7 +66,7 @@ export function MainWrapper({ children }: MainWrapperProps) {
 
   return (
     <AuthGuard>
-      <NotificationSocketMount />
+      <LiveEvents />
       <OnboardingGate />
       <NewPostModal />
       <ReplyModal />

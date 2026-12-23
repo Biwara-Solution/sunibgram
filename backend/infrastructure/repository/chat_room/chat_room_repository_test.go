@@ -2,6 +2,7 @@ package chatroomrepo_test
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 
@@ -83,6 +84,25 @@ func TestRoomsAndReadPositions(t *testing.T) {
 		t.Errorf("group unread for 3: %v", got)
 	}
 
+	badge := func(user uint) string {
+		t.Helper()
+		unread, muted, err := rooms.UnreadRooms(user)
+		must(err)
+		return fmt.Sprint(unread, muted)
+	}
+	if got, want := badge(1), fmt.Sprint([]uint{private}, []uint{}); got != want {
+		t.Errorf("badge for 1: %s, want %s", got, want)
+	}
+	if _, err := rooms.ToggleMute(group.RoomID, 3); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := badge(3), fmt.Sprint([]uint{group.RoomID}, []uint{group.RoomID}); got != want {
+		t.Errorf("badge for 3: %s, want %s", got, want)
+	}
+	if ids, err := rooms.PrivatePartnerIDs(1); err != nil || fmt.Sprint(ids) != "[2]" {
+		t.Errorf("private partners of 1: %v %v", ids, err)
+	}
+
 	// The group is read as far as its slowest member.
 	upTo := func() uint {
 		t.Helper()
@@ -133,6 +153,9 @@ func TestRoomsAndReadPositions(t *testing.T) {
 	for _, user := range []uint{1, 2} {
 		if _, seen := unread(user)[private]; seen {
 			t.Errorf("user %d still sees the private room", user)
+		}
+		if unread, _, err := rooms.UnreadRooms(user); err != nil || slices.Contains(unread, private) {
+			t.Errorf("user %d: a blocked chat still counts as unread: %v %v", user, unread, err)
 		}
 		if blocked, err := rooms.IsPrivateRoomBlocked(private, user); err != nil || !blocked {
 			t.Errorf("user %d: blocked=%v err=%v", user, blocked, err)

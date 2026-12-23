@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toggleMuteRoom } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
-import { updateRoom } from './chatCache';
+import { unreadKey, updateRoom } from './chatCache';
 
 export function useMuteRoom() {
   const queryClient = useQueryClient();
@@ -15,7 +15,9 @@ export function useMuteRoom() {
     mutationFn: ({ roomId }: { roomId: number }) => toggleMuteRoom(roomId, token!),
     onMutate: ({ roomId }) => flip(roomId),
     onError: (_err, { roomId }) => flip(roomId),
-    onSuccess: (data, { roomId }) =>
-      updateRoom(queryClient, roomId, (room) => ({ ...room, is_muted: data.is_muted })),
+    onSuccess: (data, { roomId }) => {
+      updateRoom(queryClient, roomId, (room) => ({ ...room, is_muted: data.is_muted }));
+      void queryClient.invalidateQueries({ queryKey: unreadKey });
+    },
   });
 }

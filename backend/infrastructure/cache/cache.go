@@ -100,6 +100,33 @@ func (c *Cache) Delete(ctx context.Context, keys ...string) error {
 	return c.client.Del(ctx, keys...).Err()
 }
 
+// Publish sends a value to every server that listens to the channel.
+func (c *Cache) Publish(ctx context.Context, channel string, value any) error {
+	b, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	return c.client.Publish(ctx, channel, b).Err()
+}
+
+// Subscribe calls handle for each message until ctx ends. It connects again by itself.
+func (c *Cache) Subscribe(ctx context.Context, channel string, handle func([]byte)) {
+	sub := c.client.Subscribe(ctx, channel)
+	defer sub.Close()
+	messages := sub.Channel()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case message, open := <-messages:
+			if !open {
+				return
+			}
+			handle([]byte(message.Payload))
+		}
+	}
+}
+
 func (c *Cache) FlushDB(ctx context.Context) error {
 	return c.client.FlushDB(ctx).Err()
 }

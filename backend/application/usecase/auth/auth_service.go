@@ -27,6 +27,7 @@ import (
 	verificationrepoiface "github.com/sunibgram/domain/repository/verification"
 	authsvciface "github.com/sunibgram/domain/service/auth"
 	emailsvciface "github.com/sunibgram/domain/service/email"
+	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/ratelimit"
 )
@@ -63,6 +64,7 @@ type AuthService struct {
 	cache            *cache.Cache
 	refreshLimiter   *ratelimit.RateLimiter
 	loginFailures    *ratelimit.RateLimiter
+	hub              sockethubsvciface.IHub
 }
 
 func NewAuthService(
@@ -73,6 +75,7 @@ func NewAuthService(
 	storageUsecase *storageuc.StorageUsecase,
 	emailService emailsvciface.IEmailService,
 	c *cache.Cache,
+	hub sockethubsvciface.IHub,
 ) authsvciface.IAuthService {
 	return &AuthService{
 		userRepo:         userRepo,
@@ -84,6 +87,7 @@ func NewAuthService(
 		cache:            c,
 		refreshLimiter:   ratelimit.New(c, "auth_refresh", 60, time.Minute),
 		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
+		hub:              hub,
 	}
 }
 
@@ -298,6 +302,7 @@ func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
 		_ = s.cache.Delete(ctx, keys...)
 	}
 	_ = s.cache.Delete(ctx, userSessionsKey(userID))
+	s.hub.EndSessions(sids...)
 }
 
 // Login validates credentials, opens a session, and fires a "new sign-in"
@@ -405,6 +410,7 @@ func (s *AuthService) Logout(ctx context.Context, sid string) error {
 		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
 	_ = s.cache.Delete(ctx, refreshResultKey(sid))
+	s.hub.EndSessions(sid)
 	return s.cache.Delete(ctx, sessionKey(sid))
 }
 

@@ -47,7 +47,6 @@ import (
 	usersettingsctrl "github.com/sunibgram/webapi/controller/user_settings"
 	verificationctrl "github.com/sunibgram/webapi/controller/verification"
 	violationctrl "github.com/sunibgram/webapi/controller/violation"
-	webapisocket "github.com/sunibgram/webapi/socket"
 )
 
 type Controllers struct {
@@ -97,7 +96,6 @@ type Controllers struct {
 	TrendingUser         *trendinguserctrl.TrendingUserController
 	TrendingThread       *trendingthreadctrl.TrendingThreadController
 	TrendReport          *trendreportctrl.TrendReportController
-	NotificationHandler  *webapisocket.NotificationHandler
 }
 
 func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers {
@@ -142,13 +140,12 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		FacultyLocation:      facultylocationctrl.NewFacultyLocationController(svcs.FacultyLocation),
 		Feedback:             feedbackctrl.NewFeedbackController(svcs.Feedback, svcs.FeedbackMedia, svcs.UserProfile, c),
 		ChatRoom:             chatroomctrl.NewChatRoomController(svcs.ChatRoom, ext.SocketHub),
-		Chat:                 chatctrl.NewChatController(svcs.Chat, svcs.ChatMedia, svcs.ChatReaction, ext.SocketHub),
+		Chat:                 chatctrl.NewChatController(svcs.Chat, svcs.ChatMedia, svcs.ChatReaction, svcs.ChatRoom, ext.SocketHub),
 		Share:                sharectrl.NewShareController(svcs.Share, ext.Storage),
 		Notification:         notificationctrl.NewNotificationController(svcs.Notification),
 		ThreadPoll:           threadpollctrl.NewThreadPollController(svcs.ThreadPoll),
 		TrendingUser:         trendinguserctrl.NewTrendingUserController(svcs.TrendingUser, svcs.UserProfile),
 		TrendingThread:       trendingthreadctrl.NewTrendingThreadController(svcs.TrendingThread, svcs.UserProfile),
 		TrendReport:          trendreportctrl.NewTrendReportController(svcs.TrendReport),
-		NotificationHandler:  webapisocket.NewNotificationHandler(ext.SocketHub, svcs.Notification),
 	}
 }

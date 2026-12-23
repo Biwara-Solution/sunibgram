@@ -211,7 +211,7 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 		}
 	}
 
-	// Broadcast avatar change to all rooms so other users see the update in real-time
+	// People with an open chat see the new photo at once.
 	if avatarChanged && c.hub != nil && c.chatRoomService != nil {
 		go func(userID uint) {
 			defer func() { _ = recover() }()
@@ -224,11 +224,8 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 				avatarURL = ctrlshared.BuildMediaURL(fp.Profile.AvatarObjectName, c.profileService.GetURL)
 			}
 			payload := fiber.Map{"user_id": userID, "avatar_url": avatarURL}
-			c.hub.EmitToUser(userID, "user:profile_updated", payload)
-			roomIDs, _ := c.chatRoomService.GetUserRoomIDs(userID)
-			for _, roomID := range roomIDs {
-				c.hub.Broadcast(roomID, "user:profile_updated", payload)
-			}
+			partners, _ := c.chatRoomService.PrivatePartnerIDs(userID)
+			c.hub.Send(append(partners, userID), "user:profile_updated", payload)
 		}(claims.UserID)
 	}
 

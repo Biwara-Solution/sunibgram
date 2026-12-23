@@ -25,7 +25,7 @@ func NewExternal(c *cache.Cache) *External {
 	return &External{
 		Storage:   storageuc.NewStorageUsecase(storage.NewS3Client()),
 		Email:     emailuc.NewEmailService(infraemail.NewSMTPClient(), c),
-		SocketHub: infrasocket.NewHub(),
+		SocketHub: infrasocket.NewHub(context.Background(), c),
 	}
 }
 

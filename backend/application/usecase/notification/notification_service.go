@@ -89,7 +89,7 @@ func (s *NotificationService) SendNotification(input notificationsvciface.Create
 	}
 
 	if s.hub != nil {
-		s.hub.EmitToUser(input.RecipientUserID, "notification:new", notificationsvciface.NotificationListItem{
+		s.hub.Send([]uint{input.RecipientUserID}, "notification:new", notificationsvciface.NotificationListItem{
 			Notification: notification,
 			Actor:        actor,
 			Data:         input.Data,

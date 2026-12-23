@@ -16,10 +16,6 @@ function resolveHref(notification: NotificationItem): string {
   switch (notification.type) {
     case 'follow':
       return `/profile/${notification.actor.user_id}`;
-    case 'chat_message':
-      return notification.reference_id
-        ? `/messages?room=${notification.reference_id}`
-        : '/messages';
     case 'community_event_invite':
     case 'community_event_mention':
       return notification.reference_id

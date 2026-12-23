@@ -48,11 +48,14 @@ type IChatRoomService interface {
 	ListRooms(userID uint, cursor string, limit int) (rooms []ChatRoomWithParticipant, nextCursor string, err error)
 	// GetRoomForUser returns a room with the other participant's info as seen by viewingUserID.
 	GetRoomForUser(roomID, viewingUserID uint) (*ChatRoomWithParticipant, error)
-	// GetUserRoomIDs returns all room IDs the user is a member of.
-	GetUserRoomIDs(userID uint) ([]uint, error)
+	MemberIDs(roomID uint) ([]uint, error)
+	// PrivatePartnerIDs returns everyone the user has a private room with.
+	PrivatePartnerIDs(userID uint) ([]uint, error)
+	// UnreadRooms returns the rooms with unread messages and the muted rooms.
+	UnreadRooms(userID uint) (unread, muted []uint, err error)
 	GetByID(roomID, userID uint) (*chatroommodel.ChatRoom, error)
-	// IsPrivateRoomBlocked reports whether the room is a private DM whose other
-	// member is mutually blocked with userID (group rooms return false).
-	IsPrivateRoomBlocked(roomID, userID uint) bool
+	// TypingAudience returns who may see that userID types in the room: nobody when userID is not
+	// a member or one of the two people in a private room blocked the other.
+	TypingAudience(roomID, userID uint) []uint
 	ToggleMute(ctx context.Context, roomID, userID uint) (bool, error)
 }
