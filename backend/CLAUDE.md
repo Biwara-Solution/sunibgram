@@ -91,8 +91,8 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 | Mutation | Required invalidation |
 |---|---|
 | User, community or event is renamed or removed | `ForgetRecentPosts` for its posts, plus its own keys |
-| `UserFaculty.Save/Delete` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>`, `notification:sender:<uid>`, `reports:all/id:*` |
-| `Faculty.Update/Delete` | `faculty:id:<id>`, `faculty:list:*`, `profile:user:*`, `userfaculty:user:*`, `user:meta:*`, `notification:sender:*`, `explore:*` |
+| `UserFaculty.Save/Delete` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>`, `reports:all/id:*` |
+| `Faculty.Update/Delete` | `faculty:id:<id>`, `faculty:list:*`, `profile:user:*`, `userfaculty:user:*`, `user:meta:*`, `explore:*` |
 
 **File validation** — lives in `domain/model/<m>/`. `mediamodel.ValidateImageExt` (jpg/jpeg/png/webp) in `media/media.go`. `threadmediamodel.ValidateThreadMediaExt` in `thread_media/thread_media.go`. Never in application layer.
 
@@ -131,6 +131,8 @@ else            → fiber.StatusBadRequest
 **Search cache** — search pages are kept per person for a minute. After a follow, block, mute or join call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes use it.
 
 **Live events** — `hub.Send(userIDs, event, payload)` in `infrastructure/socket/hub.go` reaches people on every server through one Redis channel. Always address people, never rooms: read the members with `MemberIDs`, so someone who left gets nothing. A connection that falls 64 events behind is closed, and the app connects again and loads what it missed. Signing out closes the connection (`EndSessions`). `webapi/socket/socket.go` accepts only typing events from the app. In the frontend there is one connection, opened by `hooks/useLiveEvents.ts`; add new events there.
+
+**Activity** — send a notice with `helper.Notify` (or `NotifyMentioned`) after the change was saved; it runs in the background, and blocks, mutes and "likes off" are applied when it is written. A new kind needs a constant in `domain/model/notification`, a rule in `itemsSQL` (when is this row still true?) and its words in `frontend/components/activity/ActivityRow.tsx`. All likes of a post are one row, and so are its reposts. Rows that were undone (unlike, unfollow, answered request, deleted post) are left out when the list is read, so nothing has to be withdrawn.
 
 **Timed jobs** — add a `Job` in `infrastructure/scheduler/jobs.go` and list it in `StartJobs` (`cmd/bootstrap/database.go`). One server runs it once per period; a run that failed or was missed is done within a minute of the next chance, so a job must be safe to repeat. Never start your own ticker. Do not put business logic there.
 

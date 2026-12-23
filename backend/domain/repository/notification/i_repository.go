@@ -2,15 +2,20 @@ package notificationrepoiface
 
 import (
 	"context"
+	"time"
 
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 )
 
 type INotificationRepository interface {
-	Save(notification *notificationmodel.Notification) error
-	FindByID(id uint) (*notificationmodel.Notification, error)
-	Delete(id uint) error
-	GetNotificationsByRecipientUserID(ctx context.Context, recipientUserID string, limit, offset int) ([]notificationmodel.Notification, error)
-	GetSenderCache(userID uint) (*notificationmodel.NotificationSender, error)
-	SetSenderCache(sender *notificationmodel.NotificationSender) error
+	// Save writes one notice for each person who wants it, and returns those people. People who
+	// muted the sender, a block either way and people who turned off likes are left out.
+	Save(kind string, senderID, referenceID uint, recipientIDs []uint) ([]uint, error)
+	// List is newest first. What is gone or undone (a deleted post, an unlike, an answered request)
+	// is not in it. A zero newSince means since the reader last read Activity.
+	List(ctx context.Context, readerID uint, types []string, cursor string, newSince time.Time, limit int) (notificationmodel.Page, error)
+	// CountNew counts up to 100.
+	CountNew(ctx context.Context, readerID uint) (int, error)
+	MarkRead(ctx context.Context, readerID uint) error
+	Delete(id, readerID uint) error
 }

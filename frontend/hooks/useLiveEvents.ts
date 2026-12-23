@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
-import { receivedKey, requestedKey } from '@/hooks/useFollowRequests';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { activityChanged } from '@/hooks/useActivity';
+import { requestedKey } from '@/hooks/useFollowRequests';
 import { openLiveSocket, type LiveEvent } from '@/lib/liveSocket';
 import type { ChatMessage, ChatRoom } from '@/lib/services/chat';
-import type { NotificationItem, PaginatedNotificationResponse } from '@/lib/services/notifications';
+import type { ActivityType } from '@/lib/services/notifications';
 import { useAuthStore } from '@/stores/authStore';
 import { useChatStore } from '@/stores/chatStore';
-import { useNotificationStore } from '@/stores/notificationStore';
 import {
   addMessage,
   getMessages,
@@ -37,8 +37,8 @@ interface ReactionEvent extends MessageEvent {
 }
 
 interface NotificationEvent {
-  Notification: { ID: number; Type: string; Message: string; ReferenceID: number | null; CreatedAt: string };
-  Actor: NotificationItem['actor'];
+  type: ActivityType;
+  actor_id: number;
 }
 
 /** Opens the one live connection of the app. Mount it once. */
@@ -53,7 +53,7 @@ export function useLiveEvents() {
       (event) => handle(queryClient, userId, event),
       () => {
         void queryClient.invalidateQueries({ queryKey: ['chat'] });
-        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        activityChanged(queryClient);
       }
     );
   }, [queryClient, signedIn, userId]);
@@ -162,25 +162,12 @@ function newMessage(queryClient: QueryClient, userId: number, message: ChatMessa
   });
 }
 
-function newNotification(queryClient: QueryClient, { Notification: n, Actor: actor }: NotificationEvent) {
-  const item: NotificationItem = {
-    id: n.ID,
-    type: n.Type,
-    message: n.Message,
-    reference_id: n.ReferenceID ?? null,
-    created_at: n.CreatedAt,
-    actor,
-  };
-  queryClient.setQueryData<InfiniteData<PaginatedNotificationResponse>>(['notifications'], (old) => {
-    if (!old?.pages[0] || old.pages[0].data.some((other) => other.id === item.id)) return old;
-    const [first, ...rest] = old.pages;
-    return { ...old, pages: [{ ...first, data: [item, ...first.data] }, ...rest] };
-  });
-  if (n.Type === 'follow_request') void queryClient.invalidateQueries({ queryKey: receivedKey });
-  if (n.Type === 'follow_accepted') {
+function newNotification(queryClient: QueryClient, { type, actor_id }: NotificationEvent) {
+  activityChanged(queryClient);
+  if (type === 'follow_accepted') {
     void queryClient.invalidateQueries({ queryKey: requestedKey });
-    void queryClient.invalidateQueries({ queryKey: ['profile', actor.user_id] });
-    queryClient.removeQueries({ queryKey: ['threads', actor.user_id] });
+    void queryClient.invalidateQueries({ queryKey: ['profile', actor_id] });
+    queryClient.removeQueries({ queryKey: ['threads', actor_id] });
   }
-  useNotificationStore.getState().increment();
+  if (type === 'community_accepted') void queryClient.invalidateQueries({ queryKey: ['community'] });
 }

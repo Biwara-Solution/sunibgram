@@ -11,7 +11,6 @@ import (
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
 type UserProfileRepository struct {
@@ -45,7 +44,6 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 		}
 		r.invalidateUser(profile.UserID)
 		ctx := context.Background()
-		notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
 		infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
 		if r.cache != nil {
 			_ = r.cache.InvalidateTags(ctx,
@@ -63,7 +61,6 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 	}
 	r.invalidateUser(profile.UserID)
 	ctx := context.Background()
-	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
 	if r.cache != nil {
 		_ = r.cache.InvalidateTags(ctx,

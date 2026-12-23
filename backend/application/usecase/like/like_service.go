@@ -6,6 +6,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	likemodel "github.com/sunibgram/domain/model/like"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
@@ -47,7 +48,7 @@ func (s *LikeService) Like(userID, threadID uint) error {
 	if err := s.likeRepo.Save(&likemodel.Like{UserID: userID, ThreadID: threadID}); err != nil {
 		return err
 	}
-	helper.SendInteractionNotification(s.notification, "like", "liked your thread", userID, thread.UserID, threadID)
+	helper.Notify(s.notification, notificationmodel.TypeLike, userID, threadID, thread.UserID)
 	return nil
 }
 

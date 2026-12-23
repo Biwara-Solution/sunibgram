@@ -11,6 +11,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	communitymodel "github.com/sunibgram/domain/model/community"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
@@ -154,9 +155,11 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
 	if parent != nil {
-		helper.SendCommentNotification(s.notification, userID, parent.UserID, thread.ThreadID)
+		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
+		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content, parent.UserID)
+	} else {
+		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content)
 	}
-	helper.SendMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, userID, thread.ThreadID, content)
 	return thread, nil
 }
 
@@ -193,7 +196,7 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if s.hashtagService != nil {
 		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
-	helper.SendMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, userID, thread.ThreadID, content)
+	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content)
 	return thread, nil
 }
 
@@ -309,7 +312,7 @@ func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error
 	if s.hashtagService != nil {
 		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
-	helper.SendInteractionNotification(s.notification, "repost", "reposted your thread", userID, original.UserID, threadID)
+	helper.Notify(s.notification, notificationmodel.TypeRepost, userID, threadID, original.UserID)
 	return nil
 }
 

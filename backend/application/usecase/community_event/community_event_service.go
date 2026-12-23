@@ -12,13 +12,12 @@ import (
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communityeventmodel "github.com/sunibgram/domain/model/community_event"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communityeventrepoiface "github.com/sunibgram/domain/repository/community_event"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
-	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	communityeventsvciface "github.com/sunibgram/domain/service/community_event"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
@@ -33,8 +32,6 @@ type CommunityEventService struct {
 	followRepo     followrepoiface.IFollowRepository
 	storageUsecase *storageuc.StorageUsecase
 	notification   notificationsvciface.INotificationService
-	blockRepo      userblockrepoiface.IUserBlockRepository
-	muteRepo       notificationusermuterepoiface.INotificationUserMuteRepository
 }
 
 func NewCommunityEventService(
@@ -45,8 +42,6 @@ func NewCommunityEventService(
 	followRepo followrepoiface.IFollowRepository,
 	storageUsecase *storageuc.StorageUsecase,
 	notification notificationsvciface.INotificationService,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
 ) communityeventsvciface.ICommunityEventService {
 	return &CommunityEventService{
 		eventRepo:      eventRepo,
@@ -56,8 +51,6 @@ func NewCommunityEventService(
 		followRepo:     followRepo,
 		storageUsecase: storageUsecase,
 		notification:   notification,
-		blockRepo:      blockRepo,
-		muteRepo:       muteRepo,
 	}
 }
 
@@ -232,7 +225,7 @@ func (s *CommunityEventService) Create(ctx context.Context, communityID, actorID
 	if err := s.eventRepo.ReplaceInvitees(event.ID, inviteeIDs); err != nil {
 		return nil, err
 	}
-	helper.SendCommunityEventInviteNotifications(s.notification, s.blockRepo, s.muteRepo, actorID, event.ID, inviteeIDs)
+	helper.Notify(s.notification, notificationmodel.TypeEventInvite, actorID, event.ID, inviteeIDs...)
 	return event, nil
 }
 
@@ -366,14 +359,14 @@ func (s *CommunityEventService) AddComment(ctx context.Context, eventID, actorID
 	if err := s.eventRepo.SaveComment(comment); err != nil {
 		return nil, err
 	}
-	helper.SendCommunityEventMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, actorID, eventID, comment.Content)
+	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeEventMention, actorID, eventID, comment.Content)
 	if helper.HasTagAllMention(comment.Content) {
 		if invitees, iErr := s.eventRepo.FindInvitees(eventID); iErr == nil && len(invitees) > 0 {
 			ids := make([]uint, 0, len(invitees))
 			for _, inv := range invitees {
 				ids = append(ids, inv.UserID)
 			}
-			helper.SendCommunityEventTagAllNotifications(s.notification, s.blockRepo, s.muteRepo, actorID, eventID, ids)
+			helper.Notify(s.notification, notificationmodel.TypeEventMention, actorID, eventID, ids...)
 		}
 	}
 	saved, err := s.eventRepo.FindCommentByID(comment.ID)

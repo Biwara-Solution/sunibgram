@@ -1,46 +1,55 @@
 package notificationdto
 
 import (
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	dtoutils "github.com/sunibgram/webapi/dto/_shared"
 )
 
-type CreateNotificationRequest struct {
-	Type            string `json:"type"`
-	Message         string `json:"message"`
-	SenderUserID    uint   `json:"sender_user_id"`
-	RecipientUserID uint   `json:"recipient_user_id"`
-	ReferenceID     *uint  `json:"reference_id"`
+type ActorResponse struct {
+	UserID      uint   `json:"user_id"`
+	Username    string `json:"username"`
+	AvatarURL   string `json:"avatar_url"`
+	IsPrivate   bool   `json:"is_private"`
+	IsFollowing bool   `json:"is_following"`
 }
 
-type NotificationFacultyResponse struct {
-	FacultyID   uint   `json:"faculty_id"`
-	FacultyName string `json:"faculty_name"`
-	TotalUsers  int    `json:"total_users"`
+type NotificationResponse struct {
+	ID          uint                   `json:"id"`
+	Type        string                 `json:"type"`
+	ReferenceID uint                   `json:"reference_id"`
+	CreatedAt   dtoutils.FormattedTime `json:"created_at"`
+	IsNew       bool                   `json:"is_new"`
+	Actor       ActorResponse          `json:"actor"`
+	Others      int                    `json:"others"`
+	Text        string                 `json:"text,omitempty"`
+	HasMedia    bool                   `json:"has_media,omitempty"`
+	Title       string                 `json:"title,omitempty"`
 }
 
-type NotificationSenderResponse struct {
-	UserID    uint                         `json:"user_id"`
-	Username  string                       `json:"username"`
-	Name      string                       `json:"name"`
-	AvatarURL string                       `json:"avatar_url"`
-	Faculty   *NotificationFacultyResponse `json:"faculty,omitempty"`
+type ListMeta struct {
+	NextCursor string `json:"next_cursor,omitempty"`
+	NewSince   int64  `json:"new_since"` // microseconds
 }
 
-type NotificationListResponse struct {
-	ID          uint                       `json:"id"`
-	Type        string                     `json:"type"`
-	Message     string                     `json:"message"`
-	ReferenceID *uint                      `json:"reference_id"`
-	CreatedAt   dtoutils.FormattedTime     `json:"created_at"`
-	Actor       NotificationSenderResponse `json:"actor"`
+type ListResponse struct {
+	Data []NotificationResponse `json:"data"`
+	Meta ListMeta               `json:"meta"`
 }
 
-type NotificationListMeta struct {
-	Limit  int `json:"limit"`
-	Offset int `json:"offset"`
+type CountResponse struct {
+	Count int `json:"count"`
 }
 
-type PaginatedNotificationResponse struct {
-	Data []NotificationListResponse `json:"data"`
-	Meta NotificationListMeta       `json:"meta"`
+func ToListResponse(page notificationmodel.Page) ListResponse {
+	data := make([]NotificationResponse, len(page.Items))
+	for i, n := range page.Items {
+		data[i] = NotificationResponse{
+			ID: n.ID, Type: n.Type, ReferenceID: n.ReferenceID, CreatedAt: dtoutils.Wrap(n.CreatedAt), IsNew: n.IsNew,
+			Actor: ActorResponse{
+				UserID: n.ActorID, Username: n.ActorName, AvatarURL: n.ActorAvatar, IsPrivate: n.ActorPrivate, IsFollowing: n.IsFollowing,
+			},
+			Others: n.Others, Text: n.Text, HasMedia: n.HasMedia, Title: n.Title,
+		}
+	}
+	return ListResponse{Data: data, Meta: ListMeta{NextCursor: page.NextCursor, NewSince: page.NewSince.UnixMicro()}}
 }

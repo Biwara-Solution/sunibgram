@@ -155,12 +155,12 @@ type Services struct {
 
 func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.UserSettings, repos.Cache, ext.Storage)
-	notification := notificationuc.NewNotificationService(repos.Notification, repos.User, repos.UserProfile, repos.UserFaculty, ext.Storage, ext.SocketHub, repos.NotificationUserMute)
+	notification := notificationuc.NewNotificationService(repos.Notification, ext.Storage, ext.SocketHub)
 	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
 	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
-	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, repos.User)
+	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
 	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread)
 	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
@@ -197,9 +197,9 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		Report:                      reportuc.NewReportService(repos.Report, repos.Violation, repos.User, repos.Thread, profile, repos.Cache),
 		Community:                   communityuc.NewCommunityService(repos.Community, repos.CommunityMember, repos.User, repos.UserProfile, repos.Follow, repos.UserBlock, repos.Category, repos.CommunityRule, repos.CommunityPin, repos.Cache, ext.Storage, communityActionConfirmation),
 		CommunityActionConfirmation: communityActionConfirmation,
-		CommunityEvent:              communityeventuc.NewCommunityEventService(repos.CommunityEvent, repos.CommunityMember, repos.Community, repos.User, repos.Follow, ext.Storage, notification, repos.UserBlock, repos.NotificationUserMute),
+		CommunityEvent:              communityeventuc.NewCommunityEventService(repos.CommunityEvent, repos.CommunityMember, repos.Community, repos.User, repos.Follow, ext.Storage, notification),
 		CommunityMember:             communityuc.NewCommunityMemberService(repos.Community, repos.CommunityMember, repos.Follow, repos.UserBlock, communityActionConfirmation),
-		CommunityRequest:            communityrequestuc.NewCommunityRequestService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.UserBlock),
+		CommunityRequest:            communityrequestuc.NewCommunityRequestService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.UserBlock, notification),
 		CommunityRule:               communityruleuc.NewCommunityRuleService(repos.Community, repos.CommunityRule),
 		CommunityThreadPin:          communitythreadpinuc.NewCommunityThreadPinService(repos.CommunityThreadPin, repos.Community, repos.CommunityMember, repos.Thread),
 		CommunityPin:                communitypinuc.NewCommunityPinService(repos.CommunityPin, repos.Community, repos.CommunityMember),

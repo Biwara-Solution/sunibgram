@@ -10,6 +10,7 @@ func RegisterNotificationRoutes(api fiber.Router, notificationCtrl *notification
 	notifications := api.Group("/notifications")
 	notifications.Use(auth)
 	notifications.Get("", notificationCtrl.GetMine)
-	// notifications.Post("", notificationCtrl.Send)
+	notifications.Get("/new-count", notificationCtrl.CountNew)
+	notifications.Post("/read", notificationCtrl.MarkRead)
 	notifications.Delete("/:id", notificationCtrl.Delete)
 }

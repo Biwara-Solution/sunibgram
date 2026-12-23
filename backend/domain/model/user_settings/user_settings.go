@@ -21,6 +21,8 @@ type UserSettings struct {
 	User      usermodel.User `gorm:"foreignKey:UserID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	IsPrivate bool           `gorm:"not null;default:false"`
 	UserTheme UserTheme      `gorm:"type:varchar(20);not null;default:'system'"`
+	// LikeNotices is off when likes must not show in Activity.
+	LikeNotices bool `gorm:"not null;default:true"`
 }
 
 func (UserSettings) TableName() string {

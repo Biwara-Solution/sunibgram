@@ -3,17 +3,20 @@ package communityrequestuc
 import (
 	"context"
 	"errors"
+	"log"
 
 	"github.com/sunibgram/application/helper"
 	communityuc "github.com/sunibgram/application/usecase/community"
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	communityrequestmodel "github.com/sunibgram/domain/model/community_request"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	communityrequestrepoiface "github.com/sunibgram/domain/repository/community_request"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	communityrequestsvciface "github.com/sunibgram/domain/service/community_request"
+	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
 type CommunityRequestService struct {
@@ -21,6 +24,7 @@ type CommunityRequestService struct {
 	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
 	requestRepo   communityrequestrepoiface.ICommunityRequestRepository
 	blockRepo     userblockrepoiface.IUserBlockRepository
+	notification  notificationsvciface.INotificationService
 }
 
 func NewCommunityRequestService(
@@ -28,12 +32,14 @@ func NewCommunityRequestService(
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	requestRepo communityrequestrepoiface.ICommunityRequestRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
+	notification notificationsvciface.INotificationService,
 ) communityrequestsvciface.ICommunityRequestService {
 	return &CommunityRequestService{
 		communityRepo: communityRepo,
 		memberRepo:    memberRepo,
 		requestRepo:   requestRepo,
 		blockRepo:     blockRepo,
+		notification:  notification,
 	}
 }
 
@@ -65,7 +71,11 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 		case communityrequestmodel.CommunityRequestStatusApproved:
 			return errors.New("already a member")
 		case communityrequestmodel.CommunityRequestStatusDeclined:
-			return s.requestRepo.UpdateStatus(communityID, userID, communityrequestmodel.CommunityRequestStatusPending)
+			if err := s.requestRepo.UpdateStatus(communityID, userID, communityrequestmodel.CommunityRequestStatusPending); err != nil {
+				return err
+			}
+			s.tellAdmins(communityID, userID)
+			return nil
 		}
 	}
 	req := &communityrequestmodel.CommunityRequest{
@@ -73,7 +83,24 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 		UserID:      userID,
 		Status:      communityrequestmodel.CommunityRequestStatusPending,
 	}
-	return s.requestRepo.Save(req)
+	if err := s.requestRepo.Save(req); err != nil {
+		return err
+	}
+	s.tellAdmins(communityID, userID)
+	return nil
+}
+
+func (s *CommunityRequestService) tellAdmins(communityID, userID uint) {
+	admins, err := s.memberRepo.FindAdmins(communityID)
+	if err != nil {
+		log.Printf("join request without a notice: %v", err)
+		return
+	}
+	ids := make([]uint, len(admins))
+	for i := range admins {
+		ids[i] = admins[i].UserID
+	}
+	helper.Notify(s.notification, notificationmodel.TypeCommunityRequest, userID, communityID, ids...)
 }
 
 func (s *CommunityRequestService) Cancel(ctx context.Context, communityID, userID uint) error {
@@ -113,6 +140,7 @@ func (s *CommunityRequestService) Approve(ctx context.Context, communityID, admi
 	if err := s.memberRepo.Save(member); err != nil {
 		return err
 	}
+	helper.Notify(s.notification, notificationmodel.TypeCommunityAccepted, adminUserID, communityID, targetUserID)
 	return nil
 }
 

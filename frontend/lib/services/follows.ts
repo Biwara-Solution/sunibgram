@@ -68,11 +68,6 @@ export function unfollowUser(userId: number | string, token: string): Promise<Fo
   return api.delete<FollowMessageResponse>(`/api/users/${userId}/unfollow`, token);
 }
 
-/** People who asked to follow the reader. */
-export function getFollowRequests(token: string, params?: FollowListParams): Promise<FollowListResponse> {
-  return api.get<FollowListResponse>(`/api/follows/me/requests${query(params)}`, token);
-}
-
 export function answerFollowRequest(userId: number, accept: boolean, token: string): Promise<FollowMessageResponse> {
   const path = `/api/follows/me/requests/${userId}`;
   return accept

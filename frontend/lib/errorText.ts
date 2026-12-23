@@ -14,6 +14,10 @@ const TEXTS: Record<string, string> = {
   'event is not approved': 'This event is not approved yet.',
   'collection name already exists': 'You already have a collection with this name.',
   'collection limit reached': 'You can have 50 collections.',
+  'request not found': 'This request was taken back.',
+  'join request does not exist': 'This request was taken back.',
+  'join request is already APPROVED': 'Another admin accepted them.',
+  'join request is already DECLINED': 'Another admin declined them.',
   'post is empty': 'Write something first.',
 };
 

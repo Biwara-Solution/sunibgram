@@ -6,6 +6,8 @@ export interface UserSettings {
   user_id: number;
   is_private: boolean;
   user_theme: UserTheme;
+  /** Likes show in Activity. */
+  like_notices: boolean;
 }
 
 export interface MessageResponse {
@@ -28,4 +30,8 @@ export function updateMyUserTheme(
   token: string
 ): Promise<MessageResponse> {
   return api.put<MessageResponse>('/api/user-settings/me/theme', params, token);
+}
+
+export function setLikeNotices(on: boolean, token: string): Promise<MessageResponse> {
+  return api.put<MessageResponse>('/api/user-settings/me/like-notices', { on }, token);
 }

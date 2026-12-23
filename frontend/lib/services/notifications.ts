@@ -1,48 +1,70 @@
 import { api } from '../api';
+import type { CursorParams } from './threads';
 
-export interface NotificationFaculty {
-  faculty_id: number;
-  faculty_name: string;
-}
+export type ActivityFilter = 'follows' | 'replies' | 'mentions' | 'reposts' | 'communities';
 
-export interface NotificationActor {
-  user_id: number;
-  username: string;
-  name: string;
-  avatar_url: string;
-  faculty?: NotificationFaculty | null;
-}
+export type ActivityType =
+  | 'like'
+  | 'repost'
+  | 'comment'
+  | 'mention'
+  | 'follow'
+  | 'follow_request'
+  | 'follow_accepted'
+  | 'community_request'
+  | 'community_accepted'
+  | 'community_event_invite'
+  | 'community_event_mention';
 
-export interface NotificationItem {
+export interface ActivityItem {
   id: number;
-  type: string;
-  message: string;
-  reference_id: number | null;
+  type: ActivityType;
+  /** The post, community or event it is about. */
+  reference_id: number;
   created_at: string;
-  actor: NotificationActor;
+  is_new: boolean;
+  actor: {
+    user_id: number;
+    username: string;
+    avatar_url: string;
+    is_private: boolean;
+    is_following: boolean;
+  };
+  /** More people who liked or reposted the same post. */
+  others: number;
+  /** Of the post. */
+  text?: string;
+  has_media?: boolean;
+  /** Of the community or the event. */
+  title?: string;
 }
 
-export interface NotificationMeta {
-  limit: number;
-  offset: number;
+export interface ActivityPage {
+  data: ActivityItem[];
+  meta: { next_cursor?: string; new_since: number };
 }
 
-export interface PaginatedNotificationResponse {
-  data: NotificationItem[];
-  meta: NotificationMeta;
-}
-
-export function getNotifications(
+export function getActivity(
+  filter: ActivityFilter | null,
+  newSince: number | undefined,
+  { cursor, limit = 20 }: CursorParams,
   token: string,
-  limit = 20,
-  offset = 0,
-): Promise<PaginatedNotificationResponse> {
-  return api.get<PaginatedNotificationResponse>(
-    `/api/notifications?limit=${limit}&offset=${offset}`,
-    token,
-  );
+): Promise<ActivityPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (filter) query.set('filter', filter);
+  if (cursor) query.set('cursor', cursor);
+  if (newSince) query.set('new_since', String(newSince));
+  return api.get<ActivityPage>(`/api/notifications?${query}`, token);
 }
 
-export function deleteNotification(id: number, token: string): Promise<{ message: string }> {
-  return api.delete<{ message: string }>(`/api/notifications/${id}`, token);
+export async function getNewActivityCount(token: string): Promise<number> {
+  return (await api.get<{ count: number }>('/api/notifications/new-count', token)).count;
+}
+
+export function markActivityRead(token: string): Promise<unknown> {
+  return api.post('/api/notifications/read', undefined, token);
+}
+
+export function removeActivity(id: number, token: string): Promise<unknown> {
+  return api.delete(`/api/notifications/${id}`, token);
 }

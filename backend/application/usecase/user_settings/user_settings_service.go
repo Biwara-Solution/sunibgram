@@ -65,3 +65,7 @@ func (s *UserSettingsService) UpdateUserTheme(ctx context.Context, userID uint, 
 		UserTheme: parsed,
 	})
 }
+
+func (s *UserSettingsService) SetLikeNotices(ctx context.Context, userID uint, on bool) error {
+	return s.settingsRepo.SetLikeNotices(ctx, userID, on)
+}

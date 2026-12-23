@@ -208,7 +208,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		Chat:                        chatrepo.NewChatRepository(w, r),
 		ChatMedia:                   chatmediarepo.NewChatMediaRepository(w, r),
 		ChatReaction:                chatreactionrepo.NewChatReactionRepository(w, r),
-		Notification:                notificationrepo.NewNotificationRepository(w, r, c),
+		Notification:                notificationrepo.NewNotificationRepository(w, r),
 		ThreadPoll:                  threadpollrepo.NewThreadPollRepository(w, r, c),
 		EventThreadPin:              eventthreadpinrepo.NewEventThreadPinRepository(w, r, c),
 		TrendingUser:                trendinguserrepo.NewTrendingUserRepository(r, c),

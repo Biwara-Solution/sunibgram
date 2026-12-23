@@ -11,7 +11,6 @@ import (
 	usermodel "github.com/sunibgram/domain/model/user"
 	userfacultyrepoiface "github.com/sunibgram/domain/repository/user_faculty"
 	"github.com/sunibgram/infrastructure/cache"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 )
 
@@ -35,7 +34,6 @@ func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
 	}
 	r.invalidateUser(uf.UserID)
 	r.invalidateProfileMeta(uf.UserID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, uf.UserID)
 	r.invalidateReports()
 	return nil
 }
@@ -122,7 +120,6 @@ func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	}
 	r.invalidateUser(userID)
 	r.invalidateProfileMeta(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
 	r.invalidateReports()
 	return nil
 }

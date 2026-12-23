@@ -13,6 +13,8 @@ interface PageProps {
   title: string;
   /** Shows a Back button. The path is used when there is no earlier page in the app. */
   back?: string;
+  /** Sits directly after the title, and in a row of its own on a phone. */
+  beside?: ReactNode;
   /** Sits at the right of the title. */
   extra?: ReactNode;
   /** Replaces the search button at the right of the phone bar. */
@@ -23,7 +25,7 @@ interface PageProps {
 }
 
 /** The title above the column on a computer, the top bar on a phone, and the column itself. */
-export function Page({ title, back, extra, phoneExtra, isList, children }: PageProps) {
+export function Page({ title, back, beside, extra, phoneExtra, isList, children }: PageProps) {
   const Title = isList ? 'h2' : 'h1';
   const router = useRouter();
   const titles = useRef<(HTMLHeadingElement | null)[]>([]);
@@ -63,11 +65,13 @@ export function Page({ title, back, extra, phoneExtra, isList, children }: PageP
           </Link>
         )}
       </header>
+      {beside && <div className="phone-beside">{beside}</div>}
       <header className={`column-head${back ? ' has-back' : ''}`}>
         {backButton}
         <Title ref={(h) => void (titles.current[1] = h)} tabIndex={-1}>
           {title}
         </Title>
+        {beside}
         {extra && <div style={{ display: 'flex', marginLeft: 'auto' }}>{extra}</div>}
       </header>
       <div className="column">{children}</div>

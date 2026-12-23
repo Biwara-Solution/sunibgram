@@ -19,7 +19,6 @@ import (
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
 type UserRepository struct {
@@ -76,7 +75,6 @@ func (r *UserRepository) Save(user *usermodel.User) error {
 	if err := r.writeDB.Create(user).Error; err != nil {
 		return err
 	}
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
 	return nil
 }
 
@@ -90,7 +88,6 @@ func (r *UserRepository) SaveWithProfile(user *usermodel.User, profile *userprof
 	}); err != nil {
 		return err
 	}
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
 	return nil
 }
 
@@ -142,7 +139,6 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 			fmt.Sprintf("user:exists:username:%s", user.UserName),
 		)
 	}
-	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, user.UserID)
 	return nil
 }
 
@@ -203,7 +199,6 @@ func (r *UserRepository) UpdatePassword(userID uint, hashedPassword string) erro
 		return err
 	}
 	r.invalidateUser(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
 	return nil
 }
 
@@ -213,7 +208,6 @@ func (r *UserRepository) UpdateInfo(userID uint, name, username string) error {
 		return err
 	}
 	r.invalidateUser(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
 	r.invalidateUserThreadCaches(userID)
 	return nil
 }

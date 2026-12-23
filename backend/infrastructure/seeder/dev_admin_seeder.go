@@ -8,7 +8,6 @@ import (
 	"gorm.io/gorm"
 
 	feedbackmodel "github.com/sunibgram/domain/model/feedback"
-	notificationmodel "github.com/sunibgram/domain/model/notification"
 	reportmodel "github.com/sunibgram/domain/model/report"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -94,30 +93,17 @@ func seedDevAdminData(db *gorm.DB, users map[string]usermodel.User) {
 		})
 	}
 
-	// Notifications for the first demo user (the account used for user screenshots).
-	recipient, ok := users["devin.hi"]
-	if !ok {
-		return
-	}
-	senders := []string{"bella.hi", "aldi.hi", "chermiese", "dina.hi", "irfan.hi", "hana.hi", "gilang.hi", "eko.hi"}
-	var own []threadmodel.Thread
-	db.Where("user_id = ? AND type = ?", recipient.UserID, threadmodel.ThreadTypePost).Limit(5).Find(&own)
-	for i, name := range senders {
-		s, ok := users[name]
-		if !ok {
-			continue
+	// Activity shows only what really happened, so the notices come from the demo likes, replies and follows.
+	for _, from := range []string{
+		`SELECT DISTINCT ON (t.thread_id) 'like', l.user_id, t.user_id, t.thread_id, l.created_at
+			FROM likes l JOIN threads t ON t.thread_id = l.thread_id WHERE l.user_id <> t.user_id ORDER BY t.thread_id, l.created_at DESC`,
+		`SELECT 'comment', reply.user_id, t.user_id, reply.thread_id, reply.created_at
+			FROM threads reply JOIN threads t ON t.thread_id = reply.parent_id WHERE reply.user_id <> t.user_id`,
+		`SELECT 'follow', follower_id, following_id, following_id, created_at FROM user_relationships WHERE created_at IS NOT NULL`,
+	} {
+		if err := db.Exec("INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id, created_at) " + from + " ON CONFLICT DO NOTHING").Error; err != nil {
+			log.Printf("dev admin seeder: notifications: %v", err)
 		}
-		n := notificationmodel.Notification{
-			SenderUserID: s.UserID, RecipientUserID: recipient.UserID,
-			CreatedAt: now.Add(-time.Duration(i+1) * 47 * time.Minute),
-		}
-		if i%2 == 0 || len(own) == 0 {
-			n.Type, n.Message, n.ReferenceID = "follow", "started following you", &s.UserID
-		} else {
-			ref := own[i%len(own)].ThreadID
-			n.Type, n.Message, n.ReferenceID = "like", "liked your thread", &ref
-		}
-		db.Create(&n)
 	}
 	log.Println("dev admin seeder: feedback, reports, notifications seeded")
 }

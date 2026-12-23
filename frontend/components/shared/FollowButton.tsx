@@ -11,10 +11,11 @@ interface FollowButtonProps {
   initialFollowing: boolean;
   /** Following it is a request, and leaving it means asking again. */
   isPrivate?: boolean;
+  followsYou?: boolean;
   className?: string;
 }
 
-export function FollowButton({ userId, username, initialFollowing, isPrivate, className = 'button is-small' }: FollowButtonProps) {
+export function FollowButton({ userId, username, initialFollowing, isPrivate, followsYou, className = 'button is-small' }: FollowButtonProps) {
   const [following, setFollowing] = useState(initialFollowing);
   const [asking, setAsking] = useState(false);
   const requested = useIsRequested(userId);
@@ -37,7 +38,7 @@ export function FollowButton({ userId, username, initialFollowing, isPrivate, cl
     ? [isPrivate ? 'Requested. Cancel?' : 'Requested', stop]
     : following
       ? ['Following', isPrivate ? () => setAsking(true) : stop]
-      : [isPrivate ? 'Ask to follow' : 'Follow', start];
+      : [isPrivate ? 'Ask to follow' : followsYou ? 'Follow back' : 'Follow', start];
 
   return (
     <>

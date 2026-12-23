@@ -62,11 +62,6 @@ func CommunityIDGlobalTag() string {
 	return "tag:community:id:global"
 }
 
-// NotificationSenderGlobalTag covers notification:sender:<uid> across all users.
-func NotificationSenderGlobalTag() string {
-	return "tag:notification:sender:global"
-}
-
 // PollUserVotesTag covers poll:<pollID>:user:*. Registered at every
 // threadpollrepo.PollUserVoteKey Set. Replaces DeleteByPattern in ThreadPollRepository.Delete.
 func PollUserVotesTag(pollID uint) string {

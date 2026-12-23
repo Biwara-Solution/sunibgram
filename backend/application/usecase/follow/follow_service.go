@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/sunibgram/application/helper"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userstatmodel "github.com/sunibgram/domain/model/user_stat"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
@@ -64,14 +65,14 @@ func (s *FollowService) Follow(followerID, followingID uint) (bool, error) {
 			return false, err
 		}
 		if isNew {
-			helper.SendInteractionNotification(s.notification, "follow_request", "asked to follow you", followerID, followingID, followingID)
+			helper.Notify(s.notification, notificationmodel.TypeFollowRequest, followerID, followingID, followingID)
 		}
 		return true, nil
 	}
 	if err := s.followRepo.Follow(followerID, followingID); err != nil {
 		return false, err
 	}
-	helper.SendInteractionNotification(s.notification, "follow", "started following you", followerID, followingID, followingID)
+	helper.Notify(s.notification, notificationmodel.TypeFollow, followerID, followingID, followingID)
 	return false, nil
 }
 
@@ -79,7 +80,7 @@ func (s *FollowService) AcceptRequest(targetID, requesterID uint) error {
 	if err := s.followRepo.AcceptRequest(targetID, requesterID); err != nil {
 		return err
 	}
-	helper.SendInteractionNotification(s.notification, "follow_accepted", "accepted your follow request", targetID, requesterID, targetID)
+	helper.Notify(s.notification, notificationmodel.TypeFollowAccepted, targetID, requesterID, requesterID)
 	return nil
 }
 

@@ -1,98 +1,77 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
-import { EmptyState } from '@/components/shared/EmptyState';
-import { NotificationCard } from '@/components/notifications/NotificationCard';
-import { NotificationSkeleton } from '@/components/notifications/NotificationSkeleton';
-import { useNotifications } from '@/hooks/useNotifications';
-import { useDeleteNotification } from '@/hooks/useDeleteNotification';
-import { useNotificationStore } from '@/stores/notificationStore';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
+import { ActivityList } from '@/components/activity/ActivityList';
+import { Page } from '@/components/layout/Page';
+import { Check, ChevronDown } from '@/components/ui/icons';
+import { Menu, MenuItem } from '@/components/ui/Menu';
+import { useActivityVisit, useLikeNotices } from '@/hooks/useActivity';
+import { useUserSettings } from '@/hooks/useUserSettings';
+import type { ActivityFilter } from '@/lib/services/notifications';
 
-export default function NotificationsPage() {
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useNotifications();
-  const { mutate: deleteNotif, isPending: isDeleting, variables: deletingId } = useDeleteNotification();
-  const clearUnread = useNotificationStore((s) => s.clearUnread);
-  const sentinelRef = useRef<HTMLDivElement>(null);
+const FILTERS: Record<ActivityFilter, string> = {
+  follows: 'Follows',
+  replies: 'Replies',
+  mentions: 'Mentions',
+  reposts: 'Reposts',
+  communities: 'Communities',
+};
 
-  useEffect(() => {
-    clearUnread();
-  }, [clearUnread]);
+function Activity() {
+  useActivityVisit();
+  const router = useRouter();
+  const asked = useSearchParams().get('filter');
+  const filter = asked && asked in FILTERS ? (asked as ActivityFilter) : null;
+  const likesAreOff = useUserSettings().data?.like_notices === false;
+  const setLikes = useLikeNotices();
+  const show = (next: ActivityFilter | null) => router.replace(next ? `/notifications?filter=${next}` : '/notifications');
 
-  const handleFetchNext = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      void fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  // Infinite scroll via IntersectionObserver
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) handleFetchNext(); },
-      { rootMargin: '200px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [handleFetchNext]);
-
-  const allNotifications = data?.pages.flatMap((p) => p.data) ?? [];
+  const filterMenu = (
+    <Menu
+      label="Show"
+      align="start"
+      width={230}
+      trigger={(props) => (
+        <button {...props} className="button is-plain is-small" aria-label={`Show: ${filter ? FILTERS[filter] : 'All'}`}>
+          {filter ? FILTERS[filter] : 'All'}
+          <ChevronDown size={16} />
+        </button>
+      )}
+    >
+      {([null, ...Object.keys(FILTERS)] as (ActivityFilter | null)[]).map((name) => (
+        <MenuItem
+          key={name ?? 'all'}
+          checked={name === filter}
+          icon={name === filter && <Check size={18} />}
+          onSelect={() => show(name)}
+        >
+          {name ? FILTERS[name] : 'All'}
+        </MenuItem>
+      ))}
+      {likesAreOff && <MenuItem onSelect={() => setLikes(true)}>Turn on likes</MenuItem>}
+    </Menu>
+  );
 
   return (
-    <div>
-      {/* Header */}
-      <div
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          background: 'var(--bg)',
-          borderBottom: '1px solid var(--line)',
-          padding: '20px 20px',
-        }}
-      >
-        <div style={{ fontWeight: 500, fontSize: 20, color: 'var(--text)', letterSpacing: '-0.02em' }}>
-          Notifications
-        </div>
-      </div>
+    <Page title="Activity" beside={filterMenu}>
+      <ActivityList
+        key={filter}
+        filter={filter}
+        showAll={
+          <button type="button" className="button" onClick={() => show(null)}>
+            Show all activity
+          </button>
+        }
+      />
+    </Page>
+  );
+}
 
-      {/* Body */}
-      {isLoading ? (
-        <NotificationSkeleton count={8} />
-      ) : isError ? (
-        <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
-          Failed to load notifications. Please try again.
-        </div>
-      ) : allNotifications.length === 0 ? (
-        <EmptyState
-          title="No notifications yet"
-          subtitle="When someone likes, comments on, or reposts your threads you'll see it here."
-        />
-      ) : (
-        <>
-          {allNotifications.map((notification) => (
-            <NotificationCard
-              key={notification.id}
-              notification={notification}
-              onDelete={deleteNotif}
-              isDeleting={isDeleting && deletingId === notification.id}
-            />
-          ))}
-
-          {/* Infinite scroll sentinel */}
-          <div ref={sentinelRef} style={{ height: 1 }} />
-
-          {isFetchingNextPage && (
-            <NotificationSkeleton count={3} />
-          )}
-
-          {!hasNextPage && allNotifications.length > 0 && (
-            <div style={{ padding: '24px', textAlign: 'center', fontSize: 13, color: 'var(--ter)' }}>
-              You&apos;re all caught up
-            </div>
-          )}
-        </>
-      )}
-    </div>
+export default function ActivityPage() {
+  return (
+    <Suspense>
+      <Activity />
+    </Suspense>
   );
 }

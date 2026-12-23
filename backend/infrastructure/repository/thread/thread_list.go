@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -29,7 +28,7 @@ const (
 	engagementSQL = "(threads.like_count + 3 * threads.comment_count + 5 * threads.repost_count + 4 * threads.bookmark_count + 2 * threads.share_count)"
 )
 
-var errInvalidCursor = errors.New("invalid cursor")
+var errInvalidCursor = infrarepoShared.ErrInvalidCursor
 
 // parentVisibleSQL drops a reply when the viewer may not see the post it answers. People still
 // find their own reply when that post was deleted. Others do not: it could have been private.
@@ -105,7 +104,7 @@ func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.Li
 		q = q.Where("threads.thread_id NOT IN ?", skip)
 	}
 	if cursor != "" {
-		after, id, err := decodeCursor(cursor)
+		after, id, err := infrarepoShared.DecodeCursor(cursor)
 		if err != nil {
 			return nil, err
 		}
@@ -126,7 +125,7 @@ func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.Li
 	next := ""
 	if len(rows) > limit {
 		rows = rows[:limit]
-		next = encodeCursor(rows[limit-1].At, rows[limit-1].ThreadID)
+		next = infrarepoShared.EncodeCursor(rows[limit-1].At, rows[limit-1].ThreadID)
 	}
 	page, err := r.pageOfRows(ctx, rows)
 	if err != nil {
@@ -397,21 +396,4 @@ func (r *threadCached) loadPosts(ctx context.Context, ids []uint) (map[uint]*thr
 	}
 	_ = r.cache.MSet(ctx, entries, r.ttl)
 	return posts, nil
-}
-
-func encodeCursor(at time.Time, id uint) string {
-	return fmt.Sprintf("%d_%d", at.UnixMicro(), id)
-}
-
-func decodeCursor(cursor string) (time.Time, uint, error) {
-	at, id, _ := strings.Cut(cursor, "_")
-	micros, err := strconv.ParseInt(at, 10, 64)
-	if err != nil {
-		return time.Time{}, 0, errInvalidCursor
-	}
-	threadID, err := strconv.ParseUint(id, 10, 63)
-	if err != nil {
-		return time.Time{}, 0, errInvalidCursor
-	}
-	return time.UnixMicro(micros), uint(threadID), nil
 }

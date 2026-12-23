@@ -300,7 +300,6 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 		userAvatarCacheKey(userID),
 		fmt.Sprintf("user:id:%d", userID),
 		fmt.Sprintf("profile:user:%d", userID),
-		fmt.Sprintf("notification:sender:%d", userID),
 		fmt.Sprintf("userfaculty:user:%d", userID),
 	)
 	_ = s.cacheRepo.Delete(ctx, "reports:all")

@@ -11,7 +11,6 @@ import (
 	facultyrepoiface "github.com/sunibgram/domain/repository/faculty"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
 type facultyRepository struct {
@@ -154,14 +153,13 @@ func (r *facultyRepository) invalidateFacultyUpdate(id uint) {
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, facultyIDKey(id))
 	_ = r.cache.InvalidateTag(ctx, infrarepoShared.FacultyListTag())
-	// profile:user:*, userfaculty:user:*, user:meta:*, notification:sender:*
+	// profile:user:*, userfaculty:user:*, user:meta:*
 	// still SCAN — admin op, no global tag for those families.
 	_ = r.cache.DeleteByPatterns(ctx,
 		"profile:user:*",
 		"userfaculty:user:*",
 		"user:meta:*",
 	)
-	notificationrepo.InvalidateNotificationSenderCachePattern(ctx, r.cache)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 }
 

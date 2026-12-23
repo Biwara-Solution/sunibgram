@@ -11,4 +11,5 @@ func RegisterUserSettingsRoutes(api fiber.Router, ctrl *usersettingsctrl.UserSet
 	settings.Get("/me", ctrl.GetUserSettingByUserID)
 	settings.Put("/me", ctrl.UpdateUserSetting)
 	settings.Put("/me/theme", ctrl.UpdateUserTheme)
+	settings.Put("/me/like-notices", ctrl.SetLikeNotices)
 }
