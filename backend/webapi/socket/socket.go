@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,7 +24,7 @@ const expectedIssuer = "sunibgram-api"
 
 var wsConnectLimiter *ratelimit.RateLimiter
 
-// InitRateLimiter wires the per-IP WS connect limiter at boot. Called from bootstrap.
+// InitRateLimiter wires the per-person WS connect limiter at boot. Called from bootstrap.
 func InitRateLimiter(c *cache.Cache) {
 	wsConnectLimiter = ratelimit.New(c, "ws_connect", 30, time.Minute)
 }
@@ -59,14 +60,12 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, roomService chatroomsvcif
 			return fiber.ErrUpgradeRequired
 		}
 
-		if wsConnectLimiter != nil {
-			if err := wsConnectLimiter.Allow(c.IP()); err != nil {
-				return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{"message": err.Error()})
-			}
-		}
-
-		if _, err := authenticateSocket(c, sessionCache); err != nil {
+		userID, err := authenticateSocket(c, sessionCache)
+		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": err.Error()})
+		}
+		if err := wsConnectLimiter.Allow(strconv.Itoa(int(userID))); err != nil {
+			return middleware.TooManyRequests(c, err)
 		}
 		// Echo the chosen subprotocol back so the browser handshake succeeds
 		// when the client passed the JWT via Sec-WebSocket-Protocol.
@@ -155,7 +154,7 @@ func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, error) {
 	sid, _ := claims["sid"].(string)
 	if sid != "" && sessionCache != nil {
 		var uid uint
-		if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil {
+		if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil && sessionCache.Miss(err) {
 			return 0, errors.New("session expired or revoked")
 		}
 	}

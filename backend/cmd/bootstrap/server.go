@@ -24,9 +24,6 @@ import (
 func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache) *fiber.App {
 	app := fiber.New(fiber.Config{
 		BodyLimit:               25 * 1024 * 1024,
-		EnableTrustedProxyCheck: true,
-		TrustedProxies:          trustedProxies(),
-		ProxyHeader:             fiber.HeaderXForwardedFor,
 		ReadTimeout:             15 * time.Second,
 		WriteTimeout:            30 * time.Second,
 		IdleTimeout:             60 * time.Second,
@@ -49,6 +46,7 @@ func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowMethods:     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		AllowCredentials: true,
+		MaxAge:           int((2 * time.Hour).Seconds()),
 	}))
 	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, ctrls.NotificationHandler, c)
 	registerRoutes(app, ctrls, c)
@@ -134,16 +132,4 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-func trustedProxies() []string {
-	raw := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES"))
-
-	out := make([]string, 0, 4)
-	for _, p := range strings.Split(raw, ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
 }

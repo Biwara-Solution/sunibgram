@@ -30,6 +30,7 @@ import (
 	eventdto "github.com/sunibgram/webapi/dto/event"
 	eventreviewdto "github.com/sunibgram/webapi/dto/event_review"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
+	"github.com/sunibgram/webapi/middleware"
 )
 
 type EventController struct {
@@ -199,7 +200,7 @@ func (c *EventController) Delete(ctx *fiber.Ctx) error {
 		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT event_delete admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, ctx.IP())
+	log.Printf("AUDIT event_delete admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, middleware.ClientIP(ctx))
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "event deleted successfully"})
 }
 
@@ -220,7 +221,7 @@ func (c *EventController) ApproveEvent(ctx *fiber.Ctx) error {
 		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT event_approve admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, ctx.IP())
+	log.Printf("AUDIT event_approve admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, middleware.ClientIP(ctx))
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "Event approved successfully"})
 }
 
@@ -245,7 +246,7 @@ func (c *EventController) DeclineEvent(ctx *fiber.Ctx) error {
 		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT event_decline admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, ctx.IP())
+	log.Printf("AUDIT event_decline admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, middleware.ClientIP(ctx))
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "Event declined successfully"})
 }
 
@@ -269,7 +270,7 @@ func (c *EventController) RequestRevision(ctx *fiber.Ctx) error {
 		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT event_revision admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, ctx.IP())
+	log.Printf("AUDIT event_revision admin_id=%d event_id=%s ip=%s", claims.UserID, eventID, middleware.ClientIP(ctx))
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "Event revision requested successfully"})
 }
 

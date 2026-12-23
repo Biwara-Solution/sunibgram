@@ -62,6 +62,7 @@ type AuthService struct {
 	emailService     emailsvciface.IEmailService
 	cache            *cache.Cache
 	refreshLimiter   *ratelimit.RateLimiter
+	loginFailures    *ratelimit.RateLimiter
 }
 
 func NewAuthService(
@@ -82,6 +83,7 @@ func NewAuthService(
 		emailService:     emailService,
 		cache:            c,
 		refreshLimiter:   ratelimit.New(c, "auth_refresh", 60, time.Minute),
+		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
 	}
 }
 
@@ -305,11 +307,18 @@ func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
 // To evict an unrecognized session, the owner resets their password, which calls
 // revokeAllSessions.
 func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta) (usermodel.TokenPair, error) {
+	// Counted per account and address, so guessing from elsewhere does not lock the owner out.
+	attempt := strings.ToLower(strings.TrimSpace(email)) + ":" + meta.IP
+	if err := s.loginFailures.Check(attempt); err != nil {
+		return usermodel.TokenPair{}, err
+	}
 	user, err := s.userRepo.FindByEmail(email)
 	if err != nil {
+		s.loginFailures.Fail(attempt)
 		return usermodel.TokenPair{}, errors.New("invalid email or password")
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+		s.loginFailures.Fail(attempt)
 		return usermodel.TokenPair{}, errors.New("invalid email or password")
 	}
 

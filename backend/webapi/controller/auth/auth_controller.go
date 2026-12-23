@@ -3,6 +3,7 @@ package authctrl
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -14,6 +15,7 @@ import (
 	facultylocationsvciface "github.com/sunibgram/domain/service/faculty_location"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	"github.com/sunibgram/webapi/middleware"
 )
 
 type AuthController struct {
@@ -178,11 +180,14 @@ func (c *AuthController) Login(ctx *fiber.Ctx) error {
 
 	meta := authsvciface.LoginMeta{
 		UserAgent: ctx.Get("User-Agent"),
-		IP:        ctx.IP(),
+		IP:        middleware.ClientIP(ctx),
 	}
 
 	pair, err := c.authService.Login(req.Email, req.Password, meta)
 	if err != nil {
+		if strings.HasPrefix(err.Error(), "try again in") {
+			return middleware.TooManyRequests(ctx, err)
+		}
 		return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
 

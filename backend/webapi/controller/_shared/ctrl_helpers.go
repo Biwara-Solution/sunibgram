@@ -82,12 +82,18 @@ func HandleServiceError(ctx *fiber.Ctx, err error) error {
 	status := fiber.StatusBadRequest
 	msg := err.Error()
 	switch {
-	case strings.Contains(msg, "forbidden"):
+	case strings.HasPrefix(msg, "try again in"):
+		status = fiber.StatusTooManyRequests
+	case strings.Contains(msg, "forbidden"), msg == "blocked", msg == "this account is private":
 		status = fiber.StatusForbidden
 	case strings.Contains(msg, "not found"):
 		status = fiber.StatusNotFound
 	}
-	return ctx.Status(status).JSON(authdto.ErrorResponse{Message: safeErrorMessage(ctx, msg)})
+	safe := safeErrorMessage(ctx, msg)
+	if safe != msg {
+		status = fiber.StatusInternalServerError
+	}
+	return ctx.Status(status).JSON(authdto.ErrorResponse{Message: safe})
 }
 
 func BuildMediaURL(objectName string, getURL func(string) string) string {

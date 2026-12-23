@@ -8,17 +8,11 @@ import (
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/ratelimit"
 	verificationctrl "github.com/sunibgram/webapi/controller/verification"
-	authdto "github.com/sunibgram/webapi/dto/auth"
+	"github.com/sunibgram/webapi/middleware"
 )
 
 func RegisterVerificationRoutes(api fiber.Router, ctrl *verificationctrl.VerificationController, c *cache.Cache) {
-	ipLimiter := ratelimit.New(c, "verification_ip", 10, 10*time.Minute)
-	ipRateLimit := func(c *fiber.Ctx) error {
-		if err := ipLimiter.Allow(c.IP()); err != nil {
-			return c.Status(fiber.StatusTooManyRequests).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return c.Next()
-	}
+	ipRateLimit := middleware.LimitByIP(ratelimit.New(c, "verification_ip", 1000, 10*time.Minute))
 
 	v := api.Group("/verification")
 	v.Post("/send", ipRateLimit, ctrl.SendCode)
