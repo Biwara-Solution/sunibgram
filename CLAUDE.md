@@ -11,6 +11,15 @@ Sunibgram — university-exclusive social media platform (X/Threads clone). Binu
 - `frontend/` — Next.js app (port 3000) → see [frontend/CLAUDE.md](frontend/CLAUDE.md)
 - `docker-compose.yml` — Postgres 16, Redis 7, MinIO, app container
 
+**Any change to a screen, text or scroll list must follow [DESIGN.md](DESIGN.md).** Read it first.
+
+## Working Rules
+
+- **UI and text:** use the antislop skills. No pill shapes, no invented numbers, no long dashes.
+- **Code:** use ponytail, the smallest change that fully does the task. Reuse what the repo already has.
+- **Commits:** one commit per finished task, in the existing style (`feat : ...`, `fix : ...`), under the developer's own git name. Never add a Claude author, co-author, link or "Generated with" line.
+- **Before a commit:** `go vet` and `go test` for backend changes; type check and lint for frontend changes.
+
 ---
 
 ## Dev Commands
