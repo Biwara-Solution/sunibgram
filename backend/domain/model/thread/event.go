@@ -17,14 +17,14 @@ import (
 
 type Event struct {
 	ID                   string    `gorm:"type:varchar(36);primaryKey;column:id"`
-	UserID               uint      `gorm:"not null;index"`
+	UserID               uint      `gorm:"not null"`
 	Title                string    `gorm:"type:varchar(255);not null"`
 	Description          string    `gorm:"type:text"`
 	Location             string    `gorm:"type:varchar(255)"`
 	Type                 string    `gorm:"type:varchar(20);not null;default:'unofficial'"`
 	Status               string    `gorm:"type:varchar(20);not null;default:'pending'"`
-	StartTime            time.Time `gorm:"not null;index"`
-	EndTime              time.Time `gorm:"not null;index"`
+	StartTime            time.Time `gorm:"not null"`
+	EndTime              time.Time `gorm:"not null"`
 	BannerObjectName     string    `gorm:"type:varchar(500)"`
 	AttachmentObjectName string    `gorm:"type:varchar(500)"`
 	Docs                 EventDocs `gorm:"type:jsonb;default:'[]';column:docs"`

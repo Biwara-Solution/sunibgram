@@ -20,16 +20,16 @@ const (
 
 type Report struct {
 	ID             uuid.UUID                `gorm:"type:uuid;primaryKey"`
-	ReporterID     uint                     `gorm:"not null;index"`
+	ReporterID     uint                     `gorm:"not null"`
 	Reporter       usermodel.User           `gorm:"foreignKey:ReporterID;references:UserID;constraint:OnDelete:CASCADE"`
-	ReportedUserID *uint                    `gorm:"index"`
+	ReportedUserID *uint                    
 	ReportedUser   *usermodel.User          `gorm:"foreignKey:ReportedUserID;references:UserID;constraint:OnDelete:SET NULL"`
-	ReportedPostID *uint                    `gorm:"column:reported_post_id;index"`
+	ReportedPostID *uint                    `gorm:"column:reported_post_id"`
 	ReportedPost   *threadmodel.Thread      `gorm:"foreignKey:ReportedPostID;references:ThreadID;constraint:OnDelete:SET NULL"`
-	ViolationID    uuid.UUID                `gorm:"type:uuid;not null;index"`
+	ViolationID    uuid.UUID                `gorm:"type:uuid;not null"`
 	Violation      violationmodel.Violation `gorm:"foreignKey:ViolationID;references:ID;constraint:OnDelete:RESTRICT"`
 	Explanation    string                   `gorm:"type:text;not null"`
-	Status         string                   `gorm:"type:varchar(20);not null;default:'pending';index"`
+	Status         string                   `gorm:"type:varchar(20);not null;default:'pending'"`
 	CreatedAt      time.Time                `gorm:"type:timestamptz"`
 	UpdatedAt      time.Time                `gorm:"type:timestamptz"`
 }

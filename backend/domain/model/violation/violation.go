@@ -9,7 +9,7 @@ import (
 
 type Violation struct {
 	ID          uuid.UUID `gorm:"type:uuid;primaryKey"`
-	Name        string    `gorm:"type:varchar(100);not null;uniqueIndex"`
+	Name        string    `gorm:"type:varchar(100);not null"`
 	Description string    `gorm:"type:text;not null"`
 	CreatedAt   time.Time `gorm:"type:timestamptz"`
 	UpdatedAt   time.Time `gorm:"type:timestamptz"`

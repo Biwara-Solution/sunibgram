@@ -18,8 +18,8 @@ const (
 )
 
 type CommunityMember struct {
-	CommunityID uint                          `gorm:"primaryKey;autoIncrement:false;uniqueIndex:idx_community_member,priority:1"`
-	UserID      uint                          `gorm:"primaryKey;autoIncrement:false;uniqueIndex:idx_community_member,priority:2"`
+	CommunityID uint                          `gorm:"primaryKey;autoIncrement:false"`
+	UserID      uint                          `gorm:"primaryKey;autoIncrement:false"`
 	Community   communitymodel.Community      `gorm:"foreignKey:CommunityID;references:CommunityID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	User        usermodel.User                `gorm:"foreignKey:UserID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	Profile     *userprofilemodel.UserProfile `gorm:"foreignKey:UserID;references:UserID;<-:false"`

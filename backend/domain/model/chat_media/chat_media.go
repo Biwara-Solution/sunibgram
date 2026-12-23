@@ -83,7 +83,7 @@ func (ChatMedia) TableName() string { return "chat_media" }
 
 type ChatMedia struct {
 	MediaID    uint           `gorm:"primaryKey;autoIncrement"`
-	ChatID     uint           `gorm:"not null;index"`
+	ChatID     uint           `gorm:"not null"`
 	Chat       chatmodel.Chat `gorm:"foreignKey:ChatID;references:ChatID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	ObjectName string         `gorm:"not null"`
 	MediaType  string         `gorm:"type:varchar(50);not null"`

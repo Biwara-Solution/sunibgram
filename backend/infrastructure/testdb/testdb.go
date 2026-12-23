@@ -29,6 +29,9 @@ func Open(t *testing.T) (*gorm.DB, *cache.Cache) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := admin.Exec("CREATE EXTENSION IF NOT EXISTS pg_trgm").Error; err != nil {
+		t.Fatal(err)
+	}
 	schema := fmt.Sprintf("test_%d", time.Now().UnixNano())
 	if err := admin.Exec("CREATE SCHEMA " + schema).Error; err != nil {
 		t.Fatal(err)
@@ -46,7 +49,7 @@ func Open(t *testing.T) (*gorm.DB, *cache.Cache) {
 			conn.Close()
 		}
 	})
-	migration.AutoMigrate(db)
+	migration.Run(db)
 
 	t.Setenv("REDIS_ADDR", redisAddr)
 	c := cache.New()

@@ -19,7 +19,7 @@ func ValidateFeedbackMediaCount(count int) error {
 
 type FeedbackMedia struct {
 	MediaID    uint      `gorm:"primaryKey;autoIncrement"`
-	FeedbackID uuid.UUID `gorm:"type:uuid;not null;index"`
+	FeedbackID uuid.UUID `gorm:"type:uuid;not null"`
 	ObjectName string    `gorm:"not null"`
 	CreatedAt  time.Time
 }

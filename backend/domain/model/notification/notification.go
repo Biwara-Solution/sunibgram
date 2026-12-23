@@ -10,10 +10,10 @@ type Notification struct {
 	ID              uint      `gorm:"primaryKey;autoIncrement"`
 	Type            string    `gorm:"type:varchar(50);not null"`
 	Message         string    `gorm:"type:text;not null"`
-	SenderUserID    uint      `gorm:"not null;index"`
-	RecipientUserID uint      `gorm:"not null;index"`
-	ReferenceID     *uint     `gorm:"index"`
-	CreatedAt       time.Time `gorm:"index"`
+	SenderUserID    uint      `gorm:"not null"`
+	RecipientUserID uint      `gorm:"not null"`
+	ReferenceID     *uint     
+	CreatedAt       time.Time 
 }
 
 type NotificationSender struct {

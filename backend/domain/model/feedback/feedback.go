@@ -25,12 +25,12 @@ const (
 
 type Feedback struct {
 	ID        uuid.UUID      `gorm:"type:uuid;primaryKey"`
-	UserID    uint           `gorm:"not null;index"`
+	UserID    uint           `gorm:"not null"`
 	User      usermodel.User `gorm:"foreignKey:UserID;references:UserID;constraint:OnDelete:CASCADE"`
-	Type      string         `gorm:"type:varchar(20);not null;index"`
+	Type      string         `gorm:"type:varchar(20);not null"`
 	Title     string         `gorm:"type:varchar(200);not null"`
 	Body      string         `gorm:"type:text;not null"`
-	Status    string         `gorm:"type:varchar(20);not null;default:'open';index"`
+	Status    string         `gorm:"type:varchar(20);not null;default:'open'"`
 	CreatedAt time.Time      `gorm:"type:timestamptz"`
 	UpdatedAt time.Time      `gorm:"type:timestamptz"`
 }

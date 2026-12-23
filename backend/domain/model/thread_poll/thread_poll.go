@@ -23,9 +23,9 @@ const (
 
 type ThreadPoll struct {
 	PollID     uint               `gorm:"primaryKey;autoIncrement" json:"poll_id"`
-	ThreadID   uint               `gorm:"not null;uniqueIndex" json:"thread_id"`
+	ThreadID   uint               `gorm:"not null" json:"thread_id"`
 	Question   string             `gorm:"type:text" json:"question"`
-	EndsAt     time.Time          `gorm:"not null;index" json:"ends_at"`
+	EndsAt     time.Time          `gorm:"not null" json:"ends_at"`
 	TotalVotes int                `gorm:"not null;default:0" json:"total_votes"`
 	CreatedAt  time.Time          `json:"created_at"`
 	UpdatedAt  time.Time          `json:"updated_at"`
@@ -34,7 +34,7 @@ type ThreadPoll struct {
 
 type ThreadPollOption struct {
 	OptionID   uint      `gorm:"primaryKey;autoIncrement" json:"option_id"`
-	PollID     uint      `gorm:"not null;index" json:"poll_id"`
+	PollID     uint      `gorm:"not null" json:"poll_id"`
 	Label      string    `gorm:"type:varchar(25);not null" json:"label"`
 	ObjectName string    `gorm:"type:varchar(500)" json:"object_name,omitempty"`
 	Position   int16     `gorm:"not null" json:"position"`
@@ -44,9 +44,9 @@ type ThreadPollOption struct {
 
 type ThreadPollVote struct {
 	VoteID    uint      `gorm:"primaryKey;autoIncrement" json:"vote_id"`
-	PollID    uint      `gorm:"not null;index;uniqueIndex:uq_poll_user" json:"poll_id"`
-	OptionID  uint      `gorm:"not null;index" json:"option_id"`
-	UserID    uint      `gorm:"not null;index;uniqueIndex:uq_poll_user" json:"user_id"`
+	PollID    uint      `gorm:"not null" json:"poll_id"`
+	OptionID  uint      `gorm:"not null" json:"option_id"`
+	UserID    uint      `gorm:"not null" json:"user_id"`
 	CreatedAt time.Time `json:"created_at"`
 }
 

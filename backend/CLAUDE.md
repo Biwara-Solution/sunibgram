@@ -58,7 +58,7 @@ webapi/router/xxx/xxx_routes.go                  // package xxxroute
 ```
 
 Wire in:
-1. `infrastructure/migration/migrate.go` → `db.AutoMigrate(&xxxmodel.Xxx{})`
+1. `infrastructure/migration/sql/NNNN_name.sql` → a new numbered file with the table, its links and indexes. Never edit a file that has already run. Models carry no index tags: the SQL is the truth
 2. `cmd/main.go` → repo (`xxxrepo.New...`) → service (`xxxuc.New...`) → controller (`xxxctrl.New...`)
 3. `webapi/router/router.go` → import `xxxroute "github.com/sunibgram/webapi/router/xxx"` + call `xxxroute.RegisterXxxRoutes(api, xxxCtrl, ...)`
 

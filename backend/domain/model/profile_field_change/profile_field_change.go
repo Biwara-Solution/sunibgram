@@ -17,8 +17,8 @@ const (
 // audit trail.
 type ProfileFieldChange struct {
 	ID        uint      `gorm:"primaryKey;autoIncrement"`
-	UserID    uint      `gorm:"not null;index:idx_pfc_user_field,priority:1"`
-	Field     Field     `gorm:"type:varchar(20);not null;index:idx_pfc_user_field,priority:2"`
+	UserID    uint      `gorm:"not null"`
+	Field     Field     `gorm:"type:varchar(20);not null"`
 	ChangedAt time.Time `gorm:"not null"`
 	// OldValue/NewValue capture the field's value before and after the change so
 	// the "about this account" history can show "@old → @new". Empty for rows

@@ -54,12 +54,12 @@ type TokenPair struct {
 type User struct {
 	UserID   uint   `gorm:"primaryKey;autoIncrement"`
 	Name     string `gorm:"not null"`
-	UserName string `gorm:"uniqueIndex;not null"`
+	UserName string `gorm:"not null"`
 	// Email is included in (de)serialization so the Redis cache round-trip for
 	// FindByID preserves it. The User struct is never returned raw to clients —
 	// email exposure is gated by DTOs (e.g. UserProfileResponse only sets it on
 	// self-view). Password stays json:"-" — it must never serialize anywhere.
-	Email    string `gorm:"uniqueIndex;not null" json:"email"`
+	Email    string `gorm:"not null" json:"email"`
 	Password string `gorm:"not null" json:"-"`
 	RoleID   uint   `gorm:"not null;default:1"`
 	// OnboardingCompleted gates the first-time follow-5-people flow. Permanent

@@ -20,7 +20,7 @@ const (
 
 type UserProfile struct {
 	ProfileID        uint           `gorm:"primaryKey;autoIncrement"`
-	UserID           uint           `gorm:"not null;uniqueIndex"`
+	UserID           uint           `gorm:"not null"`
 	User             usermodel.User `gorm:"foreignKey:UserID;references:UserID"`
 	Gender           Gender         `gorm:"type:varchar(30)"`
 	BirthdayDate     time.Time      `gorm:"type:date"`
@@ -29,7 +29,7 @@ type UserProfile struct {
 	Bio              string         `gorm:"type:text;default:''"`
 	// FacultyLocationID is the user's home campus. Set at registration, changeable
 	// once per 6 months (cooldown enforced via the profile_field_changes log).
-	FacultyLocationID *uint                                 `gorm:"index"`
+	FacultyLocationID *uint                                 
 	FacultyLocation   *facultylocationmodel.FacultyLocation `gorm:"foreignKey:FacultyLocationID;references:ID"`
 	CreatedAt         time.Time
 	UpdatedAt         time.Time

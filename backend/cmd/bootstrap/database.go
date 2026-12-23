@@ -23,7 +23,7 @@ type Database struct {
 func NewDatabase() *Database {
 	write := config.NewPostgresWrite()
 	read := config.NewPostgresRead()
-	migration.AutoMigrate(write)
+	migration.Run(write)
 	return &Database{Write: write, Read: read}
 }
 

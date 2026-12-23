@@ -11,7 +11,7 @@ import (
 
 type Hashtag struct {
 	ID              uuid.UUID `gorm:"type:uuid;primaryKey"`
-	Name            string    `gorm:"type:varchar(255);uniqueIndex;not null"`
+	Name            string    `gorm:"type:varchar(255);not null"`
 	ThreadCount     int64     `gorm:"not null;default:0"`
 	LikeCount       int64     `gorm:"not null;default:0"`
 	RepostCount     int64     `gorm:"not null;default:0"`

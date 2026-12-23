@@ -17,16 +17,16 @@ import (
 // integrates with Notification.ReferenceID and the uint-keyed community world.
 type CommunityEvent struct {
 	ID               uint      `gorm:"primaryKey;autoIncrement"`
-	CommunityID      uint      `gorm:"not null;index"`
-	CreatedByUserID  uint      `gorm:"not null;index"`
+	CommunityID      uint      `gorm:"not null"`
+	CreatedByUserID  uint      `gorm:"not null"`
 	Title            string    `gorm:"type:varchar(255);not null"`
 	Description      string    `gorm:"type:text"`
 	Location         string    `gorm:"type:varchar(255)"`
-	StartTime        time.Time `gorm:"not null;index"`
-	EndTime          time.Time `gorm:"not null;index"`
+	StartTime        time.Time `gorm:"not null"`
+	EndTime          time.Time `gorm:"not null"`
 	BannerObjectName string    `gorm:"type:varchar(500)"`
 	// PinnedCommentID is the single comment an admin has pinned (nil = none).
-	PinnedCommentID *uint `gorm:"index"`
+	PinnedCommentID *uint 
 	CommentCount    int   `gorm:"not null;default:0"`
 	CreatedAt       time.Time
 	UpdatedAt       time.Time

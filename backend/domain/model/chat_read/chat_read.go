@@ -8,9 +8,9 @@ import (
 
 type ChatRead struct {
 	ReadID uint           `gorm:"primaryKey;autoIncrement"`
-	ChatID uint           `gorm:"not null;index;uniqueIndex:idx_chat_reads_chat_user"`
+	ChatID uint           `gorm:"not null"`
 	Chat   chatmodel.Chat `gorm:"foreignKey:ChatID;references:ChatID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
-	UserID uint           `gorm:"not null;index;uniqueIndex:idx_chat_reads_chat_user"`
+	UserID uint           `gorm:"not null"`
 	ReadAt time.Time
 }
 
