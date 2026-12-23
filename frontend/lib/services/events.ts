@@ -175,14 +175,6 @@ function mapEventDetail(raw: EventDetailResponse): EventDetail {
   };
 }
 
-function queryString(params?: PaginationParams): string {
-  const search = new URLSearchParams();
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  const value = search.toString();
-  return value ? `?${value}` : '';
-}
-
 function buildCreateEventFormData(input: CreateEventInput): FormData {
   const formData = new FormData();
   formData.append('title', input.title);
@@ -246,18 +238,7 @@ export function updateEvent(id: string, input: UpdateEventInput, token: string) 
       formData.append('faculty_location_ids', String(id));
     }
   }
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  return fetch(`${baseUrl}/api/events/${id}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  }).then(async (res) => {
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Request failed' }));
-      throw new Error((err as { message?: string }).message ?? 'Request failed');
-    }
-    return res.json() as Promise<{ message: string }>;
-  });
+  return api.put<{ message: string }>(`/api/events/${id}`, formData, token);
 }
 
 export function deleteEvent(id: string, token: string) {

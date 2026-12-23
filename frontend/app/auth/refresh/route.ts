@@ -77,9 +77,8 @@ export async function GET() {
     return NextResponse.json({ authenticated: false, transient: true }, { status: 503 });
   }
 
-  if (data.sid !== sid) {
-    cookieStore.set('sid', data.sid, SID_COOKIE_OPTIONS);
-  }
+  // Always set again, so the 7 days count from the last visit, as on the server.
+  cookieStore.set('sid', data.sid, SID_COOKIE_OPTIONS);
 
   return NextResponse.json({
     authenticated: true,

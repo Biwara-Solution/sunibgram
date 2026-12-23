@@ -174,48 +174,6 @@ function buildCommunityThreadFormData(params: CommunityThreadParams): FormData {
   return formData;
 }
 
-async function patchJson<T>(path: string, body: Record<string, string>, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PATCH',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-
-  return res.json() as Promise<T>;
-}
-
-async function putFormData<T>(path: string, formData: FormData, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-
-  return res.json() as Promise<T>;
-}
-
 function paginationQuery(params?: { page?: number; limit?: number }): string {
   const search = new URLSearchParams();
   if (params?.page !== undefined) search.set('page', String(params.page));
@@ -264,7 +222,7 @@ export function updateCommunity(
   params: UpdateCommunityParams,
   token: string
 ): Promise<CommunityData> {
-  return putFormData<CommunityData>(`/api/communities/${id}`, buildUpdateCommunityFormData(params), token);
+  return api.put<CommunityData>(`/api/communities/${id}`, buildUpdateCommunityFormData(params), token);
 }
 
 export function deleteCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
@@ -304,7 +262,7 @@ export function updateCommunityMemberRole(
   role: CommunityRole,
   token: string
 ): Promise<CommunityMessageResponse> {
-  return patchJson<CommunityMessageResponse>(
+  return api.patch<CommunityMessageResponse>(
     `/api/communities/${id}/members/${userId}/role`,
     { role },
     token

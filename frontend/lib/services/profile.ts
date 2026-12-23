@@ -101,30 +101,6 @@ function appendOptionalString(formData: FormData, key: string, value?: string | 
   }
 }
 
-async function putFormData<T>(path: string, formData: FormData, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' &&
-      error !== null &&
-      'message' in error &&
-      typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-
-  return res.json() as Promise<T>;
-}
-
 export async function getMyProfile(token: string): Promise<UserProfile> {
   const raw = await api.get<BackendProfileResponse>('/api/profile/me', token);
   return mapProfile(raw);
@@ -207,6 +183,6 @@ export async function updateMyProfile(
     formData.append('banner', params.banner);
   }
 
-  const raw = await putFormData<BackendProfileResponse>('/api/profile/me', formData, token);
+  const raw = await api.put<BackendProfileResponse>('/api/profile/me', formData, token);
   return mapProfile(raw);
 }

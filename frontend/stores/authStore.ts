@@ -16,7 +16,6 @@ interface AuthState {
   isAuthenticated: boolean;
   initialized: boolean;
   setToken: (token: string, sid: string | null) => void;
-  setUser: (user: AuthUser | null) => void;
   setInitialized: (value: boolean) => void;
   logout: () => void;
 }
@@ -71,7 +70,6 @@ export const useAuthStore = create<AuthState>()(
         const user = decodeJwtUser(token);
         set({ token, sid, user, isAuthenticated: token !== null });
       },
-      setUser: (user: AuthUser | null) => set({ user }),
       setInitialized: (value: boolean) => set({ initialized: value }),
       logout: () =>
         set({ token: null, sid: null, user: null, isAuthenticated: false, initialized: true }),

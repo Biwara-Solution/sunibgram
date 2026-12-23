@@ -248,30 +248,6 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   return formData;
 }
 
-async function putFormData<T>(path: string, formData: FormData, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' &&
-      error !== null &&
-      'message' in error &&
-      typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-
-  return res.json() as Promise<T>;
-}
-
 export function getThreads(params: PaginationParams = {}, token: string): Promise<ThreadListResponse> {
   return api.get<ThreadListResponse>(`/api/threads${query(params)}`, token);
 }
@@ -387,7 +363,7 @@ export function updateThread(
   params: ThreadMutationParams,
   token: string
 ): Promise<ThreadMessageResponse> {
-  return putFormData<ThreadMessageResponse>(`/api/threads/${id}`, buildThreadFormData(params), token);
+  return api.put<ThreadMessageResponse>(`/api/threads/${id}`, buildThreadFormData(params), token);
 }
 
 export function deleteThread(id: number | string, token: string): Promise<ThreadMessageResponse> {

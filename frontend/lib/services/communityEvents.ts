@@ -126,25 +126,6 @@ function buildCommunityEventFormData(params: CommunityEventParams): FormData {
   return formData;
 }
 
-async function putFormData<T>(path: string, formData: FormData, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-  return res.json() as Promise<T>;
-}
-
 // ─── Events ─────────────────────────────────────────────────────────────────
 
 export function getCommunityEvents(
@@ -190,7 +171,7 @@ export function updateCommunityEvent(
   params: CommunityEventParams,
   token: string
 ): Promise<CommunityEventDetail> {
-  return putFormData<CommunityEventDetail>(
+  return api.put<CommunityEventDetail>(
     `/api/community-events/${eventId}`,
     buildCommunityEventFormData(params),
     token
