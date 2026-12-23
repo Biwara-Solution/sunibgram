@@ -7,7 +7,6 @@ import (
 	"github.com/sunibgram/application/helper"
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
-	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
@@ -21,7 +20,6 @@ type CommunityMemberService struct {
 	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
 	followRepo    followrepoiface.IFollowRepository
 	blockRepo     userblockrepoiface.IUserBlockRepository
-	cacheRepo     cacherepoiface.ICacheRepository
 	auditSvc      communityactionconfirmationsvciface.ICommunityActionConfirmationService
 }
 
@@ -34,7 +32,6 @@ func NewCommunityMemberService(
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	followRepo followrepoiface.IFollowRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
-	cacheRepo cacherepoiface.ICacheRepository,
 	auditSvc communityactionconfirmationsvciface.ICommunityActionConfirmationService,
 ) communitymembersvciface.ICommunityMemberService {
 	return &CommunityMemberService{
@@ -42,7 +39,6 @@ func NewCommunityMemberService(
 		memberRepo:    memberRepo,
 		followRepo:    followRepo,
 		blockRepo:     blockRepo,
-		cacheRepo:     cacheRepo,
 		auditSvc:      auditSvc,
 	}
 }
@@ -66,7 +62,6 @@ func (s *CommunityMemberService) Join(ctx context.Context, communityID, userID u
 	if err := s.memberRepo.Save(member); err != nil {
 		return err
 	}
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	if err := s.memberRepo.UpdateMemberCount(communityID, 1); err != nil {
 		return err
 	}
@@ -97,7 +92,6 @@ func (s *CommunityMemberService) Leave(ctx context.Context, communityID, userID 
 	if err := s.memberRepo.Delete(communityID, userID); err != nil {
 		return err
 	}
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	if err := s.memberRepo.UpdateMemberCount(communityID, -1); err != nil {
 		return err
 	}
@@ -195,7 +189,6 @@ func (s *CommunityMemberService) RemoveMember(ctx context.Context, communityID, 
 	if err := s.memberRepo.Delete(communityID, targetUserID); err != nil {
 		return err
 	}
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	if err := s.memberRepo.UpdateMemberCount(communityID, -1); err != nil {
 		return err
 	}

@@ -12,7 +12,6 @@ import (
 
 	communitymodel "github.com/sunibgram/domain/model/community"
 	exploremodel "github.com/sunibgram/domain/model/explore"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 	explorerepoiface "github.com/sunibgram/domain/repository/explore"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
@@ -371,7 +370,11 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Joins("LEFT JOIN user_relationships ON user_relationships.following_id = users.user_id AND user_relationships.follower_id = ?", viewerID).
 		Where("roles.name <> ?", "admin").
-		Where("users.user_name ILIKE ? ESCAPE '\\' OR users.name ILIKE ? ESCAPE '\\' OR user_profiles.bio ILIKE ? ESCAPE '\\'", pattern, pattern, pattern)
+		// shortcut: ranks the newest 300 matches by name and by bio. Page past that when people need it.
+		Where(`users.user_id IN (
+			(SELECT user_id FROM users WHERE user_name ILIKE ? OR name ILIKE ? ORDER BY created_at DESC LIMIT 300)
+			UNION
+			(SELECT user_id FROM user_profiles WHERE bio ILIKE ? ORDER BY user_id DESC LIMIT 300))`, pattern, pattern, pattern)
 	if viewerID != 0 {
 		db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", viewerID)
 	}
@@ -399,18 +402,15 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 func (r *exploreRepository) exploreThreads(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreThreadResult, error) {
 	pattern := infrarepoShared.LikePattern(query)
 	var rows []exploreThreadRow
-	db := r.readDB.WithContext(ctx).
-		Table("threads").
-		Select("DISTINCT ON (threads.content) threads.user_id, threads.content").
-		Joins("LEFT JOIN communities ON communities.community_id = threads.community_id").
-		Joins("LEFT JOIN user_settings thread_visibility_settings ON thread_visibility_settings.user_id = threads.user_id").
-		Where("threads.type IN ?", []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeReply)}).
-		Where("threads.community_id IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
-		Where("COALESCE(thread_visibility_settings.is_private, false) = ?", false).
-		Where("threads.content ILIKE ? ESCAPE '\\'", pattern)
-	db = threadrepo.ApplyThreadVisibility(db, requesterID)
-	if err := db.
-		Order("threads.content, threads.created_at DESC").
+	// Only the newest matches are read: a common word is in more than 100,000 posts.
+	newest := threadrepo.ApplyThreadVisibility(r.readDB.WithContext(ctx).Table("threads"), requesterID).
+		Select("threads.user_id, threads.content, threads.created_at").
+		Where("threads.type <> 'REPOST' AND threads.content ILIKE ?", pattern).
+		Order("threads.created_at DESC, threads.thread_id DESC").Limit(200)
+	different := r.readDB.WithContext(ctx).Table("(?) AS newest", newest).
+		Select("DISTINCT ON (content) user_id, content, created_at").Order("content, created_at DESC")
+	if err := r.readDB.WithContext(ctx).Table("(?) AS different", different).
+		Order("created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Scan(&rows).Error; err != nil {

@@ -25,15 +25,20 @@ var forYouPoolSQL = func() string {
 	const columns = `SELECT threads.thread_id, threads.user_id, threads.created_at, threads.feed_score, threads.original_thread_id`
 	const recent = ` AND threads.created_at > @since AND (threads.parent_id IS NULL OR threads.like_count + threads.repost_count + threads.comment_count > 0) AND `
 	visible := threadVisibleSQL + ` AND ` + parentVisibleSQL
-	source := func(name, where, order string, limit int) string {
-		return fmt.Sprintf(`(%s, '%s' AS source FROM threads WHERE %s%s%s ORDER BY %s LIMIT %d)`, columns, name, where, recent, visible, order, limit)
+	source := func(name, from, where, order string, limit int) string {
+		return fmt.Sprintf(`(%s, '%s' AS source FROM %s WHERE %s%s%s ORDER BY %s LIMIT %d)`, columns, name, from, where, recent, visible, order, limit)
+	}
+	// Reads the newest posts of each person or community through the index, so posts by everyone
+	// else are never looked at.
+	each := func(owners, column string, limit int) string {
+		return fmt.Sprintf(`(%s) owner(id) CROSS JOIN LATERAL (SELECT * FROM threads t WHERE t.%s = owner.id AND t.created_at > @since ORDER BY t.created_at DESC, t.thread_id DESC LIMIT %d) threads`, owners, column, limit)
 	}
 	newest := `threads.created_at DESC, threads.thread_id DESC`
 	return `SELECT pool.*, COALESCE(src.feed_score, pool.feed_score) AS points FROM (` + strings.Join([]string{
-		source("follow", `(threads.user_id = @v OR threads.user_id IN (SELECT following_id FROM user_relationships WHERE follower_id = @v))`, newest, 300),
-		source("community", `threads.community_id IN (SELECT community_id FROM community_members WHERE user_id = @v)`, newest, 200),
-		source("campus", `threads.feed_score > 0 AND threads.type <> 'REPOST'`, `threads.feed_score DESC, threads.created_at DESC`, 200),
-		source("new", `threads.type <> 'REPOST'`, newest, 100),
+		source("follow", each(`SELECT CAST(@v AS bigint) UNION SELECT following_id FROM user_relationships WHERE follower_id = @v`, "user_id", 20), `TRUE`, newest, 300),
+		source("community", each(`SELECT community_id FROM community_members WHERE user_id = @v`, "community_id", 100), `TRUE`, newest, 200),
+		source("campus", `threads`, `threads.feed_score > 0 AND threads.type <> 'REPOST'`, `threads.feed_score DESC, threads.created_at DESC`, 200),
+		source("new", `threads`, `threads.type <> 'REPOST'`, newest, 100),
 	}, " UNION ALL ") + `) pool LEFT JOIN threads src ON src.thread_id = pool.original_thread_id`
 }()
 

@@ -28,7 +28,6 @@ func RegisterCommunityRoutes(
 	//communities
 	communities.Post("/", communityCtrl.Create)
 	communities.Get("/discover", communityCtrl.Discover)
-	communities.Get("/search", communityCtrl.SearchByName)
 	communities.Get("/me", communityCtrl.GetMyCreated)
 	communities.Get("/joined", communityCtrl.GetMyJoined)
 	communities.Get("/pins/me", communityPinCtrl.GetMyPins)

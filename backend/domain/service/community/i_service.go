@@ -17,8 +17,7 @@ type ICommunityService interface {
 	Create(ctx context.Context, userID uint, name, description string, rules []string, categoryID *uuid.UUID, visibility communitymodel.CommunityVisibility, banner *multipart.FileHeader) (*communitymodel.Community, []communityrulemodel.CommunityRule, error)
 	Update(ctx context.Context, id, userID uint, name, description string, keepRuleIDs []uint, newRules []string, categoryID *uuid.UUID, visibility communitymodel.CommunityVisibility, banner *multipart.FileHeader, clearBanner bool) (*communitymodel.Community, []communityrulemodel.CommunityRule, error)
 	Delete(ctx context.Context, id, userID uint) error
-	Discover(ctx context.Context, categoryID *uuid.UUID) ([]communitydiscovermodel.DiscoverCommunity, error)
-	SearchByName(ctx context.Context, name string) ([]communitydiscovermodel.DiscoverCommunity, error)
+	Discover(ctx context.Context, name string, categoryID *uuid.UUID, page, limit int) ([]communitydiscovermodel.DiscoverCommunity, error)
 	GetByID(id uint) (*communitymodel.Community, error)
 	GetAbout(ctx context.Context, communityID uint, viewerID *uint) (*CommunityAbout, error)
 	GetMyCreated(userID uint, page, limit int) ([]communitymodel.Community, int64, error)

@@ -204,12 +204,16 @@ export function getCommunity(id: number | string, token: string): Promise<Commun
   return api.get<CommunityData>(`/api/communities/${id}`, token);
 }
 
+export const COMMUNITIES_PAGE_SIZE = 20;
+
 export async function getDiscoverCommunities(
   token: string,
-  categoryId?: string
+  params: { query?: string; categoryId?: string; page: number }
 ): Promise<DiscoverCommunityData[]> {
-  const q = categoryId ? `?category=${encodeURIComponent(categoryId)}` : '';
-  const res = await api.get<{ data: DiscoverCommunityData[] }>(`/api/communities/discover${q}`, token);
+  const search = new URLSearchParams({ page: String(params.page), limit: String(COMMUNITIES_PAGE_SIZE) });
+  if (params.query) search.set('query', params.query);
+  if (params.categoryId) search.set('category', params.categoryId);
+  const res = await api.get<{ data: DiscoverCommunityData[] }>(`/api/communities/discover?${search}`, token);
   return res.data;
 }
 
@@ -368,16 +372,6 @@ export function getExploreCommunitiesThreads(
 ): Promise<ThreadListResponse> {
   const extra: Record<string, string> = categoryId ? { category: categoryId } : {};
   return api.get<ThreadListResponse>(`/api/communities/threads${cursorQuery(params, extra)}`, token);
-}
-
-export function searchCommunities(
-  query: string,
-  token: string
-): Promise<{ data: DiscoverCommunityData[] }> {
-  return api.get<{ data: DiscoverCommunityData[] }>(
-    `/api/communities/search?community_name=${encodeURIComponent(query)}`,
-    token
-  );
 }
 
 export function searchCommunityThreads(

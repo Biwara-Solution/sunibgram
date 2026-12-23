@@ -10,7 +10,6 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import {
   useDiscoverCommunities,
   useCategories,
-  useSearchCommunities,
   useSearchCommunityThreadsTop,
   useSearchCommunityThreadsLatest,
 } from '@/hooks/useCommunities';
@@ -34,15 +33,24 @@ export default function DiscoverCommunitiesPage() {
     return () => clearTimeout(t);
   }, [inputValue]);
 
-  const discoverQuery = useDiscoverCommunities(categoryId);
+  const discoverQuery = useDiscoverCommunities(query ? { query } : { categoryId });
   const { data: categoriesData } = useCategories();
-  const searchCommunitiesQuery = useSearchCommunities(query);
   const topThreadsQuery = useSearchCommunityThreadsTop(query);
   const latestThreadsQuery = useSearchCommunityThreadsLatest(query);
 
   const communities = discoverQuery.data ?? [];
   const categories = categoriesData?.data ?? [];
   const isSearching = query.length > 0;
+  const moreButton = discoverQuery.hasNextPage && (
+    <button
+      type="button"
+      onClick={() => void discoverQuery.fetchNextPage()}
+      disabled={discoverQuery.isFetchingNextPage}
+      style={{ width: '100%', minHeight: 44, border: 'none', background: 'none', color: 'var(--text)', fontSize: 14, cursor: 'pointer' }}
+    >
+      {discoverQuery.isFetchingNextPage ? 'Loading' : 'Show more'}
+    </button>
+  );
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
@@ -166,24 +174,25 @@ export default function DiscoverCommunitiesPage() {
 
           {searchTab === 'communities' && (
             <>
-              {searchCommunitiesQuery.isLoading && (
+              {discoverQuery.isLoading && (
                 <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>Loading...</div>
               )}
-              {searchCommunitiesQuery.isError && (
+              {discoverQuery.isError && (
                 <EmptyState title="Search failed" subtitle="Could not search communities." />
               )}
-              {!searchCommunitiesQuery.isLoading && !searchCommunitiesQuery.isError && (
-                (searchCommunitiesQuery.data?.data ?? []).length === 0 ? (
+              {!discoverQuery.isLoading && !discoverQuery.isError && (
+                communities.length === 0 ? (
                   <EmptyState title="No communities found" subtitle={`No results for "${query}"`} />
                 ) : (
                   <div style={{ paddingTop: 4, paddingBottom: 16 }}>
-                    {(searchCommunitiesQuery.data?.data ?? []).map((c) => (
+                    {communities.map((c) => (
                       <CommunityDiscoverCard
                         key={c.community_id}
                         community={c}
                         onClick={() => router.push(`/communities/${c.community_id}`)}
                       />
                     ))}
+                    {moreButton}
                   </div>
                 )
               )}
@@ -271,6 +280,7 @@ export default function DiscoverCommunitiesPage() {
                     onClick={() => router.push(`/communities/${c.community_id}`)}
                   />
                 ))}
+                {moreButton}
               </div>
             )
           )}

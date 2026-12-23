@@ -9,7 +9,6 @@ import (
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	communityrequestmodel "github.com/sunibgram/domain/model/community_request"
-	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	communityrequestrepoiface "github.com/sunibgram/domain/repository/community_request"
@@ -22,7 +21,6 @@ type CommunityRequestService struct {
 	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
 	requestRepo   communityrequestrepoiface.ICommunityRequestRepository
 	blockRepo     userblockrepoiface.IUserBlockRepository
-	cacheRepo     cacherepoiface.ICacheRepository
 }
 
 func NewCommunityRequestService(
@@ -30,14 +28,12 @@ func NewCommunityRequestService(
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	requestRepo communityrequestrepoiface.ICommunityRequestRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
-	cacheRepo cacherepoiface.ICacheRepository,
 ) communityrequestsvciface.ICommunityRequestService {
 	return &CommunityRequestService{
 		communityRepo: communityRepo,
 		memberRepo:    memberRepo,
 		requestRepo:   requestRepo,
 		blockRepo:     blockRepo,
-		cacheRepo:     cacheRepo,
 	}
 }
 
@@ -117,7 +113,6 @@ func (s *CommunityRequestService) Approve(ctx context.Context, communityID, admi
 	if err := s.memberRepo.Save(member); err != nil {
 		return err
 	}
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	if err := s.memberRepo.UpdateMemberCount(communityID, 1); err != nil {
 		return err
 	}

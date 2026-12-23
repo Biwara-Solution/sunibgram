@@ -51,7 +51,6 @@ type ICacheRepository interface {
 	InvalidateCommunityListsByUser(ctx context.Context, userID uint) error
 	InvalidateCommunityMembers(ctx context.Context, communityID uint) error
 	InvalidateCommunityRequests(ctx context.Context, communityID uint) error
-	InvalidateCommunityIDGlobal(ctx context.Context) error
 
 	// Trending hashtags (read in HashtagService, written by counter
 	// patches in hashtag_repository). Tag membership keeps Set + Invalidate

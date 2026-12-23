@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/sunibgram/application/helper"
-	communityuc "github.com/sunibgram/application/usecase/community"
 	storageuc "github.com/sunibgram/application/usecase/storage"
 	mediamodel "github.com/sunibgram/domain/model/media"
 	profilefieldchangemodel "github.com/sunibgram/domain/model/profile_field_change"
@@ -129,9 +128,6 @@ func (s *UserProfileService) UpsertProfile(ctx context.Context, userID uint, inp
 	if err := s.profileRepo.Upsert(existing); err != nil {
 		return err
 	}
-	if input.Avatar != nil {
-		communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	}
 	s.invalidateUserProfileCaches(ctx, userID)
 	return nil
 }
@@ -247,10 +243,7 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 			if err := s.profileRepo.Upsert(existing); err != nil {
 				return err
 			}
-			if input.ClearAvatar {
-				communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-			}
-			s.invalidateUserProfileCaches(ctx, userID)
+					s.invalidateUserProfileCaches(ctx, userID)
 		}
 	}
 

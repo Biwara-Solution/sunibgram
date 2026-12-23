@@ -140,7 +140,6 @@ func (r *categoryRepository) invalidateCategoryUpdate(id uuid.UUID) {
 	}
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, categoryAllKey(), categoryIDKey(id))
-	_ = r.cache.Delete(ctx, "discover:communities")
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.CommunityIDGlobalTag(),
 		infrarepoShared.CommunityListsGlobalTag(),

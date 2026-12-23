@@ -3,7 +3,6 @@ package communityrepo
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -98,7 +97,8 @@ func (r *communityRepository) ExistsByName(name string, excludeID *uint) (bool, 
 	return count > 0, nil
 }
 
-func (r *communityRepository) FindDiscover() ([]communitydiscovermodel.DiscoverCommunity, error) {
+// FindDiscover lists communities, largest first. An empty name or a nil category matches all.
+func (r *communityRepository) FindDiscover(name string, categoryID *uuid.UUID, page, limit int) ([]communitydiscovermodel.DiscoverCommunity, error) {
 	type communityRow struct {
 		CommunityID       uint
 		Name              string
@@ -110,8 +110,14 @@ func (r *communityRepository) FindDiscover() ([]communitydiscovermodel.DiscoverC
 	}
 
 	var rows []communityRow
-	if err := r.readDB.
-		Table("communities").
+	q := r.readDB.Table("communities")
+	if name != "" {
+		q = q.Where("communities.name ILIKE ?", infrarepoShared.LikePattern(name))
+	}
+	if categoryID != nil {
+		q = q.Where("communities.category_id = ?", *categoryID)
+	}
+	if err := q.
 		Select(`
 			communities.community_id,
 			communities.name,
@@ -119,12 +125,11 @@ func (r *communityRepository) FindDiscover() ([]communitydiscovermodel.DiscoverC
 			categories.id AS category_id,
 			COALESCE(categories.name, '') AS category_name,
 			categories.created_at AS category_created_at,
-			COUNT(community_members.user_id) AS member_count
+			communities.member_count
 		`).
 		Joins("LEFT JOIN categories ON categories.id = communities.category_id").
-		Joins("LEFT JOIN community_members ON community_members.community_id = communities.community_id").
-		Group("communities.community_id, communities.name, communities.banner_object_name, categories.id, categories.name, categories.created_at").
-		Order("member_count DESC, communities.name ASC").
+		Order("communities.member_count DESC, communities.community_id").
+		Offset((page - 1) * limit).Limit(limit).
 		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -170,84 +175,7 @@ func (r *communityRepository) FindDiscover() ([]communitydiscovermodel.DiscoverC
 	return communities, nil
 }
 
-func (r *communityRepository) FindDiscoverByName(name string) ([]communitydiscovermodel.DiscoverCommunity, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return r.FindDiscover()
-	}
-
-	type communityRow struct {
-		CommunityID       uint
-		Name              string
-		BannerObjectName  string
-		CategoryID        *uuid.UUID
-		CategoryName      string
-		CategoryCreatedAt *time.Time
-		MemberCount       int
-	}
-
-	var rows []communityRow
-	if err := r.readDB.
-		Table("communities").
-		Select(`
-			communities.community_id,
-			communities.name,
-			COALESCE(communities.banner_object_name, '') AS banner_object_name,
-			categories.id AS category_id,
-			COALESCE(categories.name, '') AS category_name,
-			categories.created_at AS category_created_at,
-			COUNT(community_members.user_id) AS member_count
-		`).
-		Joins("LEFT JOIN categories ON categories.id = communities.category_id").
-		Joins("LEFT JOIN community_members ON community_members.community_id = communities.community_id").
-		Where("LOWER(communities.name) LIKE LOWER(?)", "%"+name+"%").
-		Group("communities.community_id, communities.name, communities.banner_object_name, categories.id, categories.name, categories.created_at").
-		Order("member_count DESC, communities.name ASC").
-		Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	communities := make([]communitydiscovermodel.DiscoverCommunity, len(rows))
-	communityIDs := make([]uint, 0, len(rows))
-	byID := make(map[uint]int, len(rows))
-	for i, row := range rows {
-		var category *categorymodel.Category
-		if row.CategoryID != nil {
-			category = &categorymodel.Category{
-				ID:        *row.CategoryID,
-				Name:      row.CategoryName,
-				CreatedAt: *row.CategoryCreatedAt,
-			}
-		}
-		communities[i] = communitydiscovermodel.DiscoverCommunity{
-			CommunityID:      row.CommunityID,
-			Name:             row.Name,
-			BannerObjectName: row.BannerObjectName,
-			Category:         category,
-			MemberCount:      row.MemberCount,
-			TopMembers:       []communitydiscovermodel.DiscoverCommunityMember{},
-		}
-		communityIDs = append(communityIDs, row.CommunityID)
-		byID[row.CommunityID] = i
-	}
-	if len(communityIDs) == 0 {
-		return communities, nil
-	}
-
-	topMembers, err := r.findTopMembers(communityIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	for communityID, members := range topMembers {
-		if idx, ok := byID[communityID]; ok {
-			communities[idx].TopMembers = members
-		}
-	}
-
-	return communities, nil
-}
-
+// findTopMembers returns five faces per community: the most followed of its first 200 members.
 func (r *communityRepository) findTopMembers(communityIDs []uint) (map[uint][]communitydiscovermodel.DiscoverCommunityMember, error) {
 	topMembers := make(map[uint][]communitydiscovermodel.DiscoverCommunityMember, len(communityIDs))
 	if len(communityIDs) == 0 {
@@ -263,26 +191,21 @@ func (r *communityRepository) findTopMembers(communityIDs []uint) (map[uint][]co
 	var memberRows []memberRow
 	if err := r.readDB.
 		Raw(`
-			SELECT community_id, user_id, avatar_object_name
-			FROM (
-				SELECT
-					community_members.community_id,
-					community_members.user_id,
-					COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
-					ROW_NUMBER() OVER (
-						PARTITION BY community_members.community_id
-						ORDER BY COALESCE(user_stats.follower_count, 0) DESC,
-							community_members.joined_at ASC,
-							community_members.user_id ASC
-					) AS member_rank
-				FROM community_members
-				JOIN users ON users.user_id = community_members.user_id
-				LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id
-				LEFT JOIN user_stats ON user_stats.user_id = users.user_id
-				WHERE community_members.community_id IN ?
-			) ranked_members
-			WHERE member_rank <= 5
-			ORDER BY community_id ASC, member_rank ASC
+			SELECT top.community_id, top.user_id, COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name
+			FROM communities
+			CROSS JOIN LATERAL (
+				SELECT early.community_id, early.user_id, COALESCE(user_stats.follower_count, 0) AS followers
+				FROM (
+					SELECT community_id, user_id FROM community_members
+					WHERE community_members.community_id = communities.community_id
+					ORDER BY joined_at LIMIT 200
+				) early
+				LEFT JOIN user_stats ON user_stats.user_id = early.user_id
+				ORDER BY followers DESC, early.user_id LIMIT 5
+			) top
+			LEFT JOIN user_profiles ON user_profiles.user_id = top.user_id
+			WHERE communities.community_id IN ?
+			ORDER BY top.community_id, top.followers DESC, top.user_id
 		`, communityIDs).
 		Scan(&memberRows).Error; err != nil {
 		return nil, err

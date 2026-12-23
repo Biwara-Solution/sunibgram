@@ -159,18 +159,10 @@ func (c *CommunityController) Discover(ctx *fiber.Ctx) error {
 		categoryID = &id
 	}
 
-	communities, err := c.communityService.Discover(ctx.Context(), categoryID)
+	page, limit := ctrlshared.ParsePagination(ctx)
+	communities, err := c.communityService.Discover(ctx.Context(), ctx.Query("query"), categoryID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": c.toDiscoverResponses(communities)})
-}
-
-func (c *CommunityController) SearchByName(ctx *fiber.Ctx) error {
-	communities, err := c.communityService.SearchByName(ctx.Context(), ctx.Query("community_name"))
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": c.toDiscoverResponses(communities)})

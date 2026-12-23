@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -145,7 +146,6 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 		return nil, nil, err
 	}
 
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	s.hydrateCommunityCategory(community)
 	return community, savedRules, nil
 }
@@ -253,7 +253,6 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 	}
 	savedRules = final
 
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	if s.pinRepo != nil {
 		s.pinRepo.InvalidateByCommunity(community.CommunityID)
 	}
@@ -282,67 +281,34 @@ func (s *CommunityService) Delete(ctx context.Context, id, userID uint) error {
 	if s.auditSvc != nil {
 		_ = s.auditSvc.RecordCommunityDeletion(ctx, id, userID, community.Name)
 	}
-	InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
 	return nil
 }
 
-func (s *CommunityService) Discover(ctx context.Context, categoryID *uuid.UUID) ([]communitydiscovermodel.DiscoverCommunity, error) {
-	if categoryID != nil && *categoryID != uuid.Nil {
-		if _, err := s.categoryRepo.FindByID(*categoryID); err != nil {
-			return nil, errors.New("categoryId doesn't exist")
-		}
-	}
-
-	var cached []communitydiscovermodel.DiscoverCommunity
-	if s.cacheRepo != nil {
-		if err := s.cacheRepo.Get(ctx, discoverCommunitiesCacheKey, &cached); err == nil {
-			return filterDiscoverByCategory(cached, categoryID), nil
-		}
-	}
-
-	communities, err := s.communityRepo.FindDiscover()
-	if err != nil {
-		return nil, err
-	}
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.Set(ctx, discoverCommunitiesCacheKey, communities, discoverCommunitiesTTL)
-	}
-	return filterDiscoverByCategory(communities, categoryID), nil
-}
-
-func (s *CommunityService) SearchByName(ctx context.Context, name string) ([]communitydiscovermodel.DiscoverCommunity, error) {
+// Discover lists communities by name and category, largest first. Pages are kept for a minute, so
+// a new name or member count shows up there shortly after.
+func (s *CommunityService) Discover(ctx context.Context, name string, categoryID *uuid.UUID, page, limit int) ([]communitydiscovermodel.DiscoverCommunity, error) {
 	name = strings.TrimSpace(name)
 	if utf8.RuneCountInString(name) > 100 {
 		name = string([]rune(name)[:100])
 	}
-	var cached []communitydiscovermodel.DiscoverCommunity
-	if s.cacheRepo != nil {
-		if err := s.cacheRepo.Get(ctx, communitySearchCacheKey(name), &cached); err == nil {
-			return cached, nil
+	category := ""
+	if categoryID != nil {
+		if _, err := s.categoryRepo.FindByID(*categoryID); err != nil {
+			return nil, errors.New("categoryId doesn't exist")
 		}
+		category = categoryID.String()
 	}
-
-	communities, err := s.communityRepo.FindDiscoverByName(name)
+	key := fmt.Sprintf("communities:discover:%s:%d:%d:%s", category, page, limit, strings.ToLower(name))
+	var communities []communitydiscovermodel.DiscoverCommunity
+	if err := s.cacheRepo.Get(ctx, key, &communities); err == nil {
+		return communities, nil
+	}
+	communities, err := s.communityRepo.FindDiscover(name, categoryID, page, limit)
 	if err != nil {
 		return nil, err
 	}
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.Set(ctx, communitySearchCacheKey(name), communities, discoverCommunitiesTTL)
-	}
+	_ = s.cacheRepo.Set(ctx, key, communities, time.Minute)
 	return communities, nil
-}
-
-func filterDiscoverByCategory(communities []communitydiscovermodel.DiscoverCommunity, categoryID *uuid.UUID) []communitydiscovermodel.DiscoverCommunity {
-	if categoryID == nil || *categoryID == uuid.Nil {
-		return communities
-	}
-	out := communities[:0:0]
-	for _, c := range communities {
-		if c.Category != nil && c.Category.ID == *categoryID {
-			out = append(out, c)
-		}
-	}
-	return out
 }
 
 func (s *CommunityService) GetByID(id uint) (*communitymodel.Community, error) {

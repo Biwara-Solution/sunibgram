@@ -1,14 +1,11 @@
 package followuc
 
 import (
-	"context"
 	"errors"
 
 	"github.com/sunibgram/application/helper"
-	communityuc "github.com/sunibgram/application/usecase/community"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userstatmodel "github.com/sunibgram/domain/model/user_stat"
-	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
@@ -20,7 +17,6 @@ type FollowService struct {
 	followRepo   followrepoiface.IFollowRepository
 	userRepo     userrepoiface.IUserRepository
 	blockRepo    userblockrepoiface.IUserBlockRepository
-	cacheRepo    cacherepoiface.ICacheRepository
 	notification notificationsvciface.INotificationService
 }
 
@@ -28,10 +24,9 @@ func NewFollowService(
 	followRepo followrepoiface.IFollowRepository,
 	userRepo userrepoiface.IUserRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
-	cacheRepo cacherepoiface.ICacheRepository,
 	notification notificationsvciface.INotificationService,
 ) followsvciface.IFollowService {
-	return &FollowService{followRepo: followRepo, userRepo: userRepo, blockRepo: blockRepo, cacheRepo: cacheRepo, notification: notification}
+	return &FollowService{followRepo: followRepo, userRepo: userRepo, blockRepo: blockRepo, notification: notification}
 }
 
 func (s *FollowService) Follow(followerID, followingID uint) error {
@@ -51,11 +46,6 @@ func (s *FollowService) Follow(followerID, followingID uint) error {
 	if err := s.followRepo.Follow(followerID, followingID); err != nil {
 		return err
 	}
-	ctx := context.Background()
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
-	}
 	helper.SendInteractionNotification(s.notification, "follow", "started following you", followerID, followingID, followingID)
 	return nil
 }
@@ -63,11 +53,6 @@ func (s *FollowService) Follow(followerID, followingID uint) error {
 func (s *FollowService) Unfollow(followerID, followingID uint) error {
 	if err := s.followRepo.Unfollow(followerID, followingID); err != nil {
 		return err
-	}
-	ctx := context.Background()
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
 	}
 	return nil
 }

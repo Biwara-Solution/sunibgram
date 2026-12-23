@@ -1,6 +1,7 @@
 package communityrepoiface
 
 import (
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	communitymodel "github.com/sunibgram/domain/model/community"
@@ -13,8 +14,7 @@ type ICommunityRepository interface {
 	Transaction(fn func(tx *gorm.DB) error) error
 	FindByID(id uint) (*communitymodel.Community, error)
 	ExistsByName(name string, excludeID *uint) (bool, error)
-	FindDiscover() ([]communitydiscovermodel.DiscoverCommunity, error)
-	FindDiscoverByName(name string) ([]communitydiscovermodel.DiscoverCommunity, error)
+	FindDiscover(name string, categoryID *uuid.UUID, page, limit int) ([]communitydiscovermodel.DiscoverCommunity, error)
 	Update(community *communitymodel.Community) error
 	UpdateWithTx(tx *gorm.DB, community *communitymodel.Community) error
 	Delete(id uint) error

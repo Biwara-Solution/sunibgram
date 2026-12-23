@@ -1,7 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
+  COMMUNITIES_PAGE_SIZE,
   getCommunity,
   getMyCommunities,
   getJoinedCommunities,
@@ -12,7 +13,6 @@ import {
   getCategories,
   getMyCommunitiesThreadsFeed,
   getExploreCommunitiesThreads,
-  searchCommunities,
   searchCommunityThreads,
   getCommunityAbout,
   getCommunityUsers,
@@ -30,13 +30,17 @@ export function useCommunity(id: number | undefined) {
   });
 }
 
-export function useDiscoverCommunities(categoryId?: string) {
+export function useDiscoverCommunities({ query = '', categoryId }: { query?: string; categoryId?: string }) {
   const token = useAuthStore((s) => s.token);
-  return useQuery({
-    queryKey: ['communities', 'discover', categoryId ?? null],
-    queryFn: () => getDiscoverCommunities(token!, categoryId),
+  return useInfiniteQuery({
+    queryKey: ['communities', 'discover', query, categoryId ?? null],
+    queryFn: ({ pageParam }) => getDiscoverCommunities(token!, { query, categoryId, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last, _pages, page) => (last.length === COMMUNITIES_PAGE_SIZE ? page + 1 : undefined),
+    // A community that grows between two pages can show up on both.
+    select: (data) => [...new Map(data.pages.flat().map((c) => [c.community_id, c])).values()],
     enabled: !!token,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
   });
 }
 
@@ -129,16 +133,6 @@ export function useExploreCommunitiesThreads(categoryId?: string) {
     queryFn: () => getExploreCommunitiesThreads(token!, categoryId, { limit: 20 }),
     enabled: !!token,
     staleTime: 2 * 60 * 1000,
-  });
-}
-
-export function useSearchCommunities(query: string) {
-  const token = useAuthStore((s) => s.token);
-  return useQuery({
-    queryKey: ['communities', 'search', query],
-    queryFn: () => searchCommunities(query, token!),
-    enabled: !!token && query.trim().length > 0,
-    staleTime: 60 * 1000,
   });
 }
 

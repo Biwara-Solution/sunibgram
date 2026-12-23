@@ -295,14 +295,9 @@ func (r *communityMemberRepository) UpdateMemberCount(communityID uint, delta in
 		UpdateColumn("member_count", expr).Error; err != nil {
 		return err
 	}
+	// Lists of communities show the new number when their entry expires.
 	if r.cache != nil {
-		ctx := context.Background()
-		_ = r.cache.Delete(ctx, communityrepo.CommunityIDKey(communityID))
-		// infrarepoShared.CommunityListsGlobalTag covers community:joined/created:* across
-		// every user — registered at FindByCreatorID/FindJoinedByUserID Set
-		// sites.
-		_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsGlobalTag())
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+		_ = r.cache.Delete(context.Background(), communityrepo.CommunityIDKey(communityID))
 	}
 	return nil
 }
