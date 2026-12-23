@@ -23,7 +23,7 @@ func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomCon
 	chats.Post("/rooms/:room_id/messages", chatCtrl.Send)
 	chats.Get("/rooms/:room_id/messages", chatCtrl.GetMessages)
 	chats.Patch("/messages/:id", chatCtrl.EditMessage)
-	chats.Post("/messages/read", chatCtrl.MarkMessagesRead)
+	chats.Post("/messages/read", chatCtrl.MarkRead)
 	chats.Delete("/messages/:id", chatCtrl.Unsend)
 	chats.Post("/messages/:id/reactions", chatCtrl.AddReaction)
 	chats.Delete("/messages/:id/reactions/:emoji", chatCtrl.RemoveReaction)

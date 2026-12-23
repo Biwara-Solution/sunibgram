@@ -112,6 +112,8 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 `GET /threads/feed/new-count?since_id=<id>` counts posts after `meta.last_id` of the first For You page, up to 100.
 
+**Chat** — each member has one `last_read_chat_id`; unread counts and the read mark (`read_up_to`, the lowest position in the room) come from it. A private room is unique by `pair_key`, so create it with `SavePrivate`. Rooms and messages page by cursor. In the frontend, change cached chats only through `hooks/chat/chatCache.ts`.
+
 **Error handling:**
 ```go
 "forbidden"     → fiber.StatusForbidden

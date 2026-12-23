@@ -12,14 +12,15 @@ import { GroupSettingsModal } from '@/components/chat/GroupSettingsModal';
 import { useChatSocket } from '@/hooks/useChatSocket';
 import { useChatMessages } from '@/hooks/chat/useChatMessages';
 import { useChatRoom, useChatRooms } from '@/hooks/chat/useChatRooms';
-import { useMarkMessagesRead } from '@/hooks/chat/useMarkMessagesRead';
+import { useMarkRead } from '@/hooks/chat/useMarkRead';
+import { updateRoom } from '@/hooks/chat/chatCache';
 import { useProfile } from '@/hooks/useProfile';
 import { useChatStore } from '@/stores/chatStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useDeleteMessage } from '@/hooks/chat/useDeleteMessage';
 import { useAddReaction, useRemoveReaction, useSwapReaction } from '@/hooks/chat/useReactToMessage';
 import { useSearchParams } from 'next/navigation';
-import type { ChatMessage, ChatRoomsResponse } from '@/lib/services/chat';
+import type { ChatMessage } from '@/lib/services/chat';
 
 function RoomDeepLink({ onSelectRoom }: { onSelectRoom: (id: number | null) => void }) {
   const searchParams = useSearchParams();
@@ -94,20 +95,19 @@ export default function MessagesPage() {
     activeRoomId,
   });
 
-  const allRoomsQuery = useChatRooms();
-  const allRooms = useMemo(() => allRoomsQuery.data?.data ?? [], [allRoomsQuery.data]);
+  const { data: allRooms } = useChatRooms();
 
   // Auto-join ALL rooms when the socket opens so we receive broadcasts for every room
   // (enables real-time updates in conversation list, avatar changes, etc.)
   useEffect(() => {
-    if (socketStatus !== 'open' || allRooms.length === 0) return;
+    if (socketStatus !== 'open' || !allRooms) return;
     allRooms.forEach((r) => joinRoom(r.room_id));
   }, [socketStatus, allRooms, joinRoom]);
 
   const messagesQuery = useChatMessages(activeRoomId);
   const activeRoom = useChatRoom(activeRoomId);
-  const messages = useMemo(() => messagesQuery.data?.data ?? [], [messagesQuery.data]);
-  const { mutate: markRead } = useMarkMessagesRead();
+  const messages = useMemo(() => messagesQuery.data?.pages.flatMap((page) => page.data) ?? [], [messagesQuery.data]);
+  const { mutate: markRead } = useMarkRead();
 
   // For private rooms, fetch the other person's full profile (avatar, name, faculty)
   const otherUserId = activeRoom?.type === 'private' ? activeRoom.other_user?.user_id : undefined;
@@ -119,26 +119,13 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!activeRoomId) return;
     joinRoom(activeRoomId);
-    queryClient.setQueryData<ChatRoomsResponse>(['chat', 'rooms'], (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        data: old.data.map((r) =>
-          r.room_id === activeRoomId ? { ...r, unread_count: 0 } : r,
-        ),
-      };
-    });
+    updateRoom(queryClient, activeRoomId, (room) => ({ ...room, unread_count: 0 }));
   }, [activeRoomId, joinRoom, queryClient]);
 
-  // Mark unread messages from others as read whenever the message list updates
+  const newestFromOthers = messages.find((m) => m.sender.id !== user?.id && m.chat_id > 0)?.chat_id;
   useEffect(() => {
-    if (!activeRoomId || !user) return;
-    const unread = messages
-      .filter((m) => !m.is_read && m.sender.id !== user.id && !m.deleted_at)
-      .map((m) => m.chat_id);
-    if (unread.length === 0) return;
-    markRead({ roomId: activeRoomId, chatIds: unread });
-  }, [messages, activeRoomId, user, markRead]);
+    if (activeRoomId && newestFromOthers) markRead({ roomId: activeRoomId, chatId: newestFromOthers });
+  }, [activeRoomId, newestFromOthers, markRead]);
 
   // Whether anyone else is currently typing in this room
   const isTyping = useMemo(() => {
@@ -208,7 +195,11 @@ export default function MessagesPage() {
               messages={messages}
               currentUserId={user?.id ?? 0}
               isLoading={messagesQuery.isLoading}
-              roomId={activeRoomId!}
+              key={activeRoomId}
+              readUpTo={messagesQuery.data?.pages[0]?.meta.read_up_to ?? 0}
+              hasOlder={messagesQuery.hasNextPage}
+              isLoadingOlder={messagesQuery.isFetchingNextPage}
+              onLoadOlder={messagesQuery.fetchNextPage}
               typingUsers={typingUserNames}
               isPrivateRoom={activeRoom.type === 'private'}
               onEditMessage={handleEditMessage}

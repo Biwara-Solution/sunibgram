@@ -13,6 +13,7 @@ const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '👎'];
 interface MessageBubbleProps {
   message: ChatMessage;
   isOwn: boolean;
+  isRead: boolean;
   showSender: boolean;
   isLastInGroup: boolean;
   isPrivateRoom?: boolean;
@@ -760,6 +761,7 @@ function ReactionBar({ reactions, chatId, isOwn, currentUserId, onReact, onUnrea
 export function MessageBubble({
   message,
   isOwn,
+  isRead,
   showSender,
   isLastInGroup,
   isPrivateRoom = false,
@@ -1000,7 +1002,7 @@ export function MessageBubble({
                   </span>
                 )}
                 {isOwn && !isDeleted && (
-                  message.is_read
+                  isRead
                     ? <CheckCheck size={12} style={{ color: 'var(--accent)' }} />
                     : <Check size={12} style={{ color: 'var(--text-muted)' }} />
                 )}

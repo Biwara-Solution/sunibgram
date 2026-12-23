@@ -44,8 +44,8 @@ type IChatRoomService interface {
 	DeleteGroup(ctx context.Context, roomID, requesterID uint) error
 	LeaveGroup(ctx context.Context, roomID, userID uint) error
 	GetGroupMembers(ctx context.Context, roomID, requesterID uint) ([]RoomParticipant, error)
-	GetUserRooms(userID uint, page, limit int) ([]chatroommodel.ChatRoom, int64, error)
-	GetUserRoomsWithParticipants(userID uint, page, limit int) ([]ChatRoomWithParticipant, int64, error)
+	// ListRooms returns the rooms of a user, most recently used first.
+	ListRooms(userID uint, cursor string, limit int) (rooms []ChatRoomWithParticipant, nextCursor string, err error)
 	// GetRoomForUser returns a room with the other participant's info as seen by viewingUserID.
 	GetRoomForUser(roomID, viewingUserID uint) (*ChatRoomWithParticipant, error)
 	// GetUserRoomIDs returns all room IDs the user is a member of.

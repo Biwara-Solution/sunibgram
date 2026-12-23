@@ -27,7 +27,7 @@ type demoChatRoom struct {
 
 var demoChatRooms = []demoChatRoom{
 	{
-		Type: chatroommodel.ChatRoomTypePrivate,
+		Type:    chatroommodel.ChatRoomTypePrivate,
 		Members: []string{"devin.hi", "Octa.hi"},
 		Messages: []demoChatMessage{
 			{"devin.hi", "yo are you going to the bootcamp saturday?"},
@@ -71,14 +71,13 @@ func seedDevChats(db *gorm.DB, users map[string]usermodel.User) {
 			continue
 		}
 
-		// Idempotency: for groups match by name; for private match by member pair
-		// already sharing a private room.
+		// Running it again adds nothing: groups match by name, private rooms by their two people.
+		pair := chatroommodel.PairKey(members[0].UserID, members[1].UserID)
+		same := db.Where("pair_key = ?", pair)
 		if room.Type == chatroommodel.ChatRoomTypeGroup {
-			var existing chatroommodel.ChatRoom
-			if err := db.Where("name = ? AND type = ?", room.Name, room.Type).First(&existing).Error; err == nil {
-				continue
-			}
-		} else if devPrivateRoomExists(db, members[0].UserID, members[1].UserID) {
+			same = db.Where("name = ? AND type = ?", room.Name, room.Type)
+		}
+		if err := same.First(&chatroommodel.ChatRoom{}).Error; err == nil {
 			continue
 		}
 
@@ -90,6 +89,8 @@ func seedDevChats(db *gorm.DB, users map[string]usermodel.User) {
 		if room.Name != "" {
 			name := room.Name
 			cr.Name = &name
+		} else {
+			cr.PairKey = &pair
 		}
 		if err := db.Create(&cr).Error; err != nil {
 			log.Printf("dev seeder: chat room failed: %v", err)
@@ -115,10 +116,11 @@ func seedDevChats(db *gorm.DB, users map[string]usermodel.User) {
 				RoomID:    cr.RoomID,
 				SenderID:  sender.UserID,
 				Message:   &text,
-				IsRead:    true,
 				CreatedAt: base.Add(time.Duration(i) * 2 * time.Minute),
 			}
 			db.Create(&chat)
+			db.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", cr.RoomID).
+				UpdateColumn("last_read_chat_id", chat.ChatID)
 		}
 		label := room.Name
 		if label == "" {
@@ -126,20 +128,6 @@ func seedDevChats(db *gorm.DB, users map[string]usermodel.User) {
 		}
 		log.Printf("dev seeder: chat room %q created (%d members, %d messages)", label, len(members), len(room.Messages))
 	}
-}
-
-// devPrivateRoomExists reports whether a private room already contains both users.
-func devPrivateRoomExists(db *gorm.DB, a, b uint) bool {
-	var count int64
-	db.Model(&chatroommembermodel.ChatRoomMember{}).
-		Joins("JOIN chat_rooms ON chat_rooms.room_id = chat_room_members.room_id").
-		Where("chat_rooms.type = ?", chatroommodel.ChatRoomTypePrivate).
-		Where("chat_room_members.room_id IN (?)",
-			db.Model(&chatroommembermodel.ChatRoomMember{}).
-				Select("room_id").Where("user_id = ?", a)).
-		Where("chat_room_members.user_id = ?", b).
-		Count(&count)
-	return count > 0
 }
 
 // uuidSlug builds a short, deterministic, filename-safe slug from arbitrary text

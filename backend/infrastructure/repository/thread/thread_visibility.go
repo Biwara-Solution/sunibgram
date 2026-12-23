@@ -41,10 +41,15 @@ func ApplyThreadVisibility(db *gorm.DB, viewerID *uint) *gorm.DB {
 
 // CanSee reports whether the viewer may open one post.
 func (r *threadCached) CanSee(viewerID, threadID uint) (bool, error) {
+	ids, err := r.VisibleIDs(viewerID, []uint{threadID})
+	return len(ids) > 0, err
+}
+
+func (r *threadCached) VisibleIDs(viewerID uint, threadIDs []uint) ([]uint, error) {
 	var ids []uint
 	err := ApplyThreadVisibility(r.db.readDB.Table("threads"), &viewerID).
-		Where("threads.thread_id = ?", threadID).Pluck("threads.thread_id", &ids).Error
-	return len(ids) > 0, err
+		Where("threads.thread_id IN ?", threadIDs).Pluck("threads.thread_id", &ids).Error
+	return ids, err
 }
 
 // FindVisible loads the post a viewer acts on (like, save, repost, share, vote). A repost

@@ -236,9 +236,9 @@ func (c *ChatRoomController) GetMyRooms(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	page, limit := ctrlshared.ParsePagination(ctx)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
 
-	rooms, total, err := c.chatRoomService.GetUserRoomsWithParticipants(claims.UserID, page, limit)
+	rooms, next, err := c.chatRoomService.ListRooms(claims.UserID, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -249,7 +249,7 @@ func (c *ChatRoomController) GetMyRooms(ctx *fiber.Ctx) error {
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{
 		"data": data,
-		"meta": threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
+		"meta": threaddto.PostListMeta{NextCursor: next},
 	})
 }
 
@@ -264,11 +264,11 @@ func (c *ChatRoomController) GetByID(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	room, err := c.chatRoomService.GetByID(id, claims.UserID)
+	room, err := c.chatRoomService.GetRoomForUser(id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	return ctx.Status(fiber.StatusOK).JSON(toChatRoomResponse(room))
+	return ctx.JSON(toChatRoomResponseWithParticipant(room))
 }
 
 func toChatRoomResponse(room *chatroommodel.ChatRoom) chatdto.ChatRoomResponse {

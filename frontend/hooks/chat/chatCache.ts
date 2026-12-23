@@ -1,0 +1,96 @@
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type {
+  ChatMessage,
+  ChatMessagesResponse,
+  ChatReactionSummary,
+  ChatRoom,
+  ChatRoomsResponse,
+} from '@/lib/services/chat';
+
+type Pages<T> = InfiniteData<T, string | undefined>;
+
+export const roomsKey = ['chat', 'rooms', 'list'] as const;
+export const messagesKey = (roomId: number | null) => ['chat', 'messages', roomId] as const;
+
+/** Every change to the loaded rooms. They become one page, so rooms can move between pages. */
+export function updateRooms(queryClient: QueryClient, change: (rooms: ChatRoom[]) => ChatRoom[]) {
+  queryClient.setQueryData<Pages<ChatRoomsResponse>>(roomsKey, (old) => {
+    if (!old) return old;
+    const rooms = change(old.pages.flatMap((page) => page.data));
+    return { pages: [{ data: rooms, meta: old.pages[old.pages.length - 1].meta }], pageParams: [undefined] };
+  });
+}
+
+export function updateRoom(queryClient: QueryClient, roomId: number, change: (room: ChatRoom) => ChatRoom) {
+  updateRooms(queryClient, (rooms) => rooms.map((room) => (room.room_id === roomId ? change(room) : room)));
+}
+
+function changePages(
+  queryClient: QueryClient,
+  roomId: number,
+  change: (page: ChatMessagesResponse, index: number) => ChatMessagesResponse
+) {
+  queryClient.setQueryData<Pages<ChatMessagesResponse>>(messagesKey(roomId), (old) =>
+    old ? { ...old, pages: old.pages.map(change) } : old
+  );
+}
+
+export function updateMessage(
+  queryClient: QueryClient,
+  roomId: number,
+  chatId: number,
+  change: (message: ChatMessage) => ChatMessage
+) {
+  changePages(queryClient, roomId, (page) => ({
+    ...page,
+    data: page.data.map((message) => (message.chat_id === chatId ? change(message) : message)),
+  }));
+}
+
+export function getMessages(queryClient: QueryClient, roomId: number): ChatMessage[] {
+  const cached = queryClient.getQueryData<Pages<ChatMessagesResponse>>(messagesKey(roomId));
+  return cached?.pages.flatMap((page) => page.data) ?? [];
+}
+
+export function addMessage(queryClient: QueryClient, message: ChatMessage) {
+  if (getMessages(queryClient, message.room_id).some((m) => m.chat_id === message.chat_id)) return;
+  changePages(queryClient, message.room_id, (page, index) =>
+    index === 0 ? { ...page, data: [message, ...page.data] } : page
+  );
+}
+
+export function removeMessage(queryClient: QueryClient, roomId: number, chatId: number) {
+  changePages(queryClient, roomId, (page) => ({
+    ...page,
+    data: page.data.filter((message) => message.chat_id !== chatId),
+  }));
+}
+
+export function setReadUpTo(queryClient: QueryClient, roomId: number, chatId: number) {
+  changePages(queryClient, roomId, (page) => ({ ...page, meta: { ...page.meta, read_up_to: chatId } }));
+}
+
+export function withReaction(message: ChatMessage, emoji: string, userId: number): ChatMessage {
+  const reactions = message.reactions ?? [];
+  const existing = reactions.find((r) => r.emoji === emoji);
+  if (existing?.user_ids.includes(userId)) return message;
+  return {
+    ...message,
+    reactions: existing
+      ? reactions.map((r) =>
+          r === existing ? { ...r, count: r.count + 1, user_ids: [...r.user_ids, userId] } : r
+        )
+      : [...reactions, { emoji, count: 1, user_ids: [userId] }],
+  };
+}
+
+export function withoutReaction(message: ChatMessage, emoji: string, userId: number): ChatMessage {
+  const reactions: ChatReactionSummary[] = (message.reactions ?? [])
+    .map((r) =>
+      r.emoji === emoji && r.user_ids.includes(userId)
+        ? { ...r, count: r.count - 1, user_ids: r.user_ids.filter((id) => id !== userId) }
+        : r
+    )
+    .filter((r) => r.count > 0);
+  return { ...message, reactions };
+}

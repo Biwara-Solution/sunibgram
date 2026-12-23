@@ -92,7 +92,6 @@ type ChatResponse struct {
 	SharedThread *SharedThreadEmbed    `json:"shared_thread,omitempty"`
 	Media        []ChatMediaResponse   `json:"media"`
 	Reactions    []ChatReactionSummary `json:"reactions"`
-	IsRead       bool                  `json:"is_read"`
 	IsEdited     bool                  `json:"is_edited"`
 	EditedAt     *utils.FormattedTime  `json:"edited_at,omitempty"`
 	DeletedAt    *utils.FormattedTime  `json:"deleted_at,omitempty"`
@@ -131,7 +130,18 @@ type EditMessageRequest struct {
 	Message string `json:"message"`
 }
 
-type MarkMessagesReadRequest struct {
-	RoomID  uint   `json:"room_id"`
-	ChatIDs []uint `json:"chat_ids"`
+type MarkReadRequest struct {
+	RoomID uint `json:"room_id"`
+	ChatID uint `json:"chat_id"`
+}
+
+type MessagesMeta struct {
+	// ReadUpTo is the newest message that every member has read.
+	ReadUpTo   uint   `json:"read_up_to"`
+	NextCursor string `json:"next_cursor,omitempty"`
+}
+
+type MessagesResponse struct {
+	Data []ChatResponse `json:"data"`
+	Meta MessagesMeta   `json:"meta"`
 }

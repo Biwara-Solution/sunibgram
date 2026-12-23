@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { cursorQuery } from './threads';
 
 export interface ChatSender {
   id: number;
@@ -50,7 +51,6 @@ export interface ChatMessage {
   shared_thread?: SharedThreadEmbed | null;
   media: ChatMedia[];
   reactions?: ChatReactionSummary[];
-  is_read: boolean;
   is_edited?: boolean;
   edited_at?: string | null;
   deleted_at: string | null;
@@ -99,47 +99,26 @@ export interface GroupMember {
 
 export interface ChatRoomsResponse {
   data: ChatRoom[];
-  meta: { total: number; page: number; limit: number };
+  meta: { next_cursor?: string };
 }
 
 export interface ChatMessagesResponse {
   data: ChatMessage[];
-  meta: { total: number; page: number; limit: number };
+  /** Every member has read the messages up to read_up_to. */
+  meta: { read_up_to: number; next_cursor?: string };
 }
 
-export interface MessageEditedPayload {
-  chat_id: number;
-  room_id: number;
-  sender_id: number;
-  message: string;
-  is_edited: boolean;
+export function getMyRooms(token: string, cursor?: string): Promise<ChatRoomsResponse> {
+  return api.get<ChatRoomsResponse>(`/api/chats/rooms${cursorQuery({ cursor, limit: 30 })}`, token);
 }
 
-export interface MessageDeletedPayload {
-  chat_id: number;
-  room_id: number;
-  sender_id: number;
-  deleted_by: number;
+export function getRoom(roomId: number, token: string): Promise<ChatRoom> {
+  return api.get<ChatRoom>(`/api/chats/rooms/${roomId}`, token);
 }
 
-export interface MessageReadPayload {
-  room_id: number;
-  chat_ids: number[];
-  read_by: number;
-}
-
-export interface TypingPayload {
-  room_id: number;
-  user_id: number;
-}
-
-export function getMyRooms(token: string, page = 1, limit = 30): Promise<ChatRoomsResponse> {
-  return api.get<ChatRoomsResponse>(`/api/chats/rooms?page=${page}&limit=${limit}`, token);
-}
-
-export function getMessages(roomId: number, token: string, page = 1, limit = 40): Promise<ChatMessagesResponse> {
+export function getMessages(roomId: number, token: string, cursor?: string): Promise<ChatMessagesResponse> {
   return api.get<ChatMessagesResponse>(
-    `/api/chats/rooms/${roomId}/messages?page=${page}&limit=${limit}`,
+    `/api/chats/rooms/${roomId}/messages${cursorQuery({ cursor, limit: 40 })}`,
     token
   );
 }
@@ -151,13 +130,14 @@ export async function sendMessage(
   token: string,
   gifUrl?: string | null,
   replyToId?: number | null,
-): Promise<void> {
+): Promise<ChatMessage> {
   const form = new FormData();
   if (message) form.append('message', message);
   if (gifUrl) form.append('gif_url', gifUrl);
   if (replyToId) form.append('reply_to_id', String(replyToId));
   files.forEach((f) => form.append('files', f));
-  await api.post<unknown>(`/api/chats/rooms/${roomId}/messages`, form, token);
+  const res = await api.post<{ data: ChatMessage }>(`/api/chats/rooms/${roomId}/messages`, form, token);
+  return res.data;
 }
 
 export function createPrivateRoom(
@@ -222,12 +202,8 @@ export async function editMessage(chatId: number, message: string, token: string
   await api.patch<unknown>(`/api/chats/messages/${chatId}`, { message }, token);
 }
 
-export async function markMessagesRead(
-  roomId: number,
-  chatIds: number[],
-  token: string
-): Promise<void> {
-  await api.post<unknown>('/api/chats/messages/read', { room_id: roomId, chat_ids: chatIds }, token);
+export async function markRead(roomId: number, chatId: number, token: string): Promise<void> {
+  await api.post<unknown>('/api/chats/messages/read', { room_id: roomId, chat_id: chatId }, token);
 }
 
 export async function addReaction(chatId: number, emoji: string, token: string): Promise<void> {

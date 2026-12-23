@@ -11,7 +11,6 @@ import (
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
 	chatreactionrepoiface "github.com/sunibgram/domain/repository/chat_reaction"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	chatreactionsvciface "github.com/sunibgram/domain/service/chat_reaction"
 )
 
@@ -19,29 +18,10 @@ type ChatReactionService struct {
 	chatRepo     chatrepoiface.IChatRepository
 	reactionRepo chatreactionrepoiface.IChatReactionRepository
 	roomRepo     chatroomrepoiface.IChatRoomRepository
-	blockRepo    userblockrepoiface.IUserBlockRepository
 }
 
-func NewChatReactionService(chatRepo chatrepoiface.IChatRepository, reactionRepo chatreactionrepoiface.IChatReactionRepository, roomRepo chatroomrepoiface.IChatRoomRepository, blockRepo userblockrepoiface.IUserBlockRepository) chatreactionsvciface.IChatReactionService {
-	return &ChatReactionService{chatRepo: chatRepo, reactionRepo: reactionRepo, roomRepo: roomRepo, blockRepo: blockRepo}
-}
-
-// privateRoomBlocked reports whether roomID is a private room whose other member
-// is mutually blocked with userID. Group rooms return false.
-func (s *ChatReactionService) privateRoomBlocked(roomID, userID uint) bool {
-	if s.blockRepo == nil {
-		return false
-	}
-	memberMap, err := s.roomRepo.FindOtherMemberInfo([]uint{roomID}, userID)
-	if err != nil {
-		return false
-	}
-	info, ok := memberMap[roomID]
-	if !ok {
-		return false
-	}
-	blocked, err := s.blockRepo.IsBlocked(userID, info.UserID)
-	return err == nil && blocked
+func NewChatReactionService(chatRepo chatrepoiface.IChatRepository, reactionRepo chatreactionrepoiface.IChatReactionRepository, roomRepo chatroomrepoiface.IChatRoomRepository) chatreactionsvciface.IChatReactionService {
+	return &ChatReactionService{chatRepo: chatRepo, reactionRepo: reactionRepo, roomRepo: roomRepo}
 }
 
 func (s *ChatReactionService) Add(ctx context.Context, chatID, userID uint, emoji string) (*chatmodel.Chat, error) {
@@ -59,7 +39,9 @@ func (s *ChatReactionService) Add(ctx context.Context, chatID, userID uint, emoj
 	if !s.roomRepo.IsMember(chat.RoomID, userID) {
 		return nil, errors.New("forbidden")
 	}
-	if s.privateRoomBlocked(chat.RoomID, userID) {
+	if blocked, err := s.roomRepo.IsPrivateRoomBlocked(chat.RoomID, userID); err != nil {
+		return nil, err
+	} else if blocked {
 		return nil, errors.New("blocked")
 	}
 	reaction := &chatreactionmodel.ChatReaction{ChatID: chatID, UserID: userID, Emoji: emoji}
@@ -77,7 +59,9 @@ func (s *ChatReactionService) Remove(ctx context.Context, chatID, userID uint, e
 	if !s.roomRepo.IsMember(chat.RoomID, userID) {
 		return nil, errors.New("forbidden")
 	}
-	if s.privateRoomBlocked(chat.RoomID, userID) {
+	if blocked, err := s.roomRepo.IsPrivateRoomBlocked(chat.RoomID, userID); err != nil {
+		return nil, err
+	} else if blocked {
 		return nil, errors.New("blocked")
 	}
 	if err := s.reactionRepo.Delete(chatID, userID, emoji); err != nil {

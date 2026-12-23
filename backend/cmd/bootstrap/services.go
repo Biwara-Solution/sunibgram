@@ -167,7 +167,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	communityActionConfirmation := communityactionconfirmationuc.NewCommunityActionConfirmationService(repos.CommunityActionConfirmation)
 	eventActionConfirmation := eventactionconfirmationuc.NewEventActionConfirmationService(repos.EventActionConfirmation)
 	chatRoom := chatroomuc.NewChatRoomService(repos.ChatRoom, repos.User, repos.UserBlock, ext.Storage)
-	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.ChatRead, repos.UserBlock, notification)
+	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.Thread, notification)
 	share := shareuc.NewShareService(repos.Thread, repos.User, repos.Chat, repos.UserBlock, chat, chatRoom, ext.Storage)
 
 	return &Services{
@@ -212,7 +212,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		ChatRoom:                    chatRoom,
 		Chat:                        chat,
 		ChatMedia:                   chatmediauc.NewChatMediaService(repos.Chat, repos.ChatMedia, ext.Storage),
-		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom, repos.UserBlock),
+		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom),
 		Share:                       share,
 		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, ext.Storage),
 		EventThreadPin:              eventthreadpinuc.NewEventThreadPinService(repos.EventThreadPin, repos.Event, repos.Thread),

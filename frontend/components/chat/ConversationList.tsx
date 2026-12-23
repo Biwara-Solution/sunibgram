@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Plus, MessageCircle, Search, X } from 'lucide-react';
 import { ConversationItem } from './ConversationItem';
 import { Avatar } from '@/components/shared/Avatar';
 import { useChatRooms } from '@/hooks/chat/useChatRooms';
 import { useExplorePeople } from '@/hooks/useExplore';
 import { useCreatePrivateRoom } from '@/hooks/chat/useCreateChatRoom';
+import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useMuteRoom } from '@/hooks/chat/useMuteRoom';
 import { useAuthStore } from '@/stores/authStore';
 import type { ExplorePerson } from '@/lib/services/explore';
@@ -19,8 +20,15 @@ interface ConversationListProps {
 }
 
 export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typingUsersByRoom = {} }: ConversationListProps) {
-  const { data, isLoading } = useChatRooms();
-  const rooms = data?.data ?? [];
+  const { data: rooms = [], isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useChatRooms();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const moreRef = useInfiniteScroll({
+    enabled: !isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    onLoadMore: fetchNextPage,
+    root: scrollRef,
+  });
   const currentUser = useAuthStore((s) => s.user);
 
   const [search, setSearch] = useState('');
@@ -45,15 +53,8 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
       .map((r) => r.other_user!.user_id)
   );
 
-  const sortedRooms = [...rooms].sort((a, b) => {
-    const aUnread = (a.unread_count ?? 0) > 0;
-    const bUnread = (b.unread_count ?? 0) > 0;
-    if (aUnread !== bUnread) return aUnread ? -1 : 1;
-    return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-  });
-
   const filteredRooms = hasSearch
-    ? sortedRooms.filter((r) => {
+    ? rooms.filter((r) => {
         const q = debouncedSearch.toLowerCase();
         if (r.type === 'private') {
           return (
@@ -63,7 +64,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
         }
         return r.name?.toLowerCase().includes(q);
       })
-    : sortedRooms;
+    : rooms;
 
   // People with no existing room and not self
   const newPeople: ExplorePerson[] = hasSearch
@@ -188,7 +189,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
       </div>
 
       {/* List */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '8px' }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '8px' }}>
         {isLoading ? (
           Array.from({ length: 5 }, (_, i) => (
             <div
@@ -332,7 +333,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
               </div>
             ) : null}
           </>
-        ) : sortedRooms.length === 0 ? (
+        ) : rooms.length === 0 ? (
           <div
             style={{
               display: 'flex',
@@ -350,7 +351,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
             </div>
           </div>
         ) : (
-          sortedRooms.map((room) => (
+          rooms.map((room) => (
             <ConversationItem
               key={room.room_id}
               room={room}
@@ -361,6 +362,7 @@ export function ConversationList({ activeRoomId, onRoomSelect, onNewChat, typing
             />
           ))
         )}
+        <div ref={moreRef} />
       </div>
     </div>
   );

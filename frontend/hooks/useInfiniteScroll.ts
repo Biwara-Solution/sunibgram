@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 interface UseInfiniteScrollOptions {
   enabled: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
+  /** The box that scrolls, when it is not the page. */
+  root?: RefObject<HTMLElement | null>;
 }
 
 export function useInfiniteScroll({
@@ -14,6 +16,7 @@ export function useInfiniteScroll({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  root,
 }: UseInfiniteScrollOptions) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -34,12 +37,12 @@ export function useInfiniteScroll({
           onLoadMore();
         }
       },
-      { rootMargin: '240px 0px' }
+      { root: root?.current, rootMargin: '240px 0px' }
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [enabled, hasNextPage, isFetchingNextPage, onLoadMore]);
+  }, [enabled, hasNextPage, isFetchingNextPage, onLoadMore, root]);
 
   return sentinelRef;
 }

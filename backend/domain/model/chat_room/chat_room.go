@@ -1,6 +1,9 @@
 package chatroommodel
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 type ChatRoomType string
 
@@ -17,6 +20,12 @@ type ChatRoom struct {
 	Type         ChatRoomType `gorm:"type:varchar(10);not null"`
 	MemberCount  int          `gorm:"not null;default:0"`
 	EncryptedKey *string      `gorm:"type:text"`
+	PairKey      *string      `gorm:"type:varchar(41)"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+// PairKey names the private room of two people, whoever starts it.
+func PairKey(a, b uint) string {
+	return fmt.Sprintf("%d:%d", min(a, b), max(a, b))
 }

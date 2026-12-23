@@ -8,7 +8,6 @@ import (
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
 	chatmediarepoiface "github.com/sunibgram/domain/repository/chat_media"
 	chatreactionrepoiface "github.com/sunibgram/domain/repository/chat_reaction"
-	chatreadrepoiface "github.com/sunibgram/domain/repository/chat_read"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communityactionconfirmationrepoiface "github.com/sunibgram/domain/repository/community_action_confirmation"
@@ -61,7 +60,6 @@ import (
 	chatrepo "github.com/sunibgram/infrastructure/repository/chat"
 	chatmediarepo "github.com/sunibgram/infrastructure/repository/chat_media"
 	chatreactionrepo "github.com/sunibgram/infrastructure/repository/chat_reaction"
-	chatreadrepo "github.com/sunibgram/infrastructure/repository/chat_read"
 	chatroomrepo "github.com/sunibgram/infrastructure/repository/chat_room"
 	communityrepo "github.com/sunibgram/infrastructure/repository/community"
 	communityactionconfirmationrepo "github.com/sunibgram/infrastructure/repository/community_action_confirmation"
@@ -152,7 +150,6 @@ type Repositories struct {
 	ChatRoom                    chatroomrepoiface.IChatRoomRepository
 	Chat                        chatrepoiface.IChatRepository
 	ChatMedia                   chatmediarepoiface.IChatMediaRepository
-	ChatRead                    chatreadrepoiface.IChatReadRepository
 	ChatReaction                chatreactionrepoiface.IChatReactionRepository
 	Notification                notificationrepoiface.INotificationRepository
 	ThreadPoll                  threadpollrepoiface.IThreadPollRepository
@@ -210,7 +207,6 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		ChatRoom:                    chatroomrepo.NewChatRoomRepository(w, r, c),
 		Chat:                        chatrepo.NewChatRepository(w, r),
 		ChatMedia:                   chatmediarepo.NewChatMediaRepository(w, r),
-		ChatRead:                    chatreadrepo.NewChatReadRepository(w, r),
 		ChatReaction:                chatreactionrepo.NewChatReactionRepository(w, r),
 		Notification:                notificationrepo.NewNotificationRepository(w, r, c),
 		ThreadPoll:                  threadpollrepo.NewThreadPollRepository(w, r, c),

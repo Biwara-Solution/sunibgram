@@ -18,6 +18,7 @@ type IThreadRepository interface {
 	FindByIDs(ids []uint) ([]threadmodel.Thread, error)
 
 	CanSee(viewerID, threadID uint) (bool, error)
+	VisibleIDs(viewerID uint, threadIDs []uint) ([]uint, error)
 	FindVisible(viewerID, threadID uint) (*threadmodel.Thread, error)
 	List(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error)
 	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)

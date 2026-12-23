@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { sendMessage, type ChatMessage, type ChatMedia, type ChatMessagesResponse, type ChatReplyInfo } from '@/lib/services/chat';
+import { sendMessage, type ChatMessage, type ChatMedia, type ChatReplyInfo } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
+import { addMessage, getMessages, messagesKey, removeMessage } from './chatCache';
 
 interface SendVars {
   roomId: number;
@@ -27,7 +28,7 @@ export function useSendMessage() {
       sendMessage(roomId, message, files, token!, gifUrl, replyToId),
 
     onMutate: async ({ roomId, message, files, gifUrl, replyToId }): Promise<MutationContext> => {
-      await queryClient.cancelQueries({ queryKey: ['chat', 'messages', roomId] });
+      await queryClient.cancelQueries({ queryKey: messagesKey(roomId) });
 
       const audioFiles = files.filter((f) => f.type.startsWith('audio/'));
       const blobUrls = audioFiles.map((f) => URL.createObjectURL(f));
@@ -42,8 +43,7 @@ export function useSendMessage() {
       // Try to resolve the reply_to preview from the cache
       let replyTo: ChatReplyInfo | undefined;
       if (replyToId) {
-        const cached = queryClient.getQueryData<ChatMessagesResponse>(['chat', 'messages', roomId]);
-        const original = cached?.data.find((m) => m.chat_id === replyToId);
+        const original = getMessages(queryClient, roomId).find((m) => m.chat_id === replyToId);
         if (original) {
           replyTo = {
             chat_id: original.chat_id,
@@ -63,29 +63,19 @@ export function useSendMessage() {
         gif_url: gifUrl ?? null,
         media: optimisticMedia,
         reactions: [],
-        is_read: false,
         is_edited: false,
         deleted_at: null,
         created_at: new Date().toISOString(),
       };
 
-      queryClient.setQueryData(
-        ['chat', 'messages', roomId],
-        (old: ChatMessagesResponse | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: [optimistic, ...old.data],
-            meta: { ...old.meta, total: old.meta.total + 1 },
-          };
-        },
-      );
+      addMessage(queryClient, optimistic);
 
       return { optimistic, blobUrls };
     },
 
-    onSuccess: (_data, { roomId }, ctx) => {
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', roomId] });
+    onSuccess: (sent, { roomId }, ctx) => {
+      if (ctx) removeMessage(queryClient, roomId, ctx.optimistic.chat_id);
+      addMessage(queryClient, sent);
       if (ctx && ctx.blobUrls.length > 0) {
         const urls = ctx.blobUrls;
         setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 10_000);
@@ -95,17 +85,7 @@ export function useSendMessage() {
     onError: (_err, { roomId }, ctx) => {
       if (!ctx) return;
       ctx.blobUrls.forEach((u) => URL.revokeObjectURL(u));
-      queryClient.setQueryData(
-        ['chat', 'messages', roomId],
-        (old: ChatMessagesResponse | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: old.data.filter((m) => m.chat_id !== ctx.optimistic.chat_id),
-            meta: { ...old.meta, total: old.meta.total - 1 },
-          };
-        },
-      );
+      removeMessage(queryClient, roomId, ctx.optimistic.chat_id);
     },
   });
 }

@@ -24,20 +24,19 @@ func ValidateGifURL(raw string) error {
 }
 
 type Chat struct {
-	ChatID    uint                   `gorm:"primaryKey;autoIncrement"`
-	RoomID    uint                   `gorm:"not null"`
-	Room      chatroommodel.ChatRoom `gorm:"foreignKey:RoomID;references:RoomID;constraint:OnUpdate:NO ACTION,OnDelete:NO ACTION"`
-	SenderID  uint                   `gorm:"not null"`
-	Sender    usermodel.User         `gorm:"foreignKey:SenderID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:NO ACTION"`
-	ReplyToID *uint                  
-	ReplyTo   *Chat                  `gorm:"foreignKey:ReplyToID;references:ChatID"`
-	Message        *string             `gorm:"type:text"`
-	GifURL         *string             `gorm:"type:text"`
-	SharedThreadID *uint               
+	ChatID         uint                   `gorm:"primaryKey;autoIncrement"`
+	RoomID         uint                   `gorm:"not null"`
+	Room           chatroommodel.ChatRoom `gorm:"foreignKey:RoomID;references:RoomID;constraint:OnUpdate:NO ACTION,OnDelete:NO ACTION"`
+	SenderID       uint                   `gorm:"not null"`
+	Sender         usermodel.User         `gorm:"foreignKey:SenderID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:NO ACTION"`
+	ReplyToID      *uint
+	ReplyTo        *Chat   `gorm:"foreignKey:ReplyToID;references:ChatID"`
+	Message        *string `gorm:"type:text"`
+	GifURL         *string `gorm:"type:text"`
+	SharedThreadID *uint
 	SharedThread   *threadmodel.Thread `gorm:"foreignKey:SharedThreadID;references:ThreadID;constraint:OnUpdate:NO ACTION,OnDelete:SET NULL"`
-	IsRead         bool                `gorm:"not null;default:false"`
-	IsEdited  bool                   `gorm:"not null;default:false"`
-	EditedAt  *time.Time
-	DeletedAt *time.Time 
-	CreatedAt time.Time  
+	IsEdited       bool                `gorm:"not null;default:false"`
+	EditedAt       *time.Time
+	DeletedAt      *time.Time
+	CreatedAt      time.Time
 }

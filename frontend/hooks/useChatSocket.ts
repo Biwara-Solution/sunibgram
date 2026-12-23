@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useWebSocket,
@@ -9,7 +9,18 @@ import {
   type WebSocketStatus,
   type ClientEnvelope,
 } from './useWebSocket';
-import type { ChatMessage, ChatMessagesResponse, ChatRoom, ChatRoomsResponse, ChatReactionSummary } from '@/lib/services/chat';
+import type { ChatMessage, ChatReactionSummary, ChatRoom } from '@/lib/services/chat';
+import {
+  addMessage,
+  getMessages,
+  roomsKey,
+  setReadUpTo,
+  updateMessage,
+  updateRoom,
+  updateRooms,
+  withReaction,
+  withoutReaction,
+} from './chat/chatCache';
 
 // ── Payload types matching actual backend broadcasts ──────────────────────────
 
@@ -35,8 +46,8 @@ interface MessageDeletedPayload {
 
 interface MessageReadPayload {
   room_id: number;
-  chat_ids: number[];
   read_by: number;
+  read_up_to: number;
 }
 
 interface MessageReactionPayload {
@@ -71,39 +82,6 @@ interface TypingStartMessage extends ClientEnvelope {
 interface TypingStopMessage extends ClientEnvelope {
   event: 'typing:stop';
   room_id: number;
-}
-
-// ── Reaction helpers (mirrors the optimistic helpers in useReactToMessage) ────
-
-function upsertReaction(
-  reactions: ChatReactionSummary[],
-  emoji: string,
-  userId: number,
-): ChatReactionSummary[] {
-  const existing = reactions.find((r) => r.emoji === emoji);
-  if (existing) {
-    if (existing.user_ids.includes(userId)) return reactions;
-    return reactions.map((r) =>
-      r.emoji === emoji
-        ? { ...r, count: r.count + 1, user_ids: [...r.user_ids, userId] }
-        : r,
-    );
-  }
-  return [...reactions, { emoji, count: 1, user_ids: [userId] }];
-}
-
-function dropReaction(
-  reactions: ChatReactionSummary[],
-  emoji: string,
-  userId: number,
-): ChatReactionSummary[] {
-  return reactions
-    .map((r) =>
-      r.emoji === emoji
-        ? { ...r, count: r.count - 1, user_ids: r.user_ids.filter((id) => id !== userId) }
-        : r,
-    )
-    .filter((r) => r.count > 0);
 }
 
 // ── Hook interface ────────────────────────────────────────────────────────────
@@ -158,12 +136,6 @@ export function useChatSocket({
   const queryClient = useQueryClient();
   const [typingUsersByRoom, setTypingUsersByRoom] = useState<Record<number, number[]>>({});
 
-  const currentUserIdRef = useRef(currentUserId);
-  currentUserIdRef.current = currentUserId;
-
-  const activeRoomIdRef = useRef(activeRoomId);
-  activeRoomIdRef.current = activeRoomId;
-
   // Ref so we can call sendJson from inside handleMessage without a circular dep
   const sendJsonRef = useRef<((msg: ClientEnvelope) => boolean) | null>(null);
 
@@ -184,76 +156,45 @@ export function useChatSocket({
             gif_url: (raw.gif_url as string | null | undefined) ?? null,
             media: (raw.media as ChatMessage['media']) ?? [],
             reactions: (raw.reactions as ChatReactionSummary[]) ?? [],
-            is_read: (raw.is_read as boolean) ?? false,
             deleted_at: (raw.deleted_at as string | undefined) ?? null,
             created_at: raw.created_at as string,
           };
 
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', msg.room_id],
-            (old) => {
-              if (!old) return old;
-              const filtered = old.data.filter(
-                (m) => m.chat_id > 0 || m.sender.id !== msg.sender.id,
-              );
-              if (filtered.some((m) => m.chat_id === msg.chat_id)) return old;
-              const replacedOptimistic = filtered.length < old.data.length;
-              return {
-                ...old,
-                data: [msg, ...filtered],
-                meta: { ...old.meta, total: replacedOptimistic ? old.meta.total : old.meta.total + 1 },
-              };
-            },
-          );
+          const own = msg.sender.id === currentUserId;
+          // While this tab is sending, the answer to the request puts the message in place.
+          const sending = own && getMessages(queryClient, msg.room_id).some((m) => m.chat_id < 0);
+          if (!sending) addMessage(queryClient, msg);
 
-          // Update room list: move to top, update last_message, increment unread for non-active rooms
-          queryClient.setQueryData<ChatRoomsResponse>(
-            ['chat', 'rooms'],
-            (old) => {
-              if (!old) return old;
-              const now = new Date().toISOString();
-              const isFromOther = msg.sender.id !== currentUserIdRef.current;
-              const isActiveRoom = msg.room_id === activeRoomIdRef.current;
-              const updated = old.data.map((r) =>
-                r.room_id === msg.room_id
-                  ? {
-                      ...r,
-                      updated_at: now,
-                      last_message: {
-                        chat_id: msg.chat_id,
-                        sender_id: msg.sender.id,
-                        message: msg.message,
-                        gif_url: msg.gif_url ?? null,
-                        has_media: (msg.media?.length ?? 0) > 0,
-                        created_at: msg.created_at,
-                      },
-                      unread_count: isFromOther && !isActiveRoom
-                        ? (r.unread_count ?? 0) + 1
-                        : (r.unread_count ?? 0),
-                    }
-                  : r,
-              );
-              updated.sort(
-                (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
-              );
-              return { ...old, data: updated };
-            },
-          );
+          updateRooms(queryClient, (rooms) => {
+            const room = rooms.find((r) => r.room_id === msg.room_id);
+            if (!room) {
+              void queryClient.invalidateQueries({ queryKey: roomsKey });
+              return rooms;
+            }
+            const unread = !own && msg.room_id !== activeRoomId;
+            const changed: ChatRoom = {
+              ...room,
+              updated_at: msg.created_at,
+              last_message: {
+                chat_id: msg.chat_id,
+                sender_id: msg.sender.id,
+                message: msg.message,
+                gif_url: msg.gif_url ?? null,
+                has_media: msg.media.length > 0,
+                created_at: msg.created_at,
+              },
+              unread_count: room.unread_count + (unread ? 1 : 0),
+            };
+            return [changed, ...rooms.filter((r) => r !== room)];
+          });
           break;
         }
 
         // ── New room (created by someone else or first DM) ─────────────────
         case 'room:new': {
           const room = message.data as ChatRoom;
-          queryClient.setQueryData<ChatRoomsResponse>(
-            ['chat', 'rooms'],
-            (old) => {
-              if (!old) return old;
-              // Skip if already in the list
-              if (old.data.some((r) => r.room_id === room.room_id)) return old;
-              const updated = [room, ...old.data];
-              return { ...old, data: updated, meta: { ...old.meta, total: old.meta.total + 1 } };
-            },
+          updateRooms(queryClient, (rooms) =>
+            rooms.some((r) => r.room_id === room.room_id) ? rooms : [room, ...rooms],
           );
           // Auto-join the socket room so we receive future broadcasts for it
           sendJsonRef.current?.({ event: 'join_room', room_id: room.room_id } as ClientEnvelope);
@@ -264,19 +205,12 @@ export function useChatSocket({
         case 'user:profile_updated': {
           const payload = message.data as UserProfileUpdatedPayload;
           // Update avatar in all rooms where the updated user is the other participant
-          queryClient.setQueryData<ChatRoomsResponse>(
-            ['chat', 'rooms'],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((r) =>
-                  r.other_user?.user_id === payload.user_id
-                    ? { ...r, other_user: { ...r.other_user!, avatar_url: payload.avatar_url } }
-                    : r,
-                ),
-              };
-            },
+          updateRooms(queryClient, (rooms) =>
+            rooms.map((r) =>
+              r.other_user?.user_id === payload.user_id
+                ? { ...r, other_user: { ...r.other_user, avatar_url: payload.avatar_url } }
+                : r,
+            ),
           );
           // Also invalidate the profile cache so ChatHeader and other components update
           void queryClient.invalidateQueries({ queryKey: ['profile', payload.user_id] });
@@ -286,78 +220,40 @@ export function useChatSocket({
         // ── Message edited ────────────────────────────────────────────────
         case 'message:edited': {
           const payload = message.data as MessageEditedPayload;
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', payload.room_id],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((m) =>
-                  m.chat_id === payload.chat_id
-                    ? { ...m, message: payload.message, is_edited: true }
-                    : m,
-                ),
-              };
-            },
-          );
+          updateMessage(queryClient, payload.room_id, payload.chat_id, (m) => ({
+            ...m,
+            message: payload.message,
+            is_edited: true,
+          }));
           break;
         }
 
         // ── Message deleted ───────────────────────────────────────────────
         case 'message:deleted': {
           const payload = message.data as MessageDeletedPayload;
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', payload.room_id],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((m) =>
-                  m.chat_id === payload.chat_id
-                    ? { ...m, deleted_at: new Date().toISOString() }
-                    : m,
-                ),
-              };
-            },
-          );
+          updateMessage(queryClient, payload.room_id, payload.chat_id, (m) => ({
+            ...m,
+            deleted_at: new Date().toISOString(),
+          }));
           break;
         }
 
         // ── Read receipts ─────────────────────────────────────────────────
         case 'message:read': {
           const payload = message.data as MessageReadPayload;
-          const chatIdSet = new Set(payload.chat_ids);
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', payload.room_id],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((m) =>
-                  chatIdSet.has(m.chat_id) ? { ...m, is_read: true } : m,
-                ),
-              };
-            },
-          );
+          setReadUpTo(queryClient, payload.room_id, payload.read_up_to);
+          // Read on another device.
+          if (payload.read_by === currentUserId) {
+            updateRoom(queryClient, payload.room_id, (room) => ({ ...room, unread_count: 0 }));
+          }
           break;
         }
 
         // ── Reaction added ────────────────────────────────────────────────
         case 'message:reaction:added': {
           const payload = message.data as MessageReactionPayload;
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', payload.room_id],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((m) =>
-                  m.chat_id === payload.chat_id
-                    ? { ...m, reactions: upsertReaction(m.reactions ?? [], payload.emoji, payload.user_id) }
-                    : m,
-                ),
-              };
-            },
+          updateMessage(queryClient, payload.room_id, payload.chat_id, (m) =>
+            withReaction(m, payload.emoji, payload.user_id),
           );
           break;
         }
@@ -365,19 +261,8 @@ export function useChatSocket({
         // ── Reaction removed ──────────────────────────────────────────────
         case 'message:reaction:removed': {
           const payload = message.data as MessageReactionPayload;
-          queryClient.setQueryData<ChatMessagesResponse>(
-            ['chat', 'messages', payload.room_id],
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((m) =>
-                  m.chat_id === payload.chat_id
-                    ? { ...m, reactions: dropReaction(m.reactions ?? [], payload.emoji, payload.user_id) }
-                    : m,
-                ),
-              };
-            },
+          updateMessage(queryClient, payload.room_id, payload.chat_id, (m) =>
+            withoutReaction(m, payload.emoji, payload.user_id),
           );
           break;
         }
@@ -385,7 +270,7 @@ export function useChatSocket({
         // ── Typing indicators ─────────────────────────────────────────────
         case 'typing:start': {
           const payload = message.data as TypingPayload;
-          if (payload.user_id === currentUserIdRef.current) break;
+          if (payload.user_id === currentUserId) break;
           setTypingUsersByRoom((curr) => addTypingUser(curr, payload));
           break;
         }
@@ -397,7 +282,7 @@ export function useChatSocket({
         }
       }
     },
-    [queryClient],
+    [queryClient, currentUserId, activeRoomId],
   );
 
   const socket = useWebSocket({
@@ -407,7 +292,17 @@ export function useChatSocket({
   });
 
   // Keep ref in sync so handleMessage can emit join_room for room:new events
-  sendJsonRef.current = socket.sendJson;
+  useEffect(() => {
+    sendJsonRef.current = socket.sendJson;
+  }, [socket.sendJson]);
+
+  // Messages sent while the connection was down are only in the database.
+  const openedBefore = useRef(false);
+  useEffect(() => {
+    if (socket.status !== 'open') return;
+    if (openedBefore.current) void queryClient.invalidateQueries({ queryKey: ['chat'] });
+    openedBefore.current = true;
+  }, [socket.status, queryClient]);
 
   const joinRoom = useCallback(
     (roomId: number): boolean =>

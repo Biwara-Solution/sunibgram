@@ -1,15 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { Avatar } from '@/components/shared/Avatar';
+import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import type { ChatMessage } from '@/lib/services/chat';
 
 interface MessageListProps {
   messages: ChatMessage[];
   currentUserId: number;
   isLoading: boolean;
-  roomId: number;
+  readUpTo: number;
+  hasOlder: boolean;
+  isLoadingOlder: boolean;
+  onLoadOlder: () => void;
   typingUsers?: string[];
   isPrivateRoom?: boolean;
   onEditMessage?: (message: ChatMessage) => void;
@@ -24,6 +28,10 @@ export function MessageList({
   messages,
   currentUserId,
   isLoading,
+  readUpTo,
+  hasOlder,
+  isLoadingOlder,
+  onLoadOlder,
   typingUsers = [],
   isPrivateRoom = false,
   onEditMessage,
@@ -33,14 +41,17 @@ export function MessageList({
   onUnreact,
   onSwapReact,
 }: MessageListProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const olderRef = useInfiniteScroll({
+    enabled: !isLoading,
+    hasNextPage: hasOlder,
+    isFetchingNextPage: isLoadingOlder,
+    onLoadMore: onLoadOlder,
+    root: scrollRef,
+  });
   const msgRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length]);
 
   const scrollToMessage = useCallback((chatId: number) => {
     const el = msgRefs.current.get(chatId);
@@ -113,15 +124,13 @@ export function MessageList({
   }
 
   return (
+    // Turned around, the box starts at the newest message and stays put when older ones load above.
     <div
-      style={{
-        flex: 1,
-        overflowY: 'auto',
-        padding: '16px 12px',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      ref={scrollRef}
+      style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column-reverse' }}
     >
+      <div style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', marginBottom: 'auto' }}>
+        <div ref={olderRef} />
       {displayMessages.map((msg, idx) => {
         const prevMsg = displayMessages[idx - 1];
         const nextMsg = displayMessages[idx + 1];
@@ -143,6 +152,7 @@ export function MessageList({
             key={msg.chat_id}
             message={msg}
             isOwn={isOwn}
+            isRead={msg.chat_id > 0 && msg.chat_id <= readUpTo}
             showSender={showSender}
             isLastInGroup={isLastInGroup}
             isPrivateRoom={isPrivateRoom}
@@ -208,7 +218,7 @@ export function MessageList({
         </div>
       )}
 
-      <div ref={bottomRef} />
+      </div>
     </div>
   );
 }
