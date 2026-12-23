@@ -9,7 +9,7 @@ func main() {
 	redisCache := bootstrap.NewCache()
 
 	bootstrap.StartWeeklySchedulers(db.Write)
-	bootstrap.StartFeedScoreScheduler(db.Write, redisCache)
+	bootstrap.StartFeedScoreScheduler(db.Write)
 
 	ext := bootstrap.NewExternal(redisCache)
 	bootstrap.StartEmailWorkers(ext.Email)

@@ -9,14 +9,12 @@ import (
 
 	"gorm.io/gorm"
 
-	communitymodel "github.com/sunibgram/domain/model/community"
 	eventfacultylocationmodel "github.com/sunibgram/domain/model/event_faculty_location"
 	facultylocationmodel "github.com/sunibgram/domain/model/faculty_location"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	eventrepoiface "github.com/sunibgram/domain/repository/event"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 )
 
 type eventRepository struct {
@@ -31,11 +29,6 @@ type cachedEvents struct {
 	Running  []threadmodel.Event
 	Future   []threadmodel.Event
 	Past     []threadmodel.Event
-}
-
-type cachedEventThreads struct {
-	Threads []threadmodel.Thread
-	Total   int64
 }
 
 func NewEventRepository(writeDB, readDB *gorm.DB, c *cache.Cache) eventrepoiface.IEventRepository {
@@ -85,21 +78,6 @@ func eventPendingListKey(limit int) string {
 
 func eventTopRunningFutureKey(limit int) string {
 	return fmt.Sprintf("event:top:running-future:limit:%d", limit)
-}
-
-func eventThreadsKey(id, filter, sort, viewer string, page, limit int) string {
-	return fmt.Sprintf("event:threads:%s:filter:%s:sort:%s:viewer:%s:page:%d:limit:%d", id, filter, sort, viewer, page, limit)
-}
-
-func eventThreadSortClause(sort string) string {
-	switch sort {
-	case "like":
-		return "COALESCE(original.like_count, threads.like_count) DESC, threads.created_at DESC"
-	case "top":
-		return "(COALESCE(original.like_count, threads.like_count) + COALESCE(original.repost_count, threads.repost_count) + COALESCE(original.bookmark_count, threads.bookmark_count)) DESC, threads.created_at DESC"
-	default:
-		return "threads.created_at DESC"
-	}
 }
 
 func (r *eventRepository) Save(event *threadmodel.Event) error {
@@ -464,105 +442,6 @@ func (r *eventRepository) FindAudienceByEventIDs(eventIDs []string) (map[string]
 	return out, nil
 }
 
-func (r *eventRepository) FindThreads(eventID string, ownerUserID uint, requesterID *uint, filter, sort string, page, limit int) ([]threadmodel.Thread, int64, error) {
-	_ = ownerUserID
-	ctx := context.Background()
-	key := eventThreadsKey(eventID, filter, sort, threadrepo.ThreadVisibilityCachePart(requesterID), page, limit)
-	var result cachedEventThreads
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Threads, result.Total, nil
-		}
-	}
-
-	var threads []threadmodel.Thread
-	var total int64
-	threadInEvent := `EXISTS (
-		SELECT 1 FROM thread_events te
-		WHERE te.event_id = ?
-		AND te.thread_id IN (
-			threads.thread_id,
-			COALESCE(threads.original_thread_id, 0),
-			COALESCE(threads.root_id, 0),
-			COALESCE(threads.parent_id, 0),
-			COALESCE(original.thread_id, 0),
-			COALESCE(original.root_id, 0),
-			COALESCE(original.parent_id, 0)
-		)
-	)`
-	threadTypes := []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeRepost), string(threadmodel.ThreadTypeReply)}
-	q := threadrepo.ApplyThreadVisibility(r.readDB.Model(&threadmodel.Thread{}), requesterID).
-		Joins("LEFT JOIN threads original ON original.thread_id = threads.original_thread_id").
-		Joins("LEFT JOIN communities ON communities.community_id = COALESCE(threads.community_id, original.community_id)").
-		Where(threadInEvent, eventID).
-		Where("threads.type IN ?", threadTypes)
-	if requesterID == nil {
-		q = q.Where("COALESCE(threads.community_id, original.community_id) IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic)
-	} else {
-		q = q.
-			Joins("LEFT JOIN community_members ON community_members.community_id = COALESCE(threads.community_id, original.community_id) AND community_members.user_id = ?", *requesterID).
-			Where("COALESCE(threads.community_id, original.community_id) IS NULL OR communities.visibility = ? OR community_members.user_id = ?",
-				communitymodel.CommunityVisibilityPublic, *requesterID)
-	}
-	switch filter {
-	case "official":
-		q = q.Where(`EXISTS (
-			SELECT 1 FROM thread_events te2
-			WHERE te2.event_id = ?
-			AND te2.is_official = TRUE
-			AND te2.thread_id IN (
-				threads.thread_id,
-				COALESCE(threads.original_thread_id, 0),
-				COALESCE(threads.root_id, 0),
-				COALESCE(threads.parent_id, 0),
-				COALESCE(original.thread_id, 0),
-				COALESCE(original.root_id, 0),
-				COALESCE(original.parent_id, 0)
-			)
-		)`, eventID)
-	case "unofficial":
-		q = q.Where(`EXISTS (
-			SELECT 1 FROM thread_events te2
-			WHERE te2.event_id = ?
-			AND te2.is_official = FALSE
-			AND te2.thread_id IN (
-				threads.thread_id,
-				COALESCE(threads.original_thread_id, 0),
-				COALESCE(threads.root_id, 0),
-				COALESCE(threads.parent_id, 0),
-				COALESCE(original.thread_id, 0),
-				COALESCE(original.root_id, 0),
-				COALESCE(original.parent_id, 0)
-			)
-		)`, eventID)
-	}
-	q.Count(&total)
-	offset := (page - 1) * limit
-	if err := threadrepo.PreloadThreadDetails(q).
-		Order(eventThreadSortClause(sort)).
-		Offset(offset).Limit(limit).
-		Find(&threads).Error; err != nil {
-		return nil, 0, err
-	}
-	result = cachedEventThreads{Threads: threads, Total: total}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, result, threadrepo.ThreadFeedTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.GlobalThreadFeedsTag(), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.EventThreadsGlobalTag(), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.EventThreadsByEventTag(eventID), key)
-			if requesterID != nil && *requesterID != 0 {
-				r.cache.RegisterCacheKey(ctx, infrarepoShared.ViewerThreadFeedsTag(*requesterID), key)
-			}
-			for _, t := range result.Threads {
-				if t.ThreadID != 0 {
-					r.cache.RegisterCacheKey(ctx, infrarepoShared.ThreadFeedsTag(t.ThreadID), key)
-				}
-			}
-		}
-	}
-	return result.Threads, result.Total, nil
-}
-
 func (r *eventRepository) IsThreadInEvent(eventID string, threadID uint) (bool, error) {
 	var count int64
 	err := r.readDB.Raw(`
@@ -653,129 +532,10 @@ func (r *eventRepository) invalidateEvent(id string) {
 	}
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, infrarepoShared.EventIDKey(id))
-	// infrarepoShared.EventListsTag → all event list caches; infrarepoShared.EventThreadsByEventTag → all
-	// cached event:threads:<id>:* pages for this event.
-	_ = r.cache.InvalidateTags(ctx, infrarepoShared.EventListsTag(), infrarepoShared.EventThreadsByEventTag(id))
+	_ = r.cache.InvalidateTag(ctx, infrarepoShared.EventListsTag())
 }
 
 func (r *eventRepository) invalidateEventThreadCaches(id string) {
-	if r.cache == nil {
-		return
-	}
-
-	var threads []threadmodel.Thread
-	if err := r.readDB.
-		Table("threads").
-		Select("DISTINCT threads.thread_id, threads.user_id, threads.root_id, threads.community_id").
-		Joins("LEFT JOIN thread_events ON thread_events.thread_id = threads.thread_id").
-		Where("thread_events.event_id = ? OR threads.original_thread_id IN (?)",
-			id,
-			r.readDB.Table("thread_events").Select("thread_id").Where("event_id = ?", id),
-		).
-		Scan(&threads).Error; err != nil {
-		return
-	}
-
-	ctx := context.Background()
-	userIDSet := make(map[uint]struct{}, len(threads))
-	treeIDSet := make(map[uint]struct{}, len(threads))
-	communityIDSet := make(map[uint]struct{})
-	threadIDs := make([]uint, 0, len(threads))
-	for _, thread := range threads {
-		threadIDs = append(threadIDs, thread.ThreadID)
-		_ = r.cache.Delete(ctx, threadrepo.ThreadKey(thread.ThreadID), threadrepo.ParentThreadKey(thread.ThreadID))
-		_ = r.cache.InvalidateTags(ctx,
-			infrarepoShared.ThreadFeedsTag(thread.ThreadID),
-			infrarepoShared.InteractionThreadCacheKeysKey("likes", thread.ThreadID),
-			infrarepoShared.InteractionThreadCacheKeysKey("bookmarks", thread.ThreadID),
-			infrarepoShared.InteractionThreadCacheKeysKey("reposts", thread.ThreadID),
-		)
-
-		if thread.UserID != 0 {
-			userIDSet[thread.UserID] = struct{}{}
-		}
-		treeID := thread.ThreadID
-		if thread.RootID != nil && *thread.RootID != 0 {
-			treeID = *thread.RootID
-		}
-		if treeID != 0 {
-			treeIDSet[treeID] = struct{}{}
-		}
-		if thread.CommunityID != nil && *thread.CommunityID != 0 {
-			communityIDSet[*thread.CommunityID] = struct{}{}
-		}
-	}
-	// Per-tree, per-community, per-user, per-follower → reverse-index tags.
-	// Each tag set was populated when the corresponding cache was first
-	// written (storeFeedIDs / storeChainFeedIDs / findUserFeed / etc).
-	chainTags := make([]string, 0, len(treeIDSet))
-	for treeID := range treeIDSet {
-		chainTags = append(chainTags, infrarepoShared.ThreadChainTag(treeID))
-	}
-	communityTags := make([]string, 0, len(communityIDSet))
-	for communityID := range communityIDSet {
-		communityTags = append(communityTags, infrarepoShared.ThreadCommunityTag(communityID))
-	}
-	userTags := make([]string, 0, len(userIDSet))
-	userIDs := make([]uint, 0, len(userIDSet))
-	for userID := range userIDSet {
-		userIDs = append(userIDs, userID)
-		userTags = append(userTags, infrarepoShared.UserFeedsTag(userID))
-	}
-	if len(chainTags) > 0 {
-		_ = r.cache.InvalidateTags(ctx, chainTags...)
-	}
-	if len(communityTags) > 0 {
-		_ = r.cache.InvalidateTags(ctx, communityTags...)
-	}
-	if len(userTags) > 0 {
-		_ = r.cache.InvalidateTags(ctx, userTags...)
-	}
-	if len(userIDs) > 0 {
-		var followerIDs []uint
-		if err := r.readDB.Table("user_relationships").
-			Distinct("follower_id").
-			Where("following_id IN ?", userIDs).
-			Pluck("follower_id", &followerIDs).Error; err == nil {
-			followerTags := make([]string, 0, len(followerIDs))
-			for _, followerID := range followerIDs {
-				followerTags = append(followerTags, infrarepoShared.UserFeedsTag(followerID))
-			}
-			if len(followerTags) > 0 {
-				_ = r.cache.InvalidateTags(ctx, followerTags...)
-			}
-		}
-	}
-	r.invalidateInteractionUserCaches(ctx, "likes", threadIDs)
-	r.invalidateInteractionUserCaches(ctx, "bookmarks", threadIDs)
-	r.invalidateInteractionUserCaches(ctx, "reposts", threadIDs)
-	_ = r.cache.Delete(ctx, "feed:trending:global")
-	// infrarepoShared.GlobalThreadFeedsTag covers thread:roots/all-communities/my-communities,
-	// community:threads:top/latest at every Set site. feed:foryou:* is still
-	// global SCAN — no per-user tag covers global wipe; mutations on a single
-	// event affect cached foryou candidates for every viewer.
-	_ = r.cache.InvalidateTag(ctx, infrarepoShared.GlobalThreadFeedsTag())
-	_ = r.cache.DeleteByPattern(ctx, "feed:foryou:*")
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-}
-
-func (r *eventRepository) invalidateInteractionUserCaches(ctx context.Context, table string, threadIDs []uint) {
-	if len(threadIDs) == 0 {
-		return
-	}
-	var userIDs []uint
-	if err := r.readDB.Table(table).
-		Distinct("user_id").
-		Where("thread_id IN ?", threadIDs).
-		Pluck("user_id", &userIDs).Error; err != nil {
-		return
-	}
-	if len(userIDs) == 0 {
-		return
-	}
-	tags := make([]string, 0, len(userIDs))
-	for _, userID := range userIDs {
-		tags = append(tags, infrarepoShared.InteractionUserListTag(table, userID))
-	}
-	_ = r.cache.InvalidateTags(ctx, tags...)
+	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache,
+		"thread_id IN (SELECT thread_id FROM thread_events WHERE event_id = ?)", id)
 }

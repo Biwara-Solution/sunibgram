@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"github.com/sunibgram/infrastructure/cache"
+	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authctrl "github.com/sunibgram/webapi/controller/auth"
 	bookmarkctrl "github.com/sunibgram/webapi/controller/bookmark"
 	bookmarkcollectionctrl "github.com/sunibgram/webapi/controller/bookmark_collection"
@@ -100,6 +101,7 @@ type Controllers struct {
 }
 
 func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers {
+	posts := ctrlshared.Posts{Threads: svcs.Thread, Media: svcs.ThreadMedia, Profiles: svcs.UserProfile, Polls: svcs.ThreadPoll, Cache: c}
 	return &Controllers{
 		Cache:                cachectrl.NewCacheController(svcs.Cache),
 		Auth:                 authctrl.NewAuthController(svcs.Auth, svcs.Faculty, svcs.FacultyLocation),
@@ -113,19 +115,19 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Follow:               followctrl.NewFollowController(svcs.Follow, svcs.UserProfile),
 		UserBlock:            userblockctrl.NewUserBlockController(svcs.UserBlock, svcs.UserProfile),
 		NotificationUserMute: notificationusermutectrl.NewNotificationUserMuteController(svcs.NotificationUserMute, svcs.UserProfile),
-		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.CommunityMember, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll),
-		Event:                eventctrl.NewEventController(svcs.Event, svcs.Thread, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.EventThreadPin),
+		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, posts),
+		Event:                eventctrl.NewEventController(svcs.Event, svcs.EventThreadPin, posts),
 		EventThreadPin:       eventthreadpinctrl.NewEventThreadPinController(svcs.EventThreadPin),
 		Hashtag:              hashtagctrl.NewHashtagController(svcs.Hashtag),
-		Explore:              explorectrl.NewExploreController(svcs.Explore, svcs.UserProfile, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.Thread, svcs.Community, svcs.ThreadPoll),
-		Like:                 likectrl.NewLikeController(svcs.Like, svcs.Bookmark, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
-		Bookmark:             bookmarkctrl.NewBookmarkController(svcs.Bookmark, svcs.Like, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
-		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, svcs.Bookmark, svcs.Like, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
+		Explore:              explorectrl.NewExploreController(svcs.Explore, svcs.UserProfile, svcs.Community, posts),
+		Like:                 likectrl.NewLikeController(svcs.Like, posts),
+		Bookmark:             bookmarkctrl.NewBookmarkController(svcs.Bookmark, posts),
+		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, posts),
 		ThreadPin:            threadpinctrl.NewThreadPinController(svcs.ThreadPin),
 		Repost:               repostctrl.NewRepostController(svcs.Thread, svcs.ThreadMedia),
 		Category:             categoryctrl.NewCategoryController(svcs.Category),
 		Violation:            violationctrl.NewViolationController(svcs.Violation),
-		Report:               reportctrl.NewReportController(svcs.Report, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.Thread, svcs.ThreadPoll, svcs.UserProfile),
+		Report:               reportctrl.NewReportController(svcs.Report, svcs.UserProfile, posts),
 		Community:            communityctrl.NewCommunityController(svcs.Community, svcs.CommunityRule, svcs.UserProfile),
 		CommunityEvent:       communityeventctrl.NewCommunityEventController(svcs.CommunityEvent),
 		CommunityMember:      communityctrl.NewCommunityMemberController(svcs.CommunityMember, svcs.UserProfile),
@@ -133,7 +135,7 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		CommunityRule:        communityrulectrl.NewCommunityRuleController(svcs.CommunityRule),
 		CommunityThreadPin:   communitythreadpinctrl.NewCommunityThreadPinController(svcs.CommunityThreadPin),
 		CommunityPin:         communitypinctrl.NewCommunityPinController(svcs.CommunityPin, svcs.Community),
-		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.CommunityThreadPin),
+		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.CommunityThreadPin, posts),
 		EventPin:             eventpinctrl.NewEventPinController(svcs.EventPin, svcs.Event),
 		EventParticipant:     eventparticipantctrl.NewEventParticipantController(svcs.EventParticipant, svcs.Event),
 		Faculty:              facultyctrl.NewFacultyController(svcs.Faculty),

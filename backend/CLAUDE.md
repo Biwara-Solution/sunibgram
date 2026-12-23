@@ -14,12 +14,12 @@ Strict Clean Architecture, feature-modular. Every layer (`domain/`, `application
 | Domain (repo iface) | `domain/repository/<m>/` | `<m>repoiface` | `IXxxRepository` interfaces |
 | Domain (svc iface) | `domain/service/<m>/` | `<m>svciface` | `IXxxService` interfaces |
 | Application (usecase) | `application/usecase/<m>/` | `<m>uc` | Implements `IXxxService`; orchestration only |
-| Application (helper) | `application/helper/` | `helper` | Cross-cutting: pagination, hashtag extraction, media upload, thread visibility, chat crypto, notification helper |
+| Application (helper) | `application/helper/` | `helper` | Cross-cutting: pagination, hashtag extraction, media upload, chat crypto, notification helper |
 | Infrastructure (repo impl) | `infrastructure/repository/<m>/` | `<m>repo` | Implements `IXxxRepository`; GORM + Redis |
-| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `viewer_flag_sets.go`, `InteractionRepo`, `event_counter_helpers.go`, `explore_cache_invalidation.go` |
+| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `post_cache.go`, `InteractionRepo`, `event_counter_helpers.go`, `explore_cache_invalidation.go` |
 | Infrastructure (others) | `infrastructure/{cache,storage,socket,scheduler,email,ratelimit,config,migration,seeder}/` | one package per subdir | Cross-cutting infra |
 | WebAPI (controller) | `webapi/controller/<m>/` | `<m>ctrl` | Fiber handlers → parse request → call service → DTO |
-| WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `HandleServiceError`, `FeedBuilder` wiring helpers |
+| WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `ParseCursor`, `HandleServiceError`, `Posts` (the only builder of post responses) |
 | WebAPI (router) | `webapi/router/<m>/` | `<m>route` | Per-module `Register<Xxx>Routes(...)` |
 | WebAPI (router entry) | `webapi/router/router.go` | `router` | Top-level `Register(...)` that calls every per-module register |
 | WebAPI (dto) | `webapi/dto/<m>/` | `<m>dto` | Request/response structs; WebAPI only |
@@ -70,7 +70,7 @@ If the new entity's GORM relations create an import cycle with another entity (m
 
 **R/W DB split** — repos take `writeDB, readDB *gorm.DB`. Mutations → `writeDB`, queries → `readDB`.
 
-**Redis cache** — `cache.Get → readDB → cache.Set`. Invalidate on mutations. Keys: `entity:id`, `entity:list:page:limit`.
+**Redis cache** — `cache.Get → readDB → cache.Set`. Invalidate on mutations. Keys: `entity:id`, `entity:list:page:limit`. The app must keep working when Redis is down, so never depend on a cached value.
 
 **Cache invalidation tiers** — pick the right one for the access pattern:
 
@@ -82,32 +82,17 @@ If the new entity's GORM relations create an import cycle with another entity (m
 
 Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builders live in `infrastructure/repository/_shared/tag_keys.go` (package `infrarepoShared`) — never inline `"tag:..."` strings. Tag set TTL = 24h (`cache.TagTTL`); any cached value with longer TTL must register under a different mechanism.
 
-**Tag invariant** — every Set of a key that should be tag-invalidatable must register under the tag. Half-migration = permanent stale (until cache TTL). Migrate one entity surface at a time: change all Set sites first, then switch invalidate path. Existing tagged surfaces:
-- `infrarepoShared.UserFeedsTag(uid)` — `thread:userfeed/usermedia/following:<uid>:*` (Set sites in `infrastructure/repository/thread/thread_repository_user_feed.go`)
-- `infrarepoShared.ThreadFeedsTag(tid)` — feed caches containing thread (Set sites in `infrastructure/repository/thread/thread_repository_*.go` via `storeFeedIDs`/`trackFeedCacheKey`)
-- `infrarepoShared.InteractionThreadCacheKeysKey(table, tid)` — like/bookmark/repost listings containing thread (Set in `infrastructure/repository/_shared/interaction_query.go`)
+**Tag invariant** — every Set of a key that should be tag-invalidatable must register under the tag. Half-migration = permanent stale (until cache TTL). Migrate one entity surface at a time: change all Set sites first, then switch invalidate path.
 
-**For You version counter** (replaces the legacy `UserForYouTag`) — `infrarepoShared.ForYouVersionKey(uid)` is a per-user atomic counter. Readers GET the version and bake it into every `feed:foryou:user:<uid>:src/newcount:v<N>` key; mutations call `infrarepoShared.IncrForYouVersion(ctx, cache, uid)` (single O(1) Redis INCR). Old `:v<N-1>` entries orphan and TTL-expire (30–60 s). No tag set, no SMEMBERS/DEL fanout.
+**Posts in the cache** — `thread:id:<id>` (`infrarepoShared.PostKey`) is the only entry that holds a post. Lists hold ids or are not cached at all, so any change to a post deletes that one key with `ForgetPosts`, and every list shows the new version. A cached post never holds the post it reposts. What the viewer did (liked, saved, reposted, pinned) is never cached: `ViewerFlags` reads it for a whole page in one query.
 
-**Profile-meta overlay** — `FeedBuilder.AuthorField` in `webapi/utils/feed_builder.go` overlays `faculty` from `user:meta:<uid>` (`ProfileMetaCacheKey`) onto cached threads. Lets `thread:id:*`, `thread:chain:*`, `thread:parent:*`, and feed-list caches stay cached across `UserFaculty` mutations — only `user:meta:<uid>` needs invalidation.
+**Names inside cached posts** — `FeedBuilder.AuthorField` in `webapi/utils/feed_builder.go` overlays avatar and faculty from `user:meta:<uid>`. Names have no overlay, so these changes call `ForgetRecentPosts` (the newest 500 matching posts; older ones correct themselves when the entry expires):
 
-Overlay correctness requires **both** at the controller call site:
-1. `FeedBuilder.ProfileSvc` set (non-nil) — `webapi/controller/_shared/controller_builder_helpers.go:NewFeedBuilder` wires this; bespoke `FeedBuilder{...}` literals must include it.
-2. `fb.LoadAvatarsForUserIDs(threadctrl.ThreadUserIDs(threads))` called before `ToFeedItem`/`AuthorField`.
-
-Missing either → falls back to embedded `User.UserFaculty` from cached thread = stale.
-
-**Mutation → invalidation cheatsheet** — surfaces that snapshot mutable user/entity fields:
-
-| Mutation | DTOs that snapshot it | Required invalidation |
-|---|---|---|
-| `UserFaculty.Save/Delete` (assignment) | `FeedAuthor.Faculty`, `ReportUserResponse.Faculty`, `NotificationSenderResponse.Faculty`, `UserProfileResponse.Faculty` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>`, `notification:sender:<uid>`, `reports:all/id:*`, all thread feed families |
-| `Faculty.Update/Delete` (entity rename) | every overlay reads `user:meta:<uid>.FacultyName` | `faculty:id:<id>`, `faculty:list:*`, `profile:user:*`, `userfaculty:user:*`, **`user:meta:*`** (pattern — affects all users in faculty), `notification:sender:*`, `explore:*`, all thread feed families incl. `thread:id:*`, `thread:chain:*`, `feed:trending:global`, `feed:foryou:*` |
-| `Event.Update/Delete` | `threaddto.FeedItemResponse.EventID/EventName` (cached threads preload `ThreadEvents.Event`) | `invalidateEvent(id)` (lists + `event:threads:<id>:*`) **plus** `invalidateEventThreadCaches(id)` per affected thread |
-
-Note: `feed:foryou:user:<uid>:src:v<N>:*` (per-viewer foryou source) caches full `[]threadmodel.Thread` with full preload — snapshots event_name/faculty but does **not** register under `threadFeedsTag`. Invalidate by `IncrForYouVersion(viewerID)` (single Redis INCR; old `:v<N-1>` entries orphan and TTL-expire). Author-mutations that affect followers must INCR every follower's version (see `invalidateForYouFeedCachesForFollowers`).
-
-`feed:trending:global` is a Redis **ZSET** of top-100 `thread_id → feed_score` pairs (scheduler-written; ~3 KB). Reader hydrates full threads via `thread:id:<id>` per-thread cache (`hydrateThreads`). To invalidate when fields embedded in cached threads change (event name, faculty), either direct-delete `feed:trending:global` (scheduler refreshes within 1 min) OR invalidate the per-thread caches with `thread:id:*` (next hydration goes to DB). Overlay handles user fields on the hydrated thread; event fields have no overlay → per-thread cache invalidation is the only fix.
+| Mutation | Required invalidation |
+|---|---|
+| User, community or event is renamed or removed | `ForgetRecentPosts` for its posts, plus its own keys |
+| `UserFaculty.Save/Delete` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>`, `notification:sender:<uid>`, `reports:all/id:*` |
+| `Faculty.Update/Delete` | `faculty:id:<id>`, `faculty:list:*`, `profile:user:*`, `userfaculty:user:*`, `user:meta:*`, `notification:sender:*`, `explore:*` |
 
 **File validation** — lives in `domain/model/<m>/`. `mediamodel.ValidateImageExt` (jpg/jpeg/png/webp) in `media/media.go`. `threadmediamodel.ValidateThreadMediaExt` in `thread_media/thread_media.go`. Never in application layer.
 
@@ -117,18 +102,15 @@ Note: `feed:foryou:user:<uid>:src:v<N>:*` (per-viewer foryou source) caches full
 
 **Auth** — JWT middleware at `webapi/middleware/auth.go`. Claims: `utils.Get(ctx)` from `webapi/utils/ctrl_helpers.go` → `Claims{UserID, Username, Email, RoleID, RoleName, SID}`.
 
-**Pagination** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.
+**Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
+- Recent lists continue after the last post seen, so new posts never shift or repeat rows.
+- Top lists rank the newest 1,000 matches and share the order for a minute.
 
-**For You feed ordering** — `FindForYouFeed` in `infrastructure/repository/thread/thread_repository_for_you.go` splits candidates into two bands by `created_at` age vs `forYouFreshWindow` (15m):
-- `fresh` (age < 15m) → sorted `created_at DESC` → capped at `forYouEffectiveFreshCap(limit) = min(forYouFreshCap=5, ceil(0.2 * limit))`; overflow spills into `ranked`
-- `ranked` (age ≥ 15m or fresh overflow) → sorted `feed_score DESC` + `shuffleWithinBands`
-- Final list = `[fresh..., ranked...]` → `forYouCandidateCap` (800) → `applyAuthorCap` (position-aware: 3 in top-10, 5 in top-25, 20 across whole feed)
+**Other lists** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.
 
-Source SQL (`findForYou{Own,Following,Community,Global}`) uses `forYouFreshFirstOrder(freshCutoff)` — `ORDER BY (created_at > ?) DESC, feed_score DESC` (parameter-bound) — so fresh posts with `feed_score = 0` are not cut by the per-source `LIMIT 100`. Non-own fresh candidates get a floor of `forYouFreshFloor` (0.1) in `addCandidates` to clear the `forYouMinScore` (0.01) filter; own fresh candidates get floor `5.0`. Replies are demoted via `forYouReplyWeight` (0.5) applied to the effective source weight. Visibility predicates (community visibility, `is_private` author, follower / member joins) are unchanged — fresh-first only reorders, never widens the WHERE clause.
+**For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts and `for_you_rank.go` orders it. Every number that shapes the feed is in `for_you_rank.go`. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first. `feed_score` is raw weighted engagement, written every minute by `infrastructure/scheduler/feed_score_scheduler.go`; the ranking applies the age.
 
-`feed_score` stores **raw weighted engagement** (no decay applied); read-time decay `1/(1+age_h/forYouHalflifeHours)` is the only decay. Scheduler (`infrastructure/scheduler/feed_score_scheduler.go`) recomputes every 1 min and writes the global trending ZSET (`feed:trending:global`) — top-100 (thread_id, feed_score) pairs; readers hydrate via `thread:id:<id>` per-thread cache.
-
-`GET /threads/feed/new-count?since_id=<id>` (`CountNewSinceID`) uses strict `thread_id > since_id` — frontend must pass `Math.max(...visibleIDs)` not `data[0].id`, because fresh band sorts by `created_at` not by ID.
+`GET /threads/feed/new-count?since_id=<id>` counts posts after `meta.last_id` of the first For You page, up to 100.
 
 **Error handling:**
 ```go
@@ -139,13 +121,13 @@ else            → fiber.StatusBadRequest
 
 **Mutation responses** — `fiber.Map{"message": "xxx successfully"}`. GET endpoints return full DTOs.
 
-**Counters** — `gorm.Expr("GREATEST(count - 1, 0)")` for decrement. Patch Redis after DB update.
+**Counters** — `gorm.Expr("GREATEST(count - 1, 0)")` for decrement. Then drop the cached post with `ForgetPosts`.
 
 **WebSocket** — hub in `infrastructure/socket/hub.go` implements `socket_hubsvciface.ISocketHub`. Handlers in `webapi/socket/`. Push notifications + chat events via Socket.io.
 
 **Schedulers** — `infrastructure/scheduler/` runs weekly cron jobs. Do not put business logic there; call service/repo methods directly.
 
-**Application helpers** — reusable logic in `application/helper/`. Use `pagination.go` for limit/offset validation, `hashtag_extractor.go` for parsing, `thread_visibility.go` for privacy rules. Never put these in domain or webapi.
+**Application helpers** — reusable logic in `application/helper/`. Use `pagination.go` for limit/offset validation, `hashtag_extractor.go` for parsing. Never put these in domain or webapi.
 
 ---
 

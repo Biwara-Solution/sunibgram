@@ -1,6 +1,7 @@
 package bookmarkcollectionuc
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -160,10 +161,9 @@ func (s *BookmarkCollectionService) RemoveThread(userID, collectionID, threadID 
 	return s.collectionRepo.RemoveItem(collectionID, threadID)
 }
 
-func (s *BookmarkCollectionService) ListThreads(userID, collectionID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error) {
+func (s *BookmarkCollectionService) ListThreads(ctx context.Context, userID, collectionID uint, cursor string, limit int) (*threadmodel.Page, error) {
 	if _, err := s.ownCollection(userID, collectionID); err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.collectionRepo.FindThreadsByCollection(collectionID, page, limit)
+	return s.threadRepo.List(ctx, userID, threadmodel.ListFilter{CollectionID: collectionID}, cursor, helper.NormalizeLimit(limit, 20))
 }

@@ -1,5 +1,5 @@
 import { api } from '../api';
-import type { FeedItemResponse, FeedMeta, FormattedTime, PaginationParams } from './threads';
+import { cursorQuery, type CursorParams, type FeedItemResponse, type FormattedTime, type PostListMeta } from './threads';
 
 export interface BookmarkCollection {
   id: number;
@@ -16,7 +16,7 @@ export interface BookmarkCollectionListResponse {
 
 export interface BookmarkCollectionThreadsResponse {
   data: FeedItemResponse[];
-  meta: FeedMeta;
+  meta: PostListMeta;
 }
 
 export interface CreateBookmarkCollectionInput {
@@ -39,14 +39,6 @@ export interface BookmarkCollectionMessageResponse {
 
 export const MAX_COLLECTIONS_PER_USER = 50;
 export const MAX_COLLECTION_NAME_LENGTH = 50;
-
-function query(params?: PaginationParams): string {
-  const search = new URLSearchParams();
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  const value = search.toString();
-  return value ? `?${value}` : '';
-}
 
 export function listBookmarkCollections(token: string): Promise<BookmarkCollectionListResponse> {
   return api.get<BookmarkCollectionListResponse>('/api/bookmark-collections', token);
@@ -94,11 +86,11 @@ export function deleteBookmarkCollection(
 
 export function listBookmarkCollectionThreads(
   id: number | string,
-  params: PaginationParams = {},
+  params: CursorParams = {},
   token: string
 ): Promise<BookmarkCollectionThreadsResponse> {
   return api.get<BookmarkCollectionThreadsResponse>(
-    `/api/bookmark-collections/${id}/threads${query(params)}`,
+    `/api/bookmark-collections/${id}/threads${cursorQuery(params)}`,
     token
   );
 }

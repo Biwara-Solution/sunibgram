@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore';
 
 const POLL_INTERVAL_MS = 180_000; // 3 minutes
 
-// Polls the "new posts" count for the For You feed. `sinceId` is the max loaded thread id;
+// Polls the "new posts" count for the For You feed. `sinceId` comes with the first page;
 // `active` gates polling to when the For You tab is showing.
 export function useFeedNewCount(sinceId: number, active: boolean): number {
   const token = useAuthStore((state) => state.token);

@@ -1,5 +1,5 @@
 import { api } from '../api';
-import type { PaginatedFeedResponse } from './threads';
+import { cursorQuery, type CursorParams, type PaginatedFeedResponse } from './threads';
 
 // ── Backend response shapes ──────────────────────────────────────────────────
 
@@ -137,11 +137,6 @@ export interface EventFeedFilter {
 export interface EventShareResult {
   shareableLink: string;
   shareCount: number;
-}
-
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
 }
 
 // ── Mappers ──────────────────────────────────────────────────────────────────
@@ -296,24 +291,14 @@ export async function getMyEvents(token: string, status?: string, name?: string)
   }));
 }
 
-export function getOfficialEventPosts(
-  id: string,
-  params: PaginationParams,
-  token: string
-): Promise<PaginatedFeedResponse> {
-  const qs = new URLSearchParams({ filter: 'official' });
-  if (params.page !== undefined) qs.set('page', String(params.page));
-  if (params.limit !== undefined) qs.set('limit', String(params.limit));
-  return api.get<PaginatedFeedResponse>(`/api/events/${id}/threads?${qs.toString()}`, token);
-}
+export type EventPostMode = 'official' | 'discussion';
 
-export function getEventDiscussion(
+export function getEventPosts(
   id: string,
-  params: PaginationParams,
+  mode: EventPostMode,
+  params: CursorParams,
   token: string
 ): Promise<PaginatedFeedResponse> {
-  const qs = new URLSearchParams({ filter: 'unofficial' });
-  if (params.page !== undefined) qs.set('page', String(params.page));
-  if (params.limit !== undefined) qs.set('limit', String(params.limit));
-  return api.get<PaginatedFeedResponse>(`/api/events/${id}/threads?${qs.toString()}`, token);
+  const filter = mode === 'official' ? 'official' : 'unofficial';
+  return api.get<PaginatedFeedResponse>(`/api/events/${id}/threads${cursorQuery(params, { filter })}`, token);
 }

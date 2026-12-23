@@ -114,7 +114,7 @@ func InvalidateEventCounterCaches(c *cache.Cache, eventID string) {
 	}
 	ctx := context.Background()
 	_ = c.Delete(ctx, EventIDKey(eventID))
-	_ = c.InvalidateTags(ctx, EventListsTag(), EventThreadsByEventTag(eventID))
+	_ = c.InvalidateTag(ctx, EventListsTag())
 }
 
 func EventIDKey(id string) string {

@@ -12,17 +12,3 @@ func InvalidateExploreCache(ctx context.Context, c *cache.Cache) {
 	}
 	_ = c.InvalidateTag(ctx, ExploreGlobalTag())
 }
-
-func InvalidateExplorePostCaches(ctx context.Context, c *cache.Cache) {
-	if c == nil {
-		return
-	}
-	_ = c.InvalidateTags(ctx, ExploreTopTag(), ExploreLatestTag())
-}
-
-func InvalidateExploreTopCache(ctx context.Context, c *cache.Cache) {
-	if c == nil {
-		return
-	}
-	_ = c.InvalidateTag(ctx, ExploreTopTag())
-}

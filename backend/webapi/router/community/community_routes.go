@@ -36,8 +36,6 @@ func RegisterCommunityRoutes(
 	//community threads (static paths before /:id wildcard)
 	communities.Get("/me/threads", communityThreadCtrl.GetMyCommunityThreads)
 	communities.Get("/threads", communityThreadCtrl.GetAllCommunityThreads)
-	communities.Get("/threads/top", communityThreadCtrl.GetCommunityThreadTopByName)
-	communities.Get("/threads/latest", communityThreadCtrl.GetCommunityThreadLatestByName)
 
 	communities.Get("/:id", communityCtrl.GetByID)
 	communities.Get("/:id/about", communityCtrl.GetAbout)
@@ -60,9 +58,7 @@ func RegisterCommunityRoutes(
 	communities.Post("/:id/requests/:userId/approve", requestCtrl.Approve)
 	communities.Post("/:id/requests/:userId/decline", requestCtrl.Decline)
 	communities.Post("/:communityID/threads", communityThreadCtrl.CreateCommunityThread)
-	communities.Get("/:id/threads/sort", communityThreadCtrl.GetCommunityThreadsBySort)
-	communities.Get("/:id/threads/top", communityThreadCtrl.GetCommunityThreadTop)
-	communities.Get("/:id/threads/latest", communityThreadCtrl.GetCommunityThreadLatest)
+	communities.Get("/:id/threads", communityThreadCtrl.GetCommunityThreads)
 	communities.Get("/:id/threads/media", communityThreadCtrl.GetCommunityThreadMedia)
 
 	//community thread pin

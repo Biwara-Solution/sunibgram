@@ -473,7 +473,7 @@ export function PostComposer({ placeholder = 'What is happening?!', parentId, fo
           is_pin: false,
         };
 
-        queryClient.setQueriesData<{ pages: Array<{ data: ThreadItem[]; meta: { total: number } }> } | undefined>(
+        queryClient.setQueriesData<{ pages: Array<{ data: ThreadItem[] }> } | undefined>(
           { queryKey: ['threads', 'feed'] },
           (old) => {
             if (!old?.pages?.[0]) return old;
@@ -481,7 +481,7 @@ export function PostComposer({ placeholder = 'What is happening?!', parentId, fo
             return {
               ...old,
               pages: [
-                { ...firstPage, data: [optimisticThread, ...firstPage.data], meta: { ...firstPage.meta, total: firstPage.meta.total + 1 } },
+                { ...firstPage, data: [optimisticThread, ...firstPage.data] },
                 ...old.pages.slice(1),
               ],
             };

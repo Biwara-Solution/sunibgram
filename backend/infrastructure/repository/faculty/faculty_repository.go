@@ -170,31 +170,6 @@ func (r *facultyRepository) invalidateFacultyAuthorResponses() {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global", "reports:all")
-	// Per-family global tags. Faculty rename affects every cached thread/feed
-	// that snapshots the renamed faculty name in author/embedded metadata.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadChainGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	// thread:id:*, thread:userfeed/usermedia:*, feed:foryou:*,
-	// <interaction>:user:*, reports:id:* — no global tag (would add a SADD on
-	// every per-thread / per-user / per-list write). Faculty rename is an
-	// admin op (very rare), SCAN is acceptable for these surfaces.
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:id:*",
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-		"bookmarks:user:*",
-		"likes:user:*",
-		"reposts:user:*",
-		"reports:id:*",
-	)
+	_ = r.cache.Delete(ctx, "reports:all")
+	_ = r.cache.DeleteByPatterns(ctx, "reports:id:*")
 }

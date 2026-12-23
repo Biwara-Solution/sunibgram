@@ -37,16 +37,10 @@ func (s *UserSettingsService) UpdateUserSetting(ctx context.Context, userID uint
 	if existing != nil && existing.UserID != userID {
 		return errors.New("only the owner can update this setting")
 	}
-	if err := s.settingsRepo.UpdateUserSetting(ctx, &usersettingsmodel.UserSettings{
+	return s.settingsRepo.UpdateUserSetting(ctx, &usersettingsmodel.UserSettings{
 		UserID:    userID,
 		IsPrivate: isPrivate,
-	}); err != nil {
-		return err
-	}
-	if s.threadRepo != nil {
-		s.threadRepo.InvalidateUserFeedCaches(ctx, userID)
-	}
-	return nil
+	})
 }
 
 func (s *UserSettingsService) UpdateUserTheme(ctx context.Context, userID uint, theme string) error {

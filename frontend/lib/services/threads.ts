@@ -21,6 +21,12 @@ export interface PaginationParams {
   q?: string;
 }
 
+/** How to read a list of posts: start at the top, or continue where the last page ended. */
+export interface CursorParams {
+  cursor?: string;
+  limit?: number;
+}
+
 export interface ThreadMediaResponse {
   media_id: number;
   url: string;
@@ -152,17 +158,18 @@ export interface FeedMeta {
   total: number;
   page: number;
   limit: number;
-  /**
-   * Highest feed-eligible thread id at request time. Sent only on the For You
-   * feed's page 1. The client freezes it as the "new posts" watermark so the
-   * banner count starts at 0 on a fresh load. Absent on other feeds / pages.
-   */
-  max_thread_id?: number;
+}
+
+export interface PostListMeta {
+  /** Missing on the last page. */
+  next_cursor?: string;
+  /** For You, first page only: the newest post at that moment. Later posts count as new. */
+  last_id?: number;
 }
 
 export interface PaginatedFeedResponse {
   data: FeedItemResponse[];
-  meta: FeedMeta;
+  meta: PostListMeta;
 }
 
 export type ThreadListResponse = PaginatedFeedResponse;
@@ -191,22 +198,10 @@ export interface ThreadMutationParams {
   eventId?: string;
 }
 
-export const DEFAULT_THREAD_CHAIN_PARAMS: Required<Pick<PaginationParams, 'page' | 'limit'>> = {
-  page: 1,
-  limit: 10,
-};
-
-function query(params?: PaginationParams): string {
-  const search = new URLSearchParams();
-  if (params?.page !== undefined) {
-    search.set('page', String(params.page));
-  }
-  if (params?.limit !== undefined) {
-    search.set('limit', String(params.limit));
-  }
-  if (params?.q !== undefined && params.q !== '') {
-    search.set('q', params.q);
-  }
+export function cursorQuery(params: CursorParams = {}, extra: Record<string, string> = {}): string {
+  const search = new URLSearchParams(extra);
+  if (params.cursor) search.set('cursor', params.cursor);
+  if (params.limit) search.set('limit', String(params.limit));
   const value = search.toString();
   return value ? `?${value}` : '';
 }
@@ -248,68 +243,40 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   return formData;
 }
 
-export function getThreads(params: PaginationParams = {}, token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads${query(params)}`, token);
+export function getThreads(params: CursorParams = {}, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/threads${cursorQuery(params)}`, token);
 }
 
 export interface FeedNewCountResponse {
   count: number;
 }
 
-// Count of For You feed threads created after the given thread id (sinceId = max loaded id).
+/** How many posts came after sinceId, up to 100. */
 export function getFeedNewCount(sinceId: number, token: string): Promise<FeedNewCountResponse> {
   return api.get<FeedNewCountResponse>(`/api/threads/feed/new-count?since_id=${sinceId}`, token);
 }
 
-// Resets the caller's For You feed seed so the next GET returns a reshuffled order. Returns 204.
-export function refreshFeed(token: string): Promise<void> {
-  return api.post<void>('/api/threads/feed/refresh', undefined, token);
-}
-
-// Fetches new For You threads with thread_id > sinceId, newest-first. Used by
-// the "Show N new posts" banner — frontend prepends these onto the existing
-// feed instead of triggering /feed/refresh (which reshuffles and can surface
-// older threads, immediately re-triggering the banner).
-export function getFeedSince(
-  sinceId: number,
-  token: string,
-  limit = 50,
-): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(
-    `/api/threads/feed/since?since_id=${sinceId}&limit=${limit}`,
-    token,
-  );
-}
-
 export function getFollowingThreads(
-  params: PaginationParams = {},
+  params: CursorParams = {},
   token: string
 ): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/following${query(params)}`, token);
+  return api.get<ThreadListResponse>(`/api/threads/following${cursorQuery(params)}`, token);
 }
 
 export function getFacultyThreads(
   facultyId: number | string,
-  params: PaginationParams = {},
+  params: CursorParams = {},
   token: string
 ): Promise<ThreadListResponse> {
-  const search = new URLSearchParams();
-  search.set('faculty_id', String(facultyId));
-  if (params.page !== undefined) search.set('page', String(params.page));
-  if (params.limit !== undefined) search.set('limit', String(params.limit));
-  return api.get<ThreadListResponse>(`/api/threads/faculty?${search.toString()}`, token);
+  return api.get<ThreadListResponse>(`/api/threads/faculty${cursorQuery(params, { faculty_id: String(facultyId) })}`, token);
 }
 
-export function getMyThreads(userId: number | string, params: PaginationParams = {}, token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/user/${userId}${query(params)}`, token);
+export function getMyThreads(userId: number | string, params: CursorParams = {}, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/threads/user/${userId}${cursorQuery(params)}`, token);
 }
 
-export function getMyReplies(userId: number | string, params: PaginationParams = {}, token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/user/${userId}/replies${query(params)}`, token);
-}
-
-export function getMyMediaThreads(userId: number | string, params: PaginationParams = {}, token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/user/${userId}/media${query(params)}`, token);
+export function getMyReplies(userId: number | string, params: CursorParams = {}, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/threads/user/${userId}/replies${cursorQuery(params)}`, token);
 }
 
 export function getThread(id: number | string, token: string): Promise<ThreadResponse> {
@@ -322,10 +289,10 @@ export function getThreadFeed(id: number | string, token: string): Promise<FeedI
 
 export function getThreadChain(
   id: number | string,
-  params: PaginationParams = DEFAULT_THREAD_CHAIN_PARAMS,
+  params: CursorParams = {},
   token: string
 ): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/threads/${id}/chain${query(params)}`, token);
+  return api.get<ThreadListResponse>(`/api/threads/${id}/chain${cursorQuery(params)}`, token);
 }
 
 export function createThread(params: ThreadMutationParams, token: string): Promise<ThreadResponse> {
@@ -404,10 +371,6 @@ export function unrepostThread(id: number | string, token: string): Promise<Thre
 
 export function pinThread(id: number | string, token: string): Promise<ThreadMessageResponse> {
   return api.post<ThreadMessageResponse>(`/api/threads/${id}/pin`, undefined, token);
-}
-
-export function getPins(token: string): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>('/api/pins', token);
 }
 
 export function getLikes(token: string): Promise<ThreadListResponse> {

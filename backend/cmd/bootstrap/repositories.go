@@ -121,7 +121,6 @@ type Repositories struct {
 	UserBlock                   userblockrepoiface.IUserBlockRepository
 	NotificationUserMute        notificationusermuterepoiface.INotificationUserMuteRepository
 	Thread                      threadrepoiface.IThreadRepository
-	ThreadPatchCount            func(uint, string, int)
 	Event                       eventrepoiface.IEventRepository
 	EventReview                 eventreviewrepoiface.IEventReviewRepository
 	Hashtag                     hashtagrepoiface.IHashtagRepository
@@ -166,7 +165,7 @@ type Repositories struct {
 
 func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 	w, r := db.Write, db.Read
-	threadRepo, patchCount := threadrepo.NewThreadRepository(w, r, c)
+	threadRepo := threadrepo.NewThreadRepository(w, r, c)
 	return &Repositories{
 		Cache:                       cacherepo.NewCacheRepository(c),
 		Role:                        rolerepo.NewRoleRepository(w, r),
@@ -180,16 +179,15 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		UserBlock:                   userblockrepo.NewUserBlockRepository(w, r, c),
 		NotificationUserMute:        notificationusermuterepo.NewNotificationUserMuteRepository(w, r, c),
 		Thread:                      threadRepo,
-		ThreadPatchCount:            patchCount,
 		Event:                       eventrepo.NewEventRepository(w, r, c),
 		EventReview:                 eventreviewrepo.NewEventReviewRepository(w, r),
 		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r),
 		Explore:                     explorerepo.NewExploreRepository(r, c),
 		ThreadMedia:                 threadmediarepo.NewThreadMediaRepository(w, r, c),
-		Like:                        likerepo.NewLikeRepository(w, r, c, patchCount),
-		Bookmark:                    bookmarkrepo.NewBookmarkRepository(w, r, c, patchCount),
+		Like:                        likerepo.NewLikeRepository(w, r, c),
+		Bookmark:                    bookmarkrepo.NewBookmarkRepository(w, r, c),
 		BookmarkCollection:          bookmarkcollectionrepo.NewBookmarkCollectionRepository(w, r),
-		ThreadPin:                   threadpinrepo.NewThreadPinRepository(w, r, c),
+		ThreadPin:                   threadpinrepo.NewThreadPinRepository(w, r),
 		Category:                    categoryrepo.NewCategoryRepository(w, r, c),
 		Violation:                   violationrepo.NewViolationRepository(w, r),
 		Report:                      reportrepo.NewReportRepository(w, r),

@@ -1,10 +1,7 @@
 package bookmarkcollectionrepoiface
 
 import (
-	"time"
-
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
 type IBookmarkCollectionRepository interface {
@@ -20,5 +17,4 @@ type IBookmarkCollectionRepository interface {
 	RemoveItem(collectionID, threadID uint) error
 	RemoveItemsByBookmark(userID, threadID uint) error
 	ItemExists(collectionID, threadID uint) (bool, error)
-	FindThreadsByCollection(collectionID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error)
 }

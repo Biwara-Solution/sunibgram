@@ -3,6 +3,7 @@
 import { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CreatePostBox } from '@/components/shared/CreatePostBox';
+import { useQueryClient } from '@tanstack/react-query';
 import { ThreadCard } from '@/components/thread/ThreadCard';
 import { ThreadCardSkeleton } from '@/components/thread/skeletons/ThreadCardSkeleton';
 import { NewPostsBanner } from '@/components/thread/NewPostsBanner';
@@ -10,18 +11,14 @@ import { useFollowingThreads } from '@/hooks/useFollowingThreads';
 import { useThreads } from '@/hooks/useThreads';
 import { useFacultyThreads } from '@/hooks/useFacultyThreads';
 import { useFeedNewCount } from '@/hooks/useFeedNewCount';
-import { useShowNewPosts } from '@/hooks/useShowNewPosts';
 import { usePinnedCommunities, useCommunityThreadsBySort } from '@/hooks/useCommunities';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import type { ThreadItem } from '@/lib/services/threads';
 
 type CommunitySort = 'latest' | 'top' | 'likes';
 
-// Offset-paginated feeds can return the same thread in two pages when the
-// underlying list shifts between page fetches (seed reshuffle on refresh,
-// a deleted thread, periodic feed_score recompute). Duplicate thread.ids
-// become duplicate React keys, which leaves the duped card unclickable.
-// Dedupe by id, keeping first occurrence, before rendering.
+// A post can come back when the server had to rank the feed again in the middle of a visit.
+// Two cards with the same key break the page, so only the first one stays.
 function dedupeThreads(threads: ThreadItem[]): ThreadItem[] {
   const seen = new Set<number>();
   const out: ThreadItem[] = [];
@@ -169,43 +166,13 @@ export default function HomePage() {
   const activeThreads = dedupeThreads(activeQuery.data?.pages.flatMap((p) => p.data) ?? []);
   const pinnedCommunities = pinnedCommunitiesQuery.data?.data ?? [];
 
-  // For You "new posts" banner watermark.
-  // sinceId is the highest feed-eligible thread id that existed when the feed first
-  // loaded, captured ONCE from page 1's meta.max_thread_id (the backend computes the
-  // true global max — page-1 ordering is fresh/feed_score, not id, so we cannot derive
-  // it from the visible threads). Frozen for the session and only ever advanced, never
-  // decreased: the count of thread_id > sinceId is therefore 0 on a fresh load and grows
-  // only for posts created afterward. Advancing on banner click (below) prevents the just-
-  // prepended posts from re-triggering the banner.
-  const forYouThreads = dedupeThreads(threadsQuery.data?.pages.flatMap((p) => p.data) ?? []);
-  const sessionMaxIdRef = useRef(0);
-  const [sinceId, setSinceId] = useState(0);
-  const feedMaxThreadId = threadsQuery.data?.pages[0]?.meta.max_thread_id ?? 0;
-  useEffect(() => {
-    // Seed the watermark from page 1 once. Guard on ref so a later refetch with a
-    // higher max_thread_id (e.g. background poll) does not silently swallow new posts.
-    if (feedMaxThreadId > 0 && sessionMaxIdRef.current === 0) {
-      sessionMaxIdRef.current = feedMaxThreadId;
-      setSinceId(feedMaxThreadId);
-    }
-  }, [feedMaxThreadId]);
+  const queryClient = useQueryClient();
+  const newCount = useFeedNewCount(threadsQuery.data?.pages[0]?.meta.last_id ?? 0, isForYou);
 
-  const newCount = useFeedNewCount(sinceId, isForYou);
-  const showNewPosts = useShowNewPosts();
-
+  // New posts wait until the reader asks for them. Then the feed starts again from the top.
   function handleShowNew() {
-    if (showNewPosts.isPending) return;
-    showNewPosts.mutate(sinceId, {
-      onSuccess: (result) => {
-        // Advance the watermark past the just-prepended posts so the next poll counts
-        // only threads newer than these. Never decrease.
-        if (result.maxId > sessionMaxIdRef.current) {
-          sessionMaxIdRef.current = result.maxId;
-          setSinceId(result.maxId);
-        }
-      },
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
+    void queryClient.resetQueries({ queryKey: ['threads', 'feed'], exact: true });
   }
 
   const sentinelRef = useRef<HTMLDivElement>(null);

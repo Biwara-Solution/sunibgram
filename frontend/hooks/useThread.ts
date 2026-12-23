@@ -1,17 +1,15 @@
 'use client';
 
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   type ThreadItem,
   type ThreadResponse,
-  type ThreadListResponse,
   getThread,
   getThreadFeed,
   getThreadChain,
 } from '@/lib/services/threads';
 import { useAuthStore } from '@/stores/authStore';
-
-const REPLIES_PAGE_SIZE = 20;
+import { usePostList } from './usePostList';
 
 export interface ThreadDetailData {
   root: ThreadItem;
@@ -67,20 +65,11 @@ export function useThreadChain(id: number | string): ThreadChainResult {
   const isRepost = thread?.type === 'REPOST' && thread?.original_thread_id != null;
   const effectiveId = isRepost ? thread!.original_thread_id! : numericId;
 
-  const repliesQuery = useInfiniteQuery<ThreadListResponse>({
-    queryKey: ['thread-replies', id],
-    queryFn: ({ pageParam }) => {
-      if (!token) throw new Error('Authentication token is required.');
-      const page = typeof pageParam === 'number' ? pageParam : 1;
-      return getThreadChain(id, { page, limit: REPLIES_PAGE_SIZE }, token);
-    },
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((sum, p) => sum + p.data.length, 0);
-      return loaded < lastPage.meta.total ? allPages.length + 1 : undefined;
-    },
-    enabled: !!token && hasValidId,
-  });
+  const repliesQuery = usePostList(
+    ['thread-replies', id],
+    (params, authToken) => getThreadChain(id, params, authToken),
+    hasValidId
+  );
 
   let root: ThreadItem | undefined;
   if (thread) {

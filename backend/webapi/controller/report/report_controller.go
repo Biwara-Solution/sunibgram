@@ -8,16 +8,10 @@ import (
 
 	reportmodel "github.com/sunibgram/domain/model/report"
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
-	likesvciface "github.com/sunibgram/domain/service/like"
 	reportsvciface "github.com/sunibgram/domain/service/report"
-	threadsvciface "github.com/sunibgram/domain/service/thread"
-	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
-	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	categoryctrl "github.com/sunibgram/webapi/controller/category"
-	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	userprofilectrl "github.com/sunibgram/webapi/controller/user_profile"
 	violationctrl "github.com/sunibgram/webapi/controller/violation"
 	utils "github.com/sunibgram/webapi/dto/_shared"
@@ -27,33 +21,13 @@ import (
 )
 
 type ReportController struct {
-	reportService   reportsvciface.IReportService
-	mediaService    threadmediasvciface.IThreadMediaService
-	likeService     likesvciface.ILikeService
-	bookmarkService bookmarksvciface.IBookmarkService
-	threadService   threadsvciface.IThreadService
-	pollService     threadpollsvciface.IThreadPollService
-	profileService  userprofilesvciface.IUserProfileService
+	reportService  reportsvciface.IReportService
+	profileService userprofilesvciface.IUserProfileService
+	posts          ctrlshared.Posts
 }
 
-func NewReportController(
-	reportService reportsvciface.IReportService,
-	mediaService threadmediasvciface.IThreadMediaService,
-	likeService likesvciface.ILikeService,
-	bookmarkService bookmarksvciface.IBookmarkService,
-	threadService threadsvciface.IThreadService,
-	pollService threadpollsvciface.IThreadPollService,
-	profileService userprofilesvciface.IUserProfileService,
-) *ReportController {
-	return &ReportController{
-		reportService:   reportService,
-		mediaService:    mediaService,
-		likeService:     likeService,
-		bookmarkService: bookmarkService,
-		threadService:   threadService,
-		pollService:     pollService,
-		profileService:  profileService,
-	}
+func NewReportController(reportService reportsvciface.IReportService, profileService userprofilesvciface.IUserProfileService, posts ctrlshared.Posts) *ReportController {
+	return &ReportController{reportService: reportService, profileService: profileService, posts: posts}
 }
 
 func (c *ReportController) Create(ctx *fiber.Ctx) error {
@@ -126,7 +100,10 @@ func (c *ReportController) toReportedThreadGroups(groups []reportmodel.ReportedT
 	for i, g := range groups {
 		threads[i] = g.Thread
 	}
-	feedByID := c.buildFeedItems(threads)
+	feedByID := make(map[uint]threaddto.FeedItemResponse, len(threads))
+	for _, item := range c.posts.Items(threads, nil, 0) {
+		feedByID[item.ID] = item
+	}
 
 	for _, g := range groups {
 		item, ok := feedByID[g.ThreadID]
@@ -154,51 +131,6 @@ func (c *ReportController) toReportedUserGroups(groups []reportmodel.ReportedUse
 			ReportCount: g.ReportCount,
 			Reports:     toReportResponses(g.Reports),
 		})
-	}
-	return out
-}
-
-// buildFeedItems hydrates full FeedItemResponse (media, poll, author) for the
-// given threads via the shared FeedBuilder, keyed by thread ID. Viewer is nil
-// (admin moderation view) so per-viewer flags resolve to false.
-func (c *ReportController) buildFeedItems(threads []threadmodel.Thread) map[uint]threaddto.FeedItemResponse {
-	allIDs := make([]uint, 0, len(threads)*2)
-	for _, t := range threads {
-		allIDs = append(allIDs, t.ThreadID)
-		if t.OriginalThread != nil {
-			allIDs = append(allIDs, t.OriginalThread.ThreadID)
-		}
-	}
-	mediaByThread := ctrlshared.LoadThreadMediaByID(c.mediaService, allIDs)
-
-	fb := ctrlshared.NewFeedBuilder(c.mediaService, c.likeService, c.bookmarkService, c.threadService, nil, c.profileService, c.pollService, nil)
-	fb.LoadAvatarsForUserIDs(threadctrl.ThreadUserIDs(threads))
-
-	pollIDs := make([]uint, 0, len(threads))
-	for i := range threads {
-		t := &threads[i]
-		if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
-			pollIDs = append(pollIDs, t.OriginalThread.ThreadID)
-		} else {
-			pollIDs = append(pollIDs, t.ThreadID)
-		}
-	}
-	fb.LoadPollsForThreadIDs(pollIDs)
-
-	data := make([]threaddto.FeedItemResponse, len(threads))
-	for i := range threads {
-		t := threads[i]
-		mediaID := t.ThreadID
-		if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
-			mediaID = t.OriginalThread.ThreadID
-		}
-		data[i] = fb.ToFeedItem(&t, mediaByThread[mediaID])
-	}
-	ctrlshared.EnsureFalseFeedViewerFlags(data)
-
-	out := make(map[uint]threaddto.FeedItemResponse, len(data))
-	for _, item := range data {
-		out[item.ID] = item
 	}
 	return out
 }

@@ -1,7 +1,7 @@
 package bookmarkcollectionsvciface
 
 import (
-	"time"
+	"context"
 
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
 	threadmodel "github.com/sunibgram/domain/model/thread"
@@ -16,5 +16,5 @@ type IBookmarkCollectionService interface {
 
 	AddThread(userID, collectionID, threadID uint) error
 	RemoveThread(userID, collectionID, threadID uint) error
-	ListThreads(userID, collectionID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error)
+	ListThreads(ctx context.Context, userID, collectionID uint, cursor string, limit int) (*threadmodel.Page, error)
 }

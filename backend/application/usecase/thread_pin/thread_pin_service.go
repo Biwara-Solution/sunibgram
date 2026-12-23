@@ -51,15 +51,10 @@ func (s *ThreadPinService) Unpin(userID, threadID uint) error {
 	return s.threadPinRepo.Unpin(userID, threadID)
 }
 
-func (s *ThreadPinService) IsPinned(userID, threadID uint) bool {
-	ok, _ := s.threadPinRepo.ExistsPin(userID, threadID)
-	return ok
-}
-
-func (s *ThreadPinService) ArePinnedFor(userID uint, threadIDs []uint) (map[uint]bool, error) {
-	return s.threadPinRepo.ArePinnedFor(userID, threadIDs)
-}
-
-func (s *ThreadPinService) AllPinnedThreadIDs(userID uint) ([]uint, error) {
-	return s.threadPinRepo.AllPinnedThreadIDs(userID)
+func (s *ThreadPinService) PinnedThreadID(userID uint) (uint, error) {
+	pin, err := s.threadPinRepo.FindPinnedByUserID(userID)
+	if err != nil || pin == nil {
+		return 0, err
+	}
+	return pin.ThreadID, nil
 }

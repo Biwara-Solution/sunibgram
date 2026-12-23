@@ -26,7 +26,7 @@ type IEventService interface {
 	DeclineEvent(id, adminID, reason string) error
 	RequestRevision(id, adminID, note string) error
 	Delete(ctx context.Context, id string) error
-	GetThreads(ctx context.Context, requesterID *uint, id, filter, sort string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
+	GetThreads(ctx context.Context, viewerID uint, id, filter, sort, cursor string, limit int) (*threadmodel.Page, error)
 	GetURL(objectName string) string
 	GeneratePresignedAttachmentURL(ctx context.Context, objectName string) (string, error)
 }

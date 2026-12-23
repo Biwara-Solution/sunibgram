@@ -292,8 +292,13 @@ func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error
 		Type:             threadmodel.ThreadTypeRepost,
 		Content:          "",
 		OriginalThreadID: &original.ThreadID,
+		CommunityID:      original.CommunityID,
 	}
 	if err := s.threadRepo.Save(repost); err != nil {
+		// Two taps at once: the database keeps one repost, so the second tap is already done.
+		if done, checkErr := s.threadRepo.ExistsRepost(userID, threadID); checkErr == nil && done {
+			return nil
+		}
 		return err
 	}
 	if s.hashtagRepo != nil {
@@ -328,15 +333,6 @@ func (s *ThreadService) Unrepost(ctx context.Context, userID, threadID uint) err
 		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
 	return nil
-}
-
-func (s *ThreadService) IsReposted(userID, threadID uint) bool {
-	ok, _ := s.threadRepo.ExistsRepost(userID, threadID)
-	return ok
-}
-
-func (s *ThreadService) AreThreadsReposted(userID uint, threadIDs []uint) (map[uint]bool, error) {
-	return s.threadRepo.AreThreadsReposted(userID, threadIDs)
 }
 
 func (s *ThreadService) enforceReplyPermission(parent *threadmodel.Thread, rootID *uint, replierID uint) error {

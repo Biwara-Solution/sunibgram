@@ -54,31 +54,11 @@ function upsertThreadList(current: ThreadListResponse, thread: ThreadItem): Thre
     };
   }
 
-  return {
-    ...current,
-    data: [thread, ...current.data],
-    meta: {
-      ...current.meta,
-      total: current.meta.total + 1,
-    },
-  };
+  return { ...current, data: [thread, ...current.data] };
 }
 
 function removeFromThreadList(current: ThreadListResponse, threadId: number): ThreadListResponse {
-  const nextData = current.data.filter((item) => item.id !== threadId);
-
-  if (nextData.length === current.data.length) {
-    return current;
-  }
-
-  return {
-    ...current,
-    data: nextData,
-    meta: {
-      ...current.meta,
-      total: Math.max(0, current.meta.total - 1),
-    },
-  };
+  return { ...current, data: current.data.filter((item) => item.id !== threadId) };
 }
 
 function updateLikesState(thread: ThreadItem, isLiked: boolean): ThreadItem {

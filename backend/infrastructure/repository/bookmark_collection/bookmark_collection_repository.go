@@ -1,14 +1,11 @@
 package bookmarkcollectionrepo
 
 import (
+	"gorm.io/gorm"
 	"time"
 
-	"gorm.io/gorm"
-
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 	bookmarkcollectionrepoiface "github.com/sunibgram/domain/repository/bookmark_collection"
-	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 )
 
 type bookmarkCollectionRepository struct {
@@ -130,58 +127,4 @@ func (r *bookmarkCollectionRepository) ItemExists(collectionID, threadID uint) (
 		Where("collection_id = ? AND thread_id = ?", collectionID, threadID).
 		Limit(1).Scan(&exists).Error
 	return exists, err
-}
-
-func (r *bookmarkCollectionRepository) FindThreadsByCollection(collectionID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error) {
-	type row struct {
-		ThreadID  uint
-		CreatedAt time.Time
-	}
-
-	var total int64
-	if err := r.readDB.Model(&bookmarkcollectionmodel.BookmarkCollectionItem{}).
-		Where("collection_id = ?", collectionID).Count(&total).Error; err != nil {
-		return nil, nil, 0, err
-	}
-
-	var rows []row
-	offset := (page - 1) * limit
-	if err := r.readDB.Model(&bookmarkcollectionmodel.BookmarkCollectionItem{}).
-		Select("thread_id, created_at").
-		Where("collection_id = ?", collectionID).
-		Order("created_at DESC").
-		Offset(offset).Limit(limit).
-		Scan(&rows).Error; err != nil {
-		return nil, nil, total, err
-	}
-	if len(rows) == 0 {
-		return nil, nil, total, nil
-	}
-
-	ids := make([]uint, len(rows))
-	timeMap := make(map[uint]time.Time, len(rows))
-	for i, x := range rows {
-		ids[i] = x.ThreadID
-		timeMap[x.ThreadID] = x.CreatedAt
-	}
-
-	var threads []threadmodel.Thread
-	if err := threadrepo.PreloadThreadDetails(r.readDB).
-		Where("threads.thread_id IN ?", ids).Find(&threads).Error; err != nil {
-		return nil, nil, total, err
-	}
-
-	tmap := make(map[uint]threadmodel.Thread, len(threads))
-	for _, t := range threads {
-		tmap[t.ThreadID] = t
-	}
-	sorted := make([]threadmodel.Thread, 0, len(ids))
-	stamps := make([]time.Time, 0, len(ids))
-	for _, id := range ids {
-		if t, ok := tmap[id]; ok {
-			sorted = append(sorted, t)
-			stamps = append(stamps, timeMap[id])
-		}
-	}
-	return sorted, stamps, total, nil
 }

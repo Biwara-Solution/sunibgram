@@ -49,8 +49,7 @@ function isThreadListResponse(value: unknown): value is ThreadListResponse {
   return (
     isRecord(value) &&
     Array.isArray(value.data) &&
-    isRecord(value.meta) &&
-    typeof value.meta.total === 'number'
+    isRecord(value.meta)
   );
 }
 

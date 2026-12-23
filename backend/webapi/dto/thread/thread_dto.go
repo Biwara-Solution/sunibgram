@@ -131,27 +131,32 @@ type FeedItemResponse struct {
 	Stats              FeedStats                            `json:"stats"`
 	Media              []threadmediadto.ThreadMediaResponse `json:"media"`
 	Poll               *threadpolldto.PollResponse          `json:"poll,omitempty"`
-	IsLiked            *bool                                `json:"is_liked,omitempty"`
-	IsBookmarked       *bool                                `json:"is_bookmarked,omitempty"`
-	IsReposted         *bool                                `json:"is_reposted,omitempty"`
-	IsPinned           *bool                                `json:"is_pin,omitempty"`
+	IsLiked            bool                                 `json:"is_liked"`
+	IsBookmarked       bool                                 `json:"is_bookmarked"`
+	IsReposted         bool                                 `json:"is_reposted"`
+	IsPinned           bool                                 `json:"is_pin,omitempty"`
 	PinnedByAdmin      *bool                                `json:"pinned_by_admin,omitempty"`
 	PinnedByEventAdmin *bool                                `json:"pinned_by_event_admin,omitempty"`
 }
 
+// FeedMeta describes one page of a list with page numbers.
 type FeedMeta struct {
 	Total int64 `json:"total"`
 	Page  int   `json:"page"`
 	Limit int   `json:"limit"`
-	// MaxThreadID is the highest feed-eligible thread id at request time. Sent only
-	// on the For You feed's page 1 so the client can freeze a "new posts" watermark
-	// that starts the banner count at 0 on a fresh load. Omitted (0) elsewhere.
-	MaxThreadID uint `json:"max_thread_id,omitempty"`
+}
+
+// PostListMeta says how a list of posts continues. NextCursor is missing on the last page.
+type PostListMeta struct {
+	NextCursor string `json:"next_cursor,omitempty"`
+	// LastID is the newest post when the first For you page was made. The app asks
+	// /threads/feed/new-count what came after it.
+	LastID uint `json:"last_id,omitempty"`
 }
 
 type PaginatedFeedResponse struct {
 	Data []FeedItemResponse `json:"data"`
-	Meta FeedMeta           `json:"meta"`
+	Meta PostListMeta       `json:"meta"`
 }
 
 type MediaOnlyItem struct {
@@ -161,19 +166,5 @@ type MediaOnlyItem struct {
 
 type PaginatedMediaOnlyResponse struct {
 	Data []MediaOnlyItem `json:"data"`
-	Meta FeedMeta        `json:"meta"`
-}
-
-type CommunityThreadFeedItemResponse struct {
-	FeedItemResponse
-}
-
-type PaginatedCommunityThreadResponse struct {
-	Data []CommunityThreadFeedItemResponse `json:"data"`
-	Meta FeedMeta                          `json:"meta"`
-}
-
-type CommunityThreadMediaResponse struct {
-	ThreadID uint                                 `json:"thread_id"`
-	Media    []threadmediadto.ThreadMediaResponse `json:"media"`
+	Meta PostListMeta    `json:"meta"`
 }

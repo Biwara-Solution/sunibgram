@@ -54,11 +54,6 @@ type exploreThreadRow struct {
 	Content string
 }
 
-type cachedExploreThreads struct {
-	Threads []threadmodel.Thread
-	Total   int64
-}
-
 type cachedExploreCommunities struct {
 	Communities []exploremodel.ExploreCommunityResult
 	Total       int64
@@ -101,14 +96,6 @@ func (r *exploreRepository) ExploreSearch(ctx context.Context, query string, req
 	return &result, nil
 }
 
-func (r *exploreRepository) FindTopPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error) {
-	return r.findExploreThreads(ctx, "top", query, requesterID, []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeReply), string(threadmodel.ThreadTypeRepost)}, page, limit, false, "(threads.like_count + threads.comment_count + threads.repost_count) DESC, threads.created_at DESC")
-}
-
-func (r *exploreRepository) FindLatestPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error) {
-	return r.findExploreThreads(ctx, "latest", query, requesterID, []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeReply), string(threadmodel.ThreadTypeRepost)}, page, limit, false, "threads.created_at DESC")
-}
-
 func (r *exploreRepository) FindPeople(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {
 	if limit < 1 || limit > 100 {
 		limit = DefaultRepositoryExploreLimit
@@ -136,10 +123,6 @@ func (r *exploreRepository) FindPeople(ctx context.Context, query string, reques
 	return users, nil
 }
 
-func (r *exploreRepository) FindMediaPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error) {
-	return r.findExploreThreads(ctx, "media", query, requesterID, []string{string(threadmodel.ThreadTypePost), string(threadmodel.ThreadTypeReply)}, page, limit, true, "MAX(threads.created_at) DESC")
-}
-
 func (r *exploreRepository) FindCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, int64, error) {
 	if limit < 1 || limit > 100 {
 		limit = DefaultRepositoryExploreLimit
@@ -155,7 +138,7 @@ func (r *exploreRepository) FindCommunities(ctx context.Context, query string, r
 		}
 	}
 
-	pattern := LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	base := r.readDB.WithContext(ctx).
 		Model(&communitymodel.Community{}).
 		Joins("LEFT JOIN categories ON categories.id = communities.category_id").
@@ -365,150 +348,10 @@ func clampExploreLimitOffset(limit, page int) (int, int) {
 	return limit, (page - 1) * limit
 }
 
-func (r *exploreRepository) findExploreThreads(ctx context.Context, section, query string, requesterID uint, types []string, page, limit int, mediaOnly bool, order string) ([]threadmodel.Thread, int64, error) {
-	if limit < 1 || limit > 100 {
-		limit = DefaultRepositoryExploreLimit
-	}
-	page = normalizeExplorePage(page)
-	offset := (page - 1) * limit
-
-	key := exploreThreadSectionKey(section, query, requesterID, page, limit)
-	var result cachedExploreThreads
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Threads, result.Total, nil
-		}
-	}
-
-	base := r.exploreThreadBase(ctx, query, &requesterID, types)
-	if mediaOnly {
-		base = base.Joins("JOIN thread_media ON thread_media.thread_id = threads.thread_id")
-	}
-
-	var total int64
-	var countQuery *gorm.DB
-	if mediaOnly {
-		countQuery = base.Select("COUNT(DISTINCT threads.thread_id)")
-	} else {
-		countQuery = base
-	}
-	if err := countQuery.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-
-	var ids []uint
-	var idQuery *gorm.DB
-	if mediaOnly {
-		idQuery = base.Select("threads.thread_id").Group("threads.thread_id").Order("MAX(threads.created_at) DESC")
-	} else {
-		idQuery = base.Select("threads.thread_id").Order(order)
-	}
-	if err := idQuery.Offset(offset).Limit(limit).Pluck("thread_id", &ids).Error; err != nil {
-		return nil, 0, err
-	}
-	if len(ids) == 0 {
-		result = cachedExploreThreads{Threads: []threadmodel.Thread{}, Total: total}
-		if r.cache != nil {
-			if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
-				r.registerExploreSectionTags(ctx, section, key)
-			}
-		}
-		return result.Threads, result.Total, nil
-	}
-
-	var threads []threadmodel.Thread
-	var err error
-	if mediaOnly {
-		threads, err = r.loadThreadSummariesByIDs(ctx, ids)
-	} else {
-		threads, err = r.loadThreadsByIDs(ctx, ids)
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	result = cachedExploreThreads{Threads: threads, Total: total}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
-			r.registerExploreSectionTags(ctx, section, key)
-		}
-	}
-	return result.Threads, result.Total, nil
-}
-
-// registerExploreSectionTags wires per-section tags + global. Top/latest get
-// their dedicated tag so InvalidateExploreTopCache can drop just top without
-// touching latest, search, people, communities.
-func (r *exploreRepository) registerExploreSectionTags(ctx context.Context, section, key string) {
-	r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreGlobalTag(), key)
-	switch section {
-	case "top":
-		r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreTopTag(), key)
-	case "latest":
-		r.cache.RegisterCacheKey(ctx, infrarepoShared.ExploreLatestTag(), key)
-	}
-}
-
-func (r *exploreRepository) exploreThreadBase(ctx context.Context, query string, requesterID *uint, types []string) *gorm.DB {
-	pattern := LikePattern(query)
-	db := r.readDB.WithContext(ctx).
-		Model(&threadmodel.Thread{}).
-		Joins("LEFT JOIN threads original ON original.thread_id = threads.original_thread_id").
-		Joins("LEFT JOIN communities ON communities.community_id = COALESCE(threads.community_id, original.community_id)").
-		Where("threads.type IN ?", types).
-		Where("COALESCE(threads.community_id, original.community_id) IS NULL OR communities.visibility = ?", communitymodel.CommunityVisibilityPublic).
-		Where("COALESCE(NULLIF(threads.content, ''), original.content) ILIKE ? ESCAPE '\\'", pattern)
-	return threadrepo.ApplyThreadVisibility(db, requesterID)
-}
-
-func (r *exploreRepository) loadThreadsByIDs(ctx context.Context, ids []uint) ([]threadmodel.Thread, error) {
-	var rows []threadmodel.Thread
-	if err := threadrepo.PreloadThreadDetails(r.readDB.WithContext(ctx)).
-		Where("threads.thread_id IN ?", ids).
-		Find(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	byID := make(map[uint]threadmodel.Thread, len(rows))
-	for _, row := range rows {
-		byID[row.ThreadID] = row
-	}
-
-	threads := make([]threadmodel.Thread, 0, len(ids))
-	for _, id := range ids {
-		if thread, ok := byID[id]; ok {
-			threads = append(threads, thread)
-		}
-	}
-	return threads, nil
-}
-
-func (r *exploreRepository) loadThreadSummariesByIDs(ctx context.Context, ids []uint) ([]threadmodel.Thread, error) {
-	var rows []threadmodel.Thread
-	if err := r.readDB.WithContext(ctx).
-		Select("thread_id", "user_id").
-		Where("threads.thread_id IN ?", ids).
-		Find(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	byID := make(map[uint]threadmodel.Thread, len(rows))
-	for _, row := range rows {
-		byID[row.ThreadID] = row
-	}
-
-	threads := make([]threadmodel.Thread, 0, len(ids))
-	for _, id := range ids {
-		if thread, ok := byID[id]; ok {
-			threads = append(threads, thread)
-		}
-	}
-	return threads, nil
-}
-
 const DefaultRepositoryExploreLimit = 20
 
 func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreUserResult, error) {
-	pattern := LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	viewerID := uint(0)
 	if requesterID != nil {
 		viewerID = *requesterID
@@ -554,7 +397,7 @@ func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requ
 }
 
 func (r *exploreRepository) exploreThreads(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreThreadResult, error) {
-	pattern := LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	var rows []exploreThreadRow
 	db := r.readDB.WithContext(ctx).
 		Table("threads").
@@ -592,10 +435,6 @@ func exploreSearchKey(query string, requesterID *uint, page, limit int) string {
 	return fmt.Sprintf("explore:search:%s:%d:%d:viewer:%s", exploreQueryHash(query), page, limit, viewer)
 }
 
-func exploreThreadSectionKey(section, query string, requesterID uint, page, limit int) string {
-	return fmt.Sprintf("explore:%s:%s:%d:%d:viewer:%d", section, exploreQueryHash(query), page, limit, requesterID)
-}
-
 func exploreSectionKey(section, query, viewer string, limit int) string {
 	sum := exploreQueryHash(query)
 	if section == "" {
@@ -607,12 +446,4 @@ func exploreSectionKey(section, query, viewer string, limit int) string {
 func exploreQueryHash(query string) string {
 	sum := sha1.Sum([]byte(strings.ToLower(strings.TrimSpace(query))))
 	return hex.EncodeToString(sum[:])
-}
-
-func LikePattern(query string) string {
-	query = strings.TrimSpace(query)
-	query = strings.ReplaceAll(query, `\`, `\\`)
-	query = strings.ReplaceAll(query, `%`, `\%`)
-	query = strings.ReplaceAll(query, `_`, `\_`)
-	return "%" + query + "%"
 }

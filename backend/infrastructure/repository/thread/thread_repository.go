@@ -1,12 +1,12 @@
 package threadrepo
 
 import (
-	"fmt"
 	"time"
 
 	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 
+	communitymodel "github.com/sunibgram/domain/model/community"
 	usermodel "github.com/sunibgram/domain/model/user"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	"github.com/sunibgram/infrastructure/cache"
@@ -14,25 +14,11 @@ import (
 )
 
 type threadCached struct {
-	db        *ThreadDB
-	cache     *cache.Cache
-	ttl       time.Duration
-	likes     *infrarepoShared.InteractionRepo
-	bookmarks *infrarepoShared.InteractionRepo
-	// forYouSingleflight coalesces concurrent cache-miss requests against the
-	// same For You source key onto a single underlying DB query. Eliminates
-	// thundering-herd at TTL expiry.
-	forYouSingleflight singleflight.Group
-	// forYouMetrics records cache hit/miss + DB latency counters for the For
-	// You pipeline. Read via the exposed Snapshot() accessor.
-	forYouMetrics forYouMetrics
-}
-
-// ForYouMetricsSnapshot returns a copy of the For You feed cache/latency
-// counters. Intended for an admin observability endpoint; safe to call
-// concurrently with feed traffic.
-func (r *threadCached) ForYouMetricsSnapshot() ForYouMetricsSnapshot {
-	return r.forYouMetrics.Snapshot()
+	db    *ThreadDB
+	cache *cache.Cache
+	ttl   time.Duration
+	// build lets one request build a shared list while the others wait for it.
+	build singleflight.Group
 }
 
 type ThreadDB struct {
@@ -40,60 +26,19 @@ type ThreadDB struct {
 	readDB  *gorm.DB
 }
 
-const ThreadFeedTTL = 5 * time.Minute
-
-func preloadThreadUser(db *gorm.DB) *gorm.DB {
-	return db.Select("user_id", "name", "user_name")
+func NewThreadRepository(writeDB, readDB *gorm.DB, c *cache.Cache) threadrepoiface.IThreadRepository {
+	return &threadCached{db: &ThreadDB{writeDB: writeDB, readDB: readDB}, cache: c, ttl: cache.DefaultTTL}
 }
 
-// userJoinSelect returns a fresh sub-statement restricting the JOIN'd users
-// table to safe public columns. Used as the conds argument of Joins("User", ...)
-// so the LEFT JOIN selects only those columns (password_hash and email stay in
-// the DB, never loaded into Go memory). Mirrors preloadThreadUser column set.
-func userJoinSelect(db *gorm.DB) *gorm.DB {
-	return db.Session(&gorm.Session{NewDB: true}).
-		Model(&usermodel.User{}).
-		Select("user_id", "name", "user_name")
-}
+func ThreadKey(id uint) string { return infrarepoShared.PostKey(id) }
 
-// Phase 3 — single projected JOIN for all 1:1 relations. Main thread row +
-// User + Community + OriginalThread + OriginalThread.User +
-// OriginalThread.Community land in ONE SQL query via GORM relation joins.
-// Only 1:N ThreadEvents.Event chains stay as Preload (cannot flatten without
-// row explosion).
-//
-// Join ordering matters: parent relations must be registered BEFORE child
-// relations that share a path. Joins("OriginalThread") is listed before
-// Joins("OriginalThread.User", ...) so GORM's iteration skips re-adding the
-// OriginalThread level and applies the User-column Selects only to the User
-// leaf (see gorm/callbacks/query.go:242 specifiedRelationsName check).
-//
-// userJoinSelect restricts the User column SELECT to (user_id, name,
-// user_name) — same projection as the legacy preloadThreadUser.
-// Password / email stay in the DB, never loaded into Go memory.
-//
-// Deep User.UserFaculty.Faculty chains intentionally NOT joined — faculty is
-// overlayed via user:meta:<uid> in FeedBuilder.
-//
-// Note: callers still add a raw `Joins("LEFT JOIN communities ON ...")` via
-// ApplyThreadVisibility for the unaliased visibility filter. That coexists
-// with the aliased "Community" relation join here (two LEFT JOINs to
-// communities, different aliases). Postgres handles this trivially.
-func PreloadThreadDetails(db *gorm.DB) *gorm.DB {
+// preloadPost loads what a post shows. The joins pick columns so that a password or an email
+// address never reaches memory or the cache.
+func preloadPost(db *gorm.DB) *gorm.DB {
+	fresh := db.Session(&gorm.Session{NewDB: true})
 	return db.
-		Joins("User", userJoinSelect(db)).
-		Joins("Community").
-		Joins("OriginalThread").
-		Joins("OriginalThread.User", userJoinSelect(db)).
-		Joins("OriginalThread.Community").
-		Preload("ThreadEvents.Event").
-		Preload("OriginalThread.ThreadEvents.Event")
-}
-
-func preloadThreadParentDetails(db *gorm.DB) *gorm.DB {
-	return db.
-		Joins("User", userJoinSelect(db)).
-		Joins("Community").
+		Joins("User", fresh.Model(&usermodel.User{}).Select("user_id", "name", "user_name")).
+		Joins("Community", fresh.Model(&communitymodel.Community{}).Select("community_id", "name", "visibility")).
 		Preload("ThreadEvents.Event")
 }
 
@@ -106,23 +51,4 @@ func ApplyBlockFilterOnColumn(db *gorm.DB, userColumn string, requesterID uint) 
 		SELECT blocker_id FROM user_blocks WHERE blocked_id = ?)`, requesterID, requesterID).
 		Where(userColumn+` NOT IN (
 		SELECT muted_user_id FROM notification_user_mutes WHERE user_id = ?)`, requesterID)
-}
-
-func ThreadVisibilityCachePart(requesterID *uint) string {
-	if requesterID == nil {
-		return "guest"
-	}
-	return fmt.Sprintf("%d", *requesterID)
-}
-
-func NewThreadRepository(writeDB, readDB *gorm.DB, c *cache.Cache) (threadrepoiface.IThreadRepository, func(uint, string, int)) {
-	tdb := &ThreadDB{writeDB: writeDB, readDB: readDB}
-	r := &threadCached{
-		db:        tdb,
-		cache:     c,
-		ttl:       cache.DefaultTTL,
-		likes:     infrarepoShared.NewInteractionRepo(writeDB, readDB, c, "likes", PreloadThreadDetails),
-		bookmarks: infrarepoShared.NewInteractionRepo(writeDB, readDB, c, "bookmarks", PreloadThreadDetails),
-	}
-	return r, r.patchCachedCount
 }

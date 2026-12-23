@@ -1,8 +1,8 @@
 package bookmarkuc
 
 import (
+	"context"
 	"errors"
-	"time"
 
 	"github.com/sunibgram/application/helper"
 	bookmarkmodel "github.com/sunibgram/domain/model/bookmark"
@@ -51,12 +51,6 @@ func (s *BookmarkService) Bookmark(userID, threadID uint) (uint, error) {
 	if err := s.bookmarkRepo.Save(&bookmarkmodel.Bookmark{UserID: userID, ThreadID: threadID}); err != nil {
 		return 0, err
 	}
-	s.threadRepo.InvalidateThread(threadID)
-	if wrapperIDs, err := s.threadRepo.RepostWrapperIDsByOriginal(threadID); err == nil {
-		for _, wid := range wrapperIDs {
-			s.threadRepo.InvalidateThread(wid)
-		}
-	}
 	helper.SendInteractionNotification(s.notification, "bookmark", "bookmarked your thread", userID, thread.UserID, threadID)
 	return threadID, nil
 }
@@ -82,29 +76,9 @@ func (s *BookmarkService) Unbookmark(userID, threadID uint) error {
 	if s.collectionRepo != nil {
 		_ = s.collectionRepo.RemoveItemsByBookmark(userID, threadID)
 	}
-	s.threadRepo.InvalidateThread(threadID)
-	if wrapperIDs, err := s.threadRepo.RepostWrapperIDsByOriginal(threadID); err == nil {
-		for _, wid := range wrapperIDs {
-			s.threadRepo.InvalidateThread(wid)
-		}
-	}
 	return nil
 }
 
-func (s *BookmarkService) IsBookmarked(userID, threadID uint) bool {
-	ok, _ := s.bookmarkRepo.Exists(userID, threadID)
-	return ok
-}
-
-func (s *BookmarkService) AreThreadsBookmarked(userID uint, threadIDs []uint) (map[uint]bool, error) {
-	return s.bookmarkRepo.AreThreadsBookmarked(userID, threadIDs)
-}
-
-func (s *BookmarkService) AllBookmarkedThreadIDs(userID uint) ([]uint, error) {
-	return s.bookmarkRepo.AllBookmarkedThreadIDs(userID)
-}
-
-func (s *BookmarkService) GetMyBookmarks(userID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error) {
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.bookmarkRepo.FindByUserID(userID, page, limit)
+func (s *BookmarkService) GetMyBookmarks(ctx context.Context, userID uint, cursor string, limit int) (*threadmodel.Page, error) {
+	return s.threadRepo.List(ctx, userID, threadmodel.ListFilter{SavedByViewer: true}, cursor, helper.NormalizeLimit(limit, 20))
 }

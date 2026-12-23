@@ -15,8 +15,7 @@ export function isThreadListResponse(value: unknown): value is ThreadListRespons
   return (
     isRecord(value) &&
     Array.isArray(value.data) &&
-    isRecord(value.meta) &&
-    typeof value.meta.total === 'number'
+    isRecord(value.meta)
   );
 }
 
@@ -29,11 +28,7 @@ function removeThreadFromList(current: ThreadListResponse, threadId: number): Th
   if (data.length === current.data.length) {
     return current;
   }
-  return {
-    ...current,
-    data,
-    meta: { ...current.meta, total: Math.max(0, current.meta.total - 1) },
-  };
+  return { ...current, data };
 }
 
 /**

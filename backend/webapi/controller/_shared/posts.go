@@ -1,0 +1,146 @@
+package ctrlshared
+
+import (
+	"context"
+
+	"github.com/gofiber/fiber/v2"
+
+	threadmodel "github.com/sunibgram/domain/model/thread"
+	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadsvciface "github.com/sunibgram/domain/service/thread"
+	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
+	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
+	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
+	"github.com/sunibgram/infrastructure/cache"
+	dtoutils "github.com/sunibgram/webapi/dto/_shared"
+	threaddto "github.com/sunibgram/webapi/dto/thread"
+	webapiutils "github.com/sunibgram/webapi/utils"
+)
+
+// Posts turns posts into responses. Every endpoint that shows posts uses it, so a post looks the
+// same in every list.
+type Posts struct {
+	Threads  threadsvciface.IThreadService
+	Media    threadmediasvciface.IThreadMediaService
+	Profiles userprofilesvciface.IUserProfileService
+	Polls    threadpollsvciface.IThreadPollService
+	Cache    *cache.Cache
+}
+
+// ParseCursor reads where a list of posts continues. An empty cursor is the first page.
+func ParseCursor(ctx *fiber.Ctx) (cursor string, limit int) {
+	return ctx.Query("cursor"), ctx.QueryInt("limit", 20)
+}
+
+// SendPage writes one page of posts, or the error that stopped it.
+func (p Posts) SendPage(ctx *fiber.Ctx, viewerID uint, page *threadmodel.Page, err error) error {
+	if err != nil {
+		return HandleServiceError(ctx, err)
+	}
+	return ctx.JSON(p.Page(page, viewerID))
+}
+
+func (p Posts) Page(page *threadmodel.Page, viewerID uint) threaddto.PaginatedFeedResponse {
+	data := p.Items(page.Threads, page.Parents, viewerID)
+	for i := range page.ActionAt {
+		at := dtoutils.Wrap(page.ActionAt[i])
+		data[i].ActionAt = &at
+	}
+	return threaddto.PaginatedFeedResponse{Data: data, Meta: threaddto.PostListMeta{NextCursor: page.NextCursor}}
+}
+
+// SendMediaPage writes only the photos and videos of a page, for grids.
+func (p Posts) SendMediaPage(ctx *fiber.Ctx, page *threadmodel.Page, err error) error {
+	if err != nil {
+		return HandleServiceError(ctx, err)
+	}
+	ids := make([]uint, len(page.Threads))
+	for i, t := range page.Threads {
+		ids[i] = t.ThreadID
+	}
+	media := p.mediaByThread(ids)
+	fb := webapiutils.FeedBuilder{Media: p.Media}
+	data := make([]threaddto.MediaOnlyItem, len(ids))
+	for i, id := range ids {
+		data[i] = threaddto.MediaOnlyItem{ThreadID: id, Media: fb.ToMediaResponses(media[id])}
+	}
+	return ctx.JSON(threaddto.PaginatedMediaOnlyResponse{Data: data, Meta: threaddto.PostListMeta{NextCursor: page.NextCursor}})
+}
+
+// PinFirst shows a pinned post once: on top of the first page, and nowhere else in the list. It
+// reports whether the first item of the page is that post.
+func (p Posts) PinFirst(page *threadmodel.Page, viewerID, pinnedID uint, firstPage bool) bool {
+	if pinnedID == 0 {
+		return false
+	}
+	for i, t := range page.Threads {
+		if t.ThreadID == pinnedID {
+			page.Threads = append(page.Threads[:i], page.Threads[i+1:]...)
+			page.Parents = append(page.Parents[:i], page.Parents[i+1:]...)
+			break
+		}
+	}
+	if !firstPage {
+		return false
+	}
+	pinned, err := p.Threads.GetByID(viewerID, pinnedID)
+	if err != nil {
+		return false
+	}
+	page.Threads = append([]threadmodel.Thread{*pinned}, page.Threads...)
+	page.Parents = append([]*threadmodel.Thread{nil}, page.Parents...)
+	return true
+}
+
+// Items builds the posts. parents may be nil. A viewer of 0 sees no flags of their own.
+func (p Posts) Items(threads []threadmodel.Thread, parents []*threadmodel.Thread, viewerID uint) []threaddto.FeedItemResponse {
+	var ids, authorIDs []uint
+	add := func(t *threadmodel.Thread) {
+		ids = append(ids, t.ThreadID)
+		authorIDs = append(authorIDs, t.UserID)
+	}
+	for i := range threads {
+		add(&threads[i])
+		if orig := threads[i].OriginalThread; orig != nil {
+			add(orig)
+		}
+	}
+	for _, parent := range parents {
+		if parent != nil {
+			add(parent)
+		}
+	}
+	fb := webapiutils.FeedBuilder{
+		Media: p.Media, ThreadSvc: p.Threads, PollSvc: p.Polls, ProfileSvc: p.Profiles, Cache: p.Cache,
+	}
+	if viewerID != 0 {
+		fb.ViewerID = &viewerID
+	}
+	media := p.mediaByThread(ids)
+	fb.LoadAvatarsForUserIDs(authorIDs)
+	fb.LoadViewerFlagsForThreads(context.Background(), threads)
+	fb.LoadPollsForThreadIDs(ids)
+
+	data := make([]threaddto.FeedItemResponse, len(threads))
+	for i := range threads {
+		t := &threads[i]
+		mediaID := t.ThreadID
+		if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
+			mediaID = t.OriginalThread.ThreadID
+		}
+		data[i] = fb.ToFeedItem(t, media[mediaID])
+		if i < len(parents) && parents[i] != nil {
+			data[i].ParentContext = fb.ToParentContext(parents[i], media[parents[i].ThreadID])
+		}
+	}
+	return data
+}
+
+func (p Posts) mediaByThread(ids []uint) map[uint][]threadmediamodel.ThreadMedia {
+	all, _ := p.Media.GetByThreadIDs(ids)
+	byThread := make(map[uint][]threadmediamodel.ThreadMedia, len(ids))
+	for _, m := range all {
+		byThread[m.ThreadID] = append(byThread[m.ThreadID], m)
+	}
+	return byThread
+}

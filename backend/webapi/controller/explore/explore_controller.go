@@ -3,13 +3,9 @@ package explorectrl
 import (
 	"github.com/gofiber/fiber/v2"
 
-	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
+	threadmodel "github.com/sunibgram/domain/model/thread"
 	communitysvciface "github.com/sunibgram/domain/service/community"
 	exploresvciface "github.com/sunibgram/domain/service/explore"
-	likesvciface "github.com/sunibgram/domain/service/like"
-	threadsvciface "github.com/sunibgram/domain/service/thread"
-	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
-	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
@@ -19,34 +15,12 @@ import (
 type ExploreController struct {
 	exploreService   exploresvciface.IExploreService
 	profileService   userprofilesvciface.IUserProfileService
-	mediaService     threadmediasvciface.IThreadMediaService
-	likeService      likesvciface.ILikeService
-	bookmarkService  bookmarksvciface.IBookmarkService
-	threadService    threadsvciface.IThreadService
 	communityService communitysvciface.ICommunityService
-	pollService      threadpollsvciface.IThreadPollService
+	posts            ctrlshared.Posts
 }
 
-func NewExploreController(
-	exploreService exploresvciface.IExploreService,
-	profileService userprofilesvciface.IUserProfileService,
-	mediaService threadmediasvciface.IThreadMediaService,
-	likeService likesvciface.ILikeService,
-	bookmarkService bookmarksvciface.IBookmarkService,
-	threadService threadsvciface.IThreadService,
-	communityService communitysvciface.ICommunityService,
-	pollService threadpollsvciface.IThreadPollService,
-) *ExploreController {
-	return &ExploreController{
-		exploreService:   exploreService,
-		profileService:   profileService,
-		mediaService:     mediaService,
-		likeService:      likeService,
-		bookmarkService:  bookmarkService,
-		threadService:    threadService,
-		communityService: communityService,
-		pollService:      pollService,
-	}
+func NewExploreController(exploreService exploresvciface.IExploreService, profileService userprofilesvciface.IUserProfileService, communityService communitysvciface.ICommunityService, posts ctrlshared.Posts) *ExploreController {
+	return &ExploreController{exploreService: exploreService, profileService: profileService, communityService: communityService, posts: posts}
 }
 
 func (c *ExploreController) ExploreSearch(ctx *fiber.Ctx) error {
@@ -68,31 +42,21 @@ func (c *ExploreController) ExploreSearch(ctx *fiber.Ctx) error {
 }
 
 func (c *ExploreController) GetTop(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.exploreService.GetTopPosts(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.Status(fiber.StatusOK).JSON(c.toFeedResponse(threads, parents, total, &claims.UserID))
+	return c.sendPosts(ctx, threadmodel.ListTop)
 }
 
 func (c *ExploreController) GetLatest(ctx *fiber.Ctx) error {
+	return c.sendPosts(ctx, threadmodel.ListRecent)
+}
+
+func (c *ExploreController) sendPosts(ctx *fiber.Ctx, sort threadmodel.ListSort) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.exploreService.GetLatestPosts(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.Status(fiber.StatusOK).JSON(c.toFeedResponse(threads, parents, total, &claims.UserID))
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, ctx.Query("q"), false, sort, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *ExploreController) GetPeople(ctx *fiber.Ctx) error {
@@ -114,13 +78,9 @@ func (c *ExploreController) GetMedia(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, total, err := c.exploreService.GetMediaPosts(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.Status(fiber.StatusOK).JSON(c.toMediaResponse(threads, total))
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, ctx.Query("q"), true, threadmodel.ListRecent, cursor, limit)
+	return c.posts.SendMediaPage(ctx, page, err)
 }
 
 func (c *ExploreController) GetCommunities(ctx *fiber.Ctx) error {

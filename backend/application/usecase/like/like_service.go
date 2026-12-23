@@ -1,8 +1,8 @@
 package likeuc
 
 import (
+	"context"
 	"errors"
-	"time"
 
 	"github.com/sunibgram/application/helper"
 	likemodel "github.com/sunibgram/domain/model/like"
@@ -47,12 +47,6 @@ func (s *LikeService) Like(userID, threadID uint) error {
 	if err := s.likeRepo.Save(&likemodel.Like{UserID: userID, ThreadID: threadID}); err != nil {
 		return err
 	}
-	s.threadRepo.InvalidateThread(threadID)
-	if wrapperIDs, err := s.threadRepo.RepostWrapperIDsByOriginal(threadID); err == nil {
-		for _, wid := range wrapperIDs {
-			s.threadRepo.InvalidateThread(wid)
-		}
-	}
 	helper.SendInteractionNotification(s.notification, "like", "liked your thread", userID, thread.UserID, threadID)
 	return nil
 }
@@ -75,29 +69,9 @@ func (s *LikeService) Unlike(userID, threadID uint) error {
 	if err := s.likeRepo.Delete(userID, threadID); err != nil {
 		return err
 	}
-	s.threadRepo.InvalidateThread(threadID)
-	if wrapperIDs, err := s.threadRepo.RepostWrapperIDsByOriginal(threadID); err == nil {
-		for _, wid := range wrapperIDs {
-			s.threadRepo.InvalidateThread(wid)
-		}
-	}
 	return nil
 }
 
-func (s *LikeService) IsLiked(userID, threadID uint) bool {
-	ok, _ := s.likeRepo.Exists(userID, threadID)
-	return ok
-}
-
-func (s *LikeService) AreThreadsLiked(userID uint, threadIDs []uint) (map[uint]bool, error) {
-	return s.likeRepo.AreThreadsLiked(userID, threadIDs)
-}
-
-func (s *LikeService) AllLikedThreadIDs(userID uint) ([]uint, error) {
-	return s.likeRepo.AllLikedThreadIDs(userID)
-}
-
-func (s *LikeService) GetMyLikes(userID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error) {
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.likeRepo.FindByUserID(userID, page, limit)
+func (s *LikeService) GetMyLikes(ctx context.Context, userID uint, cursor string, limit int) (*threadmodel.Page, error) {
+	return s.threadRepo.List(ctx, userID, threadmodel.ListFilter{LikedByViewer: true}, cursor, helper.NormalizeLimit(limit, 20))
 }

@@ -451,30 +451,34 @@ func (s *EventService) createEventReview(eventID, adminID, action, note string) 
 	return s.eventReviewRepo.Create(review)
 }
 
-func (s *EventService) GetThreads(ctx context.Context, requesterID *uint, id, filter, sort string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error) {
+func (s *EventService) GetThreads(ctx context.Context, viewerID uint, id, filter, sort, cursor string, limit int) (*threadmodel.Page, error) {
 	if err := validateEventID(id); err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
 	if err := validateEventThreadFilter(filter); err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
 	if err := validateEventThreadSort(sort); err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
-	event, err := s.eventRepo.FindByID(id)
-	if err != nil {
-		return nil, nil, 0, errors.New("event not found")
+	if _, err := s.eventRepo.FindByID(id); err != nil {
+		return nil, errors.New("event not found")
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	threads, total, err := s.eventRepo.FindThreads(id, event.UserID, requesterID, filter, sort, page, limit)
-	if err != nil {
-		return nil, nil, 0, err
+	f := threadmodel.ListFilter{
+		EventID: id,
+		Types:   []threadmodel.ThreadType{threadmodel.ThreadTypePost, threadmodel.ThreadTypeRepost, threadmodel.ThreadTypeReply},
 	}
-	threads, parents, err := s.threadRepo.AttachReplyParents(threads, requesterID)
-	if err != nil {
-		return nil, nil, 0, err
+	if filter != "" {
+		official := filter == "official"
+		f.EventOfficial = &official
 	}
-	return threads, parents, total, nil
+	switch sort {
+	case "like":
+		f.Sort = threadmodel.ListLikes
+	case "top":
+		f.Sort = threadmodel.ListTop
+	}
+	return s.threadRepo.List(ctx, viewerID, f, cursor, helper.NormalizeLimit(limit, 20))
 }
 
 func validateEventThreadFilter(filter string) error {

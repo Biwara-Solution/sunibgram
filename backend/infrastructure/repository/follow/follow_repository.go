@@ -105,7 +105,6 @@ func (r *followRepository) Follow(followerID, followingID uint) error {
 	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
 	r.cache.Delete(ctx, userFollowingKey(followerID))
 	r.cache.Delete(ctx, userFollowingSetKey(followerID))
-	r.invalidateVisibilityFeedsForViewer(ctx, followerID)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
@@ -134,29 +133,12 @@ func (r *followRepository) Unfollow(followerID, followingID uint) error {
 	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
 	r.cache.Delete(ctx, userFollowingKey(followerID))
 	r.cache.Delete(ctx, userFollowingSetKey(followerID))
-	r.invalidateVisibilityFeedsForViewer(ctx, followerID)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
 		infrarepoShared.FollowViewerTag(followingID),
 	)
 	return nil
-}
-
-func (r *followRepository) invalidateVisibilityFeedsForViewer(ctx context.Context, viewerID uint) {
-	// Tag-based invalidation. Same blast radius as the legacy 9-pattern SCAN:
-	//   infrarepoShared.UserFeedsTag        → thread:userfeed/usermedia/following:<v>:*
-	//   infrarepoShared.ViewerThreadFeedsTag → thread:roots:*:viewer:<v>,
-	//                          thread:userfeed/usermedia:*:req:<v>,
-	//                          thread:my-communities/all-communities:user:<v>:*,
-	//                          community:threads:*:user:<v>:*,
-	//                          event:threads:*:viewer:<v>:*
-	// For You caches use a version-counter (IncrForYouVersion) instead of a tag.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.UserFeedsTag(viewerID),
-		infrarepoShared.ViewerThreadFeedsTag(viewerID),
-	)
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, viewerID)
 }
 
 func (r *followRepository) Exists(followerID, followingID uint) (bool, error) {
@@ -242,7 +224,7 @@ func isEmailQuery(query string) bool {
 }
 
 func (r *followRepository) SearchMentionUsers(ctx context.Context, requesterID uint, query string) ([]exploremodel.ExploreUserResult, error) {
-	pattern := explorerepo.LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	var rows []explorerepo.ExploreUserRow
 	db := r.readDB.WithContext(ctx).
 		Table("users").
@@ -305,7 +287,7 @@ func (r *followRepository) SearchMutualFollowIDs(ctx context.Context, viewerID u
 		Where("roles.name <> ?", "admin").
 		Where("users.user_id <> ?", viewerID)
 	if query != "" {
-		pattern := explorerepo.LikePattern(query)
+		pattern := infrarepoShared.LikePattern(query)
 		db = db.Where("users.user_name ILIKE ? ESCAPE '\\' OR users.name ILIKE ? ESCAPE '\\'", pattern, pattern)
 	}
 	if err := db.

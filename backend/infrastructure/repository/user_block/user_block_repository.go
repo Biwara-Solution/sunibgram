@@ -62,24 +62,10 @@ func (r *userBlockRepository) Unblock(blockerID, blockedID uint) error {
 	return nil
 }
 
-// invalidate clears the cached block flag and both users' visibility-feed caches.
-// Mutual hide → both viewers' feeds change, so both are invalidated.
 func (r *userBlockRepository) invalidate(blockerID, blockedID uint) {
 	ctx := context.Background()
 	r.cache.Delete(ctx, blockExistsKey(blockerID, blockedID))
-	r.invalidateVisibilityFeedsForViewer(ctx, blockerID)
-	r.invalidateVisibilityFeedsForViewer(ctx, blockedID)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-}
-
-// invalidateVisibilityFeedsForViewer mirrors the follow repository helper: it drops
-// the per-viewer feed caches that bake author visibility into their key.
-func (r *userBlockRepository) invalidateVisibilityFeedsForViewer(ctx context.Context, viewerID uint) {
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.UserFeedsTag(viewerID),
-		infrarepoShared.ViewerThreadFeedsTag(viewerID),
-	)
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, viewerID)
 }
 
 func (r *userBlockRepository) IsBlocked(viewerID, targetID uint) (bool, error) {

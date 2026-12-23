@@ -3,7 +3,6 @@ package bookmarkcollectiondto
 import (
 	bookmarkcollectionmodel "github.com/sunibgram/domain/model/bookmark_collection"
 	utils "github.com/sunibgram/webapi/dto/_shared"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 type CreateCollectionRequest struct {
@@ -43,9 +42,3 @@ func ToCollectionResponse(c *bookmarkcollectionmodel.BookmarkCollection) Collect
 type CollectionListResponse struct {
 	Data []CollectionResponse `json:"data"`
 }
-
-type CollectionThreadsResponse struct {
-	Data []threaddto.FeedItemResponse `json:"data"`
-	Meta threaddto.FeedMeta           `json:"meta"`
-}
-

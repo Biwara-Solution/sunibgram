@@ -8,19 +8,16 @@ import {
   getDiscoverCommunities,
   getCommunityMembers,
   getCommunityJoinRequests,
-  getCommunityThreadsLatest,
-  getCommunityThreadsTop,
   getCommunityThreadsMedia,
   getCategories,
   getMyCommunitiesThreadsFeed,
   getExploreCommunitiesThreads,
   searchCommunities,
-  searchCommunityThreadsTop,
-  searchCommunityThreadsLatest,
+  searchCommunityThreads,
   getCommunityAbout,
   getCommunityUsers,
   getPinnedCommunities,
-  getCommunityThreadsBySort,
+  getCommunityThreads,
 } from '@/lib/services/communities';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -83,7 +80,7 @@ export function useCommunityThreadsLatest(communityId: number | undefined) {
   const token = useAuthStore((s) => s.token);
   return useQuery({
     queryKey: ['community', communityId, 'threads', 'latest'],
-    queryFn: () => getCommunityThreadsLatest(communityId!, token!, { limit: 20 }),
+    queryFn: () => getCommunityThreads(communityId!, 'latest', token!, { limit: 20 }),
     enabled: !!token && !!communityId,
   });
 }
@@ -92,7 +89,7 @@ export function useCommunityThreadsTop(communityId: number | undefined) {
   const token = useAuthStore((s) => s.token);
   return useQuery({
     queryKey: ['community', communityId, 'threads', 'top'],
-    queryFn: () => getCommunityThreadsTop(communityId!, token!, { limit: 20 }),
+    queryFn: () => getCommunityThreads(communityId!, 'top', token!, { limit: 20 }),
     enabled: !!token && !!communityId,
   });
 }
@@ -149,7 +146,7 @@ export function useSearchCommunityThreadsTop(query: string) {
   const token = useAuthStore((s) => s.token);
   return useQuery({
     queryKey: ['communities', 'threads', 'search', 'top', query],
-    queryFn: () => searchCommunityThreadsTop(token!, query, { limit: 20 }),
+    queryFn: () => searchCommunityThreads(token!, query, 'top', { limit: 20 }),
     enabled: !!token && query.trim().length > 0,
     staleTime: 60 * 1000,
   });
@@ -159,7 +156,7 @@ export function useSearchCommunityThreadsLatest(query: string) {
   const token = useAuthStore((s) => s.token);
   return useQuery({
     queryKey: ['communities', 'threads', 'search', 'latest', query],
-    queryFn: () => searchCommunityThreadsLatest(token!, query, { limit: 20 }),
+    queryFn: () => searchCommunityThreads(token!, query, 'latest', { limit: 20 }),
     enabled: !!token && query.trim().length > 0,
     staleTime: 60 * 1000,
   });
@@ -193,7 +190,7 @@ export function useCommunityThreadsBySort(
   const token = useAuthStore((s) => s.token);
   return useQuery({
     queryKey: ['community', communityId, 'threads', 'sort', sort],
-    queryFn: () => getCommunityThreadsBySort(communityId!, sort, token!, { limit: 20 }),
+    queryFn: () => getCommunityThreads(communityId!, sort, token!, { limit: 20 }),
     enabled: !!token && !!communityId,
   });
 }

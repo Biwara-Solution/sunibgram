@@ -12,7 +12,6 @@ import (
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type UserSettingsRepository struct {
@@ -140,38 +139,4 @@ func (r *UserSettingsRepository) invalidatePrivacy(ctx context.Context, userID u
 		return
 	}
 	r.cache.Delete(ctx, userPrivacyKey(userID))
-	r.invalidateVisibilityDependentCaches(ctx)
-}
-
-func (r *UserSettingsRepository) invalidateVisibilityDependentCaches(ctx context.Context) {
-	if r.cache == nil {
-		return
-	}
-	// Per-family global tags cover thread:roots/community/all-communities/
-	// my-communities/following + community:threads + event:threads at every
-	// Set site.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	// thread:userfeed/usermedia:* still SCAN — no global tag yet (per-user tag
-	// is infrarepoShared.UserFeedsTag, registered per-user at each Set; adding
-	// a global tag would add a SADD on every user-feed write). Privacy toggle
-	// is per-user-rare, SCAN acceptable.
-	//
-	// feed:foryou:* is also SCAN'd here as a blunt drop. Per-user invalidation
-	// via IncrForYouVersion only orphans the current viewer's keys; a privacy
-	// toggle affects what every OTHER viewer sees of this author's threads, so
-	// the global SCAN is the only way to drop all those viewers' caches.
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-	)
-	_ = r.cache.Delete(ctx, "feed:trending:global")
 }

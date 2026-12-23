@@ -193,16 +193,6 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 		if usernameChanged {
 			_ = s.pfcRepo.Record(userID, profilefieldchangemodel.FieldUsername, now, user.UserName, username)
 		}
-		if s.cacheRepo != nil {
-			// Tag-based invalidation. Global thread feed families cover the
-			// legacy patterns "community:threads:top/latest:*",
-			// "thread:all-communities:*", "thread:following:*"; userFeeds /
-			// userForYou cover the per-user user feeds and foryou source.
-			_ = s.cacheRepo.InvalidateUserFeeds(ctx, userID)
-			_ = s.cacheRepo.InvalidateUserForYouFeeds(ctx, userID)
-			_ = s.cacheRepo.InvalidateGlobalThreadFeeds(ctx)
-			_ = s.cacheRepo.Delete(ctx, "feed:trending:global")
-		}
 		s.invalidateUserProfileCaches(ctx, userID)
 	}
 
@@ -316,20 +306,7 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 		fmt.Sprintf("notification:sender:%d", userID),
 		fmt.Sprintf("userfaculty:user:%d", userID),
 	)
-	_ = s.cacheRepo.Delete(ctx, "reports:all", "feed:trending:global")
-	// Tag-based invalidation — covers thread:userfeed/usermedia/following:<uid>
-	// (userFeedsTag), feed:foryou:user:<uid>:src/newcount (userForYouTag),
-	// thread:my-communities:user:<uid> + per-viewer feed slices
-	// (viewerThreadFeedsTag), and the global thread feed families
-	// (thread:roots/community/all-communities/following/event:threads, all
-	// registered under globalThreadFeedsTag at every Set site).
-	_ = s.cacheRepo.InvalidateUserFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateUserForYouFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateViewerThreadFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateGlobalThreadFeeds(ctx)
-	// Per-user interaction lists (bookmarks/likes:user:<uid>:*) → tag invalidation.
-	_ = s.cacheRepo.InvalidateInteractionUserList(ctx, "bookmarks", userID)
-	_ = s.cacheRepo.InvalidateInteractionUserList(ctx, "likes", userID)
+	_ = s.cacheRepo.Delete(ctx, "reports:all")
 	// community:users:* (member listings showing is_following etc) →
 	// communityMembersGlobalTag drops every community's user list.
 	_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)

@@ -14,17 +14,9 @@ import (
 	mediamodel "github.com/sunibgram/domain/model/media"
 	rolemodel "github.com/sunibgram/domain/model/role"
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
 	eventsvciface "github.com/sunibgram/domain/service/event"
 	eventthreadpinsvciface "github.com/sunibgram/domain/service/event_thread_pin"
-	likesvciface "github.com/sunibgram/domain/service/like"
-	threadsvciface "github.com/sunibgram/domain/service/thread"
-	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
-	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
-	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
-	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
-	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	eventdto "github.com/sunibgram/webapi/dto/event"
@@ -35,18 +27,12 @@ import (
 
 type EventController struct {
 	eventService      eventsvciface.IEventService
-	threadService     threadsvciface.IThreadService
-	mediaService      threadmediasvciface.IThreadMediaService
-	likeService       likesvciface.ILikeService
-	bookmarkService   bookmarksvciface.IBookmarkService
-	threadPinService  threadpinsvciface.IThreadPinService
-	profileService    userprofilesvciface.IUserProfileService
-	pollService       threadpollsvciface.IThreadPollService
 	eventThreadPinSvc eventthreadpinsvciface.IEventThreadPinService
+	posts             ctrlshared.Posts
 }
 
-func NewEventController(eventService eventsvciface.IEventService, threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, likeService likesvciface.ILikeService, bookmarkService bookmarksvciface.IBookmarkService, threadPinService threadpinsvciface.IThreadPinService, profileService userprofilesvciface.IUserProfileService, pollService threadpollsvciface.IThreadPollService, eventThreadPinSvc eventthreadpinsvciface.IEventThreadPinService) *EventController {
-	return &EventController{eventService: eventService, threadService: threadService, mediaService: mediaService, likeService: likeService, bookmarkService: bookmarkService, threadPinService: threadPinService, profileService: profileService, pollService: pollService, eventThreadPinSvc: eventThreadPinSvc}
+func NewEventController(eventService eventsvciface.IEventService, eventThreadPinSvc eventthreadpinsvciface.IEventThreadPinService, posts ctrlshared.Posts) *EventController {
+	return &EventController{eventService: eventService, eventThreadPinSvc: eventThreadPinSvc, posts: posts}
 }
 
 func (c *EventController) Create(ctx *fiber.Ctx) error {
@@ -279,53 +265,23 @@ func (c *EventController) GetThreads(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-	filter := ctx.Query("filter")
-	sort := ctx.Query("sort", "latest")
-	eventID := ctx.Params("id")
-	threads, parents, total, err := c.eventService.GetThreads(ctx.Context(), &claims.UserID, eventID, filter, sort, page, limit)
+	eventID, filter := ctx.Params("id"), ctx.Query("filter")
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.eventService.GetThreads(ctx.Context(), claims.UserID, eventID, filter, ctx.Query("sort", "latest"), cursor, limit)
 	if err != nil {
-		if err.Error() == "event not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	var pinnedThreadID uint
-	if filter == "official" && page == 1 && c.eventThreadPinSvc != nil {
+	pinned := false
+	if filter == "official" {
 		if pin, _ := c.eventThreadPinSvc.GetPinned(eventID); pin != nil {
-			pinnedThreadID = pin.ThreadID
-			for i, t := range threads {
-				if t.ThreadID == pin.ThreadID {
-					threads = append(threads[:i], threads[i+1:]...)
-					parents = append(parents[:i], parents[i+1:]...)
-					break
-				}
-			}
-			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
-				threads = append([]threadmodel.Thread{*pinned}, threads...)
-				parents = append([]*threadmodel.Thread{nil}, parents...)
-			} else {
-				pinnedThreadID = 0
-			}
+			pinned = c.posts.PinFirst(page, claims.UserID, pin.ThreadID, cursor == "")
 		}
 	}
-
-	tc := threadctrl.NewThreadController(c.threadService, c.mediaService, nil, c.likeService, c.bookmarkService, c.threadPinService, c.profileService, c.pollService)
-	data := tc.BuildUserFeedItemsNoPin(threads, parents, &claims.UserID)
-	if pinnedThreadID != 0 {
-		for i := range data {
-			if data[i].ID == pinnedThreadID {
-				t := true
-				data[i].PinnedByEventAdmin = &t
-				break
-			}
-		}
+	res := c.posts.Page(page, claims.UserID)
+	if pinned {
+		res.Data[0].PinnedByEventAdmin = &pinned
 	}
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: data,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	return ctx.JSON(res)
 }
 
 // collectEventIDs flattens one or more event slices to their ids (audience batch-load).

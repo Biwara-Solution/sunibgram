@@ -1,5 +1,5 @@
 import { api } from '../api';
-import type { ThreadListResponse } from './threads';
+import { cursorQuery, type CursorParams, type ThreadListResponse } from './threads';
 
 export type CommunityVisibility = 'PUBLIC' | 'PRIVATE';
 export type CommunityRole = 'MEMBER' | 'ADMIN';
@@ -312,38 +312,15 @@ export function declineCommunityJoinRequest(
   );
 }
 
-export function getCommunityThreadsBySort(
-  id: number | string,
-  sort: 'latest' | 'top' | 'likes',
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<ThreadListResponse> {
-  const search = new URLSearchParams({ sort });
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  return api.get<ThreadListResponse>(`/api/communities/${id}/threads/sort?${search.toString()}`, token);
-}
+export type CommunitySort = 'latest' | 'top' | 'likes';
 
-export function getCommunityThreadsLatest(
+export function getCommunityThreads(
   id: number | string,
+  sort: CommunitySort,
   token: string,
-  params?: { page?: number; limit?: number }
+  params?: CursorParams
 ): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(
-    `/api/communities/${id}/threads/latest${paginationQuery(params)}`,
-    token
-  );
-}
-
-export function getCommunityThreadsTop(
-  id: number | string,
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(
-    `/api/communities/${id}/threads/top${paginationQuery(params)}`,
-    token
-  );
+  return api.get<ThreadListResponse>(`/api/communities/${id}/threads${cursorQuery(params, { sort })}`, token);
 }
 
 interface CommunityMediaRaw {
@@ -354,10 +331,10 @@ interface CommunityMediaRaw {
 export async function getCommunityThreadsMedia(
   id: number | string,
   token: string,
-  params?: { page?: number; limit?: number }
+  params?: CursorParams
 ): Promise<{ data: { id: number; media: { url: string }[] }[] }> {
   const raw = await api.get<{ data: CommunityMediaRaw[] }>(
-    `/api/communities/${id}/threads/media${paginationQuery(params)}`,
+    `/api/communities/${id}/threads/media${cursorQuery(params)}`,
     token
   );
   return {
@@ -379,22 +356,18 @@ export function createCommunityThread(
 
 export function getMyCommunitiesThreadsFeed(
   token: string,
-  params?: { page?: number; limit?: number }
+  params?: CursorParams
 ): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/communities/me/threads${paginationQuery(params)}`, token);
+  return api.get<ThreadListResponse>(`/api/communities/me/threads${cursorQuery(params)}`, token);
 }
 
 export function getExploreCommunitiesThreads(
   token: string,
   categoryId?: string,
-  params?: { page?: number; limit?: number }
+  params?: CursorParams
 ): Promise<ThreadListResponse> {
-  const search = new URLSearchParams();
-  if (categoryId) search.set('category', categoryId);
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  const q = search.toString() ? `?${search.toString()}` : '';
-  return api.get<ThreadListResponse>(`/api/communities/threads${q}`, token);
+  const extra: Record<string, string> = categoryId ? { category: categoryId } : {};
+  return api.get<ThreadListResponse>(`/api/communities/threads${cursorQuery(params, extra)}`, token);
 }
 
 export function searchCommunities(
@@ -407,26 +380,13 @@ export function searchCommunities(
   );
 }
 
-export function searchCommunityThreadsTop(
+export function searchCommunityThreads(
   token: string,
   query: string,
-  params?: { page?: number; limit?: number }
+  sort: CommunitySort,
+  params?: CursorParams
 ): Promise<ThreadListResponse> {
-  const search = new URLSearchParams({ query });
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  return api.get<ThreadListResponse>(`/api/communities/threads/top?${search.toString()}`, token);
-}
-
-export function searchCommunityThreadsLatest(
-  token: string,
-  query: string,
-  params?: { page?: number; limit?: number }
-): Promise<ThreadListResponse> {
-  const search = new URLSearchParams({ query });
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  return api.get<ThreadListResponse>(`/api/communities/threads/latest?${search.toString()}`, token);
+  return api.get<ThreadListResponse>(`/api/communities/threads${cursorQuery(params, { query, sort })}`, token);
 }
 
 // ─── Community About ──────────────────────────────────────────────────────────

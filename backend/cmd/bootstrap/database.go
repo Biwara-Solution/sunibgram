@@ -10,7 +10,6 @@ import (
 	"github.com/sunibgram/infrastructure/config"
 	"github.com/sunibgram/infrastructure/migration"
 	"github.com/sunibgram/infrastructure/scheduler"
-	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	"github.com/sunibgram/webapi/middleware"
 	webapisocket "github.com/sunibgram/webapi/socket"
 )
@@ -34,7 +33,6 @@ func NewCache() *cache.Cache {
 	}
 	middleware.Init(c)
 	webapisocket.InitRateLimiter(c)
-	ctrlshared.SetFeedBuilderCache(c)
 	return c
 }
 
@@ -44,8 +42,8 @@ func StartWeeklySchedulers(db *gorm.DB) {
 	go scheduler.ResetWeeklyHashtagCounters(ctx, db)
 }
 
-func StartFeedScoreScheduler(db *gorm.DB, c *cache.Cache) {
-	scheduler.NewFeedScoreScheduler(db, c).Start(context.Background())
+func StartFeedScoreScheduler(db *gorm.DB) {
+	scheduler.NewFeedScoreScheduler(db).Start(context.Background())
 }
 
 func StartTrendingUserSnapshotScheduler(repos *Repositories) {

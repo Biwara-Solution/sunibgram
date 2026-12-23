@@ -303,34 +303,7 @@ func (r *UserRepository) invalidateProfileMeta(userID uint) {
 }
 
 func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global")
-	// For You caches use a version-counter (IncrForYouVersion) instead of a tag.
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, userID)
-	// Tag-based invalidation.
-	//   infrarepoShared.UserFeedsTag           → thread:userfeed/usermedia/following:<uid>:*
-	//   infrarepoShared.ViewerThreadFeedsTag   → thread:my-communities:user:<uid>:* + all
-	//                            other viewer-scoped feed slices
-	//   infrarepoShared.InteractionUserListTag → bookmarks/likes:user:<uid>:*
-	//   infrarepoShared.ThreadFollowingGlobalTag / infrarepoShared.ThreadRootsGlobalTag /
-	//   infrarepoShared.ThreadCommunityGlobalTag / infrarepoShared.ThreadAllCommunitiesGlobalTag /
-	//   infrarepoShared.CommunityThreadsGlobalTag / infrarepoShared.EventThreadsGlobalTag → global feed
-	//   families.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.UserFeedsTag(userID),
-		infrarepoShared.ViewerThreadFeedsTag(userID),
-		infrarepoShared.InteractionUserListTag("bookmarks", userID),
-		infrarepoShared.InteractionUserListTag("likes", userID),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
+	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache, "user_id = ?", userID)
 }
 
 func (r *UserRepository) FindAllPaginated(page, limit int) ([]usermodel.User, int64, error) {
@@ -348,7 +321,7 @@ func (r *UserRepository) FindAllPaginated(page, limit int) ([]usermodel.User, in
 }
 
 func (r *UserRepository) SearchForShare(ctx context.Context, query string, excludeUserID uint) ([]exploremodel.ExploreUserResult, error) {
-	pattern := explorerepo.LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	var rows []explorerepo.ExploreUserRow
 	if err := r.readDB.WithContext(ctx).
 		Table("users").

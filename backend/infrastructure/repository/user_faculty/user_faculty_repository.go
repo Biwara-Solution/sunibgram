@@ -11,7 +11,6 @@ import (
 	usermodel "github.com/sunibgram/domain/model/user"
 	userfacultyrepoiface "github.com/sunibgram/domain/repository/user_faculty"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 )
@@ -37,7 +36,7 @@ func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
 	r.invalidateUser(uf.UserID)
 	r.invalidateProfileMeta(uf.UserID)
 	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, uf.UserID)
-	r.invalidateThreadCaches()
+	r.invalidateReports()
 	return nil
 }
 
@@ -124,7 +123,7 @@ func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	r.invalidateUser(userID)
 	r.invalidateProfileMeta(userID)
 	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	r.invalidateThreadCaches()
+	r.invalidateReports()
 	return nil
 }
 
@@ -142,27 +141,11 @@ func (r *userFacultyRepository) invalidateProfileMeta(userID uint) {
 	r.cache.Delete(context.Background(), userrepo.ProfileMetaKey(userID))
 }
 
-func (r *userFacultyRepository) invalidateThreadCaches() {
+func (r *userFacultyRepository) invalidateReports() {
 	if r.cache == nil {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global", "reports:all")
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	// thread:userfeed/usermedia:*, feed:foryou:*, reports:id:* still SCAN —
-	// rare faculty assignment path, no global tag for those families.
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-		"reports:id:*",
-	)
+	_ = r.cache.Delete(ctx, "reports:all")
+	_ = r.cache.DeleteByPatterns(ctx, "reports:id:*")
 }

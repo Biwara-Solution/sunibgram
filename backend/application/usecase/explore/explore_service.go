@@ -73,38 +73,13 @@ func (s *ExploreService) filterPublicThreads(ctx context.Context, threads []expl
 	return filtered, nil
 }
 
-func (s *ExploreService) GetTopPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error) {
+func (s *ExploreService) GetPosts(ctx context.Context, viewerID uint, query string, mediaOnly bool, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error) {
 	query, err := normalizeExploreQuery(query)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-	threads, total, err := s.exploreRepo.FindTopPosts(ctx, query, requesterID, page, limit)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	threads, parents, err := s.threadRepo.AttachReplyParents(threads, &requesterID)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	return threads, parents, total, nil
-}
-
-func (s *ExploreService) GetLatestPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error) {
-	query, err := normalizeExploreQuery(query)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-	threads, total, err := s.exploreRepo.FindLatestPosts(ctx, query, requesterID, page, limit)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	threads, parents, err := s.threadRepo.AttachReplyParents(threads, &requesterID)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	return threads, parents, total, nil
+	return s.threadRepo.List(ctx, viewerID, threadmodel.ListFilter{Query: query, HasMedia: mediaOnly, Sort: sort},
+		cursor, helper.NormalizeLimit(limit, defaultExploreLimit))
 }
 
 func (s *ExploreService) GetPeople(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {
@@ -114,19 +89,6 @@ func (s *ExploreService) GetPeople(ctx context.Context, query string, requesterI
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
 	return s.exploreRepo.FindPeople(ctx, query, requesterID, page, limit)
-}
-
-func (s *ExploreService) GetMediaPosts(ctx context.Context, query string, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error) {
-	query, err := normalizeExploreQuery(query)
-	if err != nil {
-		return nil, 0, err
-	}
-	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-	threads, total, err := s.exploreRepo.FindMediaPosts(ctx, query, requesterID, page, limit)
-	if err != nil {
-		return nil, 0, err
-	}
-	return threads, total, nil
 }
 
 func (s *ExploreService) GetCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, int64, error) {

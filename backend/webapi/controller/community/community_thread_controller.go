@@ -1,141 +1,123 @@
 package communityctrl
 
 import (
-	"context"
-
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
-	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
 	communitythreadpinsvciface "github.com/sunibgram/domain/service/community_thread_pin"
-	likesvciface "github.com/sunibgram/domain/service/like"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
-	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
 	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
-	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
-	threadmediadto "github.com/sunibgram/webapi/dto/thread_media"
 )
 
 type CommunityThreadController struct {
-	threadService    threadsvciface.IThreadService
-	mediaService     threadmediasvciface.IThreadMediaService
-	likeService      likesvciface.ILikeService
-	bookmarkService  bookmarksvciface.IBookmarkService
-	threadPinService threadpinsvciface.IThreadPinService
-	profileService   userprofilesvciface.IUserProfileService
-	pollService      threadpollsvciface.IThreadPollService
-	communityPinSvc  communitythreadpinsvciface.ICommunityThreadPinService
+	threadService   threadsvciface.IThreadService
+	mediaService    threadmediasvciface.IThreadMediaService
+	pollService     threadpollsvciface.IThreadPollService
+	communityPinSvc communitythreadpinsvciface.ICommunityThreadPinService
+	posts           ctrlshared.Posts
 }
 
-func NewCommunityThreadController(
-	threadService threadsvciface.IThreadService,
-	mediaService threadmediasvciface.IThreadMediaService,
-	likeService likesvciface.ILikeService,
-	bookmarkService bookmarksvciface.IBookmarkService,
-	threadPinService threadpinsvciface.IThreadPinService,
-	profileService userprofilesvciface.IUserProfileService,
-	pollService threadpollsvciface.IThreadPollService,
-	communityPinSvc communitythreadpinsvciface.ICommunityThreadPinService,
-) *CommunityThreadController {
-	return &CommunityThreadController{
-		threadService:    threadService,
-		mediaService:     mediaService,
-		likeService:      likeService,
-		bookmarkService:  bookmarkService,
-		threadPinService: threadPinService,
-		profileService:   profileService,
-		pollService:      pollService,
-		communityPinSvc:  communityPinSvc,
+func NewCommunityThreadController(threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, pollService threadpollsvciface.IThreadPollService, communityPinSvc communitythreadpinsvciface.ICommunityThreadPinService, posts ctrlshared.Posts) *CommunityThreadController {
+	return &CommunityThreadController{threadService: threadService, mediaService: mediaService, pollService: pollService, communityPinSvc: communityPinSvc, posts: posts}
+}
+
+func parseSort(ctx *fiber.Ctx) (threadmodel.ListSort, bool) {
+	switch ctx.Query("sort", "latest") {
+	case "latest":
+		return threadmodel.ListRecent, true
+	case "top":
+		return threadmodel.ListTop, true
+	case "likes":
+		return threadmodel.ListLikes, true
 	}
+	_ = ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid sort; allowed: top, latest, likes"})
+	return "", false
 }
 
-func (c *CommunityThreadController) GetCommunityThreadTop(ctx *fiber.Ctx) error {
-	return c.getCommunityThreads(ctx, c.threadService.GetCommunityThreadTop)
-}
-
-func (c *CommunityThreadController) GetCommunityThreadLatest(ctx *fiber.Ctx) error {
-	return c.getCommunityThreads(ctx, c.threadService.GetCommunityThreadLatest)
-}
-
-func (c *CommunityThreadController) GetCommunityThreadsBySort(ctx *fiber.Ctx) error {
+// GetCommunityThreads lists the posts of one community, with the post its admins pinned on top.
+func (c *CommunityThreadController) GetCommunityThreads(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-
 	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
 	if !ok {
 		return nil
 	}
-
-	sort := ctx.Query("sort", "latest")
-	switch sort {
-	case "top", "latest", "likes":
-	default:
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid sort; allowed: top, latest, likes"})
+	sort, ok := parseSort(ctx)
+	if !ok {
+		return nil
 	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetCommunityThreadsBySort(communityID, claims.UserID, sort, page, limit)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, Sort: sort}, cursor, limit)
 	if err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	var pinnedThreadID uint
-	if page == 1 {
-		if pin, _ := c.communityPinSvc.GetPinned(communityID); pin != nil {
-			pinnedThreadID = pin.ThreadID
-			for i, t := range threads {
-				if t.ThreadID == pin.ThreadID {
-					threads = append(threads[:i], threads[i+1:]...)
-					parents = append(parents[:i], parents[i+1:]...)
-					break
-				}
-			}
-			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
-				threads = append([]threadmodel.Thread{*pinned}, threads...)
-				parents = append([]*threadmodel.Thread{nil}, parents...)
-			} else {
-				pinnedThreadID = 0
-			}
-		}
+	pinned := false
+	if pin, _ := c.communityPinSvc.GetPinned(communityID); pin != nil {
+		pinned = c.posts.PinFirst(page, claims.UserID, pin.ThreadID, cursor == "")
 	}
-
-	tc := c.threadCtrl()
-	data := tc.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID)
-	response := make([]threaddto.CommunityThreadFeedItemResponse, len(data))
-	for i, item := range data {
-		if pinnedThreadID != 0 && item.ID == pinnedThreadID {
-			t := true
-			item.PinnedByAdmin = &t
-		}
-		response[i] = threaddto.CommunityThreadFeedItemResponse{FeedItemResponse: item}
+	res := c.posts.Page(page, claims.UserID)
+	if pinned {
+		res.Data[0].PinnedByAdmin = &pinned
 	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedCommunityThreadResponse{
-		Data: response,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	return ctx.JSON(res)
 }
 
-func (c *CommunityThreadController) GetCommunityThreadTopByName(ctx *fiber.Ctx) error {
-	return c.getCommunityThreadsByQuery(ctx, c.threadService.GetAllCommunityThreadsByQueryTop)
+func (c *CommunityThreadController) GetCommunityThreadMedia(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
+	if !ok {
+		return nil
+	}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, HasMedia: true}, cursor, limit)
+	return c.posts.SendMediaPage(ctx, page, err)
 }
 
-func (c *CommunityThreadController) GetCommunityThreadLatestByName(ctx *fiber.Ctx) error {
-	return c.getCommunityThreadsByQuery(ctx, c.threadService.GetAllCommunityThreadsByQueryLatest)
+func (c *CommunityThreadController) GetMyCommunityThreads(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{MyCommunities: true}, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
+}
+
+// GetAllCommunityThreads lists posts from every community the viewer may read. A query also
+// matches the name of the community.
+func (c *CommunityThreadController) GetAllCommunityThreads(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	sort, ok := parseSort(ctx)
+	if !ok {
+		return nil
+	}
+	filter := threadmodel.ListFilter{AnyCommunity: true, CommunityNames: true, Query: ctx.Query("query"), Sort: sort}
+	if raw := ctx.Query("category"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid category id"})
+		}
+		filter.CategoryID = &id
+	}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, filter, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error {
@@ -197,212 +179,4 @@ func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error 
 	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"message": "community thread created successfully",
 	})
-}
-
-func (c *CommunityThreadController) getCommunityThreads(
-	ctx *fiber.Ctx,
-	load func(communityID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error),
-) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
-	if !ok {
-		return nil
-	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := load(communityID, claims.UserID, page, limit)
-	if err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	var pinnedThreadID uint
-	if page == 1 {
-		if pin, _ := c.communityPinSvc.GetPinned(communityID); pin != nil {
-			pinnedThreadID = pin.ThreadID
-			for i, t := range threads {
-				if t.ThreadID == pin.ThreadID {
-					threads = append(threads[:i], threads[i+1:]...)
-					parents = append(parents[:i], parents[i+1:]...)
-					break
-				}
-			}
-			if pinned, ferr := c.threadService.GetByID(claims.UserID, pin.ThreadID); ferr == nil && pinned != nil {
-				threads = append([]threadmodel.Thread{*pinned}, threads...)
-				parents = append([]*threadmodel.Thread{nil}, parents...)
-			} else {
-				pinnedThreadID = 0
-			}
-		}
-	}
-
-	tc := c.threadCtrl()
-	data := tc.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID)
-	response := make([]threaddto.CommunityThreadFeedItemResponse, len(data))
-	for i, item := range data {
-		if pinnedThreadID != 0 && item.ID == pinnedThreadID {
-			t := true
-			item.PinnedByAdmin = &t
-		}
-		response[i] = threaddto.CommunityThreadFeedItemResponse{
-			FeedItemResponse: item,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedCommunityThreadResponse{
-		Data: response,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func (c *CommunityThreadController) threadCtrl() *threadctrl.ThreadController {
-	return threadctrl.NewThreadController(
-		c.threadService,
-		c.mediaService,
-		nil,
-		c.likeService,
-		c.bookmarkService,
-		c.threadPinService,
-		c.profileService,
-		c.pollService,
-	)
-}
-
-func (c *CommunityThreadController) getCommunityThreadsByQuery(
-	ctx *fiber.Ctx,
-	load func(context.Context, uint, string, int, int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error),
-) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	query := ctx.Query("query")
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := load(ctx.Context(), claims.UserID, query, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	tc := c.threadCtrl()
-	data := tc.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID)
-	response := make([]threaddto.CommunityThreadFeedItemResponse, len(data))
-	for i, item := range data {
-		response[i] = threaddto.CommunityThreadFeedItemResponse{
-			FeedItemResponse: item,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedCommunityThreadResponse{
-		Data: response,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func (c *CommunityThreadController) GetMyCommunityThreads(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetMyCommunityThreads(ctx.Context(), claims.UserID, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	tc := c.threadCtrl()
-	data := tc.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID)
-	response := make([]threaddto.CommunityThreadFeedItemResponse, len(data))
-	for i, item := range data {
-		response[i] = threaddto.CommunityThreadFeedItemResponse{FeedItemResponse: item}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedCommunityThreadResponse{
-		Data: response,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func (c *CommunityThreadController) GetAllCommunityThreads(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	var categoryID *uuid.UUID
-	if raw := ctx.Query("category"); raw != "" {
-		id, err := uuid.Parse(raw)
-		if err != nil {
-			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid category id"})
-		}
-		categoryID = &id
-	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetAllCommunityThreads(ctx.Context(), claims.UserID, categoryID, page, limit)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	tc := c.threadCtrl()
-	data := tc.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID)
-	response := make([]threaddto.CommunityThreadFeedItemResponse, len(data))
-	for i, item := range data {
-		response[i] = threaddto.CommunityThreadFeedItemResponse{
-			FeedItemResponse: item,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedCommunityThreadResponse{
-		Data: response,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func (c *CommunityThreadController) GetCommunityThreadMedia(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
-	if !ok {
-		return nil
-	}
-
-	threads, err := c.threadService.GetCommunityThreadMedia(communityID, claims.UserID)
-	if err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	data := make([]threaddto.CommunityThreadMediaResponse, len(threads))
-	for i, thread := range threads {
-		media := make([]threadmediadto.ThreadMediaResponse, len(thread.Media))
-		for j, item := range thread.Media {
-			media[j] = threadmediadto.ThreadMediaResponse{
-				MediaID: item.MediaID,
-				URL:     c.mediaService.GetURL(item.ObjectName),
-			}
-		}
-		data[i] = threaddto.CommunityThreadMediaResponse{
-			ThreadID: thread.ThreadID,
-			Media:    media,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": data})
 }

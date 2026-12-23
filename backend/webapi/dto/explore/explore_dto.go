@@ -1,10 +1,5 @@
 package exploredto
 
-import (
-	threaddto "github.com/sunibgram/webapi/dto/thread"
-	threadmediadto "github.com/sunibgram/webapi/dto/thread_media"
-)
-
 type ExploreResponse struct {
 	Threads []ExploreThreadResponse `json:"threads"`
 	Users   []ExploreUserResponse   `json:"users"`
@@ -29,16 +24,6 @@ type ExplorePeopleResponse struct {
 
 type ExploreThreadResponse struct {
 	Content string `json:"content"`
-}
-
-type ExploreMediaResponse struct {
-	ThreadID uint                                 `json:"thread_id"`
-	Media    []threadmediadto.ThreadMediaResponse `json:"media"`
-}
-
-type PaginatedExploreMediaResponse struct {
-	Data []ExploreMediaResponse `json:"data"`
-	Meta threaddto.FeedMeta     `json:"meta"`
 }
 
 type ExploreCommunityResponse struct {

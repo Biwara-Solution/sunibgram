@@ -432,29 +432,5 @@ func (r *communityRepository) invalidateCommunityDelete(id, creatorID uint) {
 }
 
 func (r *communityRepository) invalidateCommunityThreadCaches(ctx context.Context, communityID uint) {
-	_ = r.cache.Delete(ctx, "feed:trending:global")
-	// Per-family global tags + per-community tag — replaces the migrated
-	// patterns. Remaining SCAN patterns (thread:id:*, thread:userfeed/usermedia:*,
-	// bookmarks/likes:user:*, feed:foryou:*) have no global tag yet — every
-	// Set site for those families would have to register, costing one extra
-	// SADD per write. Community update/delete is rare enough that pattern
-	// SCAN is acceptable.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadChainGlobalTag(),
-		infrarepoShared.ThreadCommunityTag(communityID),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:id:*",
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-		"bookmarks:user:*",
-		"likes:user:*",
-	)
+	infrarepoShared.ForgetRecentPosts(ctx, r.readDB, r.cache, "community_id = ?", communityID)
 }

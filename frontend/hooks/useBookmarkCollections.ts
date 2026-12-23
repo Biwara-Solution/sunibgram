@@ -57,7 +57,7 @@ export function useBookmarkCollectionThreads(id: number | string | null | undefi
 
   return useQuery<BookmarkCollectionThreadsResponse>({
     queryKey: bookmarkCollectionThreadsKey(id ?? ''),
-    queryFn: () => listBookmarkCollectionThreads(id!, { page: 1, limit: 20 }, token!),
+    queryFn: () => listBookmarkCollectionThreads(id!, { limit: 20 }, token!),
     enabled: !!token && id !== null && id !== undefined && id !== '',
   });
 }

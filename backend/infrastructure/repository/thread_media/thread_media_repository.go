@@ -77,7 +77,7 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 			keys[i] = threadMediaKey(id)
 		}
 		hits, _ := r.cache.MGet(ctx, keys)
-		missing = missing[:0]
+		missing = nil
 		for _, id := range threadIDs {
 			if raw, ok := hits[threadMediaKey(id)]; ok {
 				var cached []threadmediamodel.ThreadMedia

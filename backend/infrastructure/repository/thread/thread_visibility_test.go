@@ -1,6 +1,7 @@
 package threadrepo
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -38,7 +39,7 @@ func addPost(t *testing.T, db *gorm.DB, post threadmodel.Thread) uint {
 
 func TestWhoCanSeeAPost(t *testing.T) {
 	db, c := testdb.Open(t)
-	repo, _ := NewThreadRepository(db, db, c)
+	repo := NewThreadRepository(db, db, c)
 
 	const (
 		author, privateAuthor, follower, stranger, blocked, muter, member, reposter = 101, 102, 103, 104, 105, 106, 107, 108
@@ -98,11 +99,11 @@ func TestWhoCanSeeAPost(t *testing.T) {
 		}
 	}
 
-	if _, _, _, err := repo.FindChain(clubPost, member); err != nil {
-		t.Errorf("a member must be able to open a private community post: %v", err)
+	if page, err := repo.FindAround(context.Background(), member, clubPost); err != nil || len(page.Threads) != 1 {
+		t.Errorf("a member must be able to open a private community post, got %v %v", page, err)
 	}
-	if _, _, _, err := repo.FindChain(clubPost, stranger); err == nil {
-		t.Error("a stranger must not be able to open a private community post")
+	if page, err := repo.FindAround(context.Background(), stranger, clubPost); err != nil || len(page.Threads) != 0 {
+		t.Errorf("a stranger must not be able to open a private community post, got %v %v", page, err)
 	}
 	if _, err := repo.FindVisible(stranger, privateRepost); err == nil || err.Error() != "thread not found" {
 		t.Errorf("acting on a hidden post must say thread not found, got %v", err)
