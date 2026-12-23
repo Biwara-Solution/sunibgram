@@ -15,7 +15,6 @@ const COLUMNS: Column[] = [
       { label: 'Messages', href: '/about/messages' },
       { label: 'Events', href: '/about/events' },
       { label: 'Leaderboard', href: '/about/leaderboard' },
-      { label: 'Fox AI', href: '/about/fox' },
     ],
   },
   {
@@ -32,7 +31,6 @@ const COLUMNS: Column[] = [
     links: [
       { label: 'Help center', href: '/about/help' },
       { label: 'Algorithm', href: '/about/algorithm' },
-      { label: 'How we operate', href: '/about/hermes' },
     ],
   },
   {

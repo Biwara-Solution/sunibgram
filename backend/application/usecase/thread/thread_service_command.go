@@ -134,15 +134,6 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
-	if parentID != nil && s.summaryService != nil {
-		rootThreadID := *parentID
-		if rootID != nil {
-			rootThreadID = *rootID
-		}
-		if err := s.summaryService.RegisterReply(ctx, rootThreadID); err != nil {
-			log.Printf("thread summary reply registration failed: %v", err)
-		}
-	}
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
 	}

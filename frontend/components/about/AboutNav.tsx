@@ -13,7 +13,6 @@ type DropdownItem = {
   title: string;
   description: string;
   href: string;
-  badge?: string;
 };
 
 type DropdownColumn = {
@@ -71,18 +70,6 @@ const DROPDOWNS: NavDropdown[] = [
           },
         ],
       },
-      {
-        heading: "Intelligence",
-        items: [
-          {
-            title: "Fox AI",
-            description:
-              "The on-platform analyst that reviews events and writes daily and weekly reports.",
-            href: "/about/fox",
-            badge: "Developer",
-          },
-        ],
-      },
     ],
   },
   {
@@ -106,12 +93,6 @@ const DROPDOWNS: NavDropdown[] = [
             description:
               "How we rank threads and surface content on your feed.",
             href: "/about/algorithm",
-          },
-          {
-            title: "How we operate",
-            description:
-              "Hermes — the operational toolset that keeps Sunibgram running.",
-            href: "/about/hermes",
           },
         ],
       },
@@ -279,9 +260,6 @@ export function AboutNav() {
                       >
                         <span className="about-nav-dropdown-title">
                           {item.title}
-                          {item.badge && (
-                            <span className="about-nav-dev-badge">{item.badge}</span>
-                          )}
                         </span>
                         <span className="about-nav-dropdown-desc">
                           {item.description}
@@ -357,9 +335,6 @@ export function AboutNav() {
                   >
                     <span className="about-nav-dropdown-title">
                       {item.title}
-                      {item.badge && (
-                        <span className="about-nav-dev-badge">{item.badge}</span>
-                      )}
                     </span>
                     <span className="about-nav-dropdown-desc">{item.description}</span>
                   </Link>

@@ -30,7 +30,6 @@ import (
 	feedbackrepoiface "github.com/sunibgram/domain/repository/feedback"
 	feedbackmediarepoiface "github.com/sunibgram/domain/repository/feedback_media"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
-	foxsessionrepoiface "github.com/sunibgram/domain/repository/fox_session"
 	hashtagrepoiface "github.com/sunibgram/domain/repository/hashtag"
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	notificationrepoiface "github.com/sunibgram/domain/repository/notification"
@@ -45,7 +44,6 @@ import (
 	threadmediarepoiface "github.com/sunibgram/domain/repository/thread_media"
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
 	threadpollrepoiface "github.com/sunibgram/domain/repository/thread_poll"
-	threadsummaryrepoiface "github.com/sunibgram/domain/repository/thread_summary"
 	trendreportrepoiface "github.com/sunibgram/domain/repository/trend_report"
 	trendingthreadrepoiface "github.com/sunibgram/domain/repository/trending_thread"
 	trendinguserrepoiface "github.com/sunibgram/domain/repository/trending_user"
@@ -87,7 +85,6 @@ import (
 	feedbackrepo "github.com/sunibgram/infrastructure/repository/feedback"
 	feedbackmediarepo "github.com/sunibgram/infrastructure/repository/feedback_media"
 	followrepo "github.com/sunibgram/infrastructure/repository/follow"
-	foxsessionrepo "github.com/sunibgram/infrastructure/repository/fox_session"
 	hashtagrepo "github.com/sunibgram/infrastructure/repository/hashtag"
 	likerepo "github.com/sunibgram/infrastructure/repository/like"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
@@ -102,7 +99,6 @@ import (
 	threadmediarepo "github.com/sunibgram/infrastructure/repository/thread_media"
 	threadpinrepo "github.com/sunibgram/infrastructure/repository/thread_pin"
 	threadpollrepo "github.com/sunibgram/infrastructure/repository/thread_poll"
-	threadsummaryrepo "github.com/sunibgram/infrastructure/repository/thread_summary"
 	trendreportrepo "github.com/sunibgram/infrastructure/repository/trend_report"
 	trendingthreadrepo "github.com/sunibgram/infrastructure/repository/trending_thread"
 	trendinguserrepo "github.com/sunibgram/infrastructure/repository/trending_user"
@@ -167,8 +163,6 @@ type Repositories struct {
 	ChatReaction                chatreactionrepoiface.IChatReactionRepository
 	Notification                notificationrepoiface.INotificationRepository
 	ThreadPoll                  threadpollrepoiface.IThreadPollRepository
-	ThreadSummary               threadsummaryrepoiface.IThreadSummaryRepository
-	FoxSession                  foxsessionrepoiface.IFoxSessionRepository
 	EventThreadPin              eventthreadpinrepoiface.IEventThreadPinRepository
 	TrendingUser                trendinguserrepoiface.ITrendingUserRepository
 	TrendingUserSnapshot        trendingusersnapshotrepoiface.ITrendingUserSnapshotRepository
@@ -230,8 +224,6 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		ChatReaction:                chatreactionrepo.NewChatReactionRepository(w, r),
 		Notification:                notificationrepo.NewNotificationRepository(w, r, c),
 		ThreadPoll:                  threadpollrepo.NewThreadPollRepository(w, r, c),
-		ThreadSummary:               threadsummaryrepo.NewThreadSummaryRepository(w, r),
-		FoxSession:                  foxsessionrepo.NewFoxSessionRepository(w, r, c),
 		EventThreadPin:              eventthreadpinrepo.NewEventThreadPinRepository(w, r, c),
 		TrendingUser:                trendinguserrepo.NewTrendingUserRepository(r, c),
 		TrendingUserSnapshot:        trendingusersnapshotrepo.NewTrendingUserSnapshotRepository(w, r, c),

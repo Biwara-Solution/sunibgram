@@ -12,11 +12,9 @@ interface MobileNavItem {
   label: string;
 }
 
-// Order: home, explore, fox (center), notifications, messages.
 const ITEMS: MobileNavItem[] = [
   { id: 'home',          href: '/',              icon: 'home',     label: 'Home' },
   { id: 'explore',       href: '/explore',       icon: 'explore',  label: 'Explore' },
-  { id: 'fox',           href: '/summaries',     icon: 'fox',      label: 'Fox' },
   { id: 'notifications', href: '/notifications', icon: 'bell',     label: 'Notifications' },
   { id: 'messages',      href: '/messages',      icon: 'messages', label: 'Messages' },
 ];
@@ -45,22 +43,7 @@ export function MobileBottomNav() {
             aria-current={active ? 'page' : undefined}
           >
             <span style={{ position: 'relative', display: 'inline-flex' }}>
-              {item.icon === 'fox' ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src="/assets/fox.png"
-                  alt=""
-                  width={26}
-                  height={26}
-                  style={{
-                    display: 'block',
-                    opacity: active ? 1 : 0.7,
-                    filter: 'var(--fox-filter, none)',
-                  }}
-                />
-              ) : (
-                <Icon name={item.icon} size={26} color={color} strokeWidth={active ? 2.2 : 1.8} />
-              )}
+              <Icon name={item.icon} size={26} color={color} strokeWidth={active ? 2.2 : 1.8} />
               {badge !== undefined && (
                 <span className="mobile-bottom-nav-badge">{badge}</span>
               )}

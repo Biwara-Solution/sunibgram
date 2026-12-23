@@ -27,8 +27,6 @@ import (
 	facultylocationctrl "github.com/sunibgram/webapi/controller/faculty_location"
 	feedbackctrl "github.com/sunibgram/webapi/controller/feedback"
 	followctrl "github.com/sunibgram/webapi/controller/follow"
-	foxchatctrl "github.com/sunibgram/webapi/controller/fox_chat"
-	foxsessionctrl "github.com/sunibgram/webapi/controller/fox_session"
 	hashtagctrl "github.com/sunibgram/webapi/controller/hashtag"
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
@@ -43,7 +41,6 @@ import (
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
 	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
@@ -79,9 +76,6 @@ type Controllers struct {
 	BookmarkCollection   *bookmarkcollectionctrl.BookmarkCollectionController
 	ThreadPin            *threadpinctrl.ThreadPinController
 	Repost               *repostctrl.RepostController
-	ThreadSummary        *threadsummaryctrl.ThreadSummaryController
-	FoxChat              *foxchatctrl.FoxChatController
-	FoxSession           *foxsessionctrl.FoxSessionController
 	Category             *categoryctrl.CategoryController
 	Violation            *violationctrl.ViolationController
 	Report               *reportctrl.ReportController
@@ -136,9 +130,6 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, svcs.Bookmark, svcs.Like, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
 		ThreadPin:            threadpinctrl.NewThreadPinController(svcs.ThreadPin),
 		Repost:               repostctrl.NewRepostController(svcs.Thread, svcs.ThreadMedia),
-		ThreadSummary:        threadsummaryctrl.NewThreadSummaryController(svcs.ThreadSummary),
-		FoxChat:              foxchatctrl.NewFoxChatController(svcs.FoxChat),
-		FoxSession:           foxsessionctrl.NewFoxSessionController(svcs.FoxSession, svcs.ThreadMedia),
 		Category:             categoryctrl.NewCategoryController(svcs.Category),
 		Violation:            violationctrl.NewViolationController(svcs.Violation),
 		Report:               reportctrl.NewReportController(svcs.Report, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.Thread, svcs.ThreadPoll, svcs.UserProfile),

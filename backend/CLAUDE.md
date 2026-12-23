@@ -17,7 +17,7 @@ Strict Clean Architecture, feature-modular. Every layer (`domain/`, `application
 | Application (helper) | `application/helper/` | `helper` | Cross-cutting: pagination, hashtag extraction, media upload, thread visibility, chat crypto, notification helper |
 | Infrastructure (repo impl) | `infrastructure/repository/<m>/` | `<m>repo` | Implements `IXxxRepository`; GORM + Redis |
 | Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `viewer_flag_sets.go`, `InteractionRepo`, `event_counter_helpers.go`, `explore_cache_invalidation.go` |
-| Infrastructure (others) | `infrastructure/{cache,storage,socket,scheduler,ollama,email,ratelimit,config,migration,seeder}/` | one package per subdir | Cross-cutting infra |
+| Infrastructure (others) | `infrastructure/{cache,storage,socket,scheduler,email,ratelimit,config,migration,seeder}/` | one package per subdir | Cross-cutting infra |
 | WebAPI (controller) | `webapi/controller/<m>/` | `<m>ctrl` | Fiber handlers → parse request → call service → DTO |
 | WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `HandleServiceError`, `FeedBuilder` wiring helpers |
 | WebAPI (router) | `webapi/router/<m>/` | `<m>route` | Per-module `Register<Xxx>Routes(...)` |
@@ -143,8 +143,6 @@ else            → fiber.StatusBadRequest
 **Counters** — `gorm.Expr("GREATEST(count - 1, 0)")` for decrement. Patch Redis after DB update.
 
 **WebSocket** — hub in `infrastructure/socket/hub.go` implements `socket_hubsvciface.ISocketHub`. Handlers in `webapi/socket/`. Push notifications + chat events via Socket.io.
-
-**AI summaries** — `infrastructure/ollama/ollama_client.go` + `application/usecase/thread_summary/thread_summary_service.go`. Ollama generates thread summaries; seeded via `infrastructure/seeder/thread_summary_seeder.go`.
 
 **Schedulers** — `infrastructure/scheduler/` runs weekly cron jobs. Do not put business logic there; call service/repo methods directly.
 

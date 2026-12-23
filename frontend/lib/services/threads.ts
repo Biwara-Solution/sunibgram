@@ -17,7 +17,7 @@ export interface ThreadMessageResponse {
 export interface PaginationParams {
   page?: number;
   limit?: number;
-  /** Optional free-text filter (server-side search). Currently used by summary history. */
+  /** Optional free-text filter (server-side search). */
   q?: string;
 }
 
@@ -339,66 +339,6 @@ export function getMyMediaThreads(userId: number | string, params: PaginationPar
 
 export function getThread(id: number | string, token: string): Promise<ThreadResponse> {
   return api.get<ThreadResponse>(`/api/threads/${id}`, token);
-}
-
-export interface ThreadSummaryResponse {
-  summary?: string;
-  status?: string;
-}
-
-export function getThreadSummary(id: number | string, token: string): Promise<ThreadSummaryResponse> {
-  return api.get<ThreadSummaryResponse>(`/api/threads/${id}/summary`, token);
-}
-
-/**
- * Thrown when the user has exhausted their daily summary token budget (HTTP
- * 429). Carries the server's human-readable message for display.
- */
-export class SummaryLimitError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SummaryLimitError';
-  }
-}
-
-/**
- * Streams the thread summary as plain text. Calls onChunk with each decoded
- * piece as it arrives so the UI can render the text live (typewriter effect).
- * Uses fetch (not EventSource) so the Bearer token can be sent.
- */
-export async function streamThreadSummary(
-  id: number | string,
-  token: string,
-  options: { onChunk: (text: string) => void; signal?: AbortSignal },
-): Promise<void> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const res = await fetch(`${baseUrl}/api/threads/${id}/summary/stream`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
-    signal: options.signal,
-  });
-
-  if (res.status === 429) {
-    const fallback = "You've reached your daily summary limit. It resets tomorrow.";
-    const message = await res
-      .json()
-      .then((body: { message?: string }) => body.message ?? fallback)
-      .catch(() => fallback);
-    throw new SummaryLimitError(message);
-  }
-
-  if (!res.ok || res.body === null) {
-    throw new Error('Failed to stream summary');
-  }
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const text = decoder.decode(value, { stream: true });
-    if (text) options.onChunk(text);
-  }
 }
 
 export function getThreadFeed(id: number | string, token: string): Promise<FeedItemResponse> {

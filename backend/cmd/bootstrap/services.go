@@ -30,8 +30,6 @@ import (
 	feedbackuc "github.com/sunibgram/application/usecase/feedback"
 	feedbackmediauc "github.com/sunibgram/application/usecase/feedback_media"
 	followuc "github.com/sunibgram/application/usecase/follow"
-	foxchatuc "github.com/sunibgram/application/usecase/fox_chat"
-	foxsessionuc "github.com/sunibgram/application/usecase/fox_session"
 	hashtaguc "github.com/sunibgram/application/usecase/hashtag"
 	likeuc "github.com/sunibgram/application/usecase/like"
 	notificationuc "github.com/sunibgram/application/usecase/notification"
@@ -46,7 +44,6 @@ import (
 	threadmediauc "github.com/sunibgram/application/usecase/thread_media"
 	threadpinuc "github.com/sunibgram/application/usecase/thread_pin"
 	threadpolluc "github.com/sunibgram/application/usecase/thread_poll"
-	threadsummaryuc "github.com/sunibgram/application/usecase/thread_summary"
 	trendreportuc "github.com/sunibgram/application/usecase/trend_report"
 	trendingthreaduc "github.com/sunibgram/application/usecase/trending_thread"
 	trendinguseruc "github.com/sunibgram/application/usecase/trending_user"
@@ -84,8 +81,6 @@ import (
 	feedbacksvciface "github.com/sunibgram/domain/service/feedback"
 	feedbackmediasvciface "github.com/sunibgram/domain/service/feedback_media"
 	followsvciface "github.com/sunibgram/domain/service/follow"
-	foxchatsvciface "github.com/sunibgram/domain/service/fox_chat"
-	foxsessionsvciface "github.com/sunibgram/domain/service/fox_session"
 	hashtagsvciface "github.com/sunibgram/domain/service/hashtag"
 	likesvciface "github.com/sunibgram/domain/service/like"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
@@ -100,7 +95,6 @@ import (
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
 	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
 	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
-	threadsummarysvciface "github.com/sunibgram/domain/service/thread_summary"
 	trendreportsvciface "github.com/sunibgram/domain/service/trend_report"
 	trendingthreadsvciface "github.com/sunibgram/domain/service/trending_thread"
 	trendingusersvciface "github.com/sunibgram/domain/service/trending_user"
@@ -127,9 +121,6 @@ type Services struct {
 	UserBlock                   userblocksvciface.IUserBlockService
 	NotificationUserMute        notificationusermutesvciface.INotificationUserMuteService
 	Hashtag                     hashtagsvciface.IHashtagService
-	ThreadSummary               threadsummarysvciface.IThreadSummaryService
-	FoxChat                     foxchatsvciface.IFoxChatService
-	FoxSession                  foxsessionsvciface.IFoxSessionService
 	Thread                      threadsvciface.IThreadService
 	Event                       eventsvciface.IEventService
 	Explore                     exploresvciface.IExploreService
@@ -177,8 +168,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
 	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
-	summary := threadsummaryuc.NewThreadSummaryService(repos.Thread, repos.Cache, repos.ThreadSummary, repos.FoxSession, ext.OpenAI)
-	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, summary, repos.User)
+	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification)
 	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.BookmarkCollection)
 	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread, repos.UserSettings, repos.Follow)
@@ -202,9 +192,6 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		UserBlock:                   userBlock,
 		NotificationUserMute:        notificationUserMute,
 		Hashtag:                     hashtag,
-		ThreadSummary:               summary,
-		FoxChat:                     foxchatuc.NewFoxChatService(repos.FoxSession, ext.DeepSeek),
-		FoxSession:                  foxsessionuc.NewFoxSessionService(repos.FoxSession),
 		Thread:                      thread,
 		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, repos.EventPin, repos.EventParticipant, ext.Storage, repos.UserSettings, repos.Follow, repos.Thread, eventActionConfirmation, repos.FacultyLocation),
 		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread, repos.UserSettings, repos.Follow),

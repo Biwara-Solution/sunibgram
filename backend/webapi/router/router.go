@@ -27,8 +27,6 @@ import (
 	facultylocationctrl "github.com/sunibgram/webapi/controller/faculty_location"
 	feedbackctrl "github.com/sunibgram/webapi/controller/feedback"
 	followctrl "github.com/sunibgram/webapi/controller/follow"
-	foxchatctrl "github.com/sunibgram/webapi/controller/fox_chat"
-	foxsessionctrl "github.com/sunibgram/webapi/controller/fox_session"
 	hashtagctrl "github.com/sunibgram/webapi/controller/hashtag"
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
@@ -43,7 +41,6 @@ import (
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
 	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
@@ -68,8 +65,6 @@ import (
 	facultyroute "github.com/sunibgram/webapi/router/faculty"
 	facultylocationroute "github.com/sunibgram/webapi/router/faculty_location"
 	feedbackroute "github.com/sunibgram/webapi/router/feedback"
-	foxchatroute "github.com/sunibgram/webapi/router/fox_chat"
-	foxsessionroute "github.com/sunibgram/webapi/router/fox_session"
 	hashtagroute "github.com/sunibgram/webapi/router/hashtag"
 	notificationroute "github.com/sunibgram/webapi/router/notification"
 	orderroute "github.com/sunibgram/webapi/router/order"
@@ -105,9 +100,6 @@ func Register(
 	bookmarkCollectionCtrl *bookmarkcollectionctrl.BookmarkCollectionController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	summaryCtrl *threadsummaryctrl.ThreadSummaryController,
-	foxChatCtrl *foxchatctrl.FoxChatController,
-	foxSessionCtrl *foxsessionctrl.FoxSessionController,
 	emailCtrl *emailctrl.EmailController,
 	verificationCtrl *verificationctrl.VerificationController,
 	followCtrl *followctrl.FollowController,
@@ -153,9 +145,7 @@ func Register(
 	userprofileroute.RegisterProfileRoutes(api, profileCtrl, auth)
 	exploreroute.RegisterExploreRoutes(api, exploreCtrl, auth)
 	hashtagroute.RegisterHashtagRoutes(api, hashtagCtrl, auth)
-	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, summaryCtrl, auth)
-	foxchatroute.RegisterFoxChatRoutes(api, foxChatCtrl, auth)
-	foxsessionroute.RegisterFoxSessionRoutes(api, foxSessionCtrl, auth)
+	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, auth)
 	bookmarkcollectionroute.RegisterBookmarkCollectionRoutes(api, bookmarkCollectionCtrl, auth)
 	eventroute.RegisterEventRoutes(api, eventCtrl, eventPinCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
 	emailroute.RegisterEmailRoutes(api, emailCtrl, auth)

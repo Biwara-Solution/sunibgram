@@ -13,7 +13,7 @@
 | User & Auth | `users`, `roles`, `verification_codes`, `user_stats`, `user_faculties` |
 | Profile & Settings | `user_profiles`, `user_settings`, `profile_field_changes` |
 | Social Graph | `user_relationships`, `user_blocks`, `notification_user_mutes` |
-| Content | `threads`, `thread_media`, `thread_polls`, `thread_poll_options`, `thread_poll_votes`, `thread_summaries` |
+| Content | `threads`, `thread_media`, `thread_polls`, `thread_poll_options`, `thread_poll_votes` |
 | Interactions | `likes`, `bookmarks`, `reposts`, `thread_pins` |
 | Hashtags | `hashtags`, `thread_hashtags` |
 | Events | `events`, `thread_events`, `event_participants`, `event_faculty_locations`, `event_reviews`, `event_pins`, `event_thread_pins`, `event_action_confirmations` |
@@ -23,7 +23,6 @@
 | Moderation | `reports`, `violations`, `trend_reports`, `trend_report_reasons` |
 | Premium | `premium_subscriptions`, `orders` |
 | Bookmarks/Collections | `bookmark_collections`, `bookmark_collection_items` |
-| Fox (AI) | `fox_sessions`, `fox_histories` |
 | Analytics | `trending_user_snapshots` |
 | Lookups | `faculties`, `faculty_locations`, `categories` |
 | Feedback | `feedbacks`, `feedback_votes`, `feedback_media` |
@@ -181,7 +180,7 @@ PK `thread_id`. Core post entity. Self-referential (parent/root/original). POST 
 | feed_score | float64 | default 0 |
 | created_at / updated_at | time | |
 
-**Relations:** FK user_id, community_id; 3× self-FK; 1:1 thread_polls, thread_summaries; 1:N thread_media; M:N thread_hashtags, thread_events.
+**Relations:** FK user_id, community_id; 3× self-FK; 1:1 thread_polls; 1:N thread_media; M:N thread_hashtags, thread_events.
 
 ### thread_media
 PK `media_id`. Max 4 per thread.
@@ -229,19 +228,6 @@ PK `vote_id`. Unique `(poll_id, user_id)` — one vote per user per poll.
 | user_id | uint | FK → users.user_id (CASCADE) |
 | created_at | time | |
 
-### thread_summaries
-PK `thread_id` (FK → threads). AI-generated, survives edits/deletes.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| thread_id | uint | PK, FK → threads.thread_id |
-| summary | text | nullable |
-| content_snapshot | text | nullable |
-| version | int | default 1 |
-| is_stale | bool | default false |
-| created_at / updated_at | time | |
-
----
 
 ## 5. Interactions (M:N users ↔ threads)
 
@@ -658,35 +644,6 @@ Composite PK `(collection_id, user_id, thread_id)`. FK collection_id → bookmar
 
 ---
 
-## 14. Fox (AI Assistant)
-
-### fox_sessions
-PK `id`. Session header. Partial unique `(user_id, thread_id)` where type='summary'.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| user_id | uint | FK → users.user_id |
-| type | varchar(16) | chat / summary |
-| thread_id | uint | nullable (summary only) |
-| title | text | |
-| is_stale | bool | default false |
-| created_at / updated_at | time | |
-
-### fox_histories
-PK `id`. Entries within a session.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| session_id | uint | FK → fox_sessions.id |
-| user_id | uint | FK → users.user_id |
-| type | varchar(16) | chat / summary |
-| thread_id | uint | nullable |
-| question / body / snapshot | text | nullable |
-| created_at / updated_at | time | |
-
----
 
 ## 15. Analytics
 
@@ -826,7 +783,6 @@ erDiagram
     thread_polls ||--o{ thread_poll_votes : "receives"
     thread_poll_options ||--o{ thread_poll_votes : "chosen"
     users ||--o{ thread_poll_votes : "votes"
-    threads ||--|| thread_summaries : "summarized"
 
     users ||--o{ likes : ""
     threads ||--o{ likes : ""
@@ -903,9 +859,6 @@ erDiagram
     bookmark_collections ||--o{ bookmark_collection_items : ""
     threads ||--o{ bookmark_collection_items : ""
 
-    users ||--o{ fox_sessions : ""
-    fox_sessions ||--o{ fox_histories : ""
-    users ||--o{ fox_histories : ""
 
     users ||--o{ trending_user_snapshots : ""
 

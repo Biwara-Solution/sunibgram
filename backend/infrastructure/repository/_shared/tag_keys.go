@@ -264,12 +264,6 @@ func EventPinsUserTag(userID uint) string {
 	return fmt.Sprintf("tag:event:pins:user:%d", userID)
 }
 
-// FoxSessionUserTag covers fox_session:user:<uid>:* — every cached page of one
-// user's Fox session history (chats + summaries) across query/page/limit variants.
-func FoxSessionUserTag(userID uint) string {
-	return fmt.Sprintf("tag:fox-session:user:%d", userID)
-}
-
 // FeedbackListTag covers feedback:list:* (paginated feedback list cache across
 // type/status filters). Registered at FeedbackRepository.FindAll Set sites.
 func FeedbackListTag() string {

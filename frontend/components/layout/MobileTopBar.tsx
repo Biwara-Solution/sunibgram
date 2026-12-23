@@ -18,7 +18,6 @@ const ROOT_PATHS = new Set<string>([
   '/communities',
   '/events',
   '/leaderboard',
-  '/summaries',
   '/bookmarks',
   '/settings',
   '/feedback',

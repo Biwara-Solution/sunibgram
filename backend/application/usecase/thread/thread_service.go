@@ -15,7 +15,6 @@ import (
 	hashtagsvciface "github.com/sunibgram/domain/service/hashtag"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
-	threadsummarysvciface "github.com/sunibgram/domain/service/thread_summary"
 )
 
 type ThreadService struct {
@@ -31,7 +30,6 @@ type ThreadService struct {
 	blockRepo      userblockrepoiface.IUserBlockRepository
 	muteRepo       notificationusermuterepoiface.INotificationUserMuteRepository
 	notification   notificationsvciface.INotificationService
-	summaryService threadsummarysvciface.IThreadSummaryService
 	userRepo       userrepoiface.IUserRepository
 }
 
@@ -48,7 +46,6 @@ func NewThreadService(
 	blockRepo userblockrepoiface.IUserBlockRepository,
 	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
 	notification notificationsvciface.INotificationService,
-	summaryService threadsummarysvciface.IThreadSummaryService,
 	userRepo userrepoiface.IUserRepository,
 ) threadsvciface.IThreadService {
 	return &ThreadService{
@@ -64,7 +61,6 @@ func NewThreadService(
 		blockRepo:      blockRepo,
 		muteRepo:       muteRepo,
 		notification:   notification,
-		summaryService: summaryService,
 		userRepo:       userRepo,
 	}
 }

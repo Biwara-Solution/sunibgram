@@ -32,8 +32,6 @@ import (
 	facultylocationmodel "github.com/sunibgram/domain/model/faculty_location"
 	feedbackmodel "github.com/sunibgram/domain/model/feedback"
 	feedbackmediamodel "github.com/sunibgram/domain/model/feedback_media"
-	foxhistorymodel "github.com/sunibgram/domain/model/fox_history"
-	foxsessionmodel "github.com/sunibgram/domain/model/fox_session"
 	hashtagmodel "github.com/sunibgram/domain/model/hashtag"
 	likemodel "github.com/sunibgram/domain/model/like"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
@@ -48,7 +46,6 @@ import (
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	threadpinmodel "github.com/sunibgram/domain/model/thread_pin"
 	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
-	threadsummarymodel "github.com/sunibgram/domain/model/thread_summary"
 	trendreportmodel "github.com/sunibgram/domain/model/trend_report"
 	trendingusersnapshotmodel "github.com/sunibgram/domain/model/trending_user_snapshot"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -64,8 +61,6 @@ import (
 
 func AutoMigrate(db *gorm.DB) {
 	db.DisableForeignKeyConstraintWhenMigrating = true
-
-	resetLegacyFoxHistory(db)
 
 	models := []any{
 		&rolemodel.Role{},
@@ -93,9 +88,6 @@ func AutoMigrate(db *gorm.DB) {
 		&bookmarkcollectionmodel.BookmarkCollection{},
 		&bookmarkcollectionmodel.BookmarkCollectionItem{},
 		&threadpinmodel.ThreadPin{},
-		&threadsummarymodel.ThreadSummary{},
-		&foxsessionmodel.FoxSession{},
-		&foxhistorymodel.FoxHistory{},
 		&verificationcodemodel.VerificationCode{},
 		&userrelationshipmodel.UserRelationship{},
 		&userblockmodel.UserBlock{},
@@ -157,29 +149,12 @@ func AutoMigrate(db *gorm.DB) {
 	seeder.SeedFaculty(db)
 	seeder.SeedFacultyLocation(db)
 	seeder.SeedAdmin(db)
-	seeder.SeedAgent(db)
 	seeder.SeedDev(db) // dev-only demo data, gated on SEED_DEV=true env
 	seeder.SeedDummy(db)
 	// seeder.SeedThreadWithReplies(db)
 	// seeder.SeedTrendingUserSnapshot(db)
 	// seeder.SeedMutualFollows(db)
 	// seeder.SeedTrendingActivity(db)
-}
-
-// resetLegacyFoxHistory drops the pre-session Fox history tables so AutoMigrate
-// recreates them session-based. The old fox_histories had no session_id; if we
-// detect that legacy shape we drop both fox tables (dev reset — existing Fox
-// history is discarded). Runs once: after the first session-based migrate the
-// session_id column exists and this is a no-op.
-func resetLegacyFoxHistory(db *gorm.DB) {
-	m := db.Migrator()
-	if m.HasTable("fox_histories") && !m.HasColumn(&foxhistorymodel.FoxHistory{}, "session_id") {
-		if err := db.Exec("DROP TABLE IF EXISTS fox_histories, fox_sessions CASCADE").Error; err != nil {
-			log.Printf("reset legacy fox_histories failed: %v", err)
-			return
-		}
-		log.Println("migration: reset legacy fox_histories → session-based fox_sessions + fox_histories")
-	}
 }
 
 func createIndexes(db *gorm.DB) {
@@ -219,13 +194,6 @@ func createIndexes(db *gorm.DB) {
 		"CREATE INDEX IF NOT EXISTS idx_user_rel_follower_created ON user_relationships(follower_id, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_user_rel_following_created ON user_relationships(following_id, created_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_verification_codes_expires_at ON verification_codes(expires_at)",
-
-		// Fox sessions: one summary session per (user, thread); chat sessions are
-		// free. The partial unique index is the conflict arbiter for
-		// UpsertSummarySession. The legacy fox_histories index is dropped (the
-		// constraint moved to fox_sessions).
-		"DROP INDEX IF EXISTS uniq_fox_history_user_thread_summary",
-		"CREATE UNIQUE INDEX IF NOT EXISTS uniq_fox_session_user_thread_summary ON fox_sessions(user_id, thread_id) WHERE type = 'summary'",
 
 		// For You source-query indexes. Each source's WHERE + ORDER BY pattern
 		// gets one composite. The fresh-first boolean in ORDER BY cannot be

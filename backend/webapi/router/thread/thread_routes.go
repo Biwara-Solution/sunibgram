@@ -8,7 +8,6 @@ import (
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 )
 
 func RegisterThreadRoutes(
@@ -18,7 +17,6 @@ func RegisterThreadRoutes(
 	bookmarkCtrl *bookmarkctrl.BookmarkController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	summaryCtrl *threadsummaryctrl.ThreadSummaryController,
 	auth fiber.Handler,
 ) {
 	api.Get("/likes", auth, likeCtrl.GetMyLikes)
@@ -40,8 +38,6 @@ func RegisterThreadRoutes(
 	threadsAuth.Get("/user/:userId/media", threadCtrl.GetMyMediaThread)
 	threadsAuth.Get("/user/:userID", threadCtrl.GetMyPosts)
 	threadsAuth.Get("/user/:userID/replies", threadCtrl.GetMyReplies)
-	threadsAuth.Get("/:id/summary", summaryCtrl.GetSummary)
-	threadsAuth.Get("/:id/summary/stream", summaryCtrl.StreamSummary)
 	threadsAuth.Get("/:id", threadCtrl.GetByID)
 	threadsAuth.Get("/:id/chain", threadCtrl.GetChain)
 	threadsAuth.Put("/:id", threadCtrl.Update)

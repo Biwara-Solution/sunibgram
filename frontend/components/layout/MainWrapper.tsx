@@ -8,8 +8,6 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { MobileTopBar } from './MobileTopBar';
 import { MobileSidebarDrawer } from './MobileSidebarDrawer';
 import { MobileBarsAutoHide } from './MobileBarsAutoHide';
-import { FloatingFoxButton } from './FloatingFoxButton';
-import { ThreadSummaryPanel } from '@/components/thread/ThreadSummaryPanel';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { NewPostModal } from '@/components/shared/NewPostModal';
 import { ReplyModal } from '@/components/shared/ReplyModal';
@@ -110,8 +108,6 @@ export function MainWrapper({ children }: MainWrapperProps) {
       <MobileBottomNav />
       <MobileSidebarDrawer />
       <MobileBarsAutoHide />
-      <FloatingFoxButton />
-      <ThreadSummaryPanel />
     </AuthGuard>
   );
 }

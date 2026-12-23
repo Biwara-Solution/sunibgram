@@ -44,18 +44,11 @@ func NewServer(ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache
 	}))
 	app.Use(compress.New(compress.Config{
 		Level: compress.LevelBestSpeed,
-		// Never compress the LLM streams — gzip buffering would defeat the
-		// incremental flush and make the response arrive in one blob.
-		Next: func(c *fiber.Ctx) bool {
-			p := c.Path()
-			return strings.HasSuffix(p, "/summary/stream") || strings.HasSuffix(p, "/fox/ask")
-		},
 	}))
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     corsAllowOrigins(),
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowMethods:     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-		ExposeHeaders:    "X-Fox-Session-Id",
 		AllowCredentials: true,
 	}))
 	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, ctrls.NotificationHandler, c)
@@ -96,9 +89,6 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.BookmarkCollection,
 		ctrls.ThreadPin,
 		ctrls.Repost,
-		ctrls.ThreadSummary,
-		ctrls.FoxChat,
-		ctrls.FoxSession,
 		ctrls.Email,
 		ctrls.Verification,
 		ctrls.Follow,

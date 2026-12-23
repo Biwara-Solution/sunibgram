@@ -188,7 +188,6 @@ All routes prefixed with the group name (no `/api/` prefix).
 | GET | /threads/user/:userId/media?page&limit | user's media threads |
 | GET | /threads/:id | single thread |
 | GET | /threads/:id/chain?page&limit | thread + all replies (full chain) |
-| GET | /threads/:id/summary | LLM-powered thread summary |
 | GET | /threads/mention?q= | @mention autocomplete search |
 | POST | /threads | multipart — create thread or reply (`parent_id` field) |
 | POST | /threads | multipart — poll: add `poll_question`, `poll_options[]`, `poll_duration_seconds`, `poll_option_images[]` |
@@ -380,7 +379,7 @@ Must be provided as build-time ARGs in Docker — browser-side env vars are bake
 | 1 | JWT auth (login, register, OTP send/verify, refresh, logout, forgot password, change password) | Done |
 | 2 | Thread feed (home + following + faculty), create/reply/poll, like/bookmark/repost, pin/unpin | Done |
 | 3 | Profile (own + other users), follow/unfollow, followers/following modal, image crop | Done |
-| 4 | Thread context menu (pin, delete, edit), thread chain view, thread LLM summary | Pending |
+| 4 | Thread context menu (pin, delete, edit), thread chain view | Pending |
 | 5 | Communities (CRUD, join/leave/request, members, roles, threads by tab) | Done |
 | 6 | Notifications, Socket.io real-time | Pending |
 | 7 | Explore/Search (top, latest, people, media, communities) | Pending |

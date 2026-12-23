@@ -10,7 +10,6 @@ import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import { ThreadInlineEditor } from '@/components/thread/ThreadInlineEditor';
 import { ThreadOptionsMenu } from '@/components/thread/ThreadOptionsMenu';
-import { ThreadFoxButton } from '@/components/thread/ThreadFoxButton';
 import { ReportPostModal } from '@/components/thread/ReportPostModal';
 import { DeletePostModal } from '@/components/shared/DeletePostModal';
 import { BookmarkCollectionPopover } from '@/components/bookmarks/BookmarkCollectionPopover';
@@ -182,7 +181,6 @@ export function ProfileThreadCard({ thread, replyingTo, replyingToId, hideParent
               </div>
               <span style={{ fontSize: 13, color: 'var(--text-tertiary)', flexShrink: 0, whiteSpace: 'nowrap' }} title={thread.time_ago}>· {shortTimeAgo(thread.time_ago)}</span>
               <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                <ThreadFoxButton thread={thread} />
                 {(canManage || canReport) && (
                   <ThreadOptionsMenu
                     onEdit={canManage ? () => setIsEditing(true) : undefined}

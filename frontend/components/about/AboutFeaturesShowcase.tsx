@@ -23,10 +23,6 @@ import {
   TrendingUp,
   Star,
   Award,
-  Sparkles,
-  BarChart3,
-  FileText,
-  Brain,
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
@@ -40,7 +36,6 @@ type Feature = {
   description: string;
   href: string;
   apps: Icon[];
-  badge?: string;
 };
 
 const FEATURES: Feature[] = [
@@ -78,14 +73,6 @@ const FEATURES: Feature[] = [
       'See top contributors and rising voices on campus — recognition for the people carrying the conversation.',
     href: '/about/leaderboard',
     apps: [Trophy, TrendingUp, Star, Award],
-  },
-  {
-    title: 'Fox AI',
-    description:
-      'The on-platform analyst that reviews events and writes daily and weekly reports for the team.',
-    href: '/about/fox',
-    apps: [Sparkles, BarChart3, FileText, Brain],
-    badge: 'Developer',
   },
 ];
 
@@ -181,9 +168,6 @@ export function AboutFeaturesShowcase() {
             <div className="about-feature-card-body">
               <h3 className="about-feature-card-title">
                 {f.title}
-                {f.badge && (
-                  <span className="about-nav-dev-badge">{f.badge}</span>
-                )}
               </h3>
               <p className="about-feature-card-desc">{f.description}</p>
             </div>

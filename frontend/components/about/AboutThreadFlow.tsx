@@ -37,12 +37,6 @@ const REPLIES: Reply[] = [
   { user: 'maya',  name: 'Maya P.',   faculty: 'School of Info Sys.',  text: 'I love 1st floor too! Window seats >>> 🎧' },
 ];
 
-const SUMMARY_BULLETS = [
-  'A study spot question about Anggrek campus sparked a lively thread among Design and Comp. Sci. students.',
-  'Students recommended the Anggrek library 1st floor and BMC window seats as top study spots.',
-  'The thread gained 486 likes, 18 reposts, and 42 bookmarks — the campus clearly has opinions on this.',
-];
-
 type Trend = { name: string; posts: number };
 const INITIAL_TRENDS: Trend[] = [
   { name: 'AnggrekVibes', posts: 1247 },
@@ -103,14 +97,11 @@ export function AboutThreadFlow() {
   const [trends, setTrends] = useState<Trend[]>(INITIAL_TRENDS);
   const [leaders, setLeaders] = useState<Leader[]>(INITIAL_LEADERS);
 
-  /* New state for cursor animation & summary */
+  /* New state for cursor animation */
   const [cursorPos, setCursorPos] = useState({ x: -40, y: -40 });
   const [cursorVisible, setCursorVisible] = useState(false);
   const [cursorClicking, setCursorClicking] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
-  const [foxGlowing, setFoxGlowing] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-  const [visibleBullets, setVisibleBullets] = useState(0);
 
   /* Refs for cursor targeting */
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -119,7 +110,6 @@ export function AboutThreadFlow() {
   const likeRef = useRef<HTMLSpanElement>(null);
   const replyLikeRef = useRef<HTMLSpanElement>(null);
   const bookmarkRef = useRef<HTMLSpanElement>(null);
-  const foxRef = useRef<HTMLButtonElement>(null);
 
   const moveCursorTo = useCallback(
     (ref: RefObject<HTMLElement | null>) => {
@@ -164,9 +154,6 @@ export function AboutThreadFlow() {
       setCursorVisible(false);
       setCursorClicking(false);
       setComposerFocused(false);
-      setFoxGlowing(false);
-      setShowSummary(false);
-      setVisibleBullets(0);
 
       /* Cursor appears and moves to composer */
       timeouts.push(setTimeout(() => {
@@ -275,33 +262,7 @@ export function AboutThreadFlow() {
         setReposts(18);
       }, T(9000)));
 
-      /* Cursor moves to fox button */
-      timeouts.push(setTimeout(() => {
-        moveCursorTo(foxRef);
-      }, T(9500)));
-
-      /* Cursor clicks fox button → glow + summary */
-      timeouts.push(setTimeout(() => {
-        click();
-        setFoxGlowing(true);
-      }, T(9700)));
-
-      /* Summary modal appears */
-      timeouts.push(setTimeout(() => {
-        setShowSummary(true);
-        setCursorVisible(false);
-      }, T(10000)));
-
-      /* Stream summary bullets */
-      timeouts.push(setTimeout(() => setVisibleBullets(1), T(10300)));
-      timeouts.push(setTimeout(() => setVisibleBullets(2), T(10900)));
-      timeouts.push(setTimeout(() => setVisibleBullets(3), T(11500)));
-
-      /* Summary modal closes */
-      timeouts.push(setTimeout(() => {
-        setShowSummary(false);
-        setFoxGlowing(false);
-      }, T(13300)));
+      timeouts.push(setTimeout(() => setCursorVisible(false), T(9500)));
 
       /* Next cycle */
       timeouts.push(setTimeout(runCycle, LOOP_MS));
@@ -370,13 +331,9 @@ export function AboutThreadFlow() {
           likeRef={likeRef}
           replyLikeRef={replyLikeRef}
           bookmarkRef={bookmarkRef}
-          foxRef={foxRef}
           cursorPos={cursorPos}
           cursorVisible={cursorVisible}
           cursorClicking={cursorClicking}
-          foxGlowing={foxGlowing}
-          showSummary={showSummary}
-          visibleBullets={visibleBullets}
         />
 
         <LeaderboardPanel leaders={leaders} />
@@ -472,13 +429,9 @@ function ThreadStage({
   likeRef,
   replyLikeRef,
   bookmarkRef,
-  foxRef,
   cursorPos,
   cursorVisible,
   cursorClicking,
-  foxGlowing,
-  showSummary,
-  visibleBullets,
 }: {
   posted: boolean;
   composerFocused: boolean;
@@ -499,13 +452,9 @@ function ThreadStage({
   likeRef: RefObject<HTMLSpanElement | null>;
   replyLikeRef: RefObject<HTMLSpanElement | null>;
   bookmarkRef: RefObject<HTMLSpanElement | null>;
-  foxRef: RefObject<HTMLButtonElement | null>;
   cursorPos: { x: number; y: number };
   cursorVisible: boolean;
   cursorClicking: boolean;
-  foxGlowing: boolean;
-  showSummary: boolean;
-  visibleBullets: number;
 }) {
   return (
     <div className="flow-thread-wrapper" ref={wrapperRef} style={{ position: 'relative' }}>
@@ -544,17 +493,8 @@ function ThreadStage({
                   <span className="flow-thread-dot">·</span>
                   <span className="flow-thread-time">just now</span>
 
-                  {/* Fox button + three-dots */}
+                  {/* Three-dots */}
                   <div className="flow-thread-actions">
-                    <button
-                      ref={foxRef}
-                      className={`flow-thread-fox${foxGlowing ? ' flow-thread-fox-glow' : ''}`}
-                      tabIndex={-1}
-                      aria-label="AI summary"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/assets/fox.png" alt="Fox" />
-                    </button>
                     <span className="flow-thread-dots">
                       <MoreHorizontal size={18} strokeWidth={2} />
                     </span>
@@ -615,12 +555,7 @@ function ThreadStage({
                   <span className="flow-thread-dot">·</span>
                   <span className="flow-thread-time">now</span>
 
-                  {/* Fox + dots on replies too */}
                   <div className="flow-thread-actions">
-                    <span className="flow-thread-fox">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/assets/fox.png" alt="Fox" />
-                    </span>
                     <span className="flow-thread-dots">
                       <MoreHorizontal size={18} strokeWidth={2} />
                     </span>
@@ -648,9 +583,6 @@ function ThreadStage({
         visible={cursorVisible}
         clicking={cursorClicking}
       />
-
-      {/* AI Summary modal — appears directly below the fox icon */}
-      <SummaryModal visible={showSummary} visibleBullets={visibleBullets} />
     </div>
   );
 }
@@ -709,72 +641,6 @@ function AnimatedCursor({
         )}
       </AnimatePresence>
     </motion.div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  AI Summary modal                                                   */
-/* ------------------------------------------------------------------ */
-
-function SummaryModal({
-  visible,
-  visibleBullets,
-}: {
-  visible: boolean;
-  visibleBullets: number;
-}) {
-  return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          className="flow-summary-modal"
-          initial={{ opacity: 0, y: 20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.95 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-        >
-          {/* Header */}
-          <div className="flow-summary-header">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/fox.png" alt="Fox" className="flow-summary-fox-icon" />
-            <span className="flow-summary-title">Summary</span>
-            <ChevronDown size={16} className="flow-summary-chevron" />
-          </div>
-
-          {/* Full thread section */}
-          <div className="flow-summary-section-label">Full Thread</div>
-          <div className="flow-summary-thread-preview">
-            <Avatar username="you" avatarUrl={null} size="sm" />
-            <div className="flow-summary-preview-meta">
-              <div>
-                <span className="flow-summary-preview-name">You</span>
-                <span className="flow-summary-preview-handle">@you · just now</span>
-              </div>
-              <p className="flow-summary-preview-text">{COMPOSER_TEXT}</p>
-            </div>
-          </div>
-
-          {/* Summary section */}
-          <div className="flow-summary-section-label">Summary</div>
-          <ul className="flow-summary-bullets">
-            {SUMMARY_BULLETS.slice(0, visibleBullets).map((bullet, i) => (
-              <motion.li
-                key={i}
-                className="flow-summary-bullet"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                {bullet}
-                {i === visibleBullets - 1 && (
-                  <span className="flow-summary-streaming-cursor"> ▍</span>
-                )}
-              </motion.li>
-            ))}
-          </ul>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }
 
