@@ -45,10 +45,19 @@ export function EventView({ id }: { id: string }) {
           </button>
         </Empty>
       ) : (
-        <EventPageLoading />
+        <>
+          <EventPageLoading />
+          <PostsAhead id={id} />
+        </>
       )}
     </Page>
   );
+}
+
+// Asked for together with the event. The server refuses them for itself.
+function PostsAhead({ id }: { id: string }) {
+  useEventPosts(id);
+  return null;
 }
 
 function Open({ event }: { event: EventDetail }) {

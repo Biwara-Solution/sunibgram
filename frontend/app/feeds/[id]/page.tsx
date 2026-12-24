@@ -81,7 +81,8 @@ export default function FeedPage() {
   const myId = useAuthStore((s) => s.user?.id);
   const [opened, setOpened] = useState<Opened>();
   const { data: feed, error, refetch } = useFeed(id);
-  const posts = useFeedPosts(id, !!feed);
+  // Asked for together with the feed. The server refuses them for itself.
+  const posts = useFeedPosts(id, id > 0);
   const remove = useDeleteFeed();
   const share = useSaveFeed();
   const isMine = feed?.owner_id === myId;

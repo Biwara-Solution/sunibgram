@@ -79,10 +79,22 @@ export function CommunityView({ id }: { id: number }) {
             </div>
           </div>
           <PostSkeletons />
+          {id > 0 && <PostsAhead id={id} />}
         </>
       )}
     </Page>
   );
+}
+
+// Asked for together with the community. The server refuses them for itself when they are for members only.
+function PostsAhead({ id }: { id: number }) {
+  const tab = useSearchParams().get('tab');
+  return tab === null || tab === 'top' || tab === 'newest' ? <FirstPosts id={id} sort={tab === 'newest' ? 'latest' : 'top'} /> : null;
+}
+
+function FirstPosts({ id, sort }: { id: number; sort: CommunitySort }) {
+  useCommunityPosts(id, sort);
+  return null;
 }
 
 function Open({ community }: { community: Community }) {

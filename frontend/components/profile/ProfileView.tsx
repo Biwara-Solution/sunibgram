@@ -63,10 +63,21 @@ export function ProfileView({ userId }: { userId: number }) {
           </button>
         </Empty>
       ) : (
-        <ProfileSkeleton />
+        <>
+          <ProfileSkeleton />
+          <PostsAhead userId={userId} />
+        </>
       )}
     </Page>
   );
+}
+
+// The posts need only the id from the address, so they are asked for together with the profile.
+// The server refuses them for itself when the reader may not see them.
+function PostsAhead({ userId }: { userId: number }) {
+  const asked = useSearchParams().get('tab');
+  useProfilePosts(userId, asked === 'replies' || asked === 'reposts' ? asked : 'threads');
+  return null;
 }
 
 function ProfileSkeleton() {
