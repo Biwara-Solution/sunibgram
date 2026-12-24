@@ -34,7 +34,16 @@ export interface FoundCommunity {
   is_private: boolean;
   is_join: boolean;
   is_requested: boolean;
+  /** The reader keeps it on top of their own list. */
+  is_pinned: boolean;
   banner_url: string;
+}
+
+export interface CommunityFilters {
+  q?: string;
+  /** Category id. */
+  category?: string;
+  membership?: 'joined' | 'not_joined';
 }
 
 /** One page of a list. It has no next_cursor on the last page. */
@@ -84,8 +93,8 @@ export async function getPeople(q: string, token: string): Promise<ExplorePerson
   return (await searchPeople(q, {}, token)).data;
 }
 
-export function searchCommunities(q: string, params: CursorParams, token: string): Promise<FoundPage<FoundCommunity>> {
-  return api.get<FoundPage<FoundCommunity>>(`/api/explore/communities${cursorQuery(params, { q })}`, token);
+export function findCommunities(filters: CommunityFilters, params: CursorParams, token: string): Promise<FoundPage<FoundCommunity>> {
+  return api.get<FoundPage<FoundCommunity>>(`/api/explore/communities${cursorQuery(params, { ...filters })}`, token);
 }
 
 export async function getSuggestedPeople(token: string, limit = 10): Promise<ExplorePerson[]> {

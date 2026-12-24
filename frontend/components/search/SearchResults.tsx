@@ -7,12 +7,13 @@ import { EventRow } from '@/components/events/EventRow';
 import { PostList } from '@/components/feed/PostList';
 import { FoundWords } from '@/components/post/PostParts';
 import { PostSkeletons } from '@/components/post/PostSkeleton';
-import { PeopleLoading, PersonRow } from '@/components/shared/PersonRow';
+import { EndlessList } from '@/components/shared/EndlessList';
+import { PersonRow } from '@/components/shared/PersonRow';
 import { AlertTriangle } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
-import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { useFoundCommunities } from '@/hooks/useCommunities';
 import type { usePostList } from '@/hooks/usePostList';
-import { useFoundCommunities, useFoundEvents, useFoundPeople, useFoundPosts } from '@/hooks/useSearch';
+import { useFoundEvents, useFoundPeople, useFoundPosts } from '@/hooks/useSearch';
 import { aboutPerson } from '@/lib/aboutPerson';
 import type { ExplorePerson, FoundPage, PostFilters } from '@/lib/services/explore';
 
@@ -52,35 +53,15 @@ interface FoundProps<T> {
 }
 
 function Found<T>({ q, query, className, id, row }: FoundProps<T>) {
-  const { data, isError, refetch, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
-  const edge = useInfiniteScroll({
-    enabled: !isFetchNextPageError,
-    hasNextPage,
-    isFetchingNextPage,
-    onLoadMore: () => void fetchNextPage(),
-  });
-  if (!data) return isError ? <Failed onRetry={() => void refetch()} /> : <PeopleLoading />;
-
-  // Something that moved up while the next page loaded is in both pages.
-  const items = new Map(data.pages.flatMap((page) => page.data).map((item) => [id(item), item]));
-  if (items.size === 0) return nothing(q);
   return (
-    <>
-      <ul className={className}>
-        {[...items].map(([key, item]) => (
-          <li key={key}>{row(item)}</li>
-        ))}
-      </ul>
-      <div ref={edge} />
-      {isFetchNextPageError && !isFetchingNextPage && (
-        <p role="alert" className="list-note">
-          Couldn&apos;t load more.{' '}
-          <button type="button" className="link" onClick={() => void fetchNextPage()}>
-            Try again
-          </button>
-        </p>
-      )}
-    </>
+    <EndlessList
+      query={query}
+      className={className}
+      id={id}
+      row={row}
+      empty={nothing(q)}
+      failed={<Failed onRetry={() => void query.refetch()} />}
+    />
   );
 }
 

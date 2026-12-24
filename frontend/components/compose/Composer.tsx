@@ -162,7 +162,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
             Everyone <small>Any student can see it</small>
           </span>
         </MenuItem>
-        {communities?.data.map(({ community_id: id, name }) => (
+        {communities?.map(({ community_id: id, community_name: name }) => (
           <MenuItem
             key={id}
             checked={community?.id === id}

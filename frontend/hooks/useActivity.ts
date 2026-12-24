@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { errorText } from '@/lib/errorText';
-import { approveCommunityJoinRequest, declineCommunityJoinRequest } from '@/lib/services/communities';
+import { answerCommunityJoinRequest } from '@/lib/services/communities';
 import { answerFollowRequest } from '@/lib/services/follows';
 import {
   getActivity,
@@ -118,7 +118,7 @@ export function useActivityActions(item: ActivityItem) {
     mutationFn: (accept: boolean) => {
       const { reference_id: id, actor, type } = item;
       if (type === 'follow_request') return answerFollowRequest(actor.user_id, accept, token);
-      return (accept ? approveCommunityJoinRequest : declineCommunityJoinRequest)(id, actor.user_id, token);
+      return answerCommunityJoinRequest(id, actor.user_id, accept, token);
     },
     onSuccess: (_data, accept) => {
       const follows = item.type === 'follow_request';

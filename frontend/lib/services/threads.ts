@@ -225,12 +225,13 @@ export interface ThreadMutationParams {
   isOfficial?: boolean;
 }
 
-export function cursorQuery(params: CursorParams = {}, extra: Record<string, string> = {}): string {
-  const search = new URLSearchParams(extra);
+export function cursorQuery(params: CursorParams = {}, extra: Record<string, string | undefined> = {}): string {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(extra)) if (value) search.set(name, value);
   if (params.cursor) search.set('cursor', params.cursor);
   if (params.limit) search.set('limit', String(params.limit));
-  const value = search.toString();
-  return value ? `?${value}` : '';
+  const query = search.toString();
+  return query ? `?${query}` : '';
 }
 
 function buildThreadFormData(params: ThreadMutationParams): FormData {

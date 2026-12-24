@@ -1,233 +1,200 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import {
-  joinCommunity,
-  leaveCommunity,
-  requestToJoinCommunity,
+  answerCommunityJoinRequest,
   cancelCommunityJoinRequest,
-  approveCommunityJoinRequest,
-  declineCommunityJoinRequest,
-  kickCommunityMember,
-  updateCommunityMemberRole,
   createCommunity,
-  updateCommunity,
   deleteCommunity,
-  createCommunityThread,
-  pinCommunity,
-  unpinCommunity,
-  pinCommunityThread,
-  unpinCommunityThread,
-  type CommunityParams,
-  type UpdateCommunityParams,
+  joinCommunity,
+  keepCommunityOnTop,
+  leaveCommunity,
+  pinCommunityPost,
+  removeCommunityMember,
+  removeCommunityPost,
+  requestToJoinCommunity,
+  setCommunityRole,
+  updateCommunity,
+  type Community,
+  type CommunityFields,
   type CommunityRole,
-  type CommunityThreadParams,
+  type CommunityVisibility,
+  type JoinRequest,
 } from '@/lib/services/communities';
+import type { FoundCommunity, FoundPage } from '@/lib/services/explore';
+import type { ThreadItem } from '@/lib/services/threads';
+import { addToCount, patchPost, postIdOf, removePost, takeOutOfCommunity } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
+import { joinedKey } from './useCommunities';
 
-export function useJoinCommunity(communityId: number) {
+/** The page of the community loads again. A list of communities does so when it opens, so no row moves under a finger. */
+function refresh(queryClient: QueryClient, id: number) {
+  void queryClient.invalidateQueries({ queryKey: ['community', id], exact: true });
+  void queryClient.invalidateQueries({ queryKey: ['community', id, 'people'] });
+  void queryClient.invalidateQueries({ queryKey: ['communities'], refetchType: 'none' });
+}
+
+/** Joins, asks to join, or takes the question back. The button changes at once. */
+export function useJoin(id: number, isPrivate: boolean, isRequested: boolean) {
   const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
+  const show = (isJoined: boolean, requested: boolean) => {
+    queryClient.setQueriesData<InfiniteData<FoundPage<FoundCommunity>>>({ queryKey: ['communities'] }, (old) =>
+      old?.pages
+        ? {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              data: page.data.map((c) => (c.community_id === id ? { ...c, is_join: isJoined, is_requested: requested } : c)),
+            })),
+          }
+        : old,
+    );
+    queryClient.setQueryData<Community>(
+      ['community', id],
+      (old) => old && { ...old, role: isJoined ? 'MEMBER' : '', is_requested: requested },
+    );
+  };
   return useMutation({
-    mutationFn: () => joinCommunity(communityId, token!),
+    mutationFn: () => {
+      if (!isPrivate) return joinCommunity(id, token!);
+      return isRequested ? cancelCommunityJoinRequest(id, token!) : requestToJoinCommunity(id, token!);
+    },
+    onMutate: () => show(!isPrivate, isPrivate && !isRequested),
+    onError: (error) => {
+      show(false, isRequested);
+      toast.error(errorText(error, isRequested ? "Couldn't cancel the request. Try again." : "Couldn't join. Try again."));
+    },
+    onSettled: () => refresh(queryClient, id),
+  });
+}
+
+export function useLeaveCommunity({ community_id: id, visibility }: Community) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => leaveCommunity(id, token!),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'members'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'joined'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'threads', 'feed'] });
+      queryClient.setQueryData<Community>(['community', id], (old) => old && { ...old, role: '' });
+      if (visibility === 'PRIVATE') queryClient.removeQueries({ queryKey: ['community', id, 'threads'] });
+      refresh(queryClient, id);
     },
   });
 }
 
-export function useLeaveCommunity(communityId: number) {
+/** Creates a community, or changes the one with this id. Gives back the id. */
+export function useSaveCommunity(id?: number) {
   const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => leaveCommunity(communityId, token!),
+    mutationFn: async (fields: CommunityFields) => {
+      if (!id) return (await createCommunity(fields, token!)).community_id;
+      await updateCommunity(id, fields, token!);
+      return id;
+    },
+    onSuccess: (saved) => refresh(queryClient, saved),
+  });
+}
+
+export function useDeleteCommunity(id: number) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteCommunity(id, token!),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'members'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'joined'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'threads', 'feed'] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to leave community');
+      // Its posts are gone, so every list loads again when it opens.
+      void queryClient.invalidateQueries({ refetchType: 'none' });
+      queryClient.removeQueries({ queryKey: ['community', id], type: 'inactive' });
     },
   });
 }
 
-export function useRequestToJoin(communityId: number) {
+export function useAnswerJoinRequest(id: number) {
   const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const key = ['community', id, 'requests'];
   return useMutation({
-    mutationFn: () => requestToJoinCommunity(communityId, token!),
+    mutationFn: ({ person, accept }: { person: JoinRequest; accept: boolean }) =>
+      answerCommunityJoinRequest(id, person.user_id, accept, token!),
+    onMutate: ({ person }) =>
+      queryClient.setQueryData<{ data: JoinRequest[] }>(
+        key,
+        (old) => old && { data: old.data.filter((other) => other.user_id !== person.user_id) },
+      ),
+    onSuccess: (_data, { person, accept }) => {
+      if (accept) toast(`${person.username} joined`);
+      refresh(queryClient, id);
+      void queryClient.invalidateQueries({ queryKey: ['activity', 'list'], refetchType: 'none' });
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: key });
+      toast.error(errorText(error, "Couldn't save your answer. Try again."));
+    },
   });
 }
 
-export function useCancelJoinRequest(communityId: number) {
+/** Gives a member another role, or removes them when there is no role. */
+export function useChangeMember(id: number) {
   const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => cancelCommunityJoinRequest(communityId, token!),
+    mutationFn: ({ userId, role }: { userId: number; role?: CommunityRole }) =>
+      role ? setCommunityRole(id, userId, role, token!) : removeCommunityMember(id, userId, token!),
+    onSuccess: () => refresh(queryClient, id),
   });
 }
 
-export function useApproveRequest(communityId: number) {
+export function useKeepOnTop(id: number) {
   const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (userId: number) => approveCommunityJoinRequest(communityId, userId, token!),
+    mutationFn: (on: boolean) => keepCommunityOnTop(id, on, token!),
+    onSuccess: (_data, on) => {
+      void queryClient.invalidateQueries({ queryKey: joinedKey });
+      toast(on ? 'On top of your communities' : 'Not on top any more');
+    },
+    onError: (error) => toast.error(errorText(error, "Couldn't change your list. Try again.")),
+  });
+}
+
+export function usePinCommunityPost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const communityId = post.community?.id ?? 0;
+  const id = postIdOf(post);
+  const on = !post.pinned_by_admin;
+  return useMutation({
+    mutationFn: () => pinCommunityPost(communityId, id, on, token!),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'requests'] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'members'] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
+      patchPost(queryClient, id, (item) => ({ ...item, pinned_by_admin: on }));
+      void queryClient.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
+      toast(on ? 'Pinned in the community' : 'Unpinned');
     },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to approve request');
-    },
+    onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
   });
 }
 
-export function useDeclineRequest(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (userId: number) => declineCommunityJoinRequest(communityId, userId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'requests'] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to decline request');
-    },
-  });
+/** True when the post itself goes away. A post of a public community stays on its author's profile. */
+export function isDeletedWithCommunity(post: ThreadItem, visibility: CommunityVisibility): boolean {
+  return visibility === 'PRIVATE' || !!post.parent_id;
 }
 
-export function useKickMember(communityId: number) {
+export function useRemoveCommunityPost(post: ThreadItem, visibility: CommunityVisibility) {
   const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
+  const communityId = post.community?.id ?? 0;
+  const id = postIdOf(post);
   return useMutation({
-    mutationFn: (userId: number) => kickCommunityMember(communityId, userId, token!),
+    mutationFn: () => removeCommunityPost(communityId, id, token!),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'members'] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to remove member');
-    },
-  });
-}
-
-export function useUpdateMemberRole(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, role }: { userId: number; role: CommunityRole }) =>
-      updateCommunityMemberRole(communityId, userId, role, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'members'] });
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'users'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'mine'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'joined'] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to update role');
-    },
-  });
-}
-
-export function useCreateCommunity() {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (params: CommunityParams) => createCommunity(params, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['communities', 'mine'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'discover'] });
-    },
-  });
-}
-
-export function useUpdateCommunity(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (params: UpdateCommunityParams) => updateCommunity(communityId, params, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'mine'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'discover'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'joined'] });
-    },
-  });
-}
-
-export function useDeleteCommunity() {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (communityId: number) => deleteCommunity(communityId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['communities', 'mine'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'joined'] });
-      void qc.invalidateQueries({ queryKey: ['communities', 'discover'] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || 'Failed to delete community');
-    },
-  });
-}
-
-export function useCreateCommunityThread(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (params: CommunityThreadParams) => createCommunityThread(communityId, params, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
-    },
-  });
-}
-
-export function usePinCommunity(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => pinCommunity(communityId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['communities', 'pins'] });
-    },
-  });
-}
-
-export function useUnpinCommunity(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => unpinCommunity(communityId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['communities', 'pins'] });
-    },
-  });
-}
-
-export function usePinCommunityThread(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (threadId: number) => pinCommunityThread(communityId, threadId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
-    },
-  });
-}
-
-export function useUnpinCommunityThread(communityId: number) {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (threadId: number) => unpinCommunityThread(communityId, threadId, token!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
+      if (!isDeletedWithCommunity(post, visibility)) {
+        takeOutOfCommunity(queryClient, id, communityId);
+        return;
+      }
+      if (post.parent_id) addToCount(queryClient, post.parent_id, 'comments', -1);
+      removePost(queryClient, id);
     },
   });
 }

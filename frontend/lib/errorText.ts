@@ -10,6 +10,12 @@ const TEXTS: Record<string, string> = {
   'parent thread not found': 'This post was deleted.',
   'thread not found': 'This post was deleted.',
   'community not found': 'This community was deleted.',
+  'community name already taken': 'Another community has this name.',
+  'community is private, send a join request instead': 'This community is private now. Ask to join.',
+  'community is not private, use join instead': 'This community is open now. You can join.',
+  'you are the only admin': 'You are the only admin. Make someone else an admin first.',
+  'member not found': 'They already left.',
+  'maximum of 3 pinned communities reached': 'You can keep 3 communities on top.',
   'event not found': 'This event was deleted.',
   'event is not approved': 'This event is not approved yet.',
   'collection name already exists': 'You already have a collection with this name.',
@@ -18,6 +24,7 @@ const TEXTS: Record<string, string> = {
   'join request does not exist': 'This request was taken back.',
   'join request is already APPROVED': 'Another admin accepted them.',
   'join request is already DECLINED': 'Another admin declined them.',
+  'group is full': 'A group can have 100 people.',
   'post is empty': 'Write something first.',
 };
 

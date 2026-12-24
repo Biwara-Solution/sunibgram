@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { searchEvents } from '@/lib/services/events';
-import { searchCommunities, searchPeople, searchPosts, type PostFilters } from '@/lib/services/explore';
+import { searchPeople, searchPosts, type PostFilters } from '@/lib/services/explore';
 import { getFaculties } from '@/lib/services/faculties';
 import { getTopics } from '@/lib/services/hashtags';
 import { useAuthStore } from '@/stores/authStore';
@@ -16,10 +16,6 @@ export function useFoundPeople(q: string) {
   return usePostList(['explore', 'found', 'people', q], (params, token) => searchPeople(q, params, token), {
     enabled: !!q,
   });
-}
-
-export function useFoundCommunities(q: string) {
-  return usePostList(['explore', 'found', 'communities', q], (params, token) => searchCommunities(q, params, token));
 }
 
 export function useFoundEvents(q: string) {

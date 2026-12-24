@@ -6,7 +6,7 @@ import { Lock, Globe, Shield, UserCheck, Search, MessageCircle, Repeat2, Heart, 
 import { Code2, Brain, Trophy, Footprints } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
-/*  Shared primitives — mirror the real CommunityListCard / Member row */
+/*  Shared primitives — mirror the community and member rows */
 /* ------------------------------------------------------------------ */
 
 function DemoShell({ title, children }: { title: string; children: ReactNode }) {

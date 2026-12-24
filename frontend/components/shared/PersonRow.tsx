@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar } from './Avatar';
 import { FacultyTag } from './FacultyTag';
@@ -14,9 +15,11 @@ interface PersonRowProps {
   isFollowing: boolean;
   /** The second line: a name, or why this person is in the list. */
   text: string;
+  /** Sits at the end of the row, in place of the Follow button. */
+  action?: ReactNode;
 }
 
-export function PersonRow({ userId, username, avatarUrl, faculty, isFollowing, text }: PersonRowProps) {
+export function PersonRow({ userId, username, avatarUrl, faculty, isFollowing, text, action }: PersonRowProps) {
   const isMe = useAuthStore((s) => s.user?.id) === userId;
   return (
     <div className="person-row">
@@ -30,7 +33,7 @@ export function PersonRow({ userId, username, avatarUrl, faculty, isFollowing, t
         </p>
         <p className="truncate">{text}</p>
       </div>
-      {!isMe && <FollowButton userId={userId} username={username} initialFollowing={isFollowing} />}
+      {action ?? (!isMe && <FollowButton userId={userId} username={username} initialFollowing={isFollowing} />)}
     </div>
   );
 }

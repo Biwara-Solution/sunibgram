@@ -911,7 +911,13 @@ html:has(dialog[open]) {
   min-height: 44px;
   cursor: pointer;
 }
+.choice small {
+  display: block;
+  color: var(--ter);
+  font-size: 13px;
+}
 .choice input {
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--fill);
@@ -1653,6 +1659,8 @@ html:has(dialog[open]) {
 }
 .tabs {
   display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--line);
 }
 .tabs > * {
@@ -1666,6 +1674,15 @@ html:has(dialog[open]) {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  min-width: max-content;
+  padding: 0 7px;
+}
+.tabs .count-badge {
+  margin-left: 0;
+}
+.tabs > :focus-visible {
+  outline-offset: -2px;
 }
 .tabs > :hover {
   color: var(--text);
@@ -2100,6 +2117,95 @@ html:has(dialog[open]) {
 .community-row > .button {
   align-self: center;
 }
+/* The page of one community */
+.community-banner {
+  display: block;
+  width: 100%;
+  height: 132px;
+  background: var(--raise);
+  object-fit: cover;
+}
+.community-head {
+  padding: 18px 20px 16px;
+}
+.community-head > h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+.community-head > h2 + p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--ter);
+  font-size: 14px;
+  line-height: 20px;
+}
+.community-rules {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.community-rules > h2 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.community-rules > ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.community-rules > ol > li::marker {
+  color: var(--ter);
+}
+.banner-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  overflow: hidden;
+  border: 1px dashed var(--ter);
+  border-radius: 12px;
+}
+.banner-field:has(> img) {
+  border: 0;
+}
+.banner-field > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.banner-field > div {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+/* On a photo these buttons need their own background to be readable. */
+.banner-field > img + div > .button {
+  background: var(--bg);
+}
+.rule-field {
+  display: flex;
+  align-items: flex-start;
+}
+.rule-field > .field {
+  flex: 1;
+  min-width: 0;
+}
+.rule-field > .icon-button {
+  /* Beside the field, not beside its name. */
+  margin-top: 27px;
+  margin-right: -10px;
+}
+
 .is-two-lines {
   display: -webkit-box;
   overflow: hidden;
@@ -2140,6 +2246,10 @@ h2.search-title,
 header.search-title {
   min-height: 44px;
   padding: 4px 7px 0 20px;
+}
+/* A button with a border lines up with the rows below it. */
+header.search-title:has(> .button:not(.is-plain)) {
+  padding: 8px 20px 4px;
 }
 .topic-row {
   display: flex;

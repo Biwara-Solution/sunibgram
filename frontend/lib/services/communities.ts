@@ -1,497 +1,165 @@
 import { api } from '../api';
-import { cursorQuery, type CursorParams, type ThreadListResponse } from './threads';
+import type { FoundPage } from './explore';
+import { cursorQuery, type CursorParams, type MediaPage, type ThreadListResponse } from './threads';
 
 export type CommunityVisibility = 'PUBLIC' | 'PRIVATE';
 export type CommunityRole = 'MEMBER' | 'ADMIN';
 
-// Backend DTO types — match exact JSON field names from Go backend
-export interface CommunityData {
+export interface CommunityRule {
+  id: number;
+  text: string;
+}
+
+export interface Community {
   community_id: number;
-  user_id: number;
-  username: string;
   name: string;
   description: string;
-  rules: { id: number; text: string }[];
+  rules: CommunityRule[] | null;
+  category_id: string;
   category_name: string;
   visibility: CommunityVisibility;
   banner_url: string;
   member_count: number;
-  top_members: CommunityTopMemberData[];
-  created_at: string;
-  updated_at: string;
+  /** What the reader is here. Empty for someone who is not a member. */
+  role: CommunityRole | '';
+  is_requested: boolean;
 }
 
-export interface CommunityTopMemberData {
-  user_id: string;
-  avatar_url: string;
-}
-
-export interface CommunityMeta {
-  total: number;
-  page: number;
-  limit: number;
-}
-
-export interface PaginatedCommunityData {
-  data: CommunityData[];
-  meta: CommunityMeta;
-}
-
-export interface CommunityMemberData {
-  community_id: number;
+export interface CommunityPerson {
   user_id: number;
   username: string;
+  name: string;
   avatar_url: string;
+  faculty: string;
   role: CommunityRole;
-  joined_at: string;
+  is_following: boolean;
+  /** The reader may remove this person or change their role. */
+  can_manage: boolean;
 }
 
-export interface PaginatedCommunityMemberData {
-  data: CommunityMemberData[];
-  meta: CommunityMeta;
-}
-
-export interface CommunityRequestData {
-  community_id: number;
+export interface JoinRequest {
   user_id: number;
   name: string;
   username: string;
   avatar_url: string;
-  status: string;
+  faculty: string;
   created_at: string;
-}
-
-export interface PaginatedCommunityRequestData {
-  data: CommunityRequestData[];
-  meta: CommunityMeta;
-}
-
-export interface DiscoverCommunityMemberData {
-  user_id: string;
-  avatar_url: string;
-}
-
-export interface DiscoverCommunityData {
-  community_id: number;
-  name: string;
-  member_count: number;
-  category_name: string;
-  banner_url?: string;
-  top_members: DiscoverCommunityMemberData[];
-}
-
-export interface CommunityMessageResponse {
-  message: string;
-}
-
-export interface CreateCommunityResponse {
-  message: string;
-  community_id: number;
 }
 
 export interface Category {
   id: string;
   name: string;
-  slug: string;
-  created_at?: string;
 }
 
-export interface CategoryListResponse {
-  data: Category[];
-}
-
-export interface CommunityParams {
+export interface CommunityFields {
   name: string;
   description: string;
-  rules: string[];
   categoryId: string;
   visibility: CommunityVisibility;
-  banner?: File | null;
-}
-
-export interface UpdateCommunityParams {
-  name?: string;
-  description?: string;
-  keep_rule_ids?: number[];
-  new_rules?: string[];
-  categoryId?: string;
-  visibility?: CommunityVisibility;
-  banner?: File | null;
+  /** Rules that stay as they are. They come before the new ones. */
+  keepRules: number[];
+  newRules: string[];
+  banner?: File;
   clearBanner?: boolean;
 }
 
-export interface CommunityThreadParams {
-  content: string;
-  files?: File[];
+const url = (id: number, rest = '') => `/api/communities/${id}${rest}`;
+
+function toForm(fields: CommunityFields, rulesField: 'rules' | 'new_rules'): FormData {
+  const form = new FormData();
+  form.append('name', fields.name);
+  form.append('description', fields.description);
+  form.append('category_id', fields.categoryId);
+  form.append('visibility', fields.visibility);
+  fields.keepRules.forEach((id) => form.append('keep_rule_ids', String(id)));
+  fields.newRules.forEach((text) => form.append(rulesField, text));
+  if (fields.clearBanner) form.append('clear_banner', 'true');
+  if (fields.banner) form.append('banner', fields.banner);
+  return form;
 }
 
-function appendOptionalString(formData: FormData, key: string, value?: string | boolean): void {
-  if (value !== undefined) {
-    formData.append(key, String(value));
-  }
+export function getCategories(token?: string): Promise<{ data: Category[] }> {
+  return api.get('/api/categories', token);
 }
 
-function buildCreateCommunityFormData(params: CommunityParams): FormData {
-  const formData = new FormData();
-  appendOptionalString(formData, 'name', params.name);
-  appendOptionalString(formData, 'description', params.description);
-  params.rules.forEach((rule) => formData.append('rules', rule));
-  appendOptionalString(formData, 'category_id', params.categoryId);
-  appendOptionalString(formData, 'visibility', params.visibility);
-  if (params.banner) {
-    formData.append('banner', params.banner);
-  }
-  return formData;
+export function getCommunity(id: number, token: string): Promise<Community> {
+  return api.get(url(id), token);
 }
 
-function buildUpdateCommunityFormData(params: UpdateCommunityParams): FormData {
-  const formData = new FormData();
-  appendOptionalString(formData, 'name', params.name);
-  appendOptionalString(formData, 'description', params.description);
-  appendOptionalString(formData, 'category_id', params.categoryId);
-  appendOptionalString(formData, 'visibility', params.visibility);
-  if (params.keep_rule_ids) {
-    params.keep_rule_ids.forEach((id) => formData.append('keep_rule_ids', String(id)));
-  }
-  if (params.new_rules) {
-    params.new_rules.forEach((rule) => formData.append('new_rules', rule));
-  }
-  if ('clearBanner' in params) {
-    appendOptionalString(formData, 'clear_banner', params.clearBanner);
-  }
-  if (params.banner) {
-    formData.append('banner', params.banner);
-  }
-  return formData;
+export function createCommunity(fields: CommunityFields, token: string): Promise<{ community_id: number }> {
+  return api.post('/api/communities', toForm(fields, 'rules'), token);
 }
 
-function buildCommunityThreadFormData(params: CommunityThreadParams): FormData {
-  const formData = new FormData();
-  formData.append('content', params.content);
-  params.files?.forEach((file) => {
-    formData.append('files', file);
-  });
-  return formData;
+export function updateCommunity(id: number, fields: CommunityFields, token: string): Promise<unknown> {
+  return api.put(url(id), toForm(fields, 'new_rules'), token);
 }
 
-function paginationQuery(params?: { page?: number; limit?: number }): string {
-  const search = new URLSearchParams();
-  if (params?.page !== undefined) search.set('page', String(params.page));
-  if (params?.limit !== undefined) search.set('limit', String(params.limit));
-  const value = search.toString();
-  return value ? `?${value}` : '';
+export function deleteCommunity(id: number, token: string): Promise<unknown> {
+  return api.delete(url(id), token);
 }
 
-export function getCategories(token?: string): Promise<CategoryListResponse> {
-  return api.get<CategoryListResponse>('/api/categories', token);
+export function joinCommunity(id: number, token: string): Promise<unknown> {
+  return api.post(url(id, '/join'), undefined, token);
 }
 
-export function getMyCommunities(
+export function leaveCommunity(id: number, token: string): Promise<unknown> {
+  return api.delete(url(id, '/leave'), token);
+}
+
+export function getCommunityPeople(
+  id: number,
+  filter: { role?: CommunityRole; q?: string },
+  params: CursorParams,
   token: string,
-  params?: { page?: number; limit?: number }
-): Promise<PaginatedCommunityData> {
-  return api.get<PaginatedCommunityData>(`/api/communities/me${paginationQuery(params)}`, token);
+): Promise<FoundPage<CommunityPerson>> {
+  return api.get(url(id, `/members${cursorQuery(params, filter)}`), token);
 }
 
-export function getJoinedCommunities(
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<PaginatedCommunityData> {
-  return api.get<PaginatedCommunityData>(`/api/communities/joined${paginationQuery(params)}`, token);
+export function removeCommunityMember(id: number, userId: number, token: string): Promise<unknown> {
+  return api.delete(url(id, `/members/${userId}`), token);
 }
 
-export function getCommunity(id: number | string, token: string): Promise<CommunityData> {
-  return api.get<CommunityData>(`/api/communities/${id}`, token);
+export function setCommunityRole(id: number, userId: number, role: CommunityRole, token: string): Promise<unknown> {
+  return api.patch(url(id, `/members/${userId}/role`), { role }, token);
 }
 
-export const COMMUNITIES_PAGE_SIZE = 20;
-
-export async function getDiscoverCommunities(
-  token: string,
-  params: { query?: string; categoryId?: string; page: number }
-): Promise<DiscoverCommunityData[]> {
-  const search = new URLSearchParams({ page: String(params.page), limit: String(COMMUNITIES_PAGE_SIZE) });
-  if (params.query) search.set('query', params.query);
-  if (params.categoryId) search.set('category', params.categoryId);
-  const res = await api.get<{ data: DiscoverCommunityData[] }>(`/api/communities/discover?${search}`, token);
-  return res.data;
+export function requestToJoinCommunity(id: number, token: string): Promise<unknown> {
+  return api.post(url(id, '/requests'), undefined, token);
 }
 
-export function createCommunity(params: CommunityParams, token: string): Promise<CreateCommunityResponse> {
-  return api.post<CreateCommunityResponse>('/api/communities', buildCreateCommunityFormData(params), token);
+export function cancelCommunityJoinRequest(id: number, token: string): Promise<unknown> {
+  return api.delete(url(id, '/requests'), token);
 }
 
-export function updateCommunity(
-  id: number | string,
-  params: UpdateCommunityParams,
-  token: string
-): Promise<CommunityData> {
-  return api.put<CommunityData>(`/api/communities/${id}`, buildUpdateCommunityFormData(params), token);
+export function getCommunityJoinRequests(id: number, token: string): Promise<{ data: JoinRequest[] }> {
+  return api.get(url(id, '/requests'), token);
 }
 
-export function deleteCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.delete<CommunityMessageResponse>(`/api/communities/${id}`, token);
+export function answerCommunityJoinRequest(id: number, userId: number, accept: boolean, token: string): Promise<unknown> {
+  return api.post(url(id, `/requests/${userId}/${accept ? 'approve' : 'decline'}`), undefined, token);
 }
 
-export function joinCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(`/api/communities/${id}/join`, undefined, token);
+export type CommunitySort = 'latest' | 'top';
+
+export function getCommunityThreads(id: number, sort: CommunitySort, params: CursorParams, token: string): Promise<ThreadListResponse> {
+  return api.get(url(id, `/threads${cursorQuery(params, { sort })}`), token);
 }
 
-export function leaveCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.delete<CommunityMessageResponse>(`/api/communities/${id}/leave`, token);
+export function getCommunityMedia(id: number, params: CursorParams, token: string): Promise<MediaPage> {
+  return api.get(url(id, `/threads/media${cursorQuery(params)}`), token);
 }
 
-export function getCommunityMembers(
-  id: number | string,
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<PaginatedCommunityMemberData> {
-  return api.get<PaginatedCommunityMemberData>(
-    `/api/communities/${id}/members${paginationQuery(params)}`,
-    token
-  );
+/** Puts the community on top of the reader's own list, or takes it off. */
+export function keepCommunityOnTop(id: number, on: boolean, token: string): Promise<unknown> {
+  return on ? api.post(url(id, '/pin'), undefined, token) : api.delete(url(id, '/unpin'), token);
 }
 
-export function kickCommunityMember(
-  id: number | string,
-  userId: number | string,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(`/api/communities/${id}/members/${userId}/kick`, undefined, token);
+export function pinCommunityPost(id: number, postId: number, on: boolean, token: string): Promise<unknown> {
+  return on
+    ? api.post(url(id, `/threads/${postId}/pin`), undefined, token)
+    : api.delete(url(id, `/threads/${postId}/unpin`), token);
 }
 
-export function updateCommunityMemberRole(
-  id: number | string,
-  userId: number | string,
-  role: CommunityRole,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.patch<CommunityMessageResponse>(
-    `/api/communities/${id}/members/${userId}/role`,
-    { role },
-    token
-  );
-}
-
-export function requestToJoinCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(`/api/communities/${id}/requests`, undefined, token);
-}
-
-export function cancelCommunityJoinRequest(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.delete<CommunityMessageResponse>(`/api/communities/${id}/requests`, token);
-}
-
-export function getCommunityJoinRequests(
-  id: number | string,
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<PaginatedCommunityRequestData> {
-  return api.get<PaginatedCommunityRequestData>(
-    `/api/communities/${id}/requests${paginationQuery(params)}`,
-    token
-  );
-}
-
-export function approveCommunityJoinRequest(
-  id: number | string,
-  userId: number | string,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(
-    `/api/communities/${id}/requests/${userId}/approve`,
-    undefined,
-    token
-  );
-}
-
-export function declineCommunityJoinRequest(
-  id: number | string,
-  userId: number | string,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(
-    `/api/communities/${id}/requests/${userId}/decline`,
-    undefined,
-    token
-  );
-}
-
-export type CommunitySort = 'latest' | 'top' | 'likes';
-
-export function getCommunityThreads(
-  id: number | string,
-  sort: CommunitySort,
-  token: string,
-  params?: CursorParams
-): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/communities/${id}/threads${cursorQuery(params, { sort })}`, token);
-}
-
-interface CommunityMediaRaw {
-  thread_id: number;
-  media: { media_id: number; url: string }[];
-}
-
-export async function getCommunityThreadsMedia(
-  id: number | string,
-  token: string,
-  params?: CursorParams
-): Promise<{ data: { id: number; media: { url: string }[] }[] }> {
-  const raw = await api.get<{ data: CommunityMediaRaw[] }>(
-    `/api/communities/${id}/threads/media${cursorQuery(params)}`,
-    token
-  );
-  return {
-    data: raw.data.map((item) => ({ id: item.thread_id, media: item.media })),
-  };
-}
-
-export function createCommunityThread(
-  id: number | string,
-  params: CommunityThreadParams,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(
-    `/api/communities/${id}/threads`,
-    buildCommunityThreadFormData(params),
-    token
-  );
-}
-
-export function getMyCommunitiesThreadsFeed(
-  token: string,
-  params?: CursorParams
-): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/communities/me/threads${cursorQuery(params)}`, token);
-}
-
-export function getExploreCommunitiesThreads(
-  token: string,
-  categoryId?: string,
-  params?: CursorParams
-): Promise<ThreadListResponse> {
-  const extra: Record<string, string> = categoryId ? { category: categoryId } : {};
-  return api.get<ThreadListResponse>(`/api/communities/threads${cursorQuery(params, extra)}`, token);
-}
-
-export function searchCommunityThreads(
-  token: string,
-  query: string,
-  sort: CommunitySort,
-  params?: CursorParams
-): Promise<ThreadListResponse> {
-  return api.get<ThreadListResponse>(`/api/communities/threads${cursorQuery(params, { query, sort })}`, token);
-}
-
-// ─── Community About ──────────────────────────────────────────────────────────
-
-export interface CommunityAboutMember {
-  user_id: number;
-  username: string;
-  name: string;
-  avatar_url: string;
-  bio: string;
-  is_following: boolean;
-}
-
-export interface CommunityAboutData {
-  community_id: number;
-  name: string;
-  info: {
-    description: string;
-    posting_policy: string;
-    visibility_policy: string;
-    join_policy: string;
-  };
-  creator: CommunityAboutMember & { community_created_at: string };
-  rules: { id: number; text: string }[];
-  admins: CommunityAboutMember[];
-  top_members: CommunityAboutMember[];
-}
-
-export function getCommunityAbout(id: number | string, token: string): Promise<CommunityAboutData> {
-  return api.get<CommunityAboutData>(`/api/communities/${id}/about`, token);
-}
-
-// ─── Community Users ──────────────────────────────────────────────────────────
-
-export interface CommunityUserData {
-  user_id: number;
-  username: string;
-  name: string;
-  user_avatar: string;
-  role: CommunityRole;
-  is_following: boolean;
-}
-
-export interface PaginatedCommunityUserData {
-  data: CommunityUserData[];
-  meta: CommunityMeta;
-}
-
-export function getCommunityUsers(
-  id: number | string,
-  params: { role?: string; query?: string; page?: number; limit?: number },
-  token: string
-): Promise<PaginatedCommunityUserData> {
-  const search = new URLSearchParams();
-  if (params.role) search.set('role', params.role);
-  if (params.query) search.set('query', params.query);
-  if (params.page !== undefined) search.set('page', String(params.page));
-  if (params.limit !== undefined) search.set('limit', String(params.limit));
-  const q = search.toString() ? `?${search.toString()}` : '';
-  return api.get<PaginatedCommunityUserData>(`/api/communities/${id}/users${q}`, token);
-}
-
-// ─── Community Pins ───────────────────────────────────────────────────────────
-
-export interface PinnedCommunityData {
-  community_id: number;
-  community_name: string;
-  community_banner: string;
-}
-
-export interface PaginatedPinnedCommunityData {
-  data: PinnedCommunityData[];
-  meta: CommunityMeta;
-}
-
-export function getPinnedCommunities(
-  token: string,
-  params?: { page?: number; limit?: number }
-): Promise<PaginatedPinnedCommunityData> {
-  return api.get<PaginatedPinnedCommunityData>(`/api/communities/pins/me${paginationQuery(params)}`, token);
-}
-
-export function pinCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(`/api/communities/${id}/pin`, undefined, token);
-}
-
-export function unpinCommunity(id: number | string, token: string): Promise<CommunityMessageResponse> {
-  return api.delete<CommunityMessageResponse>(`/api/communities/${id}/unpin`, token);
-}
-
-// ─── Community Thread Pins ────────────────────────────────────────────────────
-
-export function pinCommunityThread(
-  communityId: number | string,
-  threadId: number | string,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.post<CommunityMessageResponse>(
-    `/api/communities/${communityId}/threads/${threadId}/pin`,
-    undefined,
-    token
-  );
-}
-
-export function unpinCommunityThread(
-  communityId: number | string,
-  threadId: number | string,
-  token: string
-): Promise<CommunityMessageResponse> {
-  return api.delete<CommunityMessageResponse>(
-    `/api/communities/${communityId}/threads/${threadId}/unpin`,
-    token
-  );
+export function removeCommunityPost(id: number, postId: number, token: string): Promise<unknown> {
+  return api.delete(url(id, `/threads/${postId}`), token);
 }

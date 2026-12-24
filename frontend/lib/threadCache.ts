@@ -69,6 +69,12 @@ export function removePost(queryClient: QueryClient, id: number) {
   changePosts(queryClient, (post) => (postIdOf(post) === id ? null : post));
 }
 
+/** Out of the lists of the community. Everywhere else the post stays, without the community. */
+export function takeOutOfCommunity(queryClient: QueryClient, id: number, communityId: number) {
+  changePosts(queryClient, (post) => (postIdOf(post) === id ? null : post), { queryKey: ['community', communityId] });
+  patchPost(queryClient, id, (post) => ({ ...post, community: undefined, pinned_by_admin: false }));
+}
+
 /** Out of every list except the ones on their own profile. */
 export function removePostsBy(queryClient: QueryClient, userId: number) {
   changePosts(
@@ -112,6 +118,9 @@ export function addPost(queryClient: QueryClient, post: ThreadItem, parent?: Thr
   }
   insertPost(queryClient, ['threads', 'me'], post);
   insertPost(queryClient, ['threads', 'feed'], post);
-  if (post.community) insertPost(queryClient, ['community', post.community.id, 'threads', 'latest'], post);
+  if (post.community) {
+    insertPost(queryClient, ['community', post.community.id, 'threads', 'latest'], post);
+    insertPost(queryClient, ['community', post.community.id, 'threads', 'top'], post);
+  }
   if (post.event_id) insertPost(queryClient, ['event', post.event_id, isOfficial ? 'official' : 'discussion'], post);
 }

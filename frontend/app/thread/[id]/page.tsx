@@ -13,6 +13,7 @@ import { PostSkeleton, PostSkeletons } from '@/components/post/PostSkeleton';
 import { AlertTriangle, Check, ChevronDown, Lock } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { Menu, MenuItem } from '@/components/ui/Menu';
+import { useCommunity } from '@/hooks/useCommunities';
 import { useThreadChain } from '@/hooks/useThread';
 import { cameBack } from '@/lib/cameBack';
 import type { ReplySort, ThreadItem } from '@/lib/services/threads';
@@ -36,6 +37,8 @@ function OpenPost({ id }: { id: number }) {
   const router = useRouter();
   const [sort, setSort] = useState<ReplySort>('top');
   const { post, ancestors, chain, replies, query, originalId, hidden, isGone, failed, retry } = useThreadChain(id, sort);
+  const { data: community } = useCommunity(post?.community?.id);
+  const communityAdmin = community?.role === 'ADMIN' ? community.visibility : undefined;
   const main = useRef<HTMLDivElement>(null);
   const field = useRef<MentionFieldHandle>(null);
 
@@ -94,10 +97,18 @@ function OpenPost({ id }: { id: number }) {
   return (
     <div className="open-post">
       {ancestors.map((item) => (
-        <PostCard key={item.id} post={item} line hideParent />
+        <PostCard key={item.id} post={item} line hideParent communityAdmin={communityAdmin} />
       ))}
       <div ref={main} className="open-post-rest">
-        <PostCard post={post} main first hideParent onReply={writeReply} onDeleted={() => router.replace('/')} />
+        <PostCard
+          post={post}
+          main
+          first
+          hideParent
+          communityAdmin={communityAdmin}
+          onReply={writeReply}
+          onDeleted={() => router.replace('/')}
+        />
         {post.cannot_reply ? (
           <p className="cannot-reply">
             <Lock size={18} /> {whoCanReply(post, host)}
@@ -132,7 +143,7 @@ function OpenPost({ id }: { id: number }) {
         {chain.length > 0 && (
           <div className="post-chain">
             {chain.map((item, i) => (
-              <PostCard key={item.id} post={item} hideParent line={i < chain.length - 1} />
+              <PostCard key={item.id} post={item} hideParent communityAdmin={communityAdmin} line={i < chain.length - 1} />
             ))}
           </div>
         )}
@@ -140,7 +151,7 @@ function OpenPost({ id }: { id: number }) {
           query={query}
           posts={replies}
           name={`thread-${id}-${sort}`}
-          card={{ hideParent: true }}
+          card={{ hideParent: true, communityAdmin }}
           empty={
             chain.length > 0 || post.cannot_reply ? null : (
               <Empty title="No replies yet" text={`Be the first to answer ${post.author.username}.`}>

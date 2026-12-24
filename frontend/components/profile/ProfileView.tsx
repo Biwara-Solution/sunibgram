@@ -12,7 +12,7 @@ import { ReportWindow } from '@/components/post/ReportWindow';
 import { Avatar } from '@/components/shared/Avatar';
 import { FacultyTag } from '@/components/shared/FacultyTag';
 import { FollowButton } from '@/components/shared/FollowButton';
-import { MediaGrid } from '@/components/shared/MediaGrid';
+import { MediaList } from '@/components/shared/MediaList';
 import { MessageButton } from '@/components/shared/MessageButton';
 import { AlertTriangle, Ban, Camera, ChevronRight, Flag, ImageIcon, Link2, Lock, MoreHorizontal, Settings, VolumeX } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
@@ -20,7 +20,6 @@ import { Menu, MenuItem } from '@/components/ui/Menu';
 import { DialogShell } from '@/components/ui/Modal';
 import { useAccountAction } from '@/hooks/useAccountAction';
 import { useIsRequested } from '@/hooks/useFollowRequests';
-import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { useProfile } from '@/hooks/useProfile';
 import { useProfileMedia, useProfilePosts, type ProfileList } from '@/hooks/useProfilePosts';
@@ -356,37 +355,5 @@ function List({ list, user, isOwn }: { list: ProfileList; user: UserProfile; isO
 }
 
 function Media({ user, isOwn }: { user: UserProfile; isOwn?: boolean }) {
-  const { data, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useProfileMedia(user.id);
-  const edge = useInfiniteScroll({
-    enabled: !!data && !isError,
-    hasNextPage,
-    isFetchingNextPage,
-    onLoadMore: () => void fetchNextPage(),
-  });
-  const items = data?.pages.flatMap((page) => page.data).filter(({ media }) => media.length > 0) ?? [];
-
-  if (!data && !isError) {
-    return (
-      <div role="status" aria-label="Loading photos" className="media-grid">
-        {Array.from({ length: 9 }, (_, i) => (
-          <span key={i} className="bone" style={{ aspectRatio: 1, borderRadius: 0 }} />
-        ))}
-      </div>
-    );
-  }
-  return (
-    <>
-      {data && items.length === 0 && !hasNextPage && <Nothing list="media" user={user} isOwn={isOwn} />}
-      <MediaGrid threads={items.map(({ thread_id, media }) => ({ id: thread_id, media }))} />
-      <div ref={edge} />
-      {isError && (
-        <p role="alert" className="list-note">
-          Couldn&apos;t load {data ? 'more' : 'the photos'}.{' '}
-          <button type="button" className="link" onClick={() => void (data ? fetchNextPage() : refetch())}>
-            Try again
-          </button>
-        </p>
-      )}
-    </>
-  );
+  return <MediaList query={useProfileMedia(user.id)} empty={<Nothing list="media" user={user} isOwn={isOwn} />} />;
 }

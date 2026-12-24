@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { memo, useState, type MouseEvent } from 'react';
 import { Calendar, Pin, Repeat2 } from '@/components/ui/icons';
 import { useFoldPost } from '@/hooks/usePostModeration';
+import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
@@ -29,7 +30,8 @@ export interface PostCardProps {
   hideParent?: boolean;
   /** The list belongs to this post's community, so its name is not repeated. */
   inCommunity?: boolean;
-  communityAdmin?: boolean;
+  /** Set when the reader is an admin of the post's community. Says what kind it is. */
+  communityAdmin?: CommunityVisibility;
   /** On the first screen: its photo loads at once. */
   first?: boolean;
   onReply?: () => void;
