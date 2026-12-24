@@ -3,4 +3,11 @@
 //!
 //! `DATABASE_URL` names a server that may make databases. `TEST_REDIS_ADDR` is 127.0.0.1:6379 when empty.
 
+mod activity;
+mod auth;
+mod data;
+mod feed;
+mod people;
+mod posts;
+mod shared;
 mod site;
