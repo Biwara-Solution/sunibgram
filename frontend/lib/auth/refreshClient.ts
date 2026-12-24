@@ -28,10 +28,19 @@ function isRefreshPayload(value: unknown): value is RefreshPayload {
 
 let inflight: Promise<RefreshResult> | null = null;
 
+declare global {
+  interface Window {
+    /** Asked by the script in app/layout.tsx, before this code was here. Empty when that failed. */
+    earlySession?: Promise<Response | undefined>;
+  }
+}
+
 async function doRefresh(): Promise<RefreshResult> {
+  const early = window.earlySession;
+  window.earlySession = undefined;
   let response: Response;
   try {
-    response = await fetch("/auth/refresh", { cache: "no-store" });
+    response = (await early) ?? (await fetch("/auth/refresh", { cache: "no-store" }));
   } catch {
     return { status: "transient" };
   }
