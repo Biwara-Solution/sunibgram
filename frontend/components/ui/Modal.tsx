@@ -97,6 +97,8 @@ interface AskProps {
   danger?: boolean;
   /** A second answer, between Cancel and the action. */
   other?: { label: string; onClick: () => void };
+  /** In place of "Cancel". */
+  no?: string;
   busy?: boolean;
   error?: string;
   /** The reader has to type this first. Only for actions that delete a lot. */
@@ -106,7 +108,7 @@ interface AskProps {
 }
 
 /** A question before an action that is hard to undo. */
-export function Ask({ title, text, ok, danger, other, busy, error, typeToConfirm, onOk, onClose }: AskProps) {
+export function Ask({ title, text, ok, danger, other, no = 'Cancel', busy, error, typeToConfirm, onOk, onClose }: AskProps) {
   const id = useId();
   const [typed, setTyped] = useState('');
   return (
@@ -135,7 +137,7 @@ export function Ask({ title, text, ok, danger, other, busy, error, typeToConfirm
         )}
         <div className="ask-buttons">
           <button type="button" className="button" onClick={onClose}>
-            Cancel
+            {no}
           </button>
           {other && (
             <button type="button" className="button" onClick={other.onClick}>

@@ -4,9 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Page } from '@/components/layout/Page';
+import { newPart, prepareFiles } from '@/components/compose/parts';
 import { PostText } from '@/components/post/PostParts';
 import { EndlessList } from '@/components/shared/EndlessList';
-import { ChevronRight, Clock, MoreHorizontal, Search, Trash2, X } from '@/components/ui/icons';
+import { ChevronRight, Clock, Download, MoreHorizontal, Search, Send, Trash2, X } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask } from '@/components/ui/Modal';
@@ -15,7 +16,10 @@ import { useDebouncedValue } from '@/hooks/useSearchShareUsers';
 import { useDeletePost, useRestorePost } from '@/hooks/useThreadManagement';
 import { useUserSettings } from '@/hooks/useUserSettings';
 import { dayMonth, eventGroup } from '@/lib/eventTime';
+import { downloadFile, fetchFile } from '@/lib/fetchFile';
+import { decodeMentionsForEditing } from '@/lib/mentions';
 import type { ThreadItem } from '@/lib/services/threads';
+import { useComposeStore } from '@/stores/composeStore';
 import { ARCHIVE_AFTER, ArchiveOld } from './ArchiveOld';
 
 const RULES = { author: 'Archived by you', age: 'Archived by its age', day: '24-hour post' };
@@ -77,7 +81,7 @@ export function ArchiveList() {
           q ? (
             <Empty title="No archived posts found" text="Try another word." />
           ) : (
-            <Empty title="Nothing archived" text="Posts you archive show here. You find Archive in the menu of your own post." />
+            <Empty title="Nothing archived" text="Posts you archive or that end after 24 hours show here." />
           )
         }
       />
@@ -88,6 +92,7 @@ export function ArchiveList() {
 
 function Row({ post }: { post: ThreadItem }) {
   const router = useRouter();
+  const openAgain = useComposeStore((s) => s.openAgain);
   const restore = useRestorePost(post);
   const remove = useDeletePost(post);
   const [deleting, setDeleting] = useState(false);
@@ -97,6 +102,21 @@ function Row({ post }: { post: ThreadItem }) {
       onError: () => toast.error("Couldn't restore", { action: { label: 'Try again', onClick: putBack } }),
     });
   const photos = post.media.length;
+  const isDay = post.archive_rule === 'day';
+
+  const postAgain = async () => {
+    try {
+      const { text, mentionMap } = decodeMentionsForEditing(post.content);
+      const files = await prepareFiles(await Promise.all(post.media.map((m) => fetchFile(m.url))));
+      openAgain({ part: { ...newPart(text), files }, mentions: mentionMap });
+    } catch {
+      toast.error("Couldn't load the photos", { action: { label: 'Try again', onClick: () => void postAgain() } });
+    }
+  };
+  const download = () =>
+    Promise.all(post.media.map((m) => downloadFile(m.url))).catch(() =>
+      toast.error("Couldn't download", { action: { label: 'Try again', onClick: () => void download() } }),
+    );
   const about = [dayMonth(post.created_at), post.archive_rule && RULES[post.archive_rule]];
 
   return (
@@ -105,9 +125,11 @@ function Row({ post }: { post: ThreadItem }) {
         <PostText text={post.content || post.poll?.question || (photos === 1 ? 'A photo or video' : `${photos} photos or videos`)} />
         <p>{about.filter(Boolean).join('. ')}</p>
       </div>
-      <button type="button" className="button is-small" disabled={restore.isPending} onClick={putBack}>
-        Restore
-      </button>
+      {!isDay && (
+        <button type="button" className="button is-small" disabled={restore.isPending} onClick={putBack}>
+          Restore
+        </button>
+      )}
       <Menu
         label="Archived post"
         trigger={(props) => (
@@ -116,6 +138,17 @@ function Row({ post }: { post: ThreadItem }) {
           </button>
         )}
       >
+        {isDay && (
+          <MenuItem icon={<Send size={19} />} onSelect={() => void postAgain()}>
+            Post again
+          </MenuItem>
+        )}
+        {isDay && photos > 0 && (
+          <MenuItem icon={<Download size={19} />} onSelect={() => void download()}>
+            {photos > 1 ? 'Download photos' : 'Download photo'}
+          </MenuItem>
+        )}
+        {isDay && <hr />}
         <MenuItem danger icon={<Trash2 size={19} />} onSelect={() => setDeleting(true)}>
           Delete
         </MenuItem>

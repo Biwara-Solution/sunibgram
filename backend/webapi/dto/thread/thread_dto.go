@@ -148,6 +148,8 @@ type FeedItemResponse struct {
 	IsPinned           bool                                 `json:"is_pin,omitempty"`
 	IsFollowing        bool                                 `json:"is_following"`
 	CannotReply        bool                                 `json:"cannot_reply,omitempty"`
+	// EndsAt is set while a 24-hour post is up. Its Stats are 0 for everyone but the author.
+	EndsAt *utils.FormattedTime `json:"ends_at,omitempty"`
 	// ArchiveRule is only set in the archive: author, age or day (a 24-hour post).
 	ArchiveRule        *string `json:"archive_rule,omitempty"`
 	PinnedByAdmin      *bool   `json:"pinned_by_admin,omitempty"`

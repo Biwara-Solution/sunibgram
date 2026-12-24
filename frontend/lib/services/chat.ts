@@ -40,6 +40,7 @@ export interface SharedThreadEmbed {
   community_name?: string | null;
   created_at?: string | null;
   deleted: boolean;
+  is_day_post?: boolean;
 }
 
 export interface ChatMessage {

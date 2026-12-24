@@ -27,7 +27,11 @@ const (
 const (
 	ArchivedByAuthor = "author"
 	ArchiveNever     = "never"
+	ArchivedAfterDay = "day"
 )
+
+// DayPostLasts is how long a 24-hour post is up.
+const DayPostLasts = 24 * time.Hour
 
 func IsValidReplyPermission(v string) bool {
 	switch ReplyPermission(v) {
@@ -72,6 +76,12 @@ func (t *Thread) IsQuote() bool {
 
 func (t *Thread) IsArchived() bool {
 	return t.ArchivedAt != nil && !t.ArchivedAt.After(time.Now())
+}
+
+// IsDayPost says that the post is, or was, up for 24 hours. Only its author sees the numbers, and
+// replies go to the author as a message.
+func (t *Thread) IsDayPost() bool {
+	return t.ArchiveRule != nil && *t.ArchiveRule == ArchivedAfterDay
 }
 
 // Shown is the post itself, or the one a repost shows.

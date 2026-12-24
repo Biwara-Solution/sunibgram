@@ -27,8 +27,8 @@ func (s *ThreadPinService) Pin(userID, threadID uint) error {
 		return errors.New("forbidden")
 	}
 
-	if thread.Type != threadmodel.ThreadTypePost {
-		return errors.New("only a post can be pinned")
+	if thread.Type != threadmodel.ThreadTypePost || thread.IsDayPost() {
+		return errors.New("only a post that stays can be pinned")
 	}
 	return s.threadPinRepo.Pin(userID, threadID)
 }

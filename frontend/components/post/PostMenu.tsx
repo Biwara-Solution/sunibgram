@@ -93,7 +93,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
             Edit
           </MenuItem>
         )}
-        {mine && !post.parent_id && (
+        {mine && !post.parent_id && !post.ends_at && (
           <MenuItem icon={post.is_pin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pin.mutate()}>
             {post.is_pin ? 'Unpin from profile' : 'Pin to profile'}
           </MenuItem>
@@ -103,7 +103,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
             Archive
           </MenuItem>
         )}
-        {mine && !post.parent_id && !post.community && (
+        {mine && !post.parent_id && !post.community && !post.ends_at && (
           <MenuItem icon={<MessageCircle size={19} />} onSelect={() => setOpened('replies')}>
             Who can reply
           </MenuItem>

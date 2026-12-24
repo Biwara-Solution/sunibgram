@@ -12,6 +12,7 @@ export interface NewPosts extends ComposeTarget {
   parts: Part[];
   mentions: Map<string, number>;
   replyPermission?: string;
+  day?: boolean;
   /** Continues a thread of which a part was sent before. */
   parentId?: number;
   /** Each post is final once it is sent, so the window can forget it at once. */
@@ -24,7 +25,7 @@ export function useCreatePost() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ parts, mentions, replyTo, quote, community, event, replyPermission, parentId, onSent }: NewPosts) => {
+    mutationFn: async ({ parts, mentions, replyTo, quote, community, event, replyPermission, day, parentId, onSent }: NewPosts) => {
       let above: ThreadItem | undefined = replyTo;
       let aboveId = parentId ?? (replyTo && postIdOf(replyTo));
       let firstId = 0;
@@ -43,7 +44,8 @@ export function useCreatePost() {
               quoteId: quote && postIdOf(quote),
               communityId: community?.id,
               eventId: event?.id,
-              replyPermission: community ? undefined : replyPermission,
+              replyPermission: community || day ? undefined : replyPermission,
+              day,
             }),
           },
           token!,

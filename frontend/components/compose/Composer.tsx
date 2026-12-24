@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Calendar, Check, ChevronDown, ChevronRight, X } from '@/components/ui/icons';
+import { AlertTriangle, Calendar, Check, ChevronDown, ChevronRight, Clock, X } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
+import { Switch } from '@/components/ui/Switch';
 import { PostHead, PostPhoto, PostText } from '@/components/post/PostParts';
 import { PostMedia } from '@/components/post/PostMedia';
 import { QuotedPost } from '@/components/post/QuotedPost';
@@ -27,6 +28,7 @@ import { canSend, forgetPreviews, hasContent, newChoice, newPart, type ChangePar
 import { PartFields } from './PartFields';
 
 const MAX_PARTS = 10;
+const DAY_EXPLAINED = 'day-post-explained';
 
 /** The window for a new post, a reply, or several posts in one thread. */
 export function Composer() {
@@ -44,22 +46,32 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const { data: events = [] } = useJoinedEvents();
   const create = useCreatePost();
 
-  const [parts, setParts] = useState<Part[]>(() => [newPart()]);
-  const [mentions, setMentions] = useState(() => new Map<string, number>());
+  const [parts, setParts] = useState<Part[]>(() => [target.again?.part ?? newPart()]);
+  const [mentions, setMentions] = useState(() => target.again?.mentions ?? new Map<string, number>());
   const [community, setCommunity] = useState(target.community);
   const [event, setEvent] = useState(target.event);
   const [quote, setQuote] = useState(target.quote);
   const [replies, setReplies] = useState(REPLY_CHOICES[0].value);
+  const [day, setDay] = useState(!!target.again);
   const [parentId, setParentId] = useState<number>();
   const [draftId, setDraftId] = useState<string>();
-  const [opened, setOpened] = useState<'drafts' | 'leave'>();
+  const [opened, setOpened] = useState<'drafts' | 'leave' | 'day'>();
   const [draftError, setDraftError] = useState('');
   const body = useRef<HTMLDivElement>(null);
 
   const username = user?.username ?? '';
   const isWritten = parts.some(hasContent);
   const isRest = parentId !== undefined;
-  const ready = parts.every(canSend) && !create.isPending;
+  const dayProblem = !day
+    ? ''
+    : parts[0].poll
+      ? 'Remove the poll to use 24 hours.'
+      : community
+        ? 'Posts in a community stay. Choose Everyone to use 24 hours.'
+        : parts.length > 1
+          ? 'Only one post at a time. Remove the others to use 24 hours.'
+          : '';
+  const ready = parts.every(canSend) && !dayProblem && !create.isPending;
   const title = replyTo ? 'Reply' : quote ? 'Quote' : parts.length > 1 ? 'New thread' : 'New post';
 
   const change = (id: string): ChangePart => (edit) =>
@@ -83,6 +95,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
       {
         parts, mentions, replyTo, quote, community, event, parentId,
         replyPermission: replies,
+        day,
         onSent: (part, id) => {
           forgetPreviews(part);
           setParentId(id);
@@ -113,6 +126,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
         event,
         quote,
         replyPermission: replies,
+        day,
       });
       leave();
       toast('Saved to drafts');
@@ -133,6 +147,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     setEvent(draft.event);
     setQuote(draft.quote);
     setReplies(draft.replyPermission);
+    setDay(!!draft.day);
     setDraftId(draft.id);
     setOpened(undefined);
   };
@@ -200,6 +215,18 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     </Menu>
   );
 
+  const forADay = !replyTo && !isRest && !day && (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label="Gone after 24 hours"
+      title="Gone after 24 hours"
+      onClick={() => (localStorage.getItem(DAY_EXPLAINED) ? setDay(true) : setOpened('day'))}
+    >
+      <Clock size={21} />
+    </button>
+  );
+
   const footer = (
     <>
       {create.isError ? (
@@ -207,7 +234,9 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
           <AlertTriangle size={18} />
           {isRest ? 'Only a part was sent.' : 'Not sent.'} {errorText(create.error, 'Something went wrong.')}
         </p>
-      ) : replyTo || isRest ? null : community ? (
+      ) : replyTo || isRest ? null : day ? (
+        <p className="compose-note">Moves to your archive tomorrow</p>
+      ) : community ? (
         <p className="compose-note">Members can reply</p>
       ) : (
         <Menu
@@ -302,8 +331,15 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
                   label={replyTo ? 'Your reply' : parts.length > 1 ? `Post ${i + 1}` : 'Your post'}
                   placeholder={replyTo ? `Reply to ${replyTo.author.username}` : quote ? 'Add your own words' : i === 0 ? 'What is happening on campus?' : 'Say more'}
                   autoFocus={i === 0}
-                  allowPoll={i === 0 && !replyTo && !quote && !community && !isRest}
-                  tools={i === 0 && linkEvent}
+                  allowPoll={i === 0 && !replyTo && !quote && !community && !isRest && !day}
+                  tools={
+                    i === 0 && (
+                      <>
+                        {linkEvent}
+                        {forADay}
+                      </>
+                    )
+                  }
                 />
                 {quote && <QuotedPost id={postIdOf(quote)} post={quote} still />}
                 {i === 0 && event && !isRest && (
@@ -320,16 +356,42 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
               </div>
             </div>
           ))}
-          {!replyTo && !quote && parts.length < MAX_PARTS && (
+          {!replyTo && !quote && !day && parts.length < MAX_PARTS && (
             <button type="button" className="compose-more" disabled={!parts.every(hasContent)} onClick={addPart}>
               <Avatar username={username} avatarUrl={me?.avatar} size={20} />
               Add another post to this thread
             </button>
           )}
+          {day && (
+            <div className="compose-day">
+              <Clock size={20} />
+              <div>
+                <b>Gone after 24 hours</b>
+                <p role="status" className={dayProblem ? 'error-text' : undefined}>
+                  {dayProblem || 'Replies come to you as messages'}
+                </p>
+              </div>
+              <Switch label="Gone after 24 hours" checked onChange={setDay} />
+            </div>
+          )}
         </div>
       </Modal>
       {opened === 'drafts' && user && (
         <Drafts userId={user.id} onPick={restore} onClose={() => setOpened(undefined)} />
+      )}
+      {opened === 'day' && (
+        <Ask
+          title="Gone after 24 hours"
+          text="It moves to your archive. Someone can still take a screenshot."
+          ok="Got it"
+          no="Do not use"
+          onOk={() => {
+            localStorage.setItem(DAY_EXPLAINED, 'yes');
+            setDay(true);
+            setOpened(undefined);
+          }}
+          onClose={() => setOpened(undefined)}
+        />
       )}
       {opened === 'leave' &&
         (replyTo || isRest ? (

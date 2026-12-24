@@ -8,7 +8,7 @@ import (
 )
 
 type IThreadService interface {
-	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error)
+	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error)
 	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error)
 	UpdateReplyPermission(ctx context.Context, threadID, userID uint, replyPermission string) error
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)

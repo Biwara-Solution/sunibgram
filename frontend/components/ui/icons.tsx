@@ -55,6 +55,7 @@ export const SquarePen = Pencil;
 export const Send = draw(<path d="M4 12 20 4.5 15.5 20l-3.7-6.3Z"/>);
 export const Globe = draw(<><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.5 2.5 3.5 5.3 3.5 8.2s-1 5.7-3.5 8.2c-2.5-2.5-3.5-5.3-3.5-8.2s1-5.7 3.5-8.2Z"/></>);
 export const GraduationCap = draw(<path d="M2.5 9 12 4.5 21.5 9 12 13.5ZM6.5 11v5c3.3 2.4 7.7 2.4 11 0v-5M21.5 9v5.5"/>);
+export const Download = draw(<path d="M12 4v11.5m-4.8-4.7 4.8 4.8 4.8-4.8M5 20h14"/>);
 export const Clock = draw(<><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></>);
 export const ShieldCheck = draw(<path d="M12 3.5 5 6v6c0 4 2.7 6.8 7 8.7 4.3-1.9 7-4.7 7-8.7V6ZM8.8 12l2.4 2.4 4.2-4.6"/>);
 export const ArrowRight = draw(<path d="M4 12h15M13 5.5 19.5 12 13 18.5"/>);

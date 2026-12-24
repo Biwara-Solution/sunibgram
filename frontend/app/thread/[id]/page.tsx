@@ -18,6 +18,7 @@ import { useCommunity } from '@/hooks/useCommunities';
 import { useThreadChain } from '@/hooks/useThread';
 import { cameBack } from '@/lib/cameBack';
 import type { ReplySort, ThreadItem } from '@/lib/services/threads';
+import { useAuthStore } from '@/stores/authStore';
 
 const PostActivity = dynamic(() => import('@/components/post/PostActivity').then((m) => m.PostActivity), { ssr: false });
 
@@ -38,6 +39,7 @@ export default function PostPage() {
 
 function OpenPost({ id }: { id: number }) {
   const router = useRouter();
+  const myId = useAuthStore((s) => s.user?.id);
   const [sort, setSort] = useState<ReplySort>('top');
   const [showActivity, setShowActivity] = useState(false);
   const { post, ancestors, chain, replies, query, originalId, hidden, isGone, failed, retry } = useThreadChain(id, sort);
@@ -94,6 +96,8 @@ function OpenPost({ id }: { id: number }) {
     );
   }
 
+  // Replies to a 24-hour post are messages.
+  const isDay = !!post.ends_at;
   const writeReply = () => field.current?.focus();
   // The author of the first post in the conversation decides who can reply.
   const host = (ancestors[0] ?? post).author.username;
@@ -113,41 +117,45 @@ function OpenPost({ id }: { id: number }) {
           onReply={writeReply}
           onDeleted={() => router.replace('/')}
         />
-        {post.cannot_reply ? (
+        {isDay ? null : post.cannot_reply ? (
           <p className="cannot-reply">
             <Lock size={18} /> {whoCanReply(post, host)}
           </p>
         ) : (
           <ReplyBox ref={field} post={post} />
         )}
-        <div className="reply-sort">
-          <Menu
-            label="Order of replies"
-            align="start"
-            width={180}
-            trigger={(props) => (
-              <button {...props} className="button is-plain">
-                {SORTS.find((s) => s.value === sort)?.label}
-                <ChevronDown size={17} />
-              </button>
-            )}
-          >
-            {SORTS.map(({ value, label }) => (
-              <MenuItem
-                key={value}
-                checked={sort === value}
-                icon={sort === value && <Check size={18} />}
-                onSelect={() => setSort(value)}
+        {(!isDay || post.author.id === myId) && (
+          <div className="reply-sort">
+            {!isDay && (
+              <Menu
+                label="Order of replies"
+                align="start"
+                width={180}
+                trigger={(props) => (
+                  <button {...props} className="button is-plain">
+                    {SORTS.find((s) => s.value === sort)?.label}
+                    <ChevronDown size={17} />
+                  </button>
+                )}
               >
-                {label}
-              </MenuItem>
-            ))}
-          </Menu>
-          <button type="button" className="button is-plain" onClick={() => setShowActivity(true)}>
-            View activity
-            <ChevronRight size={16} />
-          </button>
-        </div>
+                {SORTS.map(({ value, label }) => (
+                  <MenuItem
+                    key={value}
+                    checked={sort === value}
+                    icon={sort === value && <Check size={18} />}
+                    onSelect={() => setSort(value)}
+                  >
+                    {label}
+                  </MenuItem>
+                ))}
+              </Menu>
+            )}
+            <button type="button" className="button is-plain" style={{ marginLeft: 'auto' }} onClick={() => setShowActivity(true)}>
+              View activity
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
         {showActivity && <PostActivity post={post} onClose={() => setShowActivity(false)} />}
         {chain.length > 0 && (
           <div className="post-chain">
@@ -162,7 +170,7 @@ function OpenPost({ id }: { id: number }) {
           name={`thread-${id}-${sort}`}
           card={{ hideParent: true, communityAdmin }}
           empty={
-            chain.length > 0 || post.cannot_reply ? null : (
+            chain.length > 0 || post.cannot_reply || isDay ? null : (
               <Empty title="No replies yet" text={`Be the first to answer ${post.author.username}.`}>
                 <button type="button" className="button is-solid" onClick={writeReply}>
                   Write a reply

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -17,7 +18,7 @@ import (
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 )
 
-func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
+func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
@@ -54,6 +55,12 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 			return nil, errors.New("parent thread not found")
 		}
 		parent = foundParent
+		if forADay {
+			return nil, errors.New("a reply cannot be a 24-hour post")
+		}
+		if parent.IsDayPost() {
+			return nil, errors.New("answer a 24-hour post with a message")
+		}
 		if parent.UserID != userID {
 			// Block check: can't reply to a thread by someone in a mutual block.
 			if s.blockRepo != nil {
@@ -117,6 +124,10 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 		CommunityID:     communityID,
 		EventID:         eventID,
 	}
+	if forADay {
+		ends, rule := time.Now().Add(threadmodel.DayPostLasts), threadmodel.ArchivedAfterDay
+		thread.ArchivedAt, thread.ArchiveRule = &ends, &rule
+	}
 	if quoted != nil {
 		thread.OriginalThreadID = &quoted.ThreadID
 	}
@@ -143,7 +154,11 @@ func (s *ThreadService) findQuoted(userID uint, parentID, quoteID *uint) (*threa
 	if parentID != nil {
 		return nil, errors.New("a reply cannot quote a post")
 	}
-	return s.threadRepo.FindVisible(userID, *quoteID)
+	quoted, err := s.threadRepo.FindVisible(userID, *quoteID)
+	if err == nil && quoted.IsDayPost() && quoted.UserID != userID {
+		return nil, errors.New("only the author can quote a 24-hour post")
+	}
+	return quoted, err
 }
 
 func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
@@ -255,6 +270,9 @@ func (s *ThreadService) Restore(id, userID uint) error {
 	if err != nil || !thread.IsArchived() {
 		return err
 	}
+	if thread.IsDayPost() && time.Since(thread.CreatedAt) >= threadmodel.DayPostLasts {
+		return errors.New("a 24-hour post cannot come back")
+	}
 	return s.threadRepo.Restore(id)
 }
 
@@ -303,6 +321,9 @@ func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error
 	}
 	threadID = original.ThreadID
 	if original.UserID != userID {
+		if original.IsDayPost() {
+			return errors.New("only the author can repost a 24-hour post")
+		}
 		private, err := s.settingsRepo.IsUserPrivate(ctx, original.UserID)
 		if err != nil {
 			return err

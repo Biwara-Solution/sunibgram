@@ -14,6 +14,8 @@ type IThreadRepository interface {
 	// LeaveCommunity takes a post, its replies and its reposts out of their community.
 	LeaveCommunity(id uint) error
 	IncrementShareCount(threadID uint) error
+	// CountMessageReply counts an answer that its author got as a message.
+	CountMessageReply(threadID uint) error
 	Archive(threadID uint) error
 	Restore(threadID uint) error
 	// CountOld counts the posts that ArchiveOld would archive after this number of days.

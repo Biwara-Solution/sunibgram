@@ -18,15 +18,17 @@ func oldPosts(days string) string {
 }
 
 func (r *threadCached) Archive(threadID uint) error {
-	return r.setArchive(threadID, "archived_at = now()", threadmodel.ArchivedByAuthor)
+	return r.setArchive(threadID, "now()", threadmodel.ArchivedByAuthor)
 }
 
+// Restore gives a 24-hour post only the rest of its day.
 func (r *threadCached) Restore(threadID uint) error {
-	return r.setArchive(threadID, "archived_at = NULL", threadmodel.ArchiveNever)
+	return r.setArchive(threadID, "CASE WHEN archive_rule = 'day' THEN created_at + interval '24 hours' END", threadmodel.ArchiveNever)
 }
 
-func (r *threadCached) setArchive(threadID uint, change, rule string) error {
-	if err := r.db.writeDB.Exec("UPDATE threads SET "+change+", archive_rule = ? WHERE thread_id = ?", rule, threadID).Error; err != nil {
+func (r *threadCached) setArchive(threadID uint, at, rule string) error {
+	if err := r.db.writeDB.Exec("UPDATE threads SET archived_at = "+at+
+		", archive_rule = CASE WHEN archive_rule = 'day' THEN 'day' ELSE ? END WHERE thread_id = ?", rule, threadID).Error; err != nil {
 		return err
 	}
 	r.forget(threadID)

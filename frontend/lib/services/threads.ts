@@ -198,6 +198,8 @@ export interface FeedItemResponse {
   cannot_reply?: boolean;
   /** Only in the app: the reader hid the post, or muted or blocked its author. */
   folded?: 'hide' | 'mute' | 'block';
+  /** Set while a 24-hour post is up. Only its author gets the numbers in `stats`. */
+  ends_at?: FormattedTime;
   /** Only in the archive: who put the post there. "day" is a post that was up for 24 hours. */
   archive_rule?: 'author' | 'age' | 'day';
   pinned_by_admin?: boolean;
@@ -249,6 +251,8 @@ export interface ThreadMutationParams {
   poll?: ThreadPollInput;
   replyPermission?: string;
   eventId?: string;
+  /** Up for 24 hours, then only in the author's archive. */
+  day?: boolean;
 }
 
 export function cursorQuery(params: CursorParams = {}, extra: Record<string, string | undefined> = {}): string {
@@ -281,6 +285,7 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   if (params.eventId !== undefined) {
     formData.append('event_id', params.eventId);
   }
+  if (params.day) formData.append('day', 'true');
   params.files?.forEach((file) => {
     formData.append('files', file);
   });
@@ -361,7 +366,7 @@ export type ReplySort = 'top' | 'recent';
 
 /** What the server says about a post that the reader may not open. */
 export interface HiddenPost {
-  reason: 'private' | 'members' | 'muted';
+  reason: 'private' | 'members' | 'muted' | 'ended';
   user_id: number;
   username: string;
   community_id?: number;

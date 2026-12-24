@@ -4,12 +4,12 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { memo, useState, type MouseEvent } from 'react';
-import { Calendar, Pin, Repeat2 } from '@/components/ui/icons';
+import { Calendar, Clock, Pin, Repeat2 } from '@/components/ui/icons';
 import { useFoldPost } from '@/hooks/usePostModeration';
 import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
-import { shortTimeAgo, timeAgo } from '@/lib/utils';
+import { shortTimeAgo, timeAgo, timeLeft } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { PostActions } from './PostActions';
 import { PostMedia } from './PostMedia';
@@ -129,6 +129,11 @@ function Card({
           <span className="truncate">{post.event_name}</span>
         </Link>
       )}
+      {post.ends_at && (
+        <p className="day-note">
+          {author.id === myId ? 'Only you see who liked it and the numbers.' : `Replies go to ${author.username} as a message.`}
+        </p>
+      )}
       <PostActions post={post} onReply={onReply} />
     </>
   );
@@ -147,6 +152,11 @@ function Card({
       {((onProfile && post.is_pin) || (inCommunity && post.pinned_by_admin) || (inEvent && post.pinned_by_event_admin)) && (
         <p className="post-note">
           <Pin size={15} /> Pinned
+        </p>
+      )}
+      {post.ends_at && (
+        <p className="post-note">
+          <Clock size={15} /> {timeLeft(post.ends_at)}
         </p>
       )}
       {parent && (

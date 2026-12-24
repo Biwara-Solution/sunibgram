@@ -34,6 +34,14 @@ export function parseTime(value: string): Date {
 }
 
 /** 3300 is "3.3K", so a large number never breaks the row it is in. */
+/** For a 24-hour post. */
+export function timeLeft(endsAt: string): string {
+  const minutes = Math.ceil((parseTime(endsAt).getTime() - Date.now()) / 60_000);
+  if (minutes <= 0) return 'Ended';
+  const [n, unit] = minutes < 60 ? [minutes, 'minute'] : [Math.floor(minutes / 60), 'hour'];
+  return `Gone in ${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 export function shortCount(n: number): string {
   if (n < 1000) return String(n);
   const [value, unit] = n < 999_950 ? [n / 1000, 'K'] : [n / 1_000_000, 'M'];

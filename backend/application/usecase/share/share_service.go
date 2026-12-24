@@ -126,7 +126,11 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 	if sent == 0 {
 		return 0, errors.New("failed to deliver share")
 	}
-	_ = s.threadRepo.IncrementShareCount(threadID)
+	if thread.IsDayPost() && len(dedup) == 1 && dedup[0] == thread.UserID {
+		_ = s.threadRepo.CountMessageReply(threadID)
+	} else {
+		_ = s.threadRepo.IncrementShareCount(threadID)
+	}
 	return sent, nil
 }
 

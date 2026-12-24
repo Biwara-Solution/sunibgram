@@ -5,7 +5,9 @@ import (
 	"testing"
 	"time"
 
+	threaduc "github.com/sunibgram/application/usecase/thread"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 	"github.com/sunibgram/infrastructure/testdb"
 )
@@ -104,5 +106,56 @@ func TestArchiveOldPosts(t *testing.T) {
 	slices.Sort(all)
 	if !slices.Equal(seen, all) {
 		t.Errorf("visible: %v, want all but %d: %v", seen, plain, all)
+	}
+}
+
+func TestDayPostEndsAndOnlyItsAuthorKeepsIt(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	posts := threaduc.NewThreadService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	addUsers(t, db, 1, 2)
+	made, err := posts.Create(ctx, 1, "gone tomorrow", nil, nil, nil, nil, true)
+	must(t, err)
+	id := made.ThreadID
+
+	if _, err := posts.Create(ctx, 2, "me too", &id, nil, nil, nil, false); err == nil {
+		t.Error("a 24-hour post took a public reply")
+	}
+	if _, err := posts.Create(ctx, 2, "look", nil, &id, nil, nil, false); err == nil {
+		t.Error("someone else quoted a 24-hour post")
+	}
+	if posts.Repost(ctx, 2, id) == nil {
+		t.Error("someone else reposted a 24-hour post")
+	}
+	if _, _, err := posts.Reactions(ctx, 2, id, "", 1, 20); err == nil {
+		t.Error("someone else saw who liked a 24-hour post")
+	}
+
+	// Archived early, it comes back for the rest of its day only.
+	must(t, posts.Archive(id, 1))
+	must(t, posts.Restore(id, 1))
+	back, err := repo.FindByID(id)
+	must(t, err)
+	if !back.IsDayPost() || back.IsArchived() || back.ArchivedAt == nil {
+		t.Errorf("after Restore: rule %v, archived at %v", back.ArchiveRule, back.ArchivedAt)
+	}
+
+	must(t, db.Exec("UPDATE threads SET created_at = created_at - interval '25 hours', archived_at = archived_at - interval '25 hours' WHERE thread_id = ?", id).Error)
+	must(t, c.Delete(ctx, infrarepoShared.PostKey(id)))
+	for viewer := uint(1); viewer <= 2; viewer++ {
+		if seen, err := repo.CanSee(viewer, id); err != nil || seen {
+			t.Errorf("viewer %d still sees it: %v", viewer, err)
+		}
+		if why, err := repo.WhyHidden(viewer, id); err != nil || why == nil || why.Reason != "ended" {
+			t.Errorf("viewer %d is told %v, %v", viewer, why, err)
+		}
+	}
+	page, err := repo.List(ctx, 1, threadmodel.ListFilter{Archived: true}, "", 50)
+	must(t, err)
+	if !slices.Equal(ids(page), []uint{id}) {
+		t.Errorf("archive: %v", ids(page))
+	}
+	if posts.Restore(id, 1) == nil {
+		t.Error("a 24-hour post came back after its day")
 	}
 }

@@ -401,6 +401,7 @@ func buildSharedThreadEmbed(chat *chatmodel.Chat) *chatdto.SharedThreadEmbed {
 		Author:        author,
 		CommunityName: communityName,
 		CreatedAt:     &createdAt,
+		IsDayPost:     thread.IsDayPost(),
 	}
 }
 

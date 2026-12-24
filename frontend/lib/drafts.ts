@@ -14,6 +14,7 @@ export interface Draft {
   event?: { id: string; name: string };
   quote?: ThreadItem;
   replyPermission: string;
+  day?: boolean;
 }
 
 // shortcut: drafts stay on this device and without their photos, move them to the server when people ask for them on a second device.

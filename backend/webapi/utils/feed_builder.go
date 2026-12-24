@@ -402,7 +402,7 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 			RepostedByName:     t.User.Name,
 			OriginalThreadID:   &orig.ThreadID,
 			Author:             fb.AuthorField(orig.User),
-			Stats:              threaddto.FeedStats{Likes: orig.LikeCount, Reposts: orig.RepostCount, Bookmarks: orig.BookmarkCount, Comments: orig.CommentCount, Shares: orig.ShareCount},
+			Stats:              fb.stats(orig),
 			Media:              fb.ToMediaResponses(media),
 			Poll:               fb.pollFor(t),
 			IsLiked:            flags.Liked,
@@ -411,6 +411,7 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 			IsPinned:           flags.Pinned,
 			IsFollowing:        flags.Following,
 			CannotReply:        flags.CannotReply,
+			EndsAt:             endsAt(orig),
 		}
 	}
 	flags := fb.flags[t.ThreadID]
@@ -429,7 +430,7 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 		UpdatedAt:       dtoutils.Wrap(t.UpdatedAt),
 		TimeAgo:         TimeAgo(t.CreatedAt),
 		Author:          fb.AuthorField(t.User),
-		Stats:           threaddto.FeedStats{Likes: t.LikeCount, Reposts: t.RepostCount, Bookmarks: t.BookmarkCount, Comments: t.CommentCount, Shares: t.ShareCount},
+		Stats:           fb.stats(t),
 		Media:           fb.ToMediaResponses(media),
 		Poll:            fb.pollFor(t),
 		IsLiked:         flags.Liked,
@@ -438,7 +439,24 @@ func (fb FeedBuilder) ToFeedItem(t *threadmodel.Thread, media []threadmediamodel
 		IsPinned:        flags.Pinned,
 		IsFollowing:     flags.Following,
 		CannotReply:     flags.CannotReply,
+		EndsAt:          endsAt(t),
 	}
+}
+
+// stats leaves out the numbers of a 24-hour post for everyone but its author.
+func (fb FeedBuilder) stats(t *threadmodel.Thread) threaddto.FeedStats {
+	if t.IsDayPost() && (fb.ViewerID == nil || *fb.ViewerID != t.UserID) {
+		return threaddto.FeedStats{}
+	}
+	return threaddto.FeedStats{Likes: t.LikeCount, Reposts: t.RepostCount, Bookmarks: t.BookmarkCount, Comments: t.CommentCount, Shares: t.ShareCount}
+}
+
+func endsAt(t *threadmodel.Thread) *dtoutils.FormattedTime {
+	if !t.IsDayPost() || t.ArchivedAt == nil {
+		return nil
+	}
+	at := dtoutils.Wrap(*t.ArchivedAt)
+	return &at
 }
 
 // ToParentContext builds the post that a reply answers.
@@ -456,7 +474,7 @@ func (fb FeedBuilder) ToParentContext(p *threadmodel.Thread, media []threadmedia
 		ReplyPermission: string(p.ReplyPermission),
 		Media:           fb.ToMediaResponses(media),
 		Poll:            fb.pollFor(p),
-		Stats:           threaddto.FeedStats{Likes: p.LikeCount, Reposts: p.RepostCount, Bookmarks: p.BookmarkCount, Comments: p.CommentCount, Shares: p.ShareCount},
+		Stats:           fb.stats(p),
 		CreatedAt:       dtoutils.Wrap(p.CreatedAt),
 		UpdatedAt:       dtoutils.Wrap(p.UpdatedAt),
 	}

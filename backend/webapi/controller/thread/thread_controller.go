@@ -73,7 +73,12 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
 	}
 
-	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission)
+	forADay := ctx.FormValue("day") == "true"
+	if forADay && hasPoll {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "a 24-hour post cannot have a poll"})
+	}
+
+	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay)
 	if err != nil {
 		if err.Error() == "not allowed to reply to this thread" || err.Error() == "blocked" {
 			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})

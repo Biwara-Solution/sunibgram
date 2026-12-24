@@ -161,6 +161,7 @@ func (s *ChatService) GetMessages(roomID, userID uint, cursor string, limit int)
 }
 
 // hideSharedPosts removes shared posts the reader may not open, such as one from a private account.
+// Their own post always shows, so an answer to a 24-hour post makes sense after it ended.
 func (s *ChatService) hideSharedPosts(userID uint, chats []chatmodel.Chat) error {
 	var ids []uint
 	for i := range chats {
@@ -176,7 +177,7 @@ func (s *ChatService) hideSharedPosts(userID uint, chats []chatmodel.Chat) error
 		return err
 	}
 	for i := range chats {
-		if post := chats[i].SharedThread; post != nil && !slices.Contains(visible, post.ThreadID) {
+		if post := chats[i].SharedThread; post != nil && post.UserID != userID && !slices.Contains(visible, post.ThreadID) {
 			chats[i].SharedThread = nil
 		}
 	}

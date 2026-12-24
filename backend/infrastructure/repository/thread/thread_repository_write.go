@@ -119,7 +119,15 @@ func (r *threadCached) syncThreadEvent(threadID uint, eventID *string) error {
 }
 
 func (r *threadCached) IncrementShareCount(threadID uint) error {
-	if err := addToCount(r.db.writeDB, threadID, "share_count", 1); err != nil {
+	return r.countOne(threadID, "share_count")
+}
+
+func (r *threadCached) CountMessageReply(threadID uint) error {
+	return r.countOne(threadID, "comment_count")
+}
+
+func (r *threadCached) countOne(threadID uint, column string) error {
+	if err := addToCount(r.db.writeDB, threadID, column, 1); err != nil {
 		return err
 	}
 	r.forget(threadID)

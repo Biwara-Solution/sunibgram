@@ -58,6 +58,9 @@ func (s *ThreadService) Reactions(ctx context.Context, viewerID, threadID uint, 
 	if err != nil {
 		return nil, 0, err
 	}
+	if thread.IsDayPost() && thread.UserID != viewerID {
+		return nil, 0, errors.New("forbidden")
+	}
 	reactions, err := s.threadRepo.Reactions(ctx, viewerID, thread.ThreadID, kind, page, limit)
 	if err != nil {
 		return nil, 0, err

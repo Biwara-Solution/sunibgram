@@ -12,6 +12,7 @@ import { clock } from '@/lib/chatText';
 import { decodeMentionsForEditing } from '@/lib/mentions';
 import type { ChatMessage, ChatReplyInfo, SharedThreadEmbed } from '@/lib/services/chat';
 import { parseTime } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
 import { VoiceNote } from './VoiceNote';
 
 export type MessageAction = 'reply' | 'react' | 'edit' | 'delete';
@@ -20,10 +21,12 @@ export const quoteText = ({ deleted, message, gif_url }: ChatReplyInfo) =>
   deleted ? 'Message deleted' : message || (gif_url ? 'GIF' : 'Photo, video or voice note');
 
 function SharedPost({ post }: { post: SharedThreadEmbed }) {
-  if (post.deleted || !post.author) return <p className="is-gone">This post was deleted.</p>;
+  const myId = useAuthStore((s) => s.user?.id);
+  if (post.deleted || !post.author) return <p className="is-gone">This post is not available.</p>;
+  const { user_id: authorId, username } = post.author;
   return (
     <Link href={`/thread/${post.thread_id}`} className="shared-post">
-      <b className="truncate">{post.author.username}</b>
+      <b className="truncate">{!post.is_day_post ? username : authorId === myId ? 'Your 24-hour post' : `${username}, 24-hour post`}</b>
       <span>{decodeMentionsForEditing(post.content).text || 'Photo or video'}</span>
       {post.community_name && <small className="truncate">in {post.community_name}</small>}
     </Link>

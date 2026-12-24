@@ -10,7 +10,9 @@ import { useThreadActions } from '@/hooks/useThreadActions';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { shortCount } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore } from '@/stores/composeStore';
+import { MessageReply } from './MessageReply';
 import { SaveToCollection } from './SaveToCollection';
 
 function Count({ n }: { n: number }) {
@@ -25,15 +27,38 @@ interface PostActionsProps {
 
 export function PostActions({ post, onReply }: PostActionsProps) {
   const act = useThreadActions(post);
+  const mine = useAuthStore((s) => s.user?.id) === post.author.id;
   const router = useRouter();
   const openReply = useComposeStore((s) => s.openReply);
   const openQuote = useComposeStore((s) => s.openQuote);
-  const [opened, setOpened] = useState<'share' | 'collections'>();
+  const [opened, setOpened] = useState<'share' | 'collections' | 'message'>();
   const held = useRef<ReturnType<typeof setTimeout>>(undefined);
   const heldLong = useRef(false);
   const id = postIdOf(post);
   const { stats } = post;
   const close = () => setOpened(undefined);
+
+  // Nobody but its author sees the numbers of a 24-hour post, and replies are private.
+  const isDay = !!post.ends_at;
+  if (isDay && !mine) {
+    return (
+      <div className="post-actions">
+        <button
+          type="button"
+          aria-label="Like"
+          aria-pressed={!!post.is_liked}
+          className={post.is_liked ? 'is-liked' : undefined}
+          onClick={() => act('like')}
+        >
+          <Heart fill={post.is_liked ? 'currentColor' : 'none'} />
+        </button>
+        <button type="button" aria-label="Reply in a message" onClick={() => setOpened('message')}>
+          <MessageCircle />
+        </button>
+        {opened === 'message' && <MessageReply post={post} onClose={close} />}
+      </div>
+    );
+  }
 
   // The page of the post says who can reply.
   const reply = onReply ?? (() => (post.cannot_reply ? router.push(`/thread/${id}`) : openReply(post)));
@@ -63,8 +88,8 @@ export function PostActions({ post, onReply }: PostActionsProps) {
       </button>
       <button
         type="button"
-        aria-label={`Reply, ${stats.comments}`}
-        onClick={reply}
+        aria-label={isDay ? `Replies in your messages, ${stats.comments}` : `Reply, ${stats.comments}`}
+        onClick={isDay ? () => router.push('/messages') : reply}
       >
         <MessageCircle />
         <Count n={stats.comments} />

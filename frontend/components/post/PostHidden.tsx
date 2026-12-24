@@ -1,11 +1,29 @@
+'use client';
+
 import Link from 'next/link';
-import { Lock } from '@/components/ui/icons';
+import { Clock, Lock } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import type { HiddenPost } from '@/lib/services/threads';
+import { useAuthStore } from '@/stores/authStore';
 
 /** Why the reader cannot open a post, and what they can do about it. */
 export function PostHidden({ hidden }: { hidden: HiddenPost }) {
+  const myId = useAuthStore((s) => s.user?.id);
   const { reason, username, community_name: community } = hidden;
+  if (reason === 'ended') {
+    const mine = hidden.user_id === myId;
+    return (
+      <Empty
+        title="This post is gone"
+        text={mine ? 'It was up for 24 hours. You find it in your archive.' : 'It was up for 24 hours.'}
+        icon={<Clock size={26} />}
+      >
+        <Link href={mine ? '/settings/archive' : '/'} className="button is-solid">
+          {mine ? 'Open your archive' : 'Back to Home'}
+        </Link>
+      </Empty>
+    );
+  }
   const { title, text, href, link } = {
     private: {
       title: 'This account is private',

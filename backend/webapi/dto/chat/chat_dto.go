@@ -87,6 +87,7 @@ type SharedThreadEmbed struct {
 	CommunityName *string              `json:"community_name,omitempty"`
 	CreatedAt     *utils.FormattedTime `json:"created_at,omitempty"`
 	Deleted       bool                 `json:"deleted"`
+	IsDayPost     bool                 `json:"is_day_post,omitempty"`
 }
 
 type ChatResponse struct {
