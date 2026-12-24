@@ -312,19 +312,11 @@ func (fb FeedBuilder) AuthorField(u usermodel.User) threaddto.FeedAuthor {
 	return a
 }
 
-func feedFlagThreadID(t *threadmodel.Thread) uint {
-	if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
-		return t.OriginalThread.ThreadID
-	}
-	return t.ThreadID
-}
-
 func (fb FeedBuilder) pollFor(t *threadmodel.Thread) *threadpolldto.PollResponse {
 	if !fb.pollsLoaded || fb.PollSvc == nil || len(fb.pollsByThread) == 0 {
 		return nil
 	}
-	id := feedFlagThreadID(t)
-	poll, ok := fb.pollsByThread[id]
+	poll, ok := fb.pollsByThread[t.Shown().ThreadID]
 	if !ok || poll == nil {
 		return nil
 	}
@@ -376,7 +368,7 @@ func (fb *FeedBuilder) LoadViewerFlagsForThreads(ctx context.Context, threads []
 	}
 	ids := make([]uint, len(threads))
 	for i := range threads {
-		ids[i] = feedFlagThreadID(&threads[i])
+		ids[i] = threads[i].Shown().ThreadID
 	}
 	flags, err := fb.ThreadSvc.ViewerFlags(ctx, *fb.ViewerID, ids)
 	if err != nil {

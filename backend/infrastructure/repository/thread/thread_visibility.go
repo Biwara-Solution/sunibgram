@@ -89,7 +89,7 @@ func (r *threadCached) WhyHidden(viewerID, threadID uint) (*threadmodel.HiddenEr
 				THEN 'muted'
 			ELSE '' END AS reason
 		FROM threads opened
-		JOIN threads t ON t.thread_id = COALESCE(opened.original_thread_id, opened.thread_id)
+		JOIN threads t ON t.thread_id = CASE WHEN opened.type = 'REPOST' THEN opened.original_thread_id ELSE opened.thread_id END
 		JOIN users u ON u.user_id = t.user_id
 		LEFT JOIN communities c ON c.community_id = t.community_id
 		WHERE opened.thread_id = @id AND t.user_id <> @v AND NOT EXISTS (

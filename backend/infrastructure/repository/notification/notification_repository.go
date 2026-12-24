@@ -102,7 +102,7 @@ var itemsSQL = `FROM notifications n
 		WHEN 'repost' THEN (SELECT p.user_id FROM threads p
 			WHERE p.original_thread_id = n.reference_id AND p.type = 'REPOST' AND p.user_id <> @v AND ` + wantsSQL("@v", "p.user_id") + ` ORDER BY p.created_at DESC LIMIT 1)
 		ELSE n.sender_user_id END
-	LEFT JOIN LATERAL (@post) post ON n.type IN ('like', 'repost', 'comment', 'mention')
+	LEFT JOIN LATERAL (@post) post ON n.type IN ('like', 'repost', 'comment', 'mention', 'quote')
 	LEFT JOIN community_events event ON n.type IN ('community_event_invite', 'community_event_mention') AND event.id = n.reference_id
 	LEFT JOIN communities community ON n.type IN ('community_request', 'community_accepted') AND community.community_id = n.reference_id
 	LEFT JOIN events campus ON campus.id = n.event_id

@@ -24,7 +24,7 @@ export function useCreatePost() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ parts, mentions, replyTo, community, event, replyPermission, parentId, onSent }: NewPosts) => {
+    mutationFn: async ({ parts, mentions, replyTo, quote, community, event, replyPermission, parentId, onSent }: NewPosts) => {
       let above: ThreadItem | undefined = replyTo;
       let aboveId = parentId ?? (replyTo && postIdOf(replyTo));
       let firstId = 0;
@@ -40,6 +40,7 @@ export function useCreatePost() {
             },
             parentId: aboveId,
             ...(!isReply && {
+              quoteId: quote && postIdOf(quote),
               communityId: community?.id,
               eventId: event?.id,
               replyPermission: community ? undefined : replyPermission,

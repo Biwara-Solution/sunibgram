@@ -1,13 +1,14 @@
 import { api } from '../api';
 import type { CursorParams } from './threads';
 
-export type ActivityFilter = 'follows' | 'replies' | 'mentions' | 'reposts' | 'communities';
+export type ActivityFilter = 'follows' | 'replies' | 'mentions' | 'quotes' | 'reposts' | 'communities';
 
 export type ActivityType =
   | 'like'
   | 'repost'
   | 'comment'
   | 'mention'
+  | 'quote'
   | 'follow'
   | 'follow_request'
   | 'follow_accepted'

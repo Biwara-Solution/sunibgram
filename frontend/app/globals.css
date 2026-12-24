@@ -1314,6 +1314,31 @@ html:has(dialog[open]) {
   border-radius: 12px;
   font-weight: 500;
 }
+.post-quote {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.post-quote:is(p) {
+  color: var(--sec);
+}
+.post-quote:is(div):not([data-still]) {
+  cursor: pointer;
+}
+.post-quote:is(div):not([data-still]):hover {
+  background: var(--hover);
+}
+.post-quote-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.post-quote-head .post-head {
+  flex: 1;
+}
 .post-event:hover {
   background: var(--hover);
 }

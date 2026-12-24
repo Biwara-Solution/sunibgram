@@ -134,7 +134,7 @@ func (r *threadCached) LeaveCommunity(id uint) error {
 		if err := tx.Raw(`WITH talk AS (SELECT thread_id FROM threads WHERE thread_id = @id OR root_id = @id)
 			UPDATE threads SET community_id = NULL WHERE thread_id IN (
 				SELECT thread_id FROM talk
-				UNION ALL SELECT t.thread_id FROM threads t JOIN talk ON t.original_thread_id = talk.thread_id
+				UNION ALL SELECT t.thread_id FROM threads t JOIN talk ON t.original_thread_id = talk.thread_id AND t.type = 'REPOST'
 			) RETURNING thread_id`, sql.Named("id", id)).Scan(&ids).Error; err != nil {
 			return err
 		}

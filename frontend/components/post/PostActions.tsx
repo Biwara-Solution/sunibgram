@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Bookmark, Heart, MessageCircle, Repeat2, Share2 } from '@/components/ui/icons';
+import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Share2 } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { ShareModal } from '@/components/share/ShareModal';
 import { useThreadActions } from '@/hooks/useThreadActions';
@@ -27,6 +27,7 @@ export function PostActions({ post, onReply }: PostActionsProps) {
   const act = useThreadActions(post);
   const router = useRouter();
   const openReply = useComposeStore((s) => s.openReply);
+  const openQuote = useComposeStore((s) => s.openQuote);
   const [opened, setOpened] = useState<'share' | 'collections'>();
   const held = useRef<ReturnType<typeof setTimeout>>(undefined);
   const heldLong = useRef(false);
@@ -69,11 +70,11 @@ export function PostActions({ post, onReply }: PostActionsProps) {
         <Count n={stats.comments} />
       </button>
       <Menu
-        label="Repost"
+        label="Repost or quote"
         width={200}
         align="start"
         trigger={(props) => (
-          <button {...props} aria-label={`Repost, ${stats.reposts}`} className={post.is_reposted ? 'is-on' : undefined}>
+          <button {...props} aria-label={`Repost or quote, ${stats.reposts}`} className={post.is_reposted ? 'is-on' : undefined}>
             <Repeat2 {...(post.is_reposted && { strokeWidth: 2.6 })} />
             <Count n={stats.reposts} />
           </button>
@@ -81,6 +82,9 @@ export function PostActions({ post, onReply }: PostActionsProps) {
       >
         <MenuItem icon={<Repeat2 size={19} />} onSelect={() => act('repost')}>
           {post.is_reposted ? 'Remove repost' : 'Repost'}
+        </MenuItem>
+        <MenuItem icon={<Quote size={19} />} onSelect={() => openQuote(post)}>
+          Quote
         </MenuItem>
       </Menu>
       <button type="button" aria-label={`Share, ${stats.shares}`} onClick={() => setOpened('share')}>

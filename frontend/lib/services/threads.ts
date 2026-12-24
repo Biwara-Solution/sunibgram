@@ -113,6 +113,13 @@ export interface FeedCommunity {
   name: string;
 }
 
+/** The post under the words of a quote. Without `post` it is deleted, or the reader may not see it. */
+export interface FeedQuote {
+  id: number;
+  deleted?: boolean;
+  post?: FeedParentContext;
+}
+
 export interface FeedParentContext {
   id: number;
   parent_id: number | null;
@@ -126,6 +133,7 @@ export interface FeedParentContext {
   created_at: FormattedTime;
   updated_at: FormattedTime;
   reply_permission?: string;
+  quote?: FeedQuote;
 }
 
 export interface FeedReason {
@@ -165,6 +173,7 @@ export interface FeedItemResponse {
   stats: FeedStats;
   media: ThreadMediaResponse[];
   poll?: PollResponse;
+  quote?: FeedQuote;
   is_liked?: boolean;
   is_bookmarked?: boolean;
   is_reposted?: boolean;
@@ -219,6 +228,7 @@ export interface ThreadMutationParams {
   content: string;
   files?: File[];
   parentId?: number | string;
+  quoteId?: number;
   keepMediaIds?: number[];
   isPrivate?: boolean;
   poll?: ThreadPollInput;
@@ -240,6 +250,9 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   formData.append('content', params.content);
   if (params.parentId !== undefined) {
     formData.append('parent_id', String(params.parentId));
+  }
+  if (params.quoteId !== undefined) {
+    formData.append('quote_id', String(params.quoteId));
   }
   if (params.keepMediaIds !== undefined) {
     formData.append('keep_media_ids', params.keepMediaIds.join(','));

@@ -196,7 +196,7 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 		q = q.Where(`threads.thread_id IN (WITH tagged AS (?)
 			SELECT thread_id FROM tagged
 			UNION SELECT t.thread_id FROM threads t JOIN tagged ON t.root_id = tagged.thread_id
-			UNION SELECT t.thread_id FROM threads t JOIN tagged ON t.original_thread_id = tagged.thread_id)`, tagged)
+			UNION SELECT t.thread_id FROM threads t JOIN tagged ON t.original_thread_id = tagged.thread_id AND t.type = 'REPOST')`, tagged)
 	}
 	if f.HasMedia {
 		q = q.Where("EXISTS (SELECT 1 FROM thread_media m WHERE m.thread_id = threads.thread_id)")

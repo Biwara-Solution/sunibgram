@@ -2,6 +2,7 @@ package ctrlshared
 
 import (
 	"context"
+	"log"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
@@ -139,6 +140,12 @@ func (p Posts) Items(threads []threadmodel.Thread, parents []*threadmodel.Thread
 			add(parent)
 		}
 	}
+	quoted := p.quotedBy(threads, parents, viewerID)
+	for _, q := range quoted {
+		if q != nil {
+			add(q)
+		}
+	}
 	fb := webapiutils.FeedBuilder{
 		Media: p.Media, ThreadSvc: p.Threads, PollSvc: p.Polls, ProfileSvc: p.Profiles, Cache: p.Cache,
 	}
@@ -150,19 +157,58 @@ func (p Posts) Items(threads []threadmodel.Thread, parents []*threadmodel.Thread
 	fb.LoadViewerFlagsForThreads(context.Background(), threads)
 	fb.LoadPollsForThreadIDs(ids)
 
+	quoteOf := func(t *threadmodel.Thread) *threaddto.FeedQuote {
+		if !t.IsQuote() {
+			return nil
+		}
+		post, exists := quoted[*t.OriginalThreadID]
+		quote := &threaddto.FeedQuote{ID: *t.OriginalThreadID, Deleted: !exists}
+		if post != nil {
+			quote.Post = fb.ToParentContext(post, media[post.ThreadID])
+		}
+		return quote
+	}
+
 	data := make([]threaddto.FeedItemResponse, len(threads))
 	for i := range threads {
-		t := &threads[i]
-		mediaID := t.ThreadID
-		if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
-			mediaID = t.OriginalThread.ThreadID
-		}
-		data[i] = fb.ToFeedItem(t, media[mediaID])
+		shown := threads[i].Shown()
+		data[i] = fb.ToFeedItem(&threads[i], media[shown.ThreadID])
+		data[i].Quote = quoteOf(shown)
 		if i < len(parents) && parents[i] != nil {
 			data[i].ParentContext = fb.ToParentContext(parents[i], media[parents[i].ThreadID])
+			data[i].ParentContext.Quote = quoteOf(parents[i])
 		}
 	}
 	return data
+}
+
+// quotedBy loads what the posts on a page quote, as this viewer may see it.
+func (p Posts) quotedBy(threads []threadmodel.Thread, parents []*threadmodel.Thread, viewerID uint) map[uint]*threadmodel.Thread {
+	var ids []uint
+	add := func(t *threadmodel.Thread) {
+		if t != nil && t.IsQuote() {
+			ids = append(ids, *t.OriginalThreadID)
+		}
+	}
+	for i := range threads {
+		add(threads[i].Shown())
+	}
+	for _, parent := range parents {
+		add(parent)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	quoted, err := p.Threads.Quoted(viewerID, ids)
+	if err != nil {
+		log.Printf("load quoted posts: %v", err)
+		// Nil means not available. A missing one would say that its author deleted it.
+		quoted = make(map[uint]*threadmodel.Thread, len(ids))
+		for _, id := range ids {
+			quoted[id] = nil
+		}
+	}
+	return quoted
 }
 
 func (p Posts) mediaByThread(ids []uint) map[uint][]threadmediamodel.ThreadMedia {

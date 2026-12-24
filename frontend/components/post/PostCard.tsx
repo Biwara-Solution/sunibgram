@@ -16,6 +16,7 @@ import { PostMedia } from './PostMedia';
 import { PostMenu } from './PostMenu';
 import { PostHead, PostPhoto, PostText } from './PostParts';
 import { PostPoll } from './PostPoll';
+import { QuotedPost } from './QuotedPost';
 
 // Few readers open these, so the feed does not wait for their code.
 const PhotoViewer = dynamic(() => import('./PhotoViewer').then((m) => m.PhotoViewer), { ssr: false });
@@ -121,6 +122,7 @@ function Card({
       ) : (
         <PostMedia media={post.media} author={author.username} first={first} onOpen={setPhoto} />
       )}
+      {post.quote && <QuotedPost {...post.quote} />}
       {!inEvent && post.event_id && post.event_name && (
         <Link href={`/events/${post.event_id}`} className="post-event">
           <Calendar size={20} />
@@ -154,6 +156,7 @@ function Card({
             <PostHead id={parent.id} author={parent.author} time={shortTimeAgo(timeAgo(parent.created_at))} exactTime={parent.created_at} />
             <PostText text={parent.content} />
             <PostMedia media={parent.media} author={parent.author.username} />
+            {parent.quote && <QuotedPost {...parent.quote} />}
           </div>
         </div>
       )}

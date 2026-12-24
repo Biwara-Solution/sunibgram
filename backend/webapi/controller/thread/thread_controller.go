@@ -46,14 +46,7 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
 
-	var parentID *uint
-	if raw := ctx.FormValue("parent_id"); raw != "" {
-		if pid, err := strconv.ParseUint(raw, 10, 64); err == nil {
-			v := uint(pid)
-			parentID = &v
-		}
-	}
-
+	parentID, quoteID := FormID(ctx, "parent_id"), FormID(ctx, "quote_id")
 	eventID, _, err := ParseOptionalEventID(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
@@ -76,7 +69,7 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
 	}
 
-	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, eventID, replyPermission)
+	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission)
 	if err != nil {
 		if err.Error() == "not allowed to reply to this thread" || err.Error() == "blocked" {
 			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
@@ -452,6 +445,16 @@ func parseKeepMediaIDs(ctx *fiber.Ctx) ([]uint, bool, error) {
 
 func errInvalidKeepMediaID() error {
 	return fiber.NewError(fiber.StatusBadRequest, "invalid keep_media_ids")
+}
+
+// FormID reads an optional id from a form. Nil when it is missing or not a number.
+func FormID(ctx *fiber.Ctx, name string) *uint {
+	id, err := strconv.ParseUint(ctx.FormValue(name), 10, 64)
+	if err != nil {
+		return nil
+	}
+	v := uint(id)
+	return &v
 }
 
 func ParseOptionalEventID(ctx *fiber.Ctx) (*string, bool, error) {

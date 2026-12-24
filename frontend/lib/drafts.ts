@@ -1,3 +1,5 @@
+import type { ThreadItem } from '@/lib/services/threads';
+
 export interface DraftPart {
   text: string;
   poll?: { labels: string[]; hours: number };
@@ -10,6 +12,7 @@ export interface Draft {
   mentions: [string, number][];
   community?: { id: number; name: string };
   event?: { id: string; name: string };
+  quote?: ThreadItem;
   replyPermission: string;
 }
 

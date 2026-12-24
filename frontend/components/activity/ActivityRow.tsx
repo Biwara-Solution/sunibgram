@@ -11,6 +11,7 @@ import {
   Heart,
   MessageCircle,
   MoreHorizontal,
+  Quote,
   Repeat2,
   User,
   Users,
@@ -30,6 +31,7 @@ const KINDS: Record<ActivityType, [AppIconType, (item: ActivityItem) => string]>
   repost: [Repeat2, (n) => `${andOthers(n.others)}reposted your post`],
   comment: [MessageCircle, () => 'replied'],
   mention: [AtSign, () => 'mentioned you'],
+  quote: [Quote, () => 'quoted your post'],
   follow: [User, () => 'started following you'],
   follow_request: [User, () => 'asked to follow you'],
   follow_accepted: [User, () => 'accepted your follow request'],
@@ -58,7 +60,7 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
   const setLikes = useLikeNotices();
 
   const isRequest = type === 'follow_request' || type === 'community_request';
-  const isPost = ['like', 'repost', 'comment', 'mention'].includes(type);
+  const isPost = ['like', 'repost', 'comment', 'mention', 'quote'].includes(type);
   const event = item.event_id ? `/events/${item.event_id}` : type.startsWith('community_event') ? `/community-events/${id}` : undefined;
   const isOnCampus = !!item.event_id;
   const isRemoved = type === 'post_removed';

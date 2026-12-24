@@ -8,6 +8,7 @@ import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { PostHead, PostPhoto, PostText } from '@/components/post/PostParts';
 import { PostMedia } from '@/components/post/PostMedia';
+import { QuotedPost } from '@/components/post/QuotedPost';
 import { Avatar } from '@/components/shared/Avatar';
 import { FacultyTag } from '@/components/shared/FacultyTag';
 import { useJoinedCommunities } from '@/hooks/useCommunities';
@@ -17,6 +18,7 @@ import { useMyProfile } from '@/hooks/useMyProfile';
 import { deleteDraft, saveDraft, type Draft } from '@/lib/drafts';
 import { errorText } from '@/lib/errorText';
 import { REPLY_CHOICES } from '@/lib/services/threads';
+import { postIdOf } from '@/lib/threadCache';
 import { shortTimeAgo } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore, type ComposeTarget } from '@/stores/composeStore';
@@ -46,6 +48,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const [mentions, setMentions] = useState(() => new Map<string, number>());
   const [community, setCommunity] = useState(target.community);
   const [event, setEvent] = useState(target.event);
+  const [quote, setQuote] = useState(target.quote);
   const [replies, setReplies] = useState(REPLY_CHOICES[0].value);
   const [parentId, setParentId] = useState<number>();
   const [draftId, setDraftId] = useState<string>();
@@ -57,7 +60,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const isWritten = parts.some(hasContent);
   const isRest = parentId !== undefined;
   const ready = parts.every(canSend) && !create.isPending;
-  const title = replyTo ? 'Reply' : parts.length > 1 ? 'New thread' : 'New post';
+  const title = replyTo ? 'Reply' : quote ? 'Quote' : parts.length > 1 ? 'New thread' : 'New post';
 
   const change = (id: string): ChangePart => (edit) =>
     setParts((list) => list.map((p) => (p.id === id ? edit(p) : p)));
@@ -78,7 +81,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     if (!ready || !user) return;
     create.mutate(
       {
-        parts, mentions, replyTo, community, event, parentId,
+        parts, mentions, replyTo, quote, community, event, parentId,
         replyPermission: replies,
         onSent: (part, id) => {
           forgetPreviews(part);
@@ -108,6 +111,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
         mentions: [...mentions],
         community,
         event,
+        quote,
         replyPermission: replies,
       });
       leave();
@@ -127,6 +131,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     setMentions(new Map(draft.mentions));
     setCommunity(draft.community);
     setEvent(draft.event);
+    setQuote(draft.quote);
     setReplies(draft.replyPermission);
     setDraftId(draft.id);
     setOpened(undefined);
@@ -242,7 +247,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
         className="dialog is-compose"
         onClose={askToLeave}
         action={
-          user && !replyTo && !isWritten && !target.event && (
+          user && !replyTo && !isWritten && !target.event && !target.quote && (
             <button type="button" className="button is-plain" onClick={() => setOpened('drafts')}>
               Drafts
             </button>
@@ -267,7 +272,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
             </div>
           )}
           {parts.map((part, i) => (
-            <div key={part.id} className="post-row compose-part" data-line={(!replyTo || i < parts.length - 1) || undefined}>
+            <div key={part.id} className="post-row compose-part" data-line={((!replyTo && !quote) || i < parts.length - 1) || undefined}>
               <span className="post-photo">
                 <Avatar username={username} avatarUrl={me?.avatar} size={36} />
               </span>
@@ -295,11 +300,12 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
                   onChange={change(part.id)}
                   mentions={mentions}
                   label={replyTo ? 'Your reply' : parts.length > 1 ? `Post ${i + 1}` : 'Your post'}
-                  placeholder={replyTo ? `Reply to ${replyTo.author.username}` : i === 0 ? 'What is happening on campus?' : 'Say more'}
+                  placeholder={replyTo ? `Reply to ${replyTo.author.username}` : quote ? 'Add your own words' : i === 0 ? 'What is happening on campus?' : 'Say more'}
                   autoFocus={i === 0}
-                  allowPoll={i === 0 && !replyTo && !community && !isRest}
+                  allowPoll={i === 0 && !replyTo && !quote && !community && !isRest}
                   tools={i === 0 && linkEvent}
                 />
+                {quote && <QuotedPost id={postIdOf(quote)} post={quote} still />}
                 {i === 0 && event && !isRest && (
                   <p className="post-event">
                     <Calendar size={20} />
@@ -314,7 +320,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
               </div>
             </div>
           ))}
-          {!replyTo && parts.length < MAX_PARTS && (
+          {!replyTo && !quote && parts.length < MAX_PARTS && (
             <button type="button" className="compose-more" disabled={!parts.every(hasContent)} onClick={addPart}>
               <Avatar username={username} avatarUrl={me?.avatar} size={20} />
               Add another post to this thread

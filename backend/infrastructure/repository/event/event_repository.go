@@ -246,7 +246,7 @@ func (r *eventRepository) IsThreadInEvent(eventID string, threadID uint) (bool, 
 		AND EXISTS (
 			SELECT 1 FROM thread_events te
 			WHERE te.event_id = ?
-			AND te.thread_id IN (t.thread_id, COALESCE(t.original_thread_id, 0), COALESCE(t.root_id, 0), COALESCE(t.parent_id, 0))
+			AND te.thread_id IN (t.thread_id, CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE 0 END, COALESCE(t.root_id, 0), COALESCE(t.parent_id, 0))
 		)
 	`, threadID, eventID).Scan(&count).Error
 	return count > 0, err

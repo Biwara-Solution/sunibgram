@@ -11,6 +11,7 @@ const (
 	TypeRepost            = "repost"
 	TypeReply             = "comment"
 	TypeMention           = "mention"
+	TypeQuote             = "quote" // the reference is the new post
 	TypeFollow            = "follow"
 	TypeFollowRequest     = "follow_request"
 	TypeFollowAccepted    = "follow_accepted"
@@ -79,6 +80,8 @@ func ParseFilter(name string) ([]string, error) {
 		return []string{TypeReply}, nil
 	case "mentions":
 		return []string{TypeMention, TypeEventMention}, nil
+	case "quotes":
+		return []string{TypeQuote}, nil
 	case "reposts":
 		return []string{TypeRepost}, nil
 	case "communities":

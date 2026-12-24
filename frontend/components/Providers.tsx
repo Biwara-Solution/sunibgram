@@ -31,6 +31,8 @@ function Toasts() {
     <Toaster
       position={isAdmin ? 'bottom-right' : 'bottom-center'}
       duration={isAdmin ? 5000 : undefined}
+      // Above the bar with the pages.
+      mobileOffset={isAdmin ? undefined : { bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
       style={isAdmin ? ADMIN_TOAST_LOOK : TOAST_LOOK}
     />
   );

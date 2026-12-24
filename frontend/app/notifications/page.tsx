@@ -14,6 +14,7 @@ const FILTERS: Record<ActivityFilter, string> = {
   follows: 'Follows',
   replies: 'Replies',
   mentions: 'Mentions',
+  quotes: 'Quotes',
   reposts: 'Reposts',
   communities: 'Communities',
 };

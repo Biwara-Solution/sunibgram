@@ -3,6 +3,7 @@ package threaduc
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/sunibgram/application/helper"
@@ -45,6 +46,25 @@ func (s *ThreadService) ForYou(ctx context.Context, viewerID uint, cursor string
 
 func (s *ThreadService) ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error) {
 	return s.threadRepo.ViewerFlags(ctx, viewerID, threadIDs)
+}
+
+func (s *ThreadService) Quoted(viewerID uint, ids []uint) (map[uint]*threadmodel.Thread, error) {
+	posts, err := s.threadRepo.FindByIDs(ids)
+	if err != nil {
+		return nil, err
+	}
+	visible, err := s.threadRepo.VisibleIDs(viewerID, ids)
+	if err != nil {
+		return nil, err
+	}
+	quoted := make(map[uint]*threadmodel.Thread, len(posts))
+	for i := range posts {
+		quoted[posts[i].ThreadID] = nil
+		if slices.Contains(visible, posts[i].ThreadID) {
+			quoted[posts[i].ThreadID] = &posts[i]
+		}
+	}
+	return quoted, nil
 }
 
 func (s *ThreadService) CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error) {

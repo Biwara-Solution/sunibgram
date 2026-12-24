@@ -8,8 +8,8 @@ import (
 )
 
 type IThreadService interface {
-	Create(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error)
-	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, eventID *string) (*threadmodel.Thread, error)
+	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error)
+	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error)
 	UpdateReplyPermission(ctx context.Context, threadID, userID uint, replyPermission string) error
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)
@@ -22,6 +22,9 @@ type IThreadService interface {
 	List(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error)
 	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)
 	GetChain(ctx context.Context, viewerID, threadID uint, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error)
+	// Quoted loads the posts that a page of quotes points at. A post the viewer may not see is nil,
+	// and one that was deleted is missing.
+	Quoted(viewerID uint, ids []uint) (map[uint]*threadmodel.Thread, error)
 	ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error)
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
 	LastID(ctx context.Context) (uint, error)

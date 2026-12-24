@@ -14,6 +14,7 @@ const NOTHING: Record<ActivityFilter, [string, string]> = {
   follows: ['No follows', 'New followers show here.'],
   replies: ['No replies', 'Nobody has replied to you yet.'],
   mentions: ['No mentions', 'Nobody has mentioned you yet.'],
+  quotes: ['No quotes', 'Nobody has quoted you yet.'],
   reposts: ['No reposts', 'Nobody has reposted you yet.'],
   communities: ['Nothing from communities', 'Join requests and event invites show here.'],
 };

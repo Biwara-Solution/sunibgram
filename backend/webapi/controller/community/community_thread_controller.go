@@ -141,7 +141,7 @@ func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error 
 		eventID = req.EventID
 	}
 
-	thread, err := c.threadService.CreateCommunityThread(ctx.Context(), communityID, claims.UserID, content, eventID)
+	thread, err := c.threadService.CreateCommunityThread(ctx.Context(), communityID, claims.UserID, content, threadctrl.FormID(ctx, "quote_id"), eventID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

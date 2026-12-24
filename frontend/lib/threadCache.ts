@@ -27,8 +27,14 @@ function walk(value: unknown, change: Change): unknown {
     const next = change(value);
     if (!next) return REMOVED;
     const parent = next.parent_context && walk(next.parent_context, change);
-    if (parent === next.parent_context) return next;
-    return { ...next, parent_context: parent === REMOVED ? undefined : parent };
+    const quoted = next.quote?.post && walk(next.quote.post, change);
+    if (parent === next.parent_context && quoted === next.quote?.post) return next;
+    return {
+      ...next,
+      parent_context: parent === REMOVED ? undefined : parent,
+      // A quote stays without the post it shows.
+      ...(next.quote && { quote: { ...next.quote, post: quoted === REMOVED ? undefined : quoted } }),
+    };
   }
   let next: Record<string, unknown> | undefined;
   for (const [key, item] of Object.entries(value)) {

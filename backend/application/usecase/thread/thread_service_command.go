@@ -16,12 +16,17 @@ import (
 	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
-func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
+func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
 	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
+		return nil, err
+	}
+
+	quoted, err := s.findQuoted(userID, parentID, quoteID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -106,6 +111,9 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 		CommunityID:     communityID,
 		EventID:         eventID,
 	}
+	if quoted != nil {
+		thread.OriginalThreadID = &quoted.ThreadID
+	}
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
@@ -116,12 +124,32 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
 		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content, parent.UserID)
 	} else {
-		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content)
+		s.notifyAboutPost(thread, quoted)
 	}
 	return thread, nil
 }
 
-func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, eventID *string) (*threadmodel.Thread, error) {
+// findQuoted loads the post a new post shows under its own words. Nil when it quotes nothing.
+func (s *ThreadService) findQuoted(userID uint, parentID, quoteID *uint) (*threadmodel.Thread, error) {
+	if quoteID == nil {
+		return nil, nil
+	}
+	if parentID != nil {
+		return nil, errors.New("a reply cannot quote a post")
+	}
+	return s.threadRepo.FindVisible(userID, *quoteID)
+}
+
+func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
+	var told []uint
+	if quoted != nil {
+		told = append(told, quoted.UserID)
+		helper.Notify(s.notification, notificationmodel.TypeQuote, thread.UserID, thread.ThreadID, quoted.UserID)
+	}
+	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, thread.UserID, thread.ThreadID, thread.Content, told...)
+}
+
+func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
@@ -135,6 +163,10 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if _, err := s.memberRepo.FindMember(communityID, userID); err != nil {
 		return nil, errors.New("forbidden")
 	}
+	quoted, err := s.findQuoted(userID, nil, quoteID)
+	if err != nil {
+		return nil, err
+	}
 	thread := &threadmodel.Thread{
 		UserID:      userID,
 		CommunityID: &communityID,
@@ -142,13 +174,16 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 		Content:     content,
 		EventID:     eventID,
 	}
+	if quoted != nil {
+		thread.OriginalThreadID = &quoted.ThreadID
+	}
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
 	}
-	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content)
+	s.notifyAboutPost(thread, quoted)
 	return thread, nil
 }
 

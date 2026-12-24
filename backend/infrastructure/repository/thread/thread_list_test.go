@@ -10,6 +10,7 @@ import (
 
 	"gorm.io/gorm"
 
+	threaduc "github.com/sunibgram/application/usecase/thread"
 	bookmarkmodel "github.com/sunibgram/domain/model/bookmark"
 	likemodel "github.com/sunibgram/domain/model/like"
 	threadmodel "github.com/sunibgram/domain/model/thread"
@@ -412,16 +413,17 @@ func TestLeaveCommunity(t *testing.T) {
 		p.CommunityID, p.OriginalThreadID, p.Type = &in, &reply, threadmodel.ThreadTypeRepost
 	})
 	other := post(t, db, 1, now, func(p *threadmodel.Thread) { p.CommunityID = &in })
+	quote := post(t, db, 2, now, func(p *threadmodel.Thread) { p.CommunityID, p.OriginalThreadID = &in, &root })
 	must(t, db.Exec("INSERT INTO community_thread_pins (community_id, thread_id, created_at) VALUES (1, ?, now())", root).Error)
 	if _, err := repo.FindByID(root); err != nil { // now it is in the cache
 		t.Fatal(err)
 	}
 
 	must(t, repo.LeaveCommunity(root))
-	for _, id := range []uint{root, reply, repost, other} {
+	for _, id := range []uint{root, reply, repost, other, quote} {
 		p, err := repo.FindByID(id)
 		must(t, err)
-		if stays := id == other; (p.CommunityID != nil) != stays {
+		if stays := id == other || id == quote; (p.CommunityID != nil) != stays {
 			t.Errorf("post %d: community %v, should stay: %v", id, p.CommunityID, stays)
 		}
 	}
@@ -429,5 +431,38 @@ func TestLeaveCommunity(t *testing.T) {
 	must(t, db.Table("community_thread_pins").Count(&pins).Error)
 	if pins != 0 {
 		t.Error("the post is still pinned in the community")
+	}
+}
+
+func TestQuotesShowOnlyWhatTheViewerMaySee(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	posts := threaduc.NewThreadService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	addUsers(t, db, 1, 2, 3)
+	must(t, db.Exec("UPDATE user_settings SET is_private = true WHERE user_id = 1").Error)
+	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) VALUES (2, 1)").Error)
+	now := time.Now()
+	secret, open, gone := post(t, db, 1, now, nil), post(t, db, 2, now, nil), post(t, db, 2, now, nil)
+	quote := post(t, db, 3, now, func(p *threadmodel.Thread) { p.OriginalThreadID = &gone })
+	must(t, repo.Delete(gone))
+
+	for viewer, sees := range map[uint]bool{1: true, 2: true, 3: false} {
+		quoted, err := posts.Quoted(viewer, []uint{secret, open, gone})
+		must(t, err)
+		if (quoted[secret] != nil) != sees {
+			t.Errorf("viewer %d: sees the private post: %v, want %v", viewer, quoted[secret] != nil, sees)
+		}
+		if quoted[open] == nil {
+			t.Errorf("viewer %d does not see the open post", viewer)
+		}
+		if _, exists := quoted[gone]; exists {
+			t.Error("a deleted post must be missing")
+		}
+		if _, exists := quoted[secret]; !exists {
+			t.Error("a post that is not visible is not a deleted post")
+		}
+	}
+	if ok, err := repo.CanSee(3, quote); err != nil || !ok {
+		t.Error("the quote must stay when its post is deleted", err)
 	}
 }

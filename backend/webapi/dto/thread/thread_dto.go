@@ -101,6 +101,14 @@ type FeedParentContext struct {
 	Stats           FeedStats                            `json:"stats"`
 	CreatedAt       utils.FormattedTime                  `json:"created_at"`
 	UpdatedAt       utils.FormattedTime                  `json:"updated_at"`
+	Quote           *FeedQuote                           `json:"quote,omitempty"`
+}
+
+// FeedQuote is the post shown under the words of a quote. Without Post it cannot be shown.
+type FeedQuote struct {
+	ID      uint               `json:"id"`
+	Deleted bool               `json:"deleted,omitempty"`
+	Post    *FeedParentContext `json:"post,omitempty"`
 }
 
 type FeedCommunity struct {
@@ -133,6 +141,7 @@ type FeedItemResponse struct {
 	Stats              FeedStats                            `json:"stats"`
 	Media              []threadmediadto.ThreadMediaResponse `json:"media"`
 	Poll               *threadpolldto.PollResponse          `json:"poll,omitempty"`
+	Quote              *FeedQuote                           `json:"quote,omitempty"`
 	IsLiked            bool                                 `json:"is_liked"`
 	IsBookmarked       bool                                 `json:"is_bookmarked"`
 	IsReposted         bool                                 `json:"is_reposted"`

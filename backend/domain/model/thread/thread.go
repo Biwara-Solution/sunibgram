@@ -56,3 +56,16 @@ type Thread struct {
 	EventID          *string       `gorm:"-"`
 	EventIDUpdated   bool          `gorm:"-"`
 }
+
+// IsQuote says that the post shows another one under its own words. That one can be gone.
+func (t *Thread) IsQuote() bool {
+	return t.Type != ThreadTypeRepost && t.OriginalThreadID != nil
+}
+
+// Shown is the post itself, or the one a repost shows.
+func (t *Thread) Shown() *Thread {
+	if t.Type == ThreadTypeRepost && t.OriginalThread != nil {
+		return t.OriginalThread
+	}
+	return t
+}
