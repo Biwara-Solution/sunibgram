@@ -14,7 +14,7 @@ import type { ShareUser } from '@/lib/services/share';
 export function ShareModal({ postId, onClose }: { postId: number; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<ShareUser[]>([]);
-  const { data: rooms, isLoading: roomsLoading } = useChatRooms();
+  const { data: rooms, isLoading: roomsLoading, isError: roomsFailed, refetch: loadRooms } = useChatRooms();
   const search = useSearchShareUsers(query);
   const send = useShareViaChat();
   const copyLink = useCopyLink(postId);
@@ -23,6 +23,7 @@ export function ShareModal({ postId, onClose }: { postId: number; onClose: () =>
   const people = searching ? (search.data ?? []) : (rooms ?? []).flatMap((room) => room.other_user ?? []);
   const shown = [...chosen, ...people.filter((p) => !chosen.some((c) => c.user_id === p.user_id))];
   const loading = searching ? search.isLoading : roomsLoading;
+  const failed = searching ? search.isError : roomsFailed && !rooms;
 
   const toggle = (person: ShareUser) =>
     setChosen((list) =>
@@ -106,7 +107,15 @@ export function ShareModal({ postId, onClose }: { postId: number; onClose: () =>
             );
           })}
         </div>
-        {shown.length === 0 && (
+        {failed && (
+          <p role="alert" className="error-text">
+            Couldn&apos;t load people.{' '}
+            <button type="button" className="link" onClick={() => void (searching ? search.refetch() : loadRooms())}>
+              Try again
+            </button>
+          </p>
+        )}
+        {!failed && shown.length === 0 && (
           <p style={{ padding: '20px 0', textAlign: 'center', color: 'var(--sec)' }}>
             {loading ? 'Loading people' : searching ? 'No one with that name' : 'Search for someone to send this to'}
           </p>

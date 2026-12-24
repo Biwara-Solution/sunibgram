@@ -71,7 +71,8 @@ function Quotes({ postId }: { postId: number }) {
 export function PostActivity({ post, onClose }: { post: ThreadItem; onClose: () => void }) {
   const [part, setPart] = useState<Part>('');
   const all = useReactions(post.id, '');
-  const counts = { likes: post.stats.likes, reposts: post.stats.reposts, quotes: all.data?.pages[0]?.meta.quotes ?? 0 };
+  // The number of quotes comes with the list of people. Until then there is no row for it, not a 0.
+  const counts = { likes: post.stats.likes, reposts: post.stats.reposts, quotes: all.data?.pages[0]?.meta.quotes };
 
   if (part) {
     return (
@@ -93,7 +94,7 @@ export function PostActivity({ post, onClose }: { post: ThreadItem; onClose: () 
         <QuotedPost id={post.id} post={post} still />
       </div>
       {PARTS.map(([name, label, Icon]) =>
-        counts[name] > 0 ? (
+        counts[name] === undefined ? null : counts[name] > 0 ? (
           <button key={name} type="button" className="post-activity-row" onClick={() => setPart(name)}>
             <Icon size={20} />
             <b>{label}</b>

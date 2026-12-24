@@ -99,7 +99,7 @@ export function MentionAutocomplete({
   onClose,
   onResults,
 }: MentionAutocompleteProps) {
-  const { data, isLoading } = useMentionSearch(query, true);
+  const { data, isLoading, isError, refetch } = useMentionSearch(query, true);
   const results = data ?? [];
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -131,7 +131,7 @@ export function MentionAutocomplete({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [anchor, mentionStart, caretIndex, count, isLoading]);
+  }, [anchor, mentionStart, caretIndex, count, isLoading, isError]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -147,7 +147,17 @@ export function MentionAutocomplete({
   return (
     <div ref={popoverRef} id={id} popover="manual" role="listbox" aria-label="People" className="menu mention-list">
       {isLoading && <p role="status">Searching</p>}
-      {!isLoading && count === 0 && <p>No one found</p>}
+      {isError && !data ? (
+        <p role="alert">
+          Couldn&apos;t load people.{' '}
+          {/* The cursor stays in the text. */}
+          <button type="button" className="link" onMouseDown={(e) => e.preventDefault()} onClick={() => void refetch()}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        !isLoading && count === 0 && <p>No one found</p>
+      )}
       {results.map((user, i) => (
         <div
           key={user.user_id}

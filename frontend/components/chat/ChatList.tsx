@@ -65,11 +65,21 @@ function PeopleFound({ words, rooms, openId }: { words: string; rooms: ChatRoom[
   const router = useRouter();
   const myId = useAuthStore((s) => s.user?.id);
   const open = useCreatePrivateRoom();
-  const { data, isLoading } = usePeopleHints(words);
+  const { data, isLoading, isError, refetch } = usePeopleHints(words);
   const known = new Set(rooms.map((r) => r.other_user?.user_id));
   const people = (data?.data ?? []).filter((p) => p.userId !== myId && !known.has(p.userId));
 
   if (isLoading) return <RowsLoading />;
+  if (isError) {
+    return (
+      <p role="alert" className="messages-day">
+        Couldn&apos;t search people.{' '}
+        <button type="button" className="link" onClick={() => void refetch()}>
+          Try again
+        </button>
+      </p>
+    );
+  }
   if (people.length === 0) {
     return rooms.length === 0 ? <Empty title="Nothing found" text={`No person or conversation with “${words}”.`} /> : null;
   }

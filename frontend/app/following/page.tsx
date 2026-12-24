@@ -13,7 +13,8 @@ import { useMyProfile } from '@/hooks/useMyProfile';
 export default function FollowingPage() {
   const feed = useFollowingThreads();
   const { data: me } = useMyProfile();
-  const followsSomeone = (me?.following_count ?? 0) > 0;
+  // Without the profile nothing says that they follow nobody.
+  const followsNobody = me?.following_count === 0;
 
   return (
     <Page title="Following">
@@ -26,7 +27,7 @@ export default function FollowingPage() {
         empty={
           <Empty
             icon={<User size={26} />}
-            title={followsSomeone ? 'No posts yet' : 'You do not follow anyone yet'}
+            title={followsNobody ? 'You do not follow anyone yet' : 'No posts yet'}
             text="Posts from people you follow show here, newest first."
           >
             <Link href="/explore" className="button is-solid">

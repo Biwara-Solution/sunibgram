@@ -47,7 +47,7 @@ interface ColumnViewProps {
 export function ColumnView({ column, isFirst, isLast, onMove, onLive, onRemove }: ColumnViewProps) {
   const { kind, value = '', live = false } = column;
   const [title, href] = pageOf(column);
-  const me = useMyProfile().data;
+  const { data: me, isError: meFailed, refetch: loadMe } = useMyProfile();
   const facultyId = me?.faculty?.faculty_id ?? 0;
 
   return (
@@ -95,6 +95,12 @@ export function ColumnView({ column, isFirst, isLast, onMove, onLive, onRemove }
         ) : kind === 'faculty' && !facultyId ? (
           me ? (
             <Empty title="Your account has no faculty" text="An admin can add it. Send us feedback from the menu." />
+          ) : meFailed ? (
+            <Empty title="Couldn't load this column">
+              <button type="button" className="button is-solid" onClick={() => void loadMe()}>
+                Try again
+              </button>
+            </Empty>
           ) : (
             <PostSkeletons />
           )
