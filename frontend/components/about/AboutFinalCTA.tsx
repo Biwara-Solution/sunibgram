@@ -37,7 +37,7 @@ export function AboutFinalCTA() {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <Link href="/feedback" className="about-btn-secondary">
+          <Link href="/settings/feedback" className="about-btn-secondary">
             Talk to the team
           </Link>
         </div>

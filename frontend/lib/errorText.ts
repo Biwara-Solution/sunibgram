@@ -31,6 +31,7 @@ const TEXTS: Record<string, string> = {
   'join request does not exist': 'This request was taken back.',
   'join request is already APPROVED': 'Another admin accepted them.',
   'join request is already DECLINED': 'Another admin declined them.',
+  'image must be jpg, jpeg, png, or webp': 'Only JPG, PNG and WebP pictures work here.',
   'group is full': 'A group can have 100 people.',
   'post is empty': 'Write something first.',
 };

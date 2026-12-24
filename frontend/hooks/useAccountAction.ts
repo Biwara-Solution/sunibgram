@@ -9,11 +9,11 @@ import { removePostsBy } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
 
 const ACTIONS = {
-  mute: { flag: 'is_muted', on: muteUser, off: unmuteUser, done: ['Muted', 'Unmuted'] },
-  block: { flag: 'is_blocked', on: blockUser, off: unblockUser, done: ['Blocked', 'Unblocked'] },
+  mute: { flag: 'is_muted', list: 'muted-users', on: muteUser, off: unmuteUser, done: ['Muted', 'Unmuted'] },
+  block: { flag: 'is_blocked', list: 'blocked-users', on: blockUser, off: unblockUser, done: ['Blocked', 'Unblocked'] },
 } as const;
 
-/** Mute and block, from someone's profile. */
+/** Mute and block, from someone's profile and from the lists in Settings. */
 export function useAccountAction(userId: number, username: string) {
   const token = useAuthStore((s) => s.token);
   const queryClient = useQueryClient();
@@ -44,6 +44,7 @@ export function useAccountAction(userId: number, username: string) {
         action: on ? { label: 'Undo', onClick: () => mutate({ kind, on: false }) } : undefined,
       });
       void queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+      void queryClient.invalidateQueries({ queryKey: [ACTIONS[kind].list] });
     },
   });
 

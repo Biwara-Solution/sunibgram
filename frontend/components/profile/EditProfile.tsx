@@ -1,21 +1,20 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Avatar } from '@/components/shared/Avatar';
+import { FieldHint, hintProps } from '@/components/shared/FieldProblem';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { useFacultyLocations } from '@/hooks/useFacultyLocations';
 import { useUpdateProfile } from '@/hooks/useUpdateProfile';
 import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
-import { checkUsernameAvailable } from '@/lib/services/auth';
 import type { UserProfile } from '@/lib/services/profile';
-import { parseTime } from '@/lib/utils';
 import { ImageCropModal } from './ImageCropModal';
+import { lockedUntil, NameFields, nameRules, useUsernameFree, type NameValues } from './NameFields';
 
 function isOldEnough(day?: string): boolean {
   if (!day) return true;
@@ -24,44 +23,13 @@ function isOldEnough(day?: string): boolean {
   return new Date(day) <= limit;
 }
 
-const newUsername = z
-  .string()
-  .trim()
-  .min(3, 'Username must be at least 3 characters.')
-  .max(30, 'Username can have 30 characters at most.')
-  .regex(/^\w+$/, 'Only letters, numbers and underscores.');
-
 const fields = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(50, 'Name can have 50 characters at most.'),
-  username: z.string(),
   bio: z.string().trim().max(160, 'Bio can have 160 characters at most.'),
   birthdayDate: z.string().refine(isOldEnough, 'You must be at least 17 years old.'),
   facultyLocationId: z.string(),
 });
 
-type Values = z.infer<typeof fields>;
-
-/** The day a locked field opens again, or nothing when it can change now. */
-function lockedUntil(time?: string | null): string | undefined {
-  const day = time && parseTime(time);
-  if (!day || day < new Date()) return undefined;
-  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function useUsernameCheck(username: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ['username-available', username],
-    queryFn: async ({ signal }) => {
-      // Waits for a pause in the typing.
-      await new Promise((done) => setTimeout(done, 400));
-      signal.throwIfAborted();
-      return (await checkUsernameAvailable(username)).available;
-    },
-    enabled,
-    retry: false,
-    staleTime: 30_000,
-  }).data;
-}
+type Values = NameValues & z.infer<typeof fields>;
 
 export function EditProfile({ profile, onClose }: { profile: UserProfile; onClose: () => void }) {
   const save = useUpdateProfile();
@@ -71,15 +39,8 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
   const [leaving, setLeaving] = useState(false);
   const { data: campuses = [] } = useFacultyLocations();
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    setError,
-    formState: { errors, dirtyFields, isDirty },
-  } = useForm<Values>({
-    // Some older usernames have a dot in them. Those may stay.
-    resolver: zodResolver(fields.extend({ username: z.literal(profile.username).or(newUsername) })),
+  const form = useForm<Values>({
+    resolver: zodResolver(nameRules(profile).extend(fields.shape)),
     mode: 'onTouched',
     defaultValues: {
       name: profile.name ?? '',
@@ -90,11 +51,15 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
     },
   });
 
+  const {
+    register,
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors, dirtyFields, isDirty },
+  } = form;
   const [username, bio] = useWatch({ control, name: ['username', 'bio'] });
-  const wants = username.trim();
-  const free = useUsernameCheck(wants, wants !== profile.username && newUsername.safeParse(wants).success);
-  const nameLock = lockedUntil(profile.name_change_available_at);
-  const usernameLock = lockedUntil(profile.username_change_available_at);
+  const free = useUsernameFree(username, profile.username);
   const campusLock = lockedUntil(profile.faculty_location_change_available_at);
   const url = photo === 'removed' ? null : photo?.url ?? profile.avatar;
   const changed = isDirty || !!photo;
@@ -132,16 +97,6 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
         },
       },
     );
-
-  const hint = (id: string, text: string, error?: string) => (
-    <small id={id} role={error ? 'alert' : undefined} className={error ? 'error-text' : undefined}>
-      {error ?? text}
-    </small>
-  );
-  const field = (id: string, error?: unknown) => ({
-    'aria-describedby': id,
-    'aria-invalid': error ? true : undefined,
-  });
 
   return (
     <Modal
@@ -192,48 +147,25 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
           />
         </div>
 
-        <label className="field">
-          Display name
-          <input {...register('name')} {...field('name-hint', errors.name)} autoComplete="name" readOnly={!!nameLock} />
-          {hint('name-hint', nameLock ? `You can change this again on ${nameLock}.` : 'You can change this once a week.', errors.name?.message)}
-        </label>
-
-        <label className="field">
-          Username
-          <input
-            {...register('username')}
-            {...field('username-hint', errors.username)}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            readOnly={!!usernameLock}
-          />
-          {hint(
-            'username-hint',
-            usernameLock
-              ? `You can change this again on ${usernameLock}.`
-              : free
-                ? 'Username available.'
-                : 'Letters, numbers and underscores. Once a week.',
-            errors.username?.message ?? (free === false ? 'Someone already has this username.' : undefined),
-          )}
-        </label>
+        <FormProvider {...form}>
+          <NameFields profile={profile} />
+        </FormProvider>
 
         <label className="field">
           Bio
-          <textarea {...register('bio')} {...field('bio-hint', errors.bio)} rows={3} />
-          {hint('bio-hint', `${160 - [...bio].length} characters left.`, errors.bio?.message)}
+          <textarea {...register('bio')} {...hintProps('bio-hint', errors.bio)} rows={3} />
+          <FieldHint id="bio-hint" text={`${160 - [...bio].length} characters left.`} error={errors.bio?.message} />
         </label>
 
         <label className="field">
           Birthday
-          <input type="date" {...register('birthdayDate')} {...field('birthday-hint', errors.birthdayDate)} />
-          {hint('birthday-hint', 'Only you can see this.', errors.birthdayDate?.message)}
+          <input type="date" {...register('birthdayDate')} {...hintProps('birthday-hint', errors.birthdayDate)} />
+          <FieldHint id="birthday-hint" text="Only you can see this." error={errors.birthdayDate?.message} />
         </label>
 
         <label className="field">
           Campus
-          <select {...register('facultyLocationId')} {...field('campus-hint')} disabled={!!campusLock}>
+          <select {...register('facultyLocationId')} {...hintProps('campus-hint')} disabled={!!campusLock}>
             {!profile.faculty_location && <option value="">Choose a campus</option>}
             {campuses.map((campus) => (
               <option key={campus.id} value={String(campus.id)}>
@@ -241,17 +173,17 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
               </option>
             ))}
           </select>
-          {hint(
-            'campus-hint',
-            campusLock ? `You can change this again on ${campusLock}.` : 'You can change this once every 6 months.',
-          )}
+          <FieldHint
+            id="campus-hint"
+            text={campusLock ? `You can change this again on ${campusLock}.` : 'You can change this once every 6 months.'}
+          />
         </label>
 
         {profile.faculty && (
           <label className="field">
             Faculty
-            <input value={profile.faculty.faculty_name} readOnly {...field('faculty-hint')} />
-            {hint('faculty-hint', 'Set from your student account. Ask support if it is wrong.')}
+            <input value={profile.faculty.faculty_name} readOnly {...hintProps('faculty-hint')} />
+            <FieldHint id="faculty-hint" text="Set from your student account. Ask support if it is wrong." />
           </label>
         )}
       </form>

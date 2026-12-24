@@ -401,7 +401,8 @@ h1[tabindex='-1']:focus {
     border-bottom: 1px solid var(--line);
     background: var(--bg);
   }
-  .top-bar h1 {
+  .top-bar h1,
+  .top-bar h2 {
     overflow: hidden;
     font-size: 16px;
     font-weight: 600;
@@ -3183,6 +3184,55 @@ html:has(.message-field) [data-sonner-toaster] {
   gap: 10px;
   padding: 20px;
 }
+/* Settings */
+.settings-list h3 {
+  padding: 20px 20px 4px;
+  color: var(--ter);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.settings-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+.settings-list a:hover,
+.settings-list a[aria-current='page'] {
+  background: var(--hover);
+}
+.settings-list a > span {
+  flex: 1;
+}
+.settings-list svg {
+  color: var(--sec);
+}
+.settings-list a > svg:last-child {
+  color: var(--ter);
+}
+.settings-list > .button {
+  margin: 18px 16px;
+}
+.edit-profile > .button {
+  align-self: flex-start;
+}
+.edit-profile > div > small {
+  display: block;
+  margin-top: 10px;
+}
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 999px) {
+  .settings-list a[aria-current='page']:not(:hover) {
+    background: none;
+  }
+}
+
 .group-look {
   display: flex;
   flex-direction: column;
@@ -3258,118 +3308,6 @@ html:has(.message-field) [data-sonner-toaster] {
 }
 
 /* Older page styles below. They go away page by page. */
-
-@media (max-width: 639px) {
-  /* ── Settings (single-pane on mobile) ──────────────────────────────── */
-  .settings-shell {
-    min-height: 100vh;
-  }
-  .settings-shell.is-index .settings-aside {
-    width: 100% !important;
-    border-right: none !important;
-    height: auto !important;
-    position: static !important;
-  }
-  .settings-shell.is-index .settings-detail {
-    display: none;
-  }
-  .settings-shell.is-detail .settings-aside {
-    display: none;
-  }
-  .settings-shell.is-detail .settings-detail {
-    border-left: none !important;
-  }
-  /* Sub-route: SettingsPanel already has its own sticky header w/ back
-     button — kill MobileTopBar to avoid two stacked headers. */
-  body:has(.settings-shell.is-detail) .top-bar {
-    display: none !important;
-  }
-  /* When MobileTopBar gone, SettingsPanel's own sticky header should sit
-     flush at top (top: 0), not bumped to 52px by the generic offset rule. */
-  body:has(.settings-shell.is-detail) .app-main [style*="position: sticky"] {
-    top: 0 !important;
-  }
-
-  /* ── Home feed tabs (For You / Following / Faculty / Communities) ──── */
-  /* Mobile: 50vw per tab so exactly two fit on screen; horizontal scroll
-     reveals the rest. Faculty / community names show in full (no ellipsis). */
-  .feed-header {
-    padding: 14px 16px 0 !important;
-  }
-  .feed-tabs {
-    margin: 0 -16px !important;
-    padding: 0 !important;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    /* Right-edge fade hints there's more to scroll. */
-    mask-image: linear-gradient(to right, black 0, black 88%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, black 0, black 88%, transparent 100%);
-  }
-  /* Two visible tabs + a sliver of the next one — the partial peek tells
-     users the row is scrollable (faculty, pinned communities live further). */
-  .feed-tab-btn {
-    flex: 0 0 46vw !important;
-    min-width: 46vw !important;
-    max-width: none !important;
-    padding-left: 10px !important;
-    padding-right: 10px !important;
-    scroll-snap-align: start;
-  }
-  .feed-tab-label {
-    display: inline-block;
-    white-space: nowrap;
-    vertical-align: middle;
-  }
-}
-
-/* ── Settings: single-pane up to small-desktop width ──────────────────────
-   Sidebar(280) + settings-aside(360) = 640px. Below ~1024px viewport the
-   detail pane becomes unusably narrow, so collapse to single-pane: index
-   shows full nav list, sub-routes show just the panel. */
-@media (max-width: 1024px) {
-  .settings-shell.is-index .settings-aside {
-    width: 100% !important;
-    border-right: none !important;
-    height: auto !important;
-    position: static !important;
-  }
-  .settings-shell.is-index .settings-detail {
-    display: none !important;
-  }
-  .settings-shell.is-detail .settings-aside {
-    display: none !important;
-  }
-  .settings-shell.is-detail .settings-detail {
-    border-left: none !important;
-  }
-  /* Sub-route: SettingsPanel already has its own sticky header w/ back
-     button — kill MobileTopBar to avoid two stacked headers. */
-  body:has(.settings-shell.is-detail) .top-bar {
-    display: none !important;
-  }
-  body:has(.settings-shell.is-detail) .app-main [style*="position: sticky"] {
-    top: 0 !important;
-  }
-}
-
-/* ── SettingsPanel: tighter padding on narrow viewports ────────────────── */
-@media (max-width: 640px) {
-  .settings-panel-header {
-    padding: 12px 14px !important;
-    gap: 10px !important;
-  }
-  .settings-panel-body {
-    padding: 16px 14px !important;
-  }
-}
-@media (max-width: 400px) {
-  .settings-panel-header {
-    padding: 10px 12px !important;
-  }
-  .settings-panel-body {
-    padding: 14px 12px !important;
-  }
-}
 
 /* ── Faculty pill — horizontally scrollable when name overflows ────────── */
 .faculty-pill {

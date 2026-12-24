@@ -24,6 +24,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             // Asking again does not change a "not found" or a "not allowed".
             retry: (failures, error) => failures < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
           },
+          // Without internet a save fails at once and says so. The default waits in silence.
+          mutations: { networkMode: 'always' },
         },
       }),
   );

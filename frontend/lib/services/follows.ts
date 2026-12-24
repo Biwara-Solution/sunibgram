@@ -9,12 +9,15 @@ export interface FollowResponse extends FollowMessageResponse {
   requested: boolean;
 }
 
-export interface FollowUser {
+export interface Person {
   user_id: number;
   name?: string;
   username: string;
   avatar_url?: string | null;
   faculty_name?: string;
+}
+
+export interface FollowUser extends Person {
   is_following: boolean;
   follows_you: boolean;
 }
