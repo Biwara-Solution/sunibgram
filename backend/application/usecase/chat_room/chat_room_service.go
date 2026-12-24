@@ -110,14 +110,12 @@ func (s *ChatRoomService) checkNewMembers(requesterID uint, userIDs []uint, alre
 	if len(users) != len(people) {
 		return nil, errors.New("target user not found")
 	}
-	for _, id := range people {
-		blocked, err := s.blockRepo.IsBlocked(requesterID, id)
-		if err != nil {
-			return nil, err
-		}
-		if blocked {
-			return nil, errors.New("blocked")
-		}
+	blocked, err := s.blockRepo.BlockedAmong(requesterID, people)
+	if err != nil {
+		return nil, err
+	}
+	if len(blocked) > 0 {
+		return nil, errors.New("blocked")
 	}
 	return people, nil
 }
@@ -137,10 +135,14 @@ func (s *ChatRoomService) AddMemberToGroup(ctx context.Context, roomID, requeste
 		return nil, []uint{}, errors.New("room is not a group")
 	}
 
+	members, err := s.roomRepo.MembersAmong(roomID, newUserIDs)
+	if err != nil {
+		return nil, []uint{}, err
+	}
 	alreadyMembers := []uint{}
 	toAdd := make([]uint, 0, len(newUserIDs))
 	for _, id := range newUserIDs {
-		if s.roomRepo.IsMember(roomID, id) {
+		if slices.Contains(members, id) {
 			alreadyMembers = append(alreadyMembers, id)
 		} else {
 			toAdd = append(toAdd, id)

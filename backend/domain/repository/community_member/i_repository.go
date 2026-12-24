@@ -22,6 +22,8 @@ type ICommunityMemberRepository interface {
 	Ban(communityID, userID, adminID uint, reason string) error
 	LiftBan(communityID, userID uint) error
 	IsBanned(communityID, userID uint) (bool, error)
+	// Among says which of the people are members and which are banned.
+	Among(communityID uint, people []uint) (members, banned []uint, err error)
 	// FindBanned lists banned people, the newest ban first.
 	FindBanned(ctx context.Context, communityID uint, page, limit int) ([]communitymembermodel.BannedPerson, error)
 }

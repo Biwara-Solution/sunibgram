@@ -84,19 +84,22 @@ func (s *CommunityEventService) resolveInvitees(community *communitymodel.Commun
 			continue
 		}
 		seen[uid] = true
-		if user, err := s.userRepo.FindByID(uid); err != nil || user == nil {
-			return nil, errors.New("invalid invitee")
-		}
-		if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-			if _, err := s.memberRepo.FindMember(community.CommunityID, uid); err != nil {
-				return nil, errors.New("invitee is not a member of this community")
-			}
-		} else if banned, err := s.memberRepo.IsBanned(community.CommunityID, uid); err != nil {
-			return nil, err
-		} else if banned {
-			return nil, errors.New("invitee is banned from this community")
-		}
 		out = append(out, uid)
+	}
+	users, err := s.userRepo.FindByIDs(out)
+	if err != nil {
+		return nil, err
+	}
+	members, banned, err := s.memberRepo.Among(community.CommunityID, out)
+	switch {
+	case err != nil:
+		return nil, err
+	case len(users) != len(out):
+		return nil, errors.New("invalid invitee")
+	case len(banned) > 0:
+		return nil, errors.New("invitee is banned from this community")
+	case community.Visibility == communitymodel.CommunityVisibilityPrivate && len(members) != len(out):
+		return nil, errors.New("invitee is not a member of this community")
 	}
 	return out, nil
 }

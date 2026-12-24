@@ -3,6 +3,7 @@ package shareuc
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -103,14 +104,15 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 		return 0, errors.New("no valid recipients")
 	}
 
+	blocked, err := s.blockRepo.BlockedAmong(senderID, dedup)
+	if err != nil {
+		return 0, err
+	}
 	sharedID := thread.ThreadID
 	sent := 0
 	for _, recipientID := range dedup {
-		// Skip recipients in a mutual block relationship with the sender.
-		if s.blockRepo != nil {
-			if blocked, err := s.blockRepo.IsBlocked(senderID, recipientID); err == nil && blocked {
-				continue
-			}
+		if slices.Contains(blocked, recipientID) {
+			continue
 		}
 		room, err := s.roomService.CreatePrivate(ctx, senderID, recipientID)
 		if err != nil {

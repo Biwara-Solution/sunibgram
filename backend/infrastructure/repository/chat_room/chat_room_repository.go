@@ -449,3 +449,8 @@ func (r *ChatRoomRepository) ToggleMute(roomID, userID uint) (bool, error) {
 		UpdateColumn("is_muted", newState).Error
 	return newState, err
 }
+
+func (r *ChatRoomRepository) MembersAmong(roomID uint, people []uint) (members []uint, err error) {
+	err = r.readDB.Table("chat_room_members").Where("room_id = ? AND user_id IN ?", roomID, people).Pluck("user_id", &members).Error
+	return members, err
+}

@@ -50,6 +50,8 @@ type IChatRoomRepository interface {
 	FindForUser(roomID, userID uint) (*RoomForUser, error)
 	// FindMembers leaves out people in a block with the viewer. A zero viewer sees everyone.
 	FindMembers(roomID, viewerID uint) ([]ChatRoomMemberInfo, error)
+	// MembersAmong returns those of the people that are in the room.
+	MembersAmong(roomID uint, people []uint) ([]uint, error)
 	IsMember(roomID, userID uint) bool
 	// IsPrivateRoomBlocked reports whether one of the two people in a private room blocked the
 	// other. It is false for groups.

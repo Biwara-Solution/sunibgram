@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 	"unicode/utf8"
 
 	"github.com/sunibgram/application/helper"
@@ -272,73 +274,42 @@ func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofi
 	if user == nil {
 		return nil, errors.New("user not found")
 	}
-	stat, err := s.followRepo.GetStat(userID)
-	if err != nil {
-		return nil, err
-	}
-	profile, _ := s.profileRepo.FindByUserID(userID)
-	if profile == nil {
-		profile = &userprofilemodel.UserProfile{UserID: userID}
-	}
-	userFaculty, _ := s.userFacultyRepo.FindByUserID(userID)
-	isFollowing := false
-	isBlocked := false
-	isBlockedBy := false
-	isMuted := false
-	followsYou := false
-	var followedBy []string
+	fp := &userprofilesvciface.FullProfile{User: user}
+	// Together, because one after the other the waiting adds up.
+	var reads errgroup.Group
+	read := func(get func() error) { reads.Go(get) }
+	read(func() (err error) { fp.Stat, err = s.followRepo.GetStat(userID); return })
+	read(func() (err error) {
+		fp.IsPrivate, err = s.settingsRepo.IsUserPrivate(context.Background(), userID)
+		return
+	})
+	read(func() error {
+		if fp.Profile, _ = s.profileRepo.FindByUserID(userID); fp.Profile == nil {
+			fp.Profile = &userprofilemodel.UserProfile{UserID: userID}
+		}
+		return nil
+	})
+	read(func() error { fp.UserFaculty, _ = s.userFacultyRepo.FindByUserID(userID); return nil })
+	blocksViewer := false
 	if viewerID != nil && *viewerID != 0 && *viewerID != userID {
-		isFollowing, err = s.followRepo.Exists(*viewerID, userID)
-		if err != nil {
-			return nil, err
-		}
-		if s.blockRepo != nil {
-			// Directional: viewer blocked target → show Unblock UI.
-			isBlocked, err = s.blockRepo.BlocksUser(*viewerID, userID)
-			if err != nil {
-				return nil, err
-			}
-			// Directional: target blocked viewer → restricted view, no unblock.
-			isBlockedBy, err = s.blockRepo.BlocksUser(userID, *viewerID)
-			if err != nil {
-				return nil, err
-			}
-			// Someone who blocked the viewer looks the same as an account that does not exist.
-			if isBlockedBy && !isBlocked {
-				return nil, errors.New("user not found")
-			}
-		}
-		followers, err := s.followRepo.FollowersAmong(context.Background(), *viewerID, []uint{userID})
-		if err != nil {
-			return nil, err
-		}
-		followsYou = followers[userID]
-		if followedBy, err = s.followRepo.FollowedByNames(*viewerID, userID, 2); err != nil {
-			return nil, err
-		}
-		if s.muteRepo != nil {
-			// Directional one-way: viewer muted target → show Unmute UI.
-			isMuted, err = s.muteRepo.IsMuted(*viewerID, userID)
-			if err != nil {
-				return nil, err
-			}
-		}
+		viewer := *viewerID
+		read(func() (err error) { fp.IsFollowing, err = s.followRepo.Exists(viewer, userID); return })
+		read(func() (err error) { fp.IsBlocked, err = s.blockRepo.BlocksUser(viewer, userID); return })
+		read(func() (err error) { blocksViewer, err = s.blockRepo.BlocksUser(userID, viewer); return })
+		read(func() (err error) { fp.IsMuted, err = s.muteRepo.IsMuted(viewer, userID); return })
+		read(func() (err error) { fp.FollowedBy, err = s.followRepo.FollowedByNames(viewer, userID, 2); return })
+		read(func() error {
+			followers, err := s.followRepo.FollowersAmong(context.Background(), viewer, []uint{userID})
+			fp.FollowsYou = followers[userID]
+			return err
+		})
 	}
-	isPrivate, err := s.settingsRepo.IsUserPrivate(context.Background(), userID)
-	if err != nil {
+	if err := reads.Wait(); err != nil {
 		return nil, err
 	}
-	fp := &userprofilesvciface.FullProfile{
-		User:        user,
-		Stat:        stat,
-		Profile:     profile,
-		UserFaculty: userFaculty,
-		IsFollowing: isFollowing,
-		IsBlocked:   isBlocked,
-		FollowsYou:  followsYou,
-		FollowedBy:  followedBy,
-		IsPrivate:   isPrivate,
-		IsMuted:     isMuted,
+	// Someone who blocked the viewer looks the same as an account that does not exist.
+	if blocksViewer && !fp.IsBlocked {
+		return nil, errors.New("user not found")
 	}
 	// Per-field change cooldown for the edit UI. Set only while still locked;
 	// the controller renders these self-view only.

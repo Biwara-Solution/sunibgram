@@ -255,3 +255,15 @@ func (r *communityMemberRepository) forget(communityID, userID uint) {
 	_ = r.cache.Forget(ctx, communityrepo.CommunityIDKey(communityID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }
+
+func (r *communityMemberRepository) Among(communityID uint, people []uint) (members, banned []uint, err error) {
+	if len(people) == 0 {
+		return nil, nil, nil
+	}
+	const where = "community_id = ? AND user_id IN ?"
+	if err := r.readDB.Table("community_members").Where(where, communityID, people).Pluck("user_id", &members).Error; err != nil {
+		return nil, nil, err
+	}
+	err = r.readDB.Table("community_bans").Where(where, communityID, people).Pluck("user_id", &banned).Error
+	return members, banned, err
+}

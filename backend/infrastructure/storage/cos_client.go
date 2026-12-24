@@ -43,6 +43,7 @@ type COSStorage struct {
 	cdnBaseURL    string
 	presignMu     sync.RWMutex
 	presignCache  map[string]presignedEntry
+	presignSwept  time.Time
 }
 
 // Object key prefixes that route to the private bucket. Everything else → media.
@@ -144,9 +145,13 @@ func (s *COSStorage) GeneratePresignedURL(ctx context.Context, objectName string
 	}
 
 	s.presignMu.Lock()
-	for k, v := range s.presignCache {
-		if !v.expires.After(now) {
-			delete(s.presignCache, k)
+	// Once a minute, because everyone who opens a photo waits here.
+	if now.Sub(s.presignSwept) > time.Minute {
+		s.presignSwept = now
+		for k, v := range s.presignCache {
+			if !v.expires.After(now) {
+				delete(s.presignCache, k)
+			}
 		}
 	}
 	s.presignCache[cacheKey] = presignedEntry{url: req.URL, expires: now.Add(expires - presignSafetyMargin)}

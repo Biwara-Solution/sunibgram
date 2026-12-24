@@ -95,6 +95,17 @@ func (r *userBlockRepository) IsBlocked(viewerID, targetID uint) (bool, error) {
 	return exists, nil
 }
 
+func (r *userBlockRepository) BlockedAmong(userID uint, people []uint) ([]uint, error) {
+	var blocked []uint
+	if len(people) == 0 {
+		return blocked, nil
+	}
+	err := r.readDB.Raw(`SELECT blocked_id FROM user_blocks WHERE blocker_id = @user AND blocked_id IN @people
+		UNION SELECT blocker_id FROM user_blocks WHERE blocked_id = @user AND blocker_id IN @people`,
+		map[string]any{"user": userID, "people": people}).Scan(&blocked).Error
+	return blocked, err
+}
+
 func (r *userBlockRepository) BlocksUser(blockerID, blockedID uint) (bool, error) {
 	var exists bool
 	if err := r.readDB.Model(&userblockmodel.UserBlock{}).
