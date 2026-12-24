@@ -11,23 +11,29 @@ type ChatRoomParticipant struct {
 }
 
 type LastMessagePreview struct {
-	ChatID    uint                `json:"chat_id"`
-	SenderID  uint                `json:"sender_id"`
-	Message   *string             `json:"message,omitempty"`
-	GifURL    *string             `json:"gif_url,omitempty"`
-	HasMedia  bool                `json:"has_media"`
-	CreatedAt utils.FormattedTime `json:"created_at"`
+	ChatID         uint                `json:"chat_id"`
+	SenderID       uint                `json:"sender_id"`
+	SenderUsername string              `json:"sender_username"`
+	Message        *string             `json:"message,omitempty"`
+	GifURL         *string             `json:"gif_url,omitempty"`
+	MediaType      string              `json:"media_type,omitempty"`
+	SharedPost     bool                `json:"shared_post,omitempty"`
+	CreatedAt      utils.FormattedTime `json:"created_at"`
 }
 
 type ChatRoomResponse struct {
-	RoomID      uint                 `json:"room_id"`
-	Name        *string              `json:"name,omitempty"`
-	Description *string              `json:"description,omitempty"`
-	AvatarURL   *string              `json:"avatar_url,omitempty"`
-	Type        string               `json:"type"`
-	MemberCount int                  `json:"member_count"`
-	IsMuted     bool                 `json:"is_muted"`
-	UnreadCount int                  `json:"unread_count"`
+	RoomID      uint    `json:"room_id"`
+	Name        *string `json:"name,omitempty"`
+	Description *string `json:"description,omitempty"`
+	AvatarURL   *string `json:"avatar_url,omitempty"`
+	Type        string  `json:"type"`
+	MemberCount int     `json:"member_count"`
+	IsMuted     bool    `json:"is_muted"`
+	UnreadCount int     `json:"unread_count"`
+	// IsOwner: may delete the group and remove people.
+	IsOwner bool `json:"is_owner"`
+	// BlockedBy is "you", "them" or missing.
+	BlockedBy   string               `json:"blocked_by,omitempty"`
 	OtherUser   *ChatRoomParticipant `json:"other_user,omitempty"`
 	LastMessage *LastMessagePreview  `json:"last_message,omitempty"`
 	CreatedAt   utils.FormattedTime  `json:"created_at"`
@@ -59,6 +65,7 @@ type ChatReplyResponse struct {
 	Sender  ChatSender `json:"sender"`
 	Message *string    `json:"message,omitempty"`
 	GifURL  *string    `json:"gif_url,omitempty"`
+	Deleted bool       `json:"deleted,omitempty"`
 }
 
 type ChatReactionSummary struct {
@@ -137,8 +144,10 @@ type MarkReadRequest struct {
 
 type MessagesMeta struct {
 	// ReadUpTo is the newest message that every member has read.
-	ReadUpTo   uint   `json:"read_up_to"`
-	NextCursor string `json:"next_cursor,omitempty"`
+	ReadUpTo uint `json:"read_up_to"`
+	// ReadAt is when someone else in the room last read.
+	ReadAt     *utils.FormattedTime `json:"read_at,omitempty"`
+	NextCursor string               `json:"next_cursor,omitempty"`
 }
 
 type MessagesResponse struct {

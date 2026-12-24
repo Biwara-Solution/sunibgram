@@ -2,15 +2,17 @@ package chatsvciface
 
 import (
 	"context"
+	"time"
 
 	chatmodel "github.com/sunibgram/domain/model/chat"
 )
 
 // MessagePage holds messages newest first. Every member has read the messages up to and
-// including ReadUpTo. NextCursor is empty when there are no older messages.
+// including ReadUpTo, and someone else last read at ReadAt. NextCursor is empty when there are no older messages.
 type MessagePage struct {
 	Chats      []chatmodel.Chat
 	ReadUpTo   uint
+	ReadAt     *time.Time
 	NextCursor string
 }
 

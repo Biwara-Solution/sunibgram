@@ -485,6 +485,8 @@ Composite PK `(room_id, user_id)`. Both FKs CASCADE.
 | user_id | uint | PK, FK → users.user_id |
 | joined_at | time | |
 | is_muted | bool | default false |
+| last_read_chat_id | uint | position up to which this person has read |
+| last_read_at | time | nullable, when they last read |
 
 ### chats
 PK `chat_id`. Self-referential (reply_to). Can share a thread.
@@ -496,7 +498,7 @@ PK `chat_id`. Self-referential (reply_to). Can share a thread.
 | sender_id | uint | FK → users.user_id |
 | reply_to_id | uint | nullable, FK → chats.chat_id (self) |
 | message | text | nullable |
-| gif_url | text | nullable (Giphy) |
+| gif_url | text | nullable (Klipy) |
 | shared_thread_id | uint | nullable, FK → threads.thread_id |
 | is_read / is_edited | bool | default false |
 | edited_at / deleted_at | time | nullable (soft delete) |

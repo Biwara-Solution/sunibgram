@@ -17,10 +17,10 @@ func ValidateGifURL(raw string) error {
 		return errors.New("gif_url must be a valid HTTPS URL")
 	}
 	host := strings.ToLower(u.Hostname())
-	if host == "giphy.com" || strings.HasSuffix(host, ".giphy.com") {
+	if host == "klipy.com" || strings.HasSuffix(host, ".klipy.com") {
 		return nil
 	}
-	return errors.New("gif_url must be from a supported provider (Giphy)")
+	return errors.New("gif_url must be from Klipy")
 }
 
 type Chat struct {

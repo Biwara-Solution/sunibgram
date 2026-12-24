@@ -86,7 +86,7 @@ func (s *ChatMediaService) uploadFiles(ctx context.Context, chatID uint, prefix 
 			}
 			defer file.Close()
 
-			mediaType, err := chatmediamodel.ValidateChatMediaFile(file)
+			mediaType, err := chatmediamodel.ValidateChatMediaFile(file, header.Header.Get("Content-Type"))
 			if err != nil {
 				errCh <- err
 				return

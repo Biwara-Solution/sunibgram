@@ -47,10 +47,20 @@ func (r *ChatRoomRepository) FindByID(id uint) (*chatroommodel.ChatRoom, error) 
 	return &room, err
 }
 
+// ownerSQL finds who may delete the group r and remove people: whoever has been in it the longest.
+// That is the person who started it, until they leave.
+const ownerSQL = `(SELECT o.user_id FROM chat_room_members o WHERE o.room_id = r.room_id
+	ORDER BY o.joined_at NULLS FIRST, o.user_id LIMIT 1)`
+
 // roomForUserSQL reads one page of rooms first, then looks up the rest for those rooms only.
 const roomForUserSQL = `
 	WITH page AS (
-		SELECT r.*, m.is_muted, m.last_read_chat_id, other.user_id AS other_id
+		SELECT r.*, m.is_muted, m.last_read_chat_id, other.user_id AS other_id,
+			r.type = 'group' AND m.user_id = ` + ownerSQL + ` AS is_owner,
+			CASE WHEN other.user_id IS NULL THEN ''
+				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = @user AND blocked_id = other.user_id) THEN 'you'
+				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = other.user_id AND blocked_id = @user) THEN 'them'
+				ELSE '' END AS blocked_by
 		FROM chat_room_members m
 		JOIN chat_rooms r ON r.room_id = m.room_id
 		LEFT JOIN LATERAL (
@@ -64,7 +74,8 @@ const roomForUserSQL = `
 		u.user_name AS other_username, u.name AS other_name,
 		COALESCE(f.faculty_name, '') AS other_faculty, COALESCE(up.avatar_object_name, '') AS other_avatar,
 		last.chat_id AS last_id, last.sender_id AS last_sender, last.message AS last_message,
-		last.gif_url AS last_gif, last.created_at AS last_at, last.has_media AS last_media,
+		last.gif_url AS last_gif, last.created_at AS last_at, last.media_type AS last_media,
+		last.shared AS last_shared, last.user_name AS last_username,
 		unread.total AS unread
 	FROM page
 	LEFT JOIN users u ON u.user_id = page.other_id
@@ -72,9 +83,10 @@ const roomForUserSQL = `
 	LEFT JOIN user_faculties uf ON uf.user_id = page.other_id
 	LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
 	LEFT JOIN LATERAL (
-		SELECT c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at,
-			EXISTS (SELECT 1 FROM chat_media cm WHERE cm.chat_id = c.chat_id) AS has_media
-		FROM chats c WHERE c.room_id = page.room_id AND c.deleted_at IS NULL
+		SELECT c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at, s.user_name,
+			c.shared_thread_id IS NOT NULL AS shared,
+			(SELECT cm.media_type FROM chat_media cm WHERE cm.chat_id = c.chat_id ORDER BY cm.media_id LIMIT 1) AS media_type
+		FROM chats c JOIN users s ON s.user_id = c.sender_id WHERE c.room_id = page.room_id AND c.deleted_at IS NULL
 		ORDER BY c.chat_id DESC LIMIT 1
 	) last ON true
 	LEFT JOIN LATERAL (
@@ -101,7 +113,11 @@ func (r *ChatRoomRepository) roomsForUser(userID uint, where string, limit int, 
 		LastMessage   *string
 		LastGif       *string
 		LastAt        time.Time
-		LastMedia     bool
+		LastMedia     string
+		LastShared    bool
+		LastUsername  string
+		IsOwner       bool
+		BlockedBy     string
 		Unread        int
 	}
 	args = append(args, sql.Named("user", userID), sql.Named("limit", limit))
@@ -110,7 +126,7 @@ func (r *ChatRoomRepository) roomsForUser(userID uint, where string, limit int, 
 	}
 	rooms := make([]chatroomrepoiface.RoomForUser, len(rows))
 	for i, row := range rows {
-		rooms[i] = chatroomrepoiface.RoomForUser{Room: row.ChatRoom, IsMuted: row.IsMuted, UnreadCount: row.Unread}
+		rooms[i] = chatroomrepoiface.RoomForUser{Room: row.ChatRoom, IsMuted: row.IsMuted, UnreadCount: row.Unread, IsOwner: row.IsOwner, BlockedBy: row.BlockedBy}
 		if row.OtherID != nil {
 			rooms[i].OtherUser = &chatroomrepoiface.ChatRoomMemberInfo{
 				UserID: *row.OtherID, Username: row.OtherUsername, Name: row.OtherName,
@@ -120,7 +136,8 @@ func (r *ChatRoomRepository) roomsForUser(userID uint, where string, limit int, 
 		if row.LastID != nil {
 			rooms[i].LastMessage = &chatroomrepoiface.LastMessageInfo{
 				ChatID: *row.LastID, SenderID: row.LastSender, Message: row.LastMessage,
-				GifURL: row.LastGif, HasMedia: row.LastMedia, CreatedAt: row.LastAt,
+				GifURL: row.LastGif, MediaType: row.LastMedia, CreatedAt: row.LastAt,
+				SenderUsername: row.LastUsername, SharedPost: row.LastShared,
 			}
 		}
 	}
@@ -204,15 +221,25 @@ func (r *ChatRoomRepository) MarkRead(roomID, userID, chatID uint) (bool, error)
 	result := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).
 		Where("room_id = ? AND user_id = ? AND last_read_chat_id < ?", roomID, userID, chatID).
 		Where("EXISTS (SELECT 1 FROM chats WHERE chat_id = ? AND room_id = ?)", chatID, roomID).
-		UpdateColumn("last_read_chat_id", chatID)
+		UpdateColumns(map[string]any{"last_read_chat_id": chatID, "last_read_at": time.Now()})
 	return result.RowsAffected > 0, result.Error
 }
 
-func (r *ChatRoomRepository) ReadUpTo(roomID uint) (uint, error) {
-	var chatID uint
+func (r *ChatRoomRepository) ReadUpTo(roomID, viewerID uint) (uint, *time.Time, error) {
+	var read struct {
+		ChatID uint
+		ReadAt *time.Time
+	}
 	err := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", roomID).
-		Select("COALESCE(min(last_read_chat_id), 0)").Scan(&chatID).Error
-	return chatID, err
+		Select("COALESCE(min(last_read_chat_id), 0) AS chat_id, max(last_read_at) FILTER (WHERE user_id <> ?) AS read_at", viewerID).
+		Scan(&read).Error
+	return read.ChatID, read.ReadAt, err
+}
+
+func (r *ChatRoomRepository) OwnerID(roomID uint) (uint, error) {
+	var userID uint
+	err := r.writeDB.Raw("SELECT "+ownerSQL+" FROM chat_rooms r WHERE r.room_id = ?", roomID).Scan(&userID).Error
+	return userID, err
 }
 
 func (r *ChatRoomRepository) IsMember(roomID, userID uint) bool {

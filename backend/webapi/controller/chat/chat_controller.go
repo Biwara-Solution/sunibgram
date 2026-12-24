@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -121,10 +122,12 @@ func (c *ChatController) GetMessages(ctx *fiber.Ctx) error {
 		chat := &page.Chats[i]
 		data[i] = c.toChatResponse(ctx.Context(), chat, mediaByChat[chat.ChatID], reactionsByChat[chat.ChatID])
 	}
-	return ctx.JSON(chatdto.MessagesResponse{
-		Data: data,
-		Meta: chatdto.MessagesMeta{ReadUpTo: page.ReadUpTo, NextCursor: page.NextCursor},
-	})
+	meta := chatdto.MessagesMeta{ReadUpTo: page.ReadUpTo, NextCursor: page.NextCursor}
+	if page.ReadAt != nil {
+		at := dtoutils.Wrap(*page.ReadAt)
+		meta.ReadAt = &at
+	}
+	return ctx.JSON(chatdto.MessagesResponse{Data: data, Meta: meta})
 }
 
 func (c *ChatController) Unsend(ctx *fiber.Ctx) error {
@@ -211,6 +214,7 @@ func (c *ChatController) MarkRead(ctx *fiber.Ctx) error {
 			"room_id":    req.RoomID,
 			"read_by":    claims.UserID,
 			"read_up_to": readUpTo,
+			"read_at":    dtoutils.Wrap(time.Now()),
 		})
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)
@@ -288,11 +292,19 @@ func (c *ChatController) broadcastRoom(roomID uint, event string, payload any) {
 	c.hub.Send(members, event, payload)
 }
 
-func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chatmediamodel.ChatMedia {
-	ids := make([]uint, len(chats))
+// shownIDs leaves out deleted messages, so their files and reactions are never sent.
+func shownIDs(chats []chatmodel.Chat) []uint {
+	ids := make([]uint, 0, len(chats))
 	for i := range chats {
-		ids[i] = chats[i].ChatID
+		if chats[i].DeletedAt == nil {
+			ids = append(ids, chats[i].ChatID)
+		}
 	}
+	return ids
+}
+
+func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chatmediamodel.ChatMedia {
+	ids := shownIDs(chats)
 	allMedia, _ := c.chatMediaService.GetByChatIDs(ids)
 	byChat := make(map[uint][]chatmediamodel.ChatMedia, len(ids))
 	for _, m := range allMedia {
@@ -302,10 +314,7 @@ func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chat
 }
 
 func (c *ChatController) loadReactionsByChat(chats []chatmodel.Chat) map[uint][]chatreactionmodel.ChatReaction {
-	ids := make([]uint, len(chats))
-	for i := range chats {
-		ids[i] = chats[i].ChatID
-	}
+	ids := shownIDs(chats)
 	allReactions, _ := c.chatReactionService.GetByChatIDs(ids)
 	byChat := make(map[uint][]chatreactionmodel.ChatReaction, len(ids))
 	for _, r := range allReactions {
@@ -334,8 +343,10 @@ func (c *ChatController) toChatResponse(ctx context.Context, chat *chatmodel.Cha
 				ID:       chat.ReplyTo.SenderID,
 				Username: chat.ReplyTo.Sender.UserName,
 			},
-			Message: chat.ReplyTo.Message,
-			GifURL:  chat.ReplyTo.GifURL,
+			Deleted: chat.ReplyTo.DeletedAt != nil,
+		}
+		if !replyTo.Deleted {
+			replyTo.Message, replyTo.GifURL = chat.ReplyTo.Message, chat.ReplyTo.GifURL
 		}
 	}
 
@@ -414,17 +425,18 @@ func groupReactions(reactions []chatreactionmodel.ChatReaction) []chatdto.ChatRe
 	if len(reactions) == 0 {
 		return []chatdto.ChatReactionSummary{}
 	}
-	byEmoji := make(map[string][]uint)
+	// In the order the emoji came, so the line under a message does not change on its own.
+	summaries := []chatdto.ChatReactionSummary{}
+	at := map[string]int{}
 	for _, r := range reactions {
-		byEmoji[r.Emoji] = append(byEmoji[r.Emoji], r.UserID)
-	}
-	summaries := make([]chatdto.ChatReactionSummary, 0, len(byEmoji))
-	for emoji, userIDs := range byEmoji {
-		summaries = append(summaries, chatdto.ChatReactionSummary{
-			Emoji:   emoji,
-			Count:   len(userIDs),
-			UserIDs: userIDs,
-		})
+		i, seen := at[r.Emoji]
+		if !seen {
+			i = len(summaries)
+			at[r.Emoji] = i
+			summaries = append(summaries, chatdto.ChatReactionSummary{Emoji: r.Emoji})
+		}
+		summaries[i].Count++
+		summaries[i].UserIDs = append(summaries[i].UserIDs, r.UserID)
 	}
 	return summaries
 }

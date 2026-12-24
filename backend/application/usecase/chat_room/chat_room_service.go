@@ -19,6 +19,8 @@ import (
 	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 )
 
+const maxGroupMembers = 100
+
 type ChatRoomService struct {
 	roomRepo       chatroomrepoiface.IChatRoomRepository
 	userRepo       userrepoiface.IUserRepository
@@ -37,15 +39,12 @@ func (s *ChatRoomService) CreatePrivate(ctx context.Context, initiatorID, target
 	if _, err := s.userRepo.FindByID(targetUserID); err != nil {
 		return nil, errors.New("target user not found")
 	}
-	// Cannot open a DM with someone in a mutual block relationship.
-	if s.blockRepo != nil {
-		blocked, err := s.blockRepo.IsBlocked(initiatorID, targetUserID)
-		if err != nil {
-			return nil, err
-		}
-		if blocked {
-			return nil, errors.New("blocked")
-		}
+	blocked, err := s.blockRepo.IsBlocked(initiatorID, targetUserID)
+	if err != nil {
+		return nil, err
+	}
+	if blocked {
+		return nil, errors.New("blocked")
 	}
 	if room, err := s.roomRepo.FindPrivateRoom(initiatorID, targetUserID); err == nil {
 		if _, err := s.roomKey(room); err != nil {
@@ -77,6 +76,12 @@ func (s *ChatRoomService) CreateGroup(ctx context.Context, creatorID uint, name 
 		*description = trimmed
 	}
 
+	memberIDs = slices.DeleteFunc(memberIDs, func(id uint) bool { return id == creatorID })
+	people, err := s.checkNewMembers(creatorID, memberIDs, 1)
+	if err != nil {
+		return nil, err
+	}
+
 	room := &chatroommodel.ChatRoom{Name: &name, Description: description, Type: chatroommodel.ChatRoomTypeGroup}
 	if err := s.assignRoomKey(room); err != nil {
 		return nil, err
@@ -88,28 +93,35 @@ func (s *ChatRoomService) CreateGroup(ctx context.Context, creatorID uint, name 
 		return nil, err
 	}
 
-	seen := map[uint]struct{}{creatorID: {}}
-	dedup := make([]uint, 0, len(memberIDs))
-	for _, id := range memberIDs {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		dedup = append(dedup, id)
+	return room, s.roomRepo.AddMembersBulk(room.RoomID, people)
+}
+
+// checkNewMembers returns the people without doubles, and refuses anyone in a block with the
+// person who adds them.
+func (s *ChatRoomService) checkNewMembers(requesterID uint, userIDs []uint, already int) ([]uint, error) {
+	people := slices.Clone(userIDs)
+	slices.Sort(people)
+	people = slices.Compact(people)
+	if already+len(people) > maxGroupMembers {
+		return nil, errors.New("group is full")
 	}
-	if len(dedup) > 0 {
-		users, err := s.userRepo.FindByIDs(dedup)
+	users, err := s.userRepo.FindByIDs(people)
+	if err != nil {
+		return nil, err
+	}
+	if len(users) != len(people) {
+		return nil, errors.New("target user not found")
+	}
+	for _, id := range people {
+		blocked, err := s.blockRepo.IsBlocked(requesterID, id)
 		if err != nil {
 			return nil, err
 		}
-		if len(users) != len(dedup) {
-			return nil, errors.New("member user not found")
-		}
-		if err := s.roomRepo.AddMembersBulk(room.RoomID, dedup); err != nil {
-			return nil, err
+		if blocked {
+			return nil, errors.New("blocked")
 		}
 	}
-	return room, nil
+	return people, nil
 }
 
 func (s *ChatRoomService) AddMemberToGroup(ctx context.Context, roomID, requesterID uint, newUserIDs []uint) (*chatroommodel.ChatRoom, []uint, error) {
@@ -127,37 +139,21 @@ func (s *ChatRoomService) AddMemberToGroup(ctx context.Context, roomID, requeste
 		return nil, []uint{}, errors.New("room is not a group")
 	}
 
-	seen := make(map[uint]struct{}, len(newUserIDs))
-	dedup := make([]uint, 0, len(newUserIDs))
-	for _, id := range newUserIDs {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		dedup = append(dedup, id)
-	}
 	alreadyMembers := []uint{}
-	toAdd := make([]uint, 0, len(dedup))
-	if len(dedup) > 0 {
-		users, err := s.userRepo.FindByIDs(dedup)
-		if err != nil {
-			return nil, []uint{}, err
-		}
-		if len(users) != len(dedup) {
-			return nil, []uint{}, errors.New("target user not found")
-		}
-		for _, id := range dedup {
-			if s.roomRepo.IsMember(roomID, id) {
-				alreadyMembers = append(alreadyMembers, id)
-				continue
-			}
+	toAdd := make([]uint, 0, len(newUserIDs))
+	for _, id := range newUserIDs {
+		if s.roomRepo.IsMember(roomID, id) {
+			alreadyMembers = append(alreadyMembers, id)
+		} else {
 			toAdd = append(toAdd, id)
 		}
-		if len(toAdd) > 0 {
-			if err := s.roomRepo.AddMembersBulk(roomID, toAdd); err != nil {
-				return nil, []uint{}, err
-			}
-		}
+	}
+	toAdd, err = s.checkNewMembers(requesterID, toAdd, room.MemberCount)
+	if err != nil {
+		return nil, []uint{}, err
+	}
+	if err := s.roomRepo.AddMembersBulk(roomID, toAdd); err != nil {
+		return nil, []uint{}, err
 	}
 	room, err = s.roomRepo.FindByID(roomID)
 	if err != nil {
@@ -241,9 +237,35 @@ func (s *ChatRoomService) GetGroupMembers(ctx context.Context, roomID, requester
 	return result, nil
 }
 
-func (s *ChatRoomService) DeleteGroup(ctx context.Context, roomID, requesterID uint) error {
-	if !s.roomRepo.IsMember(roomID, requesterID) {
+// checkOwner allows only the person who may manage the group.
+func (s *ChatRoomService) checkOwner(roomID, userID uint) error {
+	owner, err := s.roomRepo.OwnerID(roomID)
+	if err != nil {
+		return err
+	}
+	if owner != userID {
 		return errors.New("forbidden")
+	}
+	return nil
+}
+
+func (s *ChatRoomService) RemoveMember(ctx context.Context, roomID, requesterID, userID uint) error {
+	room, err := s.roomRepo.FindByID(roomID)
+	if err != nil {
+		return errors.New("chat room not found")
+	}
+	if room.Type != chatroommodel.ChatRoomTypeGroup || requesterID == userID {
+		return errors.New("forbidden")
+	}
+	if err := s.checkOwner(roomID, requesterID); err != nil {
+		return err
+	}
+	return s.roomRepo.RemoveMember(roomID, userID)
+}
+
+func (s *ChatRoomService) DeleteGroup(ctx context.Context, roomID, requesterID uint) error {
+	if err := s.checkOwner(roomID, requesterID); err != nil {
+		return err
 	}
 	room, err := s.roomRepo.FindByID(roomID)
 	if err != nil {
@@ -328,7 +350,7 @@ func (s *ChatRoomService) participant(m chatroomrepoiface.ChatRoomMemberInfo) ch
 }
 
 func (s *ChatRoomService) withParticipant(r *chatroomrepoiface.RoomForUser) chatroomsvciface.ChatRoomWithParticipant {
-	result := chatroomsvciface.ChatRoomWithParticipant{ChatRoom: r.Room, IsMuted: r.IsMuted, UnreadCount: r.UnreadCount}
+	result := chatroomsvciface.ChatRoomWithParticipant{ChatRoom: r.Room, IsMuted: r.IsMuted, UnreadCount: r.UnreadCount, IsOwner: r.IsOwner, BlockedBy: r.BlockedBy}
 	if r.OtherUser != nil {
 		other := s.participant(*r.OtherUser)
 		result.OtherUser = &other

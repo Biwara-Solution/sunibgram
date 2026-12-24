@@ -17,12 +17,14 @@ type ChatRoomMemberInfo struct {
 
 // LastMessageInfo is a short preview of the newest message in a room.
 type LastMessageInfo struct {
-	ChatID    uint
-	SenderID  uint
-	Message   *string
-	GifURL    *string
-	HasMedia  bool
-	CreatedAt time.Time
+	ChatID         uint
+	SenderID       uint
+	SenderUsername string
+	Message        *string
+	GifURL         *string
+	MediaType      string // of the first file
+	SharedPost     bool
+	CreatedAt      time.Time
 }
 
 // RoomForUser is a room as one member sees it. OtherUser is set for private rooms only.
@@ -32,6 +34,8 @@ type RoomForUser struct {
 	OtherUser   *ChatRoomMemberInfo
 	LastMessage *LastMessageInfo
 	UnreadCount int // stops at 100
+	IsOwner     bool
+	BlockedBy   string // "you", "them" or empty
 }
 
 type IChatRoomRepository interface {
@@ -63,8 +67,11 @@ type IChatRoomRepository interface {
 	ToggleMute(roomID, userID uint) (bool, error)
 	// MarkRead moves a member forward to a message of the room and reports whether that changed.
 	MarkRead(roomID, userID, chatID uint) (bool, error)
-	// ReadUpTo returns the newest message that every member has read.
-	ReadUpTo(roomID uint) (uint, error)
+	// ReadUpTo returns the newest message that every member has read, and when someone other than
+	// the viewer last read.
+	ReadUpTo(roomID, viewerID uint) (uint, *time.Time, error)
+	// OwnerID returns who may delete a group and remove people from it.
+	OwnerID(roomID uint) (uint, error)
 	MemberIDs(roomID uint) ([]uint, error)
 	// PrivatePartnerIDs returns everyone the user has a private room with.
 	PrivatePartnerIDs(userID uint) ([]uint, error)

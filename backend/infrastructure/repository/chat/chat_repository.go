@@ -49,8 +49,9 @@ func (r *ChatRepository) Save(chat *chatmodel.Chat) error {
 	})
 }
 
+// FindByRoomID keeps deleted messages, so a conversation still makes sense. The service empties them.
 func (r *ChatRepository) FindByRoomID(roomID, before uint, limit int) ([]chatmodel.Chat, error) {
-	q := withDetails(r.readDB).Where("room_id = ? AND deleted_at IS NULL", roomID)
+	q := withDetails(r.readDB).Where("room_id = ?", roomID)
 	if before > 0 {
 		q = q.Where("chat_id < ?", before)
 	}

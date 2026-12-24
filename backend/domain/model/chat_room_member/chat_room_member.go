@@ -15,4 +15,5 @@ type ChatRoomMember struct {
 	JoinedAt       time.Time
 	IsMuted        bool `gorm:"not null;default:false"`
 	LastReadChatID uint `gorm:"not null;default:0"`
+	LastReadAt     *time.Time
 }

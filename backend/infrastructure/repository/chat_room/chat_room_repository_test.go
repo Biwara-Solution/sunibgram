@@ -106,7 +106,7 @@ func TestRoomsAndReadPositions(t *testing.T) {
 	// The group is read as far as its slowest member.
 	upTo := func() uint {
 		t.Helper()
-		id, err := rooms.ReadUpTo(group.RoomID)
+		id, _, err := rooms.ReadUpTo(group.RoomID, 1)
 		must(err)
 		return id
 	}
@@ -119,6 +119,12 @@ func TestRoomsAndReadPositions(t *testing.T) {
 	mark(2, second)
 	if mark(3, first); upTo() != first {
 		t.Errorf("read up to %d, want %d", upTo(), first)
+	}
+	if _, at, err := rooms.ReadUpTo(group.RoomID, 1); err != nil || at == nil {
+		t.Errorf("read time: %v %v", at, err)
+	}
+	if _, at, _ := rooms.ReadUpTo(private, 1); at != nil {
+		t.Errorf("nobody read the private chat, got %v", at)
 	}
 	if mark(2, first) {
 		t.Error("reading an older message must not move the position back")
@@ -170,6 +176,31 @@ func TestRoomsAndReadPositions(t *testing.T) {
 		t.Errorf("members seen by 1: %+v", members)
 	}
 
+	for _, want := range []struct {
+		user uint
+		by   string
+	}{{1, "them"}, {2, "you"}} {
+		room, err := rooms.FindForUser(private, want.user)
+		must(err)
+		if room.BlockedBy != want.by || room.LastMessage.SenderUsername != "u1" || room.IsOwner {
+			t.Errorf("room for %d: %+v %+v", want.user, room, room.LastMessage)
+		}
+	}
+
+	// The group belongs to who has been in it the longest.
+	owner := func(want uint) {
+		t.Helper()
+		if got, err := rooms.OwnerID(group.RoomID); err != nil || got != want {
+			t.Errorf("owner %d, want %d (%v)", got, want, err)
+		}
+		if room, err := rooms.FindForUser(group.RoomID, want); err != nil || !room.IsOwner {
+			t.Errorf("%d must see that they own the group: %v", want, err)
+		}
+	}
+	owner(1)
+	must(rooms.RemoveMember(group.RoomID, 1))
+	owner(2)
+
 	must(rooms.DeleteGroup(group.RoomID))
 	var left int64
 	must(db.Raw("SELECT count(*) FROM chats WHERE room_id = ?", group.RoomID).Scan(&left).Error)
@@ -214,10 +245,13 @@ func TestMessagePages(t *testing.T) {
 		}
 		for _, chat := range page {
 			got = append(got, chat.ChatID)
+			if (chat.DeletedAt != nil) != (chat.ChatID == sent[2]) {
+				t.Errorf("message %d: deleted at %v", chat.ChatID, chat.DeletedAt)
+			}
 		}
 		before = page[len(page)-1].ChatID
 	}
-	if want := fmt.Sprint([]uint{sent[4], sent[3], sent[1], sent[0]}); fmt.Sprint(got) != want {
+	if want := fmt.Sprint([]uint{sent[4], sent[3], sent[2], sent[1], sent[0]}); fmt.Sprint(got) != want {
 		t.Errorf("got %v, want %s", got, want)
 	}
 }

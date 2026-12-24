@@ -57,10 +57,15 @@ func ValidateChatMediaContentType(contentType string) error {
 	return nil
 }
 
-func ValidateChatMediaFile(file multipart.File) (string, error) {
+// ValidateChatMediaFile returns the type of the file. The first bytes of a voice note look the same
+// as those of a video, so for these formats the type that the app sent decides which one it is.
+func ValidateChatMediaFile(file multipart.File, sentType string) (string, error) {
 	contentType, err := mediamodel.DetectMultipartContentType(file)
 	if err != nil {
 		return "", err
+	}
+	if IsAudioMediaType(sentType) {
+		contentType = strings.Replace(contentType, "video/", "audio/", 1)
 	}
 	if !allowedChatMediaContentTypes[contentType] {
 		return "", fmt.Errorf("media content type %s is not allowed", contentType)

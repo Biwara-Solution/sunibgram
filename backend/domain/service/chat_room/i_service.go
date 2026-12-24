@@ -19,12 +19,14 @@ type RoomParticipant struct {
 
 // LastMessage is a lightweight preview of the most recent message in a room.
 type LastMessage struct {
-	ChatID    uint
-	SenderID  uint
-	Message   *string
-	GifURL    *string
-	HasMedia  bool
-	CreatedAt time.Time
+	ChatID         uint
+	SenderID       uint
+	SenderUsername string
+	Message        *string
+	GifURL         *string
+	MediaType      string
+	SharedPost     bool
+	CreatedAt      time.Time
 }
 
 // ChatRoomWithParticipant pairs a room with its other participant (private rooms only).
@@ -34,6 +36,8 @@ type ChatRoomWithParticipant struct {
 	IsMuted     bool
 	LastMessage *LastMessage
 	UnreadCount int
+	IsOwner     bool
+	BlockedBy   string
 }
 
 type IChatRoomService interface {
@@ -42,6 +46,8 @@ type IChatRoomService interface {
 	AddMemberToGroup(ctx context.Context, roomID, requesterID uint, newUserIDs []uint) (*chatroommodel.ChatRoom, []uint, error)
 	UpdateGroup(ctx context.Context, roomID, requesterID uint, name string, description *string, avatarFile *multipart.FileHeader) error
 	DeleteGroup(ctx context.Context, roomID, requesterID uint) error
+	// RemoveMember takes someone out of a group. Only its owner may.
+	RemoveMember(ctx context.Context, roomID, requesterID, userID uint) error
 	LeaveGroup(ctx context.Context, roomID, userID uint) error
 	GetGroupMembers(ctx context.Context, roomID, requesterID uint) ([]RoomParticipant, error)
 	// ListRooms returns the rooms of a user, most recently used first.

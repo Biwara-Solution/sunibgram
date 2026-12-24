@@ -33,6 +33,6 @@ func (r *ChatReactionRepository) FindByChatIDs(chatIDs []uint) ([]chatreactionmo
 		return []chatreactionmodel.ChatReaction{}, nil
 	}
 	var reactions []chatreactionmodel.ChatReaction
-	err := r.readDB.Where("chat_id IN ?", chatIDs).Find(&reactions).Error
+	err := r.readDB.Where("chat_id IN ?", chatIDs).Order("reaction_id").Find(&reactions).Error
 	return reactions, err
 }

@@ -17,6 +17,7 @@ func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomCon
 	chats.Get("/rooms/:id", chatRoomCtrl.GetByID)
 	chats.Get("/rooms/:id/members", chatRoomCtrl.GetMembers)
 	chats.Post("/rooms/:id/members", chatRoomCtrl.AddMember)
+	chats.Delete("/rooms/:id/members/:user_id", chatRoomCtrl.RemoveMember)
 	chats.Delete("/rooms/:id/leave", chatRoomCtrl.LeaveGroup)
 	chats.Patch("/rooms/:id", chatRoomCtrl.UpdateGroup)
 	chats.Delete("/rooms/:id", chatRoomCtrl.DeleteGroup)

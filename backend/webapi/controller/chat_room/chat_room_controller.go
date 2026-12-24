@@ -186,6 +186,27 @@ func (c *ChatRoomController) LeaveGroup(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "left group successfully"})
 }
 
+func (c *ChatRoomController) RemoveMember(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "chat room")
+	if !ok {
+		return nil
+	}
+	userID, ok := ctrlshared.ParseIDParam(ctx, "user_id", "user")
+	if !ok {
+		return nil
+	}
+	if err := c.chatRoomService.RemoveMember(ctx.Context(), id, claims.UserID, userID); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	c.hub.Send([]uint{userID}, "room:removed", fiber.Map{"room_id": id})
+	c.roomChanged(id)
+	return ctx.JSON(fiber.Map{"message": "member removed successfully"})
+}
+
 func (c *ChatRoomController) DeleteGroup(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
@@ -280,6 +301,8 @@ func toChatRoomResponseWithParticipant(room *chatroomsvciface.ChatRoomWithPartic
 	resp := toChatRoomResponse(&room.ChatRoom)
 	resp.IsMuted = room.IsMuted
 	resp.UnreadCount = room.UnreadCount
+	resp.IsOwner = room.IsOwner
+	resp.BlockedBy = room.BlockedBy
 	if room.OtherUser != nil {
 		var avatarURL *string
 		if room.OtherUser.AvatarURL != "" {
@@ -295,12 +318,14 @@ func toChatRoomResponseWithParticipant(room *chatroomsvciface.ChatRoomWithPartic
 	}
 	if room.LastMessage != nil {
 		resp.LastMessage = &chatdto.LastMessagePreview{
-			ChatID:    room.LastMessage.ChatID,
-			SenderID:  room.LastMessage.SenderID,
-			Message:   room.LastMessage.Message,
-			GifURL:    room.LastMessage.GifURL,
-			HasMedia:  room.LastMessage.HasMedia,
-			CreatedAt: dtoutils.Wrap(room.LastMessage.CreatedAt),
+			ChatID:         room.LastMessage.ChatID,
+			SenderID:       room.LastMessage.SenderID,
+			Message:        room.LastMessage.Message,
+			GifURL:         room.LastMessage.GifURL,
+			MediaType:      room.LastMessage.MediaType,
+			SharedPost:     room.LastMessage.SharedPost,
+			SenderUsername: room.LastMessage.SenderUsername,
+			CreatedAt:      dtoutils.Wrap(room.LastMessage.CreatedAt),
 		}
 	}
 	return resp

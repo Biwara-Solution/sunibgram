@@ -133,12 +133,17 @@ func (s *ChatService) GetMessages(roomID, userID uint, cursor string, limit int)
 	if err != nil {
 		return nil, err
 	}
+	for i := range chats {
+		if chats[i].DeletedAt != nil {
+			chats[i].Message, chats[i].GifURL, chats[i].ReplyTo, chats[i].SharedThreadID, chats[i].SharedThread = nil, nil, nil, nil, nil
+		}
+	}
 	page := &chatsvciface.MessagePage{Chats: chats}
 	if len(chats) > limit {
 		page.Chats = chats[:limit]
 		page.NextCursor = strconv.FormatUint(uint64(chats[limit-1].ChatID), 10)
 	}
-	if page.ReadUpTo, err = s.roomRepo.ReadUpTo(roomID); err != nil {
+	if page.ReadUpTo, page.ReadAt, err = s.roomRepo.ReadUpTo(roomID, userID); err != nil {
 		return nil, err
 	}
 	room, err := s.roomRepo.FindByID(roomID)
@@ -236,7 +241,7 @@ func (s *ChatService) MarkRead(roomID, userID, chatID uint) (uint, bool, error) 
 	if err != nil || !changed {
 		return 0, false, err
 	}
-	readUpTo, err := s.roomRepo.ReadUpTo(roomID)
+	readUpTo, _, err := s.roomRepo.ReadUpTo(roomID, userID)
 	return readUpTo, true, err
 }
 

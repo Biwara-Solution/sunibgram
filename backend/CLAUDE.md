@@ -119,7 +119,11 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 `GET /threads/feed/new-count?since_id=<id>` counts posts after `meta.last_id` of the first For You page, up to 100.
 
-**Chat** — each member has one `last_read_chat_id`; unread counts and the read mark (`read_up_to`, the lowest position in the room) come from it. A private room is unique by `pair_key`, so create it with `SavePrivate`. Rooms and messages page by cursor. In the frontend, change cached chats only through `hooks/chat/chatCache.ts`.
+**Chat** — each member has one `last_read_chat_id`; unread counts and the read mark (`read_up_to`, the lowest position in the room) come from it. A private room is unique by `pair_key`, so create it with `SavePrivate`. `last_read_at` holds when they read, for "Read 14:30".
+- The person who is in a group the longest manages it (`ownerSQL`): only they delete it or remove people. When they leave, the next one takes over. A group holds up to 100 people.
+- Nobody can add a person who blocked them, or whom they blocked. A room between two such people opens, but nothing can be sent (`blocked_by`).
+- A deleted message stays in the list as an empty row with `deleted_at`, also where it was answered.
+- Rooms and messages page by cursor. In the frontend, change cached chats only through `hooks/chat/chatCache.ts`.
 
 **Error handling:**
 ```go
