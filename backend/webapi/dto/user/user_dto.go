@@ -2,6 +2,7 @@ package userdto
 
 import (
 	utils "github.com/sunibgram/webapi/dto/_shared"
+	threaddto "github.com/sunibgram/webapi/dto/thread"
 	userprofiledto "github.com/sunibgram/webapi/dto/user_profile"
 )
 
@@ -28,14 +29,13 @@ type UserResponse struct {
 // is why the admin user-detail modal was rendering an empty role.
 type AdminUserDetailResponse struct {
 	userprofiledto.UserProfileResponse
-	RoleID   uint   `json:"role_id"`
-	RoleName string `json:"role_name"`
+	RoleID      uint   `json:"role_id"`
+	RoleName    string `json:"role_name"`
+	PostCount   int    `json:"post_count"`
+	ReportCount int    `json:"report_count"`
 }
 
 type PaginatedUsersResponse struct {
-	Data       []UserResponse `json:"data"`
-	Total      int64          `json:"total"`
-	Page       int            `json:"page"`
-	Limit      int            `json:"limit"`
-	TotalPages int            `json:"total_pages"`
+	Data []UserResponse     `json:"data"`
+	Meta threaddto.FeedMeta `json:"meta"`
 }

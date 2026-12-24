@@ -39,6 +39,23 @@ func (c *CategoryController) GetAll(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": toCategoryResponses(categories)})
 }
 
+func (c *CategoryController) ListForAdmin(ctx *fiber.Ctx) error {
+	categories, err := c.categoryService.GetAll()
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	counts, err := c.categoryService.CountCommunities()
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	data := toCategoryResponses(categories)
+	for i := range data {
+		count := counts[categories[i].ID]
+		data[i].CommunityCount = &count
+	}
+	return ctx.JSON(fiber.Map{"data": data})
+}
+
 func (c *CategoryController) Update(ctx *fiber.Ctx) error {
 	id, ok := ParseUUIDParam(ctx, "id", "category")
 	if !ok {

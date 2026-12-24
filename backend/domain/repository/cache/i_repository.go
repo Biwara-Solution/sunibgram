@@ -40,18 +40,4 @@ type ICacheRepository interface {
 	RegisterCacheKeyMany(ctx context.Context, tags []string, cacheKey string) error
 	InvalidateTag(ctx context.Context, tag string) error
 	InvalidateTags(ctx context.Context, tags ...string) error
-
-	// High-level tag invalidation surfaces. Hide the tag-name convention
-	// behind a stable API so application-layer callers do not need to know
-	// the internal tag namespace. Implementations route to InvalidateTag with
-	// the matching builder in infrastructure/repository/tag_keys.go.
-
-	// Trending hashtags (read in HashtagService, written by counter
-	// patches in hashtag_repository). Tag membership keeps Set + Invalidate
-	// symmetric across packages.
-
-	// Reports list (admin surfaces) — tag-based wipe of reports:id:* paginated
-	// list pages.
-	RegisterReportsID(ctx context.Context, cacheKey string) error
-	InvalidateReportsID(ctx context.Context) error
 }

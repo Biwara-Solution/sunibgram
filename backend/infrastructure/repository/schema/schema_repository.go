@@ -55,6 +55,18 @@ func (r *SchemaRepository) GetSchema() ([]schemamodel.Table, error) {
 		return nil, err
 	}
 
+	var comments []struct{ Name, About string }
+	if err := r.readDB.Raw(`
+		SELECT relname AS name, COALESCE(obj_description(oid, 'pg_class'), '') AS about
+		FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace
+	`).Scan(&comments).Error; err != nil {
+		return nil, err
+	}
+	about := make(map[string]string, len(comments))
+	for _, c := range comments {
+		about[c.Name] = c.About
+	}
+
 	var keys []keyRow
 	if err := r.readDB.Raw(`
 		SELECT tc.table_name AS table_name,
@@ -111,7 +123,7 @@ func (r *SchemaRepository) GetSchema() ([]schemamodel.Table, error) {
 	for _, c := range cols {
 		t, ok := byName[c.TableName]
 		if !ok {
-			t = &schemamodel.Table{Name: c.TableName}
+			t = &schemamodel.Table{Name: c.TableName, About: about[c.TableName]}
 			byName[c.TableName] = t
 			order = append(order, c.TableName)
 		}

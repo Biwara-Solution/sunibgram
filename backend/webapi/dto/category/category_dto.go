@@ -14,4 +14,6 @@ type CategoryResponse struct {
 	ID        string              `json:"id"`
 	Name      string              `json:"name"`
 	CreatedAt utils.FormattedTime `json:"created_at"`
+	// Only in the list for admins.
+	CommunityCount *int `json:"community_count,omitempty"`
 }

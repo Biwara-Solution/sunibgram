@@ -36,7 +36,7 @@ type IEventService interface {
 	GetAudienceByEventIDs(eventIDs []string) (map[string][]facultylocationmodel.FacultyLocation, error)
 
 	// For admins of the app.
-	GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, map[string][]eventreviewmodel.EventReview, int64, error)
+	GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
 	GetReviews(eventID string) ([]eventreviewmodel.EventReview, error)
 	Approve(id string, adminID uint) error
 	Decline(id string, adminID uint, reason string) error

@@ -8,14 +8,12 @@ import (
 
 type IReportRepository interface {
 	Save(report *reportmodel.Report) error
-	FindAll() ([]reportmodel.Report, error)
-	// FindReportedPosts returns reports targeting a thread (reported_post_id set).
-	// status "" means no status filter.
-	FindReportedPosts(status string) ([]reportmodel.Report, error)
-	// FindReportedUsers returns reports targeting a user (reported_user_id set).
-	// status "" means no status filter.
-	FindReportedUsers(status string) ([]reportmodel.Report, error)
-	FindByID(id uuid.UUID) (*reportmodel.Report, error)
-	UpdateStatus(id uuid.UUID, status string) error
-	Delete(id uuid.UUID) error
+	// List has the waiting reports first, from the oldest, and then the closed ones from the newest.
+	List(status, query string, page, limit int) ([]reportmodel.Item, int64, error)
+	FindItem(id uuid.UUID) (*reportmodel.Item, error)
+	// CountOthers counts more reports about the same person, and more open ones about the same post.
+	CountOthers(report *reportmodel.Report) (person, samePost int, err error)
+	OpenAboutPost(postID uint) ([]uuid.UUID, error)
+	// SetStatus closes waiting reports or opens closed ones again. It returns how many changed.
+	SetStatus(ids []uuid.UUID, adminID uint, status string) (int64, error)
 }

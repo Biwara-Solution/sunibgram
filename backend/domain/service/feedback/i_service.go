@@ -8,7 +8,7 @@ import (
 
 type IFeedbackService interface {
 	Create(userID uint, fType, body string) (uuid.UUID, error)
-	List(fType, status string, page, limit int) ([]feedbackmodel.Feedback, int64, error)
+	List(fType, status, query string, page, limit int) ([]feedbackmodel.Feedback, int64, error)
 	UpdateStatus(id uuid.UUID, status string) error
 	Delete(id uuid.UUID) error
 }

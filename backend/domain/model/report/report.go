@@ -7,78 +7,65 @@ import (
 	"gorm.io/gorm"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	usermodel "github.com/sunibgram/domain/model/user"
-	violationmodel "github.com/sunibgram/domain/model/violation"
 )
 
 const (
 	ReportStatusPending  = "pending"
-	ReportStatusReviewed = "reviewed"
 	ReportStatusResolved = "resolved"
 	ReportStatusRejected = "rejected"
 )
 
+func IsValidStatus(status string) bool {
+	return status == ReportStatusPending || status == ReportStatusResolved || status == ReportStatusRejected
+}
+
+const (
+	AboutPerson = "person"
+	AboutPost   = "post"
+	AboutReply  = "reply"
+)
+
 type Report struct {
-	ID             uuid.UUID                `gorm:"type:uuid;primaryKey"`
-	ReporterID     uint                     `gorm:"not null"`
-	Reporter       usermodel.User           `gorm:"foreignKey:ReporterID;references:UserID;constraint:OnDelete:CASCADE"`
-	ReportedUserID *uint                    
-	ReportedUser   *usermodel.User          `gorm:"foreignKey:ReportedUserID;references:UserID;constraint:OnDelete:SET NULL"`
-	ReportedPostID *uint                    `gorm:"column:reported_post_id"`
-	ReportedPost   *threadmodel.Thread      `gorm:"foreignKey:ReportedPostID;references:ThreadID;constraint:OnDelete:SET NULL"`
-	ViolationID    uuid.UUID                `gorm:"type:uuid;not null"`
-	Violation      violationmodel.Violation `gorm:"foreignKey:ViolationID;references:ID;constraint:OnDelete:RESTRICT"`
-	Explanation    string                   `gorm:"type:text;not null"`
-	Status         string                   `gorm:"type:varchar(20);not null;default:'pending'"`
-	CreatedAt      time.Time                `gorm:"type:timestamptz"`
-	UpdatedAt      time.Time                `gorm:"type:timestamptz"`
-}
-
-type ReportUserInfo struct {
-	UserID     uint
-	Username   string
-	UserAvatar string
-	Faculty    *ReportUserFaculty
-}
-
-type ReportUserFaculty struct {
-	FacultyID   uint
-	FacultyName string
-}
-
-type ReportDetail struct {
-	Report       Report
-	ReporterUser *ReportUserInfo
-	ReportedUser *ReportUserInfo
-}
-
-// ReportedThreadGroup is one reported thread plus every report filed against it.
-type ReportedThreadGroup struct {
-	ThreadID    uint
-	Thread      threadmodel.Thread
-	ReportCount int
-	Reports     []ReportDetail
-}
-
-// ReportedUserGroup is one reported user plus every report filed against them.
-type ReportedUserGroup struct {
-	UserID      uint
-	ReportCount int
-	Reports     []ReportDetail
-}
-
-// ReportedEntities is the combined moderation view: reported threads + reported users.
-type ReportedEntities struct {
-	Threads []ReportedThreadGroup
-	Users   []ReportedUserGroup
+	ID         uuid.UUID `gorm:"type:uuid;primaryKey"`
+	ReporterID uint      `gorm:"not null"`
+	About      string    `gorm:"not null"`
+	// The reported account, or the author of the reported post.
+	ReportedUserID *uint
+	ReportedPostID *uint     // empty again when the post is deleted
+	PostText       string    // what the post said when it was reported
+	ViolationID    uuid.UUID `gorm:"type:uuid;not null"`
+	Explanation    string    `gorm:"not null"`
+	Status         string    `gorm:"not null"`
+	ClosedBy       *uint
+	ClosedAt       *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 func (r *Report) BeforeCreate(tx *gorm.DB) error {
 	if r.ID == uuid.Nil {
 		r.ID = uuid.New()
 	}
-	if r.Status == "" {
-		r.Status = ReportStatusPending
-	}
 	return nil
+}
+
+// Item is a report as an admin reads it, with the names in place of the ids.
+type Item struct {
+	Report
+	ViolationName string
+	PersonName    string
+	PersonAvatar  string
+	HasMedia      bool
+	ReporterName  string
+	ClosedByName  string
+}
+
+// Detail adds what an admin needs to decide. Post is nil for a report about a person and for a
+// post that is gone.
+type Detail struct {
+	Item
+	Post         *threadmodel.Thread
+	Parent       *threadmodel.Thread
+	OtherReports int // more reports about the same person, open or closed
+	SamePost     int // more open reports about the same post
 }

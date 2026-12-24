@@ -91,7 +91,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 | Mutation | Required invalidation |
 |---|---|
 | User, community or event is renamed or removed | `ForgetRecentPosts` for its posts, plus its own keys |
-| `UserFaculty.Save/Delete` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>`, `reports:all/id:*` |
+| `UserFaculty.Save/Delete` | `userfaculty:user:<uid>`, `user:meta:<uid>`, `user:id:<uid>`, `profile:user:<uid>` |
 | `Faculty.Update/Delete` | `faculty:id:<id>`, `faculty:list:*`, `profile:user:*`, `userfaculty:user:*`, `user:meta:*`, `explore:*` |
 
 **File validation** — lives in `domain/model/<m>/`. `mediamodel.ValidateImageExt` (jpg/jpeg/png/webp) in `media/media.go`. `threadmediamodel.ValidateThreadMediaExt` in `thread_media/thread_media.go`. Never in application layer.
@@ -161,6 +161,14 @@ else            → fiber.StatusBadRequest
 **Running it** — `/health` answers 503 when the database is gone (without Redis the app still works). Once a minute the log shows requests, speed, cache and connections; queries over 300 ms are logged too. On a stop signal the server closes live connections, finishes requests and the emails being sent.
 
 **Lists of people** — answer with `ctrlshared.People` (photo and faculty). Blocked and muted people use `ctrlshared.SendMyPeople`.
+
+**Admin** — the lists for admins of the app take `q`, `status` (or `role`) and `page`, and show what waits for an answer first, from the oldest.
+- A report keeps the text of the post (`post_text`) and the person it is about (`reported_user_id`, also for a post), so it still makes sense when the post is gone.
+- `DELETE /api/reports/:id/post` deletes the post, closes every open report about it and tells the author why, without naming the admin.
+- A category, faculty, role or report type that is in use cannot be deleted. `infrarepoShared.NameError` turns the database's refusal into "still in use" or "name is already used".
+- The roles `user` and `admin` cannot be renamed or deleted, because the code looks them up by name.
+- The seeders fill a list only when it is empty, so what an admin renamed or deleted does not come back.
+- A new table needs a `COMMENT ON TABLE` in its migration. The Database page shows it, and a test checks it.
 
 **Feedback** — everyone can send it, only admins read it. It has no title and no votes.
 

@@ -20,6 +20,9 @@ var violationSeeds = []violationmodel.Violation{
 }
 
 func SeedViolation(db *gorm.DB) {
+	if !isEmpty(db, &violationmodel.Violation{}) {
+		return
+	}
 	for _, seed := range violationSeeds {
 		violation := seed
 		if err := db.Where(violationmodel.Violation{Name: seed.Name}).FirstOrCreate(&violation).Error; err != nil {

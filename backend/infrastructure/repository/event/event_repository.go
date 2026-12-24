@@ -116,8 +116,10 @@ func (r *eventRepository) FindAdmin(status, name string, page, limit int) ([]thr
 		q = q.Where("status = ?", status)
 	}
 	if name != "" {
-		q = q.Where("title ILIKE ?", infrarepoShared.LikePattern(name))
+		like := infrarepoShared.LikePattern(name)
+		q = q.Where("title ILIKE ? OR user_id IN (SELECT user_id FROM users WHERE user_name ILIKE ?)", like, like)
 	}
+	q = q.Session(&gorm.Session{})
 
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
@@ -126,7 +128,7 @@ func (r *eventRepository) FindAdmin(status, name string, page, limit int) ([]thr
 
 	var events []threadmodel.Event
 	offset := (page - 1) * limit
-	if err := q.Order("created_at DESC").Offset(offset).Limit(limit).Find(&events).Error; err != nil {
+	if err := q.Preload("User").Order("status <> 'pending', CASE WHEN status = 'pending' THEN created_at END, created_at DESC, id").Offset(offset).Limit(limit).Find(&events).Error; err != nil {
 		return nil, 0, err
 	}
 	return events, total, nil

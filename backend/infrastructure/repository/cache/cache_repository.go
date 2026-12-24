@@ -6,7 +6,6 @@ import (
 
 	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type CacheRepository struct {
@@ -88,12 +87,4 @@ func (r *CacheRepository) InvalidateTag(ctx context.Context, tag string) error {
 
 func (r *CacheRepository) InvalidateTags(ctx context.Context, tags ...string) error {
 	return r.cache.InvalidateTags(ctx, tags...)
-}
-
-func (r *CacheRepository) RegisterReportsID(ctx context.Context, cacheKey string) error {
-	return r.cache.RegisterCacheKey(ctx, infrarepoShared.ReportsIDTag(), cacheKey)
-}
-
-func (r *CacheRepository) InvalidateReportsID(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ReportsIDTag())
 }

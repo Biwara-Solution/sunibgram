@@ -43,6 +43,12 @@ func (s *NotificationService) SendAboutEvent(kind, eventID string) error {
 	return err
 }
 
+func (s *NotificationService) SendPostRemoved(reportID string) error {
+	notified, err := s.notificationRepo.SavePostRemoved(reportID)
+	s.tell(notified, notificationmodel.TypePostRemoved)
+	return err
+}
+
 func (s *NotificationService) SendEventReminders(ctx context.Context) error {
 	notified, err := s.notificationRepo.SaveEventReminders(ctx)
 	s.tell(notified, notificationmodel.TypeEventReminder)

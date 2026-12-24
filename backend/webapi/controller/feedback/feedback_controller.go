@@ -66,7 +66,7 @@ func (c *FeedbackController) Create(ctx *fiber.Ctx) error {
 
 func (c *FeedbackController) List(ctx *fiber.Ctx) error {
 	page, limit := webapiutils.ParsePagination(ctx)
-	items, total, err := c.svc.List(ctx.Query("type"), ctx.Query("status"), page, limit)
+	items, total, err := c.svc.List(ctx.Query("type"), ctx.Query("status"), ctx.Query("q"), page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

@@ -84,9 +84,9 @@ type EventDetailResponse struct {
 	Notes      []eventreviewdto.EventAdminReviewNoteResponse `json:"notes,omitempty"`       // only for admins
 }
 
-type PaginatedEventDetailResponse struct {
-	Data []EventDetailResponse `json:"data"`
-	Meta threaddto.FeedMeta    `json:"meta"`
+type PaginatedEventsForAdmin struct {
+	Data []EventResponse    `json:"data"`
+	Meta threaddto.FeedMeta `json:"meta"`
 }
 
 type EventMiniResponse struct {

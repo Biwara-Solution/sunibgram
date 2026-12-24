@@ -43,11 +43,6 @@ func FacultyListTag() string {
 	return "tag:faculty:list"
 }
 
-// ReportsIDTag covers reports:id:* (paginated reports list cache).
-func ReportsIDTag() string {
-	return "tag:reports:id"
-}
-
 // ExploreGlobalTag covers every explore:* cache key (search, top, latest,
 // people, communities, suggested_people). One tag for the family.
 func ExploreGlobalTag() string {

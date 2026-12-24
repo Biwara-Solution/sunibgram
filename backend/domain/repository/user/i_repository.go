@@ -22,7 +22,10 @@ type IUserRepository interface {
 	FindByUserName(username string) (*usermodel.User, error)
 	ExistsByEmail(email string) (bool, error)
 	ExistsByUserName(username string) (bool, error)
-	FindAllPaginated(page, limit int) ([]usermodel.User, int64, error)
+	// FindForAdmin finds accounts by a part of the name, username or email, the newest first.
+	FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error)
+	// CountActivity counts what an account posted and how often it was reported.
+	CountActivity(userID uint) (posts, reports int, err error)
 	UpdatePassword(userID uint, hashedPassword string) error
 	UpdateInfo(userID uint, name, username string) error
 	IsOnboarded(userID uint) (bool, error)

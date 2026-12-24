@@ -8,6 +8,7 @@ import (
 
 	feedbackmodel "github.com/sunibgram/domain/model/feedback"
 	feedbackrepoiface "github.com/sunibgram/domain/repository/feedback"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type feedbackRepository struct {
@@ -31,6 +32,11 @@ func (r *feedbackRepository) FindAll(filter feedbackrepoiface.ListFilter) ([]fee
 	if filter.Status != "" {
 		q = q.Where("status = ?", filter.Status)
 	}
+	if filter.Query != "" {
+		like := infrarepoShared.LikePattern(filter.Query)
+		q = q.Where("body ILIKE ? OR user_id IN (SELECT user_id FROM users WHERE user_name ILIKE ?)", like, like)
+	}
+	q = q.Session(&gorm.Session{})
 
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
@@ -39,7 +45,7 @@ func (r *feedbackRepository) FindAll(filter feedbackrepoiface.ListFilter) ([]fee
 
 	var items []feedbackmodel.Feedback
 	err := q.Preload("User").
-		Order("created_at DESC, id").
+		Order("status <> 'open', CASE WHEN status = 'open' THEN created_at END, created_at DESC, id").
 		Offset((filter.Page - 1) * filter.Limit).
 		Limit(filter.Limit).
 		Find(&items).Error

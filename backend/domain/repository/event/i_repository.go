@@ -18,6 +18,8 @@ type IEventRepository interface {
 	List(ctx context.Context, viewerID uint, filter threadmodel.EventFilter, page, limit int) ([]threadmodel.EventItem, error)
 	// FindAudienceByEventIDs returns each event's target campuses, keyed by event id.
 	FindAudienceByEventIDs(eventIDs []string) (map[string][]facultylocationmodel.FacultyLocation, error)
+	// FindAdmin has the waiting events first, from the oldest. The name is a part of the title or of
+	// the username of the organiser.
 	FindAdmin(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
 	// Update keeps the campuses when campusIDs is empty.
 	Update(event *threadmodel.Event, campusIDs []uint) error

@@ -14,6 +14,8 @@ type INotificationRepository interface {
 	// SaveAboutEvent tells the people who joined that an event is cancelled, or the organiser what
 	// an admin answered.
 	SaveAboutEvent(kind, eventID string) ([]uint, error)
+	// SavePostRemoved tells the author of the reported post.
+	SavePostRemoved(reportID string) ([]uint, error)
 	// SaveEventReminders tells everyone who joined an event more than a day ahead that it starts
 	// within a day. Nobody gets it twice for the same start time.
 	SaveEventReminders(ctx context.Context) ([]uint, error)

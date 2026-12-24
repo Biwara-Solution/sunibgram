@@ -38,7 +38,7 @@ var demoReportReasons = []struct {
 }{
 	{"chermiese", "Spam", reportmodel.ReportStatusPending, "Posts the same promo link every hour."},
 	{"dina.hi", "Misinformation", reportmodel.ReportStatusPending, "Claims the exam schedule was moved, which is not true."},
-	{"caesar.hi", "Harassment", reportmodel.ReportStatusReviewed, "Keeps mocking my replies under every thread."},
+	{"caesar.hi", "Harassment", reportmodel.ReportStatusPending, "Keeps mocking my replies under every thread."},
 	{"fira.hi", "Spam", reportmodel.ReportStatusResolved, "Mass-tagging users in unrelated threads."},
 	{"hana.hi", "Other", reportmodel.ReportStatusRejected, "I just disagree with this opinion."},
 	{"jihan.hi", "Copyright Infringement", reportmodel.ReportStatusPending, "Reposted a paid course material without credit."},
@@ -88,6 +88,7 @@ func seedDevAdminData(db *gorm.DB, users map[string]usermodel.User) {
 		at := now.Add(-time.Duration(i+1) * 9 * time.Hour)
 		db.Create(&reportmodel.Report{
 			ID: uuid.New(), ReporterID: reporter.UserID, ReportedPostID: &tid, ReportedUserID: &uid,
+			About: reportmodel.AboutPost, PostText: target.Content,
 			ViolationID: v.ID, Explanation: r.Text, Status: r.Status, CreatedAt: at, UpdatedAt: at,
 		})
 	}

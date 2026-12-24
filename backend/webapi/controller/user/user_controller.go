@@ -1,8 +1,6 @@
 package userctrl
 
 import (
-	"math"
-
 	"github.com/gofiber/fiber/v2"
 
 	rolemodel "github.com/sunibgram/domain/model/role"
@@ -12,6 +10,7 @@ import (
 	userprofilectrl "github.com/sunibgram/webapi/controller/user_profile"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	threaddto "github.com/sunibgram/webapi/dto/thread"
 	userdto "github.com/sunibgram/webapi/dto/user"
 )
 
@@ -27,7 +26,7 @@ func NewUserController(userService usersvciface.IUserService, profileService use
 func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 	page, limit := ctrlshared.ParsePagination(ctx)
 
-	users, total, err := c.userService.GetAllPaginated(page, limit)
+	users, total, err := c.userService.FindForAdmin(ctx.Query("q"), ctx.Query("role"), page, limit)
 	if err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
@@ -76,15 +75,7 @@ func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 		data[i] = resp
 	}
 
-	totalPages := int(math.Ceil(float64(total) / float64(limit)))
-
-	return ctx.Status(fiber.StatusOK).JSON(userdto.PaginatedUsersResponse{
-		Data:       data,
-		Total:      total,
-		Page:       page,
-		Limit:      limit,
-		TotalPages: totalPages,
-	})
+	return ctx.JSON(userdto.PaginatedUsersResponse{Data: data, Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit}})
 }
 
 // CountRegularUsers returns the total number of users with the default "user"
@@ -116,6 +107,9 @@ func (c *UserController) GetByID(ctx *fiber.Ctx) error {
 	if user, uerr := c.userService.GetByID(id); uerr == nil && user != nil {
 		detail.RoleID = user.RoleID
 		detail.RoleName = user.Role.Name
+	}
+	if detail.PostCount, detail.ReportCount, err = c.userService.CountActivity(id); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(detail)

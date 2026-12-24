@@ -214,18 +214,9 @@ func (s *EventService) GetThreads(ctx context.Context, viewerID uint, id, sort, 
 	return s.threadRepo.List(ctx, viewerID, f, cursor, helper.NormalizeLimit(limit, 20))
 }
 
-func (s *EventService) GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, map[string][]eventreviewmodel.EventReview, int64, error) {
+func (s *EventService) GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, int64, error) {
 	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	events, total, err := s.eventRepo.FindAdmin(strings.TrimSpace(status), strings.TrimSpace(name), page, limit)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	ids := make([]string, len(events))
-	for i, event := range events {
-		ids[i] = event.ID
-	}
-	reviews, err := s.eventReviewRepo.FindByEventIDs(ids)
-	return events, reviews, total, err
+	return s.eventRepo.FindAdmin(strings.TrimSpace(status), strings.TrimSpace(name), page, limit)
 }
 
 func (s *EventService) GetReviews(eventID string) ([]eventreviewmodel.EventReview, error) {

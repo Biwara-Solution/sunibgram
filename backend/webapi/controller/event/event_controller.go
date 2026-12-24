@@ -177,24 +177,15 @@ func (c *EventController) ListForAdmin(ctx *fiber.Ctx) error {
 		return nil
 	}
 	page, limit := ctrlshared.ParsePagination(ctx)
-	events, reviews, total, err := c.eventService.GetAdminEvents(ctx.Query("status"), ctx.Query("name"), page, limit)
+	events, total, err := c.eventService.GetAdminEvents(ctx.Query("status"), ctx.Query("name"), page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	ids := make([]string, len(events))
+	data := make([]eventdto.EventResponse, len(events))
 	for i := range events {
-		ids[i] = events[i].ID
+		data[i] = c.toResponse(&events[i], nil, &eventdto.OrganiserResponse{UserID: events[i].UserID, Username: events[i].User.UserName})
 	}
-	audience := c.audienceMini(ids...)
-	data := make([]eventdto.EventDetailResponse, len(events))
-	for i := range events {
-		data[i] = eventdto.EventDetailResponse{
-			EventResponse: c.toResponse(&events[i], audience, nil),
-			Docs:          c.docs(ctx.Context(), &events[i]),
-			Notes:         toNotes(reviews[events[i].ID]),
-		}
-	}
-	return ctx.JSON(eventdto.PaginatedEventDetailResponse{Data: data, Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit}})
+	return ctx.JSON(eventdto.PaginatedEventsForAdmin{Data: data, Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit}})
 }
 
 func (c *EventController) Approve(ctx *fiber.Ctx) error {

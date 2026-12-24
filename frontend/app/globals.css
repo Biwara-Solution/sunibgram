@@ -2591,7 +2591,8 @@ header.search-title:has(> .button:not(.is-plain)) {
   font-size: 12.5px;
   font-weight: 600;
 }
-.activity-text > a {
+.activity-text > a,
+.activity-text > span {
   display: block;
   margin-top: 2px;
   color: var(--ter);

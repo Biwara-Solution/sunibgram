@@ -11,10 +11,8 @@ func RegisterReportRoutes(api fiber.Router, reportCtrl *reportctrl.ReportControl
 	api.Post("/reports", auth, reportCtrl.Create)
 
 	reports := api.Group("/reports", auth, middleware.AdminOnly())
-	reports.Get("", reportCtrl.GetAll)
-	// Static route registered before "/:id" so it isn't captured as an id.
-	reports.Get("/reported", reportCtrl.GetReported)
+	reports.Get("", reportCtrl.List)
 	reports.Get("/:id", reportCtrl.GetByID)
 	reports.Put("/:id/status", reportCtrl.UpdateStatus)
-	reports.Delete("/:id", reportCtrl.Delete)
+	reports.Delete("/:id/post", reportCtrl.RemovePost)
 }

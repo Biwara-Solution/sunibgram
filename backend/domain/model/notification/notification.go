@@ -25,6 +25,10 @@ const (
 	TypeEventApproved  = "event_approved"
 	TypeEventRevision  = "event_revision"
 	TypeEventDeclined  = "event_declined"
+
+	// An admin of the app removed a reported post. The text and the reason come from the report, and
+	// the sender is the author, because nobody is told which admin it was.
+	TypePostRemoved = "post_removed"
 )
 
 type Notification struct {
@@ -51,7 +55,7 @@ type Item struct {
 	Others       int    // more people who liked or reposted the same post
 	Text         string // of the post
 	HasMedia     bool
-	Title        string // of the community or the event
+	Title        string // of the community or the event, or why a post was removed
 	EventID      string
 	EventStart   time.Time
 }

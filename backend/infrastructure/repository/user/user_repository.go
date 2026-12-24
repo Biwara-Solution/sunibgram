@@ -2,6 +2,7 @@ package userrepo
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -296,18 +297,30 @@ func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
 	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache, "user_id = ?", userID)
 }
 
-func (r *UserRepository) FindAllPaginated(page, limit int) ([]usermodel.User, int64, error) {
-	var users []usermodel.User
+func (r *UserRepository) FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error) {
+	q := r.readDB.Model(&usermodel.User{})
+	if role != "" {
+		q = q.Where("role_id = (SELECT role_id FROM roles WHERE name = ?)", role)
+	}
+	if query != "" {
+		like := infrarepoShared.LikePattern(query)
+		q = q.Where("user_name ILIKE ? OR name ILIKE ? OR email ILIKE ?", like, like, like)
+	}
+	q = q.Session(&gorm.Session{})
 	var total int64
-
-	offset := (page - 1) * limit
-
-	if err := r.readDB.Model(&usermodel.User{}).Count(&total).Error; err != nil {
+	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-
-	err := r.readDB.Preload("Role").Offset(offset).Limit(limit).Find(&users).Error
+	var users []usermodel.User
+	err := q.Preload("Role").Order("created_at DESC, user_id DESC").Offset((page - 1) * limit).Limit(limit).Find(&users).Error
 	return users, total, err
+}
+
+func (r *UserRepository) CountActivity(userID uint) (posts, reports int, err error) {
+	var counts struct{ Posts, Reports int }
+	err = r.readDB.Raw(`SELECT (SELECT count(*) FROM threads WHERE user_id = @user AND type <> 'REPOST') AS posts,
+		(SELECT count(*) FROM reports WHERE reported_user_id = @user) AS reports`, sql.Named("user", userID)).Scan(&counts).Error
+	return counts.Posts, counts.Reports, err
 }
 
 func (r *UserRepository) SearchForShare(ctx context.Context, query string, excludeUserID uint) ([]exploremodel.ExploreUserResult, error) {

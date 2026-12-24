@@ -71,6 +71,15 @@ func (r *notificationRepository) SaveAboutEvent(kind, eventID string) ([]uint, e
 	return notified, err
 }
 
+func (r *notificationRepository) SavePostRemoved(reportID string) ([]uint, error) {
+	var notified []uint
+	err := r.writeDB.Raw(`INSERT INTO notifications (type, sender_user_id, recipient_user_id, report_id, created_at)
+		SELECT @type, r.reported_user_id, r.reported_user_id, r.id, now() FROM reports r
+		WHERE r.id = @report AND r.reported_user_id IS NOT NULL RETURNING recipient_user_id`,
+		sql.Named("type", notificationmodel.TypePostRemoved), sql.Named("report", reportID)).Scan(&notified).Error
+	return notified, err
+}
+
 func (r *notificationRepository) SaveEventReminders(ctx context.Context) ([]uint, error) {
 	var notified []uint
 	err := r.writeDB.WithContext(ctx).Raw(`WITH found AS (
@@ -97,6 +106,8 @@ var itemsSQL = `FROM notifications n
 	LEFT JOIN community_events event ON n.type IN ('community_event_invite', 'community_event_mention') AND event.id = n.reference_id
 	LEFT JOIN communities community ON n.type IN ('community_request', 'community_accepted') AND community.community_id = n.reference_id
 	LEFT JOIN events campus ON campus.id = n.event_id
+	LEFT JOIN reports removed ON removed.id = n.report_id
+	LEFT JOIN violations reason ON reason.id = removed.violation_id
 	WHERE n.recipient_user_id = @v AND (n.event_id IS NOT NULL OR ` + wantsSQL("@v", "actor.user_id") + `) AND CASE n.type
 		WHEN 'event_reminder' THEN campus.status = 'approved'
 			AND EXISTS (SELECT 1 FROM event_participants p WHERE p.event_id = n.event_id AND p.user_id = @v)
@@ -110,6 +121,7 @@ var itemsSQL = `FROM notifications n
 			WHERE q.community_id = n.reference_id AND q.user_id = n.sender_user_id AND q.status = 'PENDING')
 			AND EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = n.reference_id AND cm.user_id = @v AND cm.role = 'ADMIN')
 		WHEN 'follow_accepted' THEN true
+		WHEN 'post_removed' THEN true
 		WHEN 'like' THEN post.thread_id IS NOT NULL AND COALESCE(mine.like_notices, true)
 		ELSE COALESCE(post.thread_id, event.id, community.community_id) IS NOT NULL END`
 
@@ -152,9 +164,9 @@ func (r *notificationRepository) List(ctx context.Context, readerID uint, types 
 			WHEN 'like' THEN post.like_count - 1 - (SELECT count(*) FROM likes l WHERE l.thread_id = n.reference_id AND l.user_id = @v)
 			WHEN 'repost' THEN post.repost_count - 1 - (SELECT count(*) FROM threads p WHERE p.original_thread_id = n.reference_id AND p.type = 'REPOST' AND p.user_id = @v)
 			ELSE 0 END) AS others,
-		post.content AS text,
+		COALESCE(post.content, removed.post_text) AS text,
 		post.thread_id IS NOT NULL AND EXISTS (SELECT 1 FROM thread_media m WHERE m.thread_id = post.thread_id OFFSET 0) AS has_media,
-		COALESCE(event.title, community.name, campus.title) AS title, n.event_id, campus.start_time AS event_start`,
+		COALESCE(event.title, community.name, campus.title, reason.name) AS title, n.event_id, campus.start_time AS event_start`,
 		more+" ORDER BY n.created_at DESC, n.id DESC LIMIT @limit", args...).Scan(&page.Items).Error
 	if err != nil || len(page.Items) <= limit {
 		return page, err

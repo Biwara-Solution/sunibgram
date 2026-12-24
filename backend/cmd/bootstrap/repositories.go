@@ -32,6 +32,7 @@ import (
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	notificationrepoiface "github.com/sunibgram/domain/repository/notification"
 	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
+	overviewrepoiface "github.com/sunibgram/domain/repository/overview"
 	profilefieldchangerepoiface "github.com/sunibgram/domain/repository/profile_field_change"
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
@@ -83,6 +84,7 @@ import (
 	likerepo "github.com/sunibgram/infrastructure/repository/like"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	notificationusermuterepo "github.com/sunibgram/infrastructure/repository/notification_user_mute"
+	overviewrepo "github.com/sunibgram/infrastructure/repository/overview"
 	profilefieldchangerepo "github.com/sunibgram/infrastructure/repository/profile_field_change"
 	reportrepo "github.com/sunibgram/infrastructure/repository/report"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
@@ -129,6 +131,7 @@ type Repositories struct {
 	Category                    categoryrepoiface.ICategoryRepository
 	Violation                   violationrepoiface.IViolationRepository
 	Report                      reportrepoiface.IReportRepository
+	Overview                    overviewrepoiface.IOverviewRepository
 	Community                   communityrepoiface.ICommunityRepository
 	CommunityActionConfirmation communityactionconfirmationrepoiface.ICommunityActionConfirmationRepository
 	CommunityEvent              communityeventrepoiface.ICommunityEventRepository
@@ -185,6 +188,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		Category:                    categoryrepo.NewCategoryRepository(w, r, c),
 		Violation:                   violationrepo.NewViolationRepository(w, r),
 		Report:                      reportrepo.NewReportRepository(w, r),
+		Overview:                    overviewrepo.NewOverviewRepository(r),
 		Community:                   communityrepo.NewCommunityRepository(w, r, c),
 		CommunityActionConfirmation: communityactionconfirmationrepo.NewCommunityActionConfirmationRepository(w, r),
 		CommunityEvent:              communityeventrepo.NewCommunityEventRepository(w, r),

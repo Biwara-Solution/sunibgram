@@ -29,6 +29,7 @@ import (
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
+	overviewctrl "github.com/sunibgram/webapi/controller/overview"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
@@ -74,6 +75,7 @@ type Controllers struct {
 	Category             *categoryctrl.CategoryController
 	Violation            *violationctrl.ViolationController
 	Report               *reportctrl.ReportController
+	Overview             *overviewctrl.OverviewController
 	Community            *communityctrl.CommunityController
 	CommunityEvent       *communityeventctrl.CommunityEventController
 	CommunityMember      *communityctrl.CommunityMemberController
@@ -123,7 +125,8 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Repost:               repostctrl.NewRepostController(svcs.Thread, svcs.ThreadMedia),
 		Category:             categoryctrl.NewCategoryController(svcs.Category),
 		Violation:            violationctrl.NewViolationController(svcs.Violation),
-		Report:               reportctrl.NewReportController(svcs.Report, svcs.UserProfile, posts),
+		Report:               reportctrl.NewReportController(svcs.Report, posts),
+		Overview:             overviewctrl.NewOverviewController(svcs.Overview),
 		Community:            communityctrl.NewCommunityController(svcs.Community, svcs.CommunityRule),
 		CommunityEvent:       communityeventctrl.NewCommunityEventController(svcs.CommunityEvent),
 		CommunityMember:      communityctrl.NewCommunityMemberController(svcs.CommunityMember, svcs.UserProfile),

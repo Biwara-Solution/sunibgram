@@ -34,7 +34,6 @@ func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
 	}
 	r.invalidateUser(uf.UserID)
 	r.invalidateProfileMeta(uf.UserID)
-	r.invalidateReports()
 	return nil
 }
 
@@ -120,7 +119,6 @@ func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	}
 	r.invalidateUser(userID)
 	r.invalidateProfileMeta(userID)
-	r.invalidateReports()
 	return nil
 }
 
@@ -136,13 +134,4 @@ func (r *userFacultyRepository) invalidateProfileMeta(userID uint) {
 		return
 	}
 	r.cache.Delete(context.Background(), userrepo.ProfileMetaKey(userID))
-}
-
-func (r *userFacultyRepository) invalidateReports() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "reports:all")
-	_ = r.cache.DeleteByPatterns(ctx, "reports:id:*")
 }

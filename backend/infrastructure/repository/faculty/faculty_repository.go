@@ -42,7 +42,7 @@ func facultyListKey(page, limit int) string {
 
 func (r *facultyRepository) Save(faculty *facultymodel.Faculty) error {
 	if err := r.writeDB.Create(faculty).Error; err != nil {
-		return err
+		return infrarepoShared.NameError(err)
 	}
 	r.invalidateFacultyList()
 	return nil
@@ -97,27 +97,25 @@ func (r *facultyRepository) FindByID(id uint) (*facultymodel.Faculty, error) {
 func (r *facultyRepository) Update(faculty *facultymodel.Faculty) error {
 	result := r.writeDB.Model(faculty).Where("faculty_id = ?", faculty.FacultyID).
 		UpdateColumn("faculty_name", faculty.FacultyName)
+	if result.Error != nil {
+		return infrarepoShared.NameError(result.Error)
+	}
 	if result.RowsAffected == 0 {
 		return errors.New("faculty not found")
 	}
-	if result.Error != nil {
-		return result.Error
-	}
 	r.invalidateFacultyUpdate(faculty.FacultyID)
-	r.invalidateFacultyAuthorResponses()
 	return nil
 }
 
 func (r *facultyRepository) Delete(id uint) error {
 	result := r.writeDB.Delete(&facultymodel.Faculty{}, "faculty_id = ?", id)
+	if result.Error != nil {
+		return infrarepoShared.NameError(result.Error)
+	}
 	if result.RowsAffected == 0 {
 		return errors.New("faculty not found")
 	}
-	if result.Error != nil {
-		return result.Error
-	}
 	r.invalidateFacultyUpdate(id)
-	r.invalidateFacultyAuthorResponses()
 	return nil
 }
 
@@ -161,13 +159,4 @@ func (r *facultyRepository) invalidateFacultyUpdate(id uint) {
 		"user:meta:*",
 	)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-}
-
-func (r *facultyRepository) invalidateFacultyAuthorResponses() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "reports:all")
-	_ = r.cache.DeleteByPatterns(ctx, "reports:id:*")
 }

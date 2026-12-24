@@ -58,3 +58,7 @@ func (s *CategoryService) Delete(id uuid.UUID) error {
 	}
 	return s.categoryRepo.Delete(id)
 }
+
+func (s *CategoryService) CountCommunities() (map[uuid.UUID]int, error) {
+	return s.categoryRepo.CountCommunities()
+}

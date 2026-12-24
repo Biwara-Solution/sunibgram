@@ -1,6 +1,8 @@
 package reportsvciface
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 
 	reportmodel "github.com/sunibgram/domain/model/report"
@@ -8,11 +10,11 @@ import (
 
 type IReportService interface {
 	Create(reporterID uint, reportedUserID, reportedPostID *uint, violationID uuid.UUID, explanation string) error
-	GetAll() ([]reportmodel.ReportDetail, error)
-	// GetReportedEntities returns reported threads and reported users grouped by
-	// entity (each appears once with its report list). status "" = all statuses.
-	GetReportedEntities(status string) (reportmodel.ReportedEntities, error)
-	GetByID(id uuid.UUID) (*reportmodel.ReportDetail, error)
-	UpdateStatus(id uuid.UUID, status string) error
-	Delete(id uuid.UUID) error
+
+	// For admins of the app.
+	List(status, query string, page, limit int) ([]reportmodel.Item, int64, error)
+	Get(id uuid.UUID) (*reportmodel.Detail, error)
+	SetStatus(id uuid.UUID, adminID uint, status string) error
+	// RemovePost deletes the reported post, closes every open report about it and tells the author.
+	RemovePost(ctx context.Context, id uuid.UUID, adminID uint) error
 }

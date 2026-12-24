@@ -149,6 +149,7 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.TrendingThread,
 		ctrls.TrendReport,
 		ctrls.Schema,
+		ctrls.Overview,
 		c,
 	)
 }

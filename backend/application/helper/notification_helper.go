@@ -49,6 +49,11 @@ func NotifyAboutEvent(service notificationsvciface.INotificationService, kind, e
 	inBackground(func() error { return service.SendAboutEvent(kind, eventID) })
 }
 
+// NotifyPostRemoved tells the author of a reported post that it was removed.
+func NotifyPostRemoved(service notificationsvciface.INotificationService, reportID string) {
+	inBackground(func() error { return service.SendPostRemoved(reportID) })
+}
+
 // NotifyMentioned tells everyone whose @username is in the text. The people in told already got a
 // notice about it.
 func NotifyMentioned(service notificationsvciface.INotificationService, users userrepoiface.IUserRepository, kind string, senderID, referenceID uint, content string, told ...uint) {

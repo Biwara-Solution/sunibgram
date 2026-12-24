@@ -7,6 +7,7 @@ import {
   AtSign,
   BellOff,
   CalendarDays,
+  Flag,
   Heart,
   MessageCircle,
   MoreHorizontal,
@@ -42,6 +43,7 @@ const KINDS: Record<ActivityType, [AppIconType, (item: ActivityItem) => string]>
   event_approved: [CalendarDays, () => 'was approved. People can join it'],
   event_revision: [CalendarDays, () => 'needs changes before people can see it'],
   event_declined: [CalendarDays, () => 'was declined'],
+  post_removed: [Flag, (n) => `Your post was removed: ${n.title}`],
 };
 
 function andOthers(n: number): string {
@@ -59,11 +61,14 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
   const isPost = ['like', 'repost', 'comment', 'mention'].includes(type);
   const event = item.event_id ? `/events/${item.event_id}` : type.startsWith('community_event') ? `/community-events/${id}` : undefined;
   const isOnCampus = !!item.event_id;
+  const isRemoved = type === 'post_removed';
+  // Nobody did these: the row starts with an icon instead of a photo and a name.
+  const isFromApp = isOnCampus || isRemoved;
 
   return (
     <li className={`activity-row${item.is_new ? ' is-new' : ''}`}>
-      <span className={`activity-photo${isOnCampus ? ' is-event' : ''}`}>
-        {isOnCampus ? (
+      <span className={`activity-photo${isFromApp ? ' is-event' : ''}`}>
+        {isFromApp ? (
           <Icon size={22} />
         ) : (
           <>
@@ -76,10 +81,12 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
       </span>
       <div className="activity-text">
         <p>
-          {isOnCampus ? <Link href={event!}>{item.title}</Link> : <Link href={`/profile/${actor.user_id}`}>{actor.username}</Link>} {what(item)}{' '}
+          {isOnCampus && <Link href={event!}>{item.title}</Link>}
+          {!isFromApp && <Link href={`/profile/${actor.user_id}`}>{actor.username}</Link>} {what(item)}{' '}
           <time>{shortTimeAgo(timeAgo(item.created_at))}</time>
           {item.is_new && <b> New</b>}
         </p>
+        {isRemoved && <span className="truncate">{item.text || 'Photo or video'}</span>}
         {isPost && (
           <Link href={`/thread/${id}`} className="activity-open truncate">
             {item.text || (item.has_media ? 'Photo or video' : 'See post')}
@@ -123,7 +130,7 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
         width={230}
         className="activity-more"
         trigger={(props) => (
-          <button {...props} className="icon-button" aria-label={`More about ${isOnCampus ? item.title : actor.username}`}>
+          <button {...props} className="icon-button" aria-label={isRemoved ? 'More about your removed post' : `More about ${isOnCampus ? item.title : actor.username}`}>
             <MoreHorizontal size={20} />
           </button>
         )}
@@ -133,7 +140,7 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
             Remove from list
           </MenuItem>
         )}
-        {!isOnCampus && (
+        {!isFromApp && (
           <MenuItem icon={<VolumeX size={18} />} onSelect={() => act({ kind: 'mute', on: true }, { onSuccess: forgetActor })}>
             Mute {actor.username}
           </MenuItem>

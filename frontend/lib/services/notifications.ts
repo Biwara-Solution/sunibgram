@@ -19,7 +19,8 @@ export type ActivityType =
   | 'event_cancelled'
   | 'event_approved'
   | 'event_revision'
-  | 'event_declined';
+  | 'event_declined'
+  | 'post_removed';
 
 export interface ActivityItem {
   id: number;
@@ -40,7 +41,7 @@ export interface ActivityItem {
   /** Of the post. */
   text?: string;
   has_media?: boolean;
-  /** Of the community or the event. */
+  /** Of the community or the event, or why a post was removed. */
   title?: string;
   /** Set for an event on campus. */
   event_id?: string;

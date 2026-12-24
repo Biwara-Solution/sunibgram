@@ -1,6 +1,8 @@
 package feedbackuc
 
 import (
+	"strings"
+
 	"github.com/google/uuid"
 
 	"github.com/sunibgram/application/helper"
@@ -32,7 +34,7 @@ func (s *FeedbackService) Create(userID uint, fType, body string) (uuid.UUID, er
 	return f.ID, nil
 }
 
-func (s *FeedbackService) List(fType, status string, page, limit int) ([]feedbackmodel.Feedback, int64, error) {
+func (s *FeedbackService) List(fType, status, query string, page, limit int) ([]feedbackmodel.Feedback, int64, error) {
 	if fType != "" {
 		if err := feedbackmodel.ValidateType(fType); err != nil {
 			return nil, 0, err
@@ -44,7 +46,7 @@ func (s *FeedbackService) List(fType, status string, page, limit int) ([]feedbac
 		}
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.repo.FindAll(feedbackrepoiface.ListFilter{Type: fType, Status: status, Page: page, Limit: limit})
+	return s.repo.FindAll(feedbackrepoiface.ListFilter{Type: fType, Status: status, Query: strings.TrimSpace(query), Page: page, Limit: limit})
 }
 
 func (s *FeedbackService) UpdateStatus(id uuid.UUID, status string) error {

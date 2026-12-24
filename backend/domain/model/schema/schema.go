@@ -25,6 +25,7 @@ type Reference struct {
 // Table is a single table with its columns and the FKs that point to it.
 type Table struct {
 	Name         string
+	About        string // what it holds, from COMMENT ON TABLE
 	Columns      []Column
 	ReferencedBy []Reference
 }

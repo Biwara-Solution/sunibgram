@@ -302,8 +302,6 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 		fmt.Sprintf("profile:user:%d", userID),
 		fmt.Sprintf("userfaculty:user:%d", userID),
 	)
-	_ = s.cacheRepo.Delete(ctx, "reports:all")
-	_ = s.cacheRepo.InvalidateReportsID(ctx)
 }
 
 func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofilesvciface.FullProfile, error) {

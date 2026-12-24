@@ -21,6 +21,7 @@ type ReferenceResponse struct {
 
 type TableResponse struct {
 	Name         string              `json:"name"`
+	About        string              `json:"about"`
 	Columns      []ColumnResponse    `json:"columns"`
 	ReferencedBy []ReferenceResponse `json:"referenced_by"`
 }
@@ -34,6 +35,7 @@ func ToSchemaResponse(tables []schemamodel.Table) SchemaResponse {
 	for _, t := range tables {
 		tr := TableResponse{
 			Name:         t.Name,
+			About:        t.About,
 			Columns:      make([]ColumnResponse, 0, len(t.Columns)),
 			ReferencedBy: make([]ReferenceResponse, 0, len(t.ReferencedBy)),
 		}

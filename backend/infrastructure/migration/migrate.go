@@ -111,7 +111,11 @@ func applyFile(ctx context.Context, conn *sql.Conn, name, body string) error {
 }
 
 func seed(db *gorm.DB) {
-	for _, name := range []string{"user", "lecturer", "admin"} {
+	names := []string{rolemodel.DefaultRoleName, rolemodel.RoleAdmin}
+	if db.Take(&rolemodel.Role{}).Error != nil { // a new database
+		names = []string{rolemodel.DefaultRoleName, "lecturer", rolemodel.RoleAdmin}
+	}
+	for _, name := range names {
 		db.Where(rolemodel.Role{Name: name}).FirstOrCreate(&rolemodel.Role{}, rolemodel.Role{Name: name})
 	}
 	seeder.SeedCategory(db)

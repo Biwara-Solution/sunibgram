@@ -31,6 +31,7 @@ import (
 	likeuc "github.com/sunibgram/application/usecase/like"
 	notificationuc "github.com/sunibgram/application/usecase/notification"
 	notificationusermuteuc "github.com/sunibgram/application/usecase/notification_user_mute"
+	overviewuc "github.com/sunibgram/application/usecase/overview"
 	reportuc "github.com/sunibgram/application/usecase/report"
 	roleuc "github.com/sunibgram/application/usecase/role"
 	schemauc "github.com/sunibgram/application/usecase/schema"
@@ -79,6 +80,7 @@ import (
 	likesvciface "github.com/sunibgram/domain/service/like"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	notificationusermutesvciface "github.com/sunibgram/domain/service/notification_user_mute"
+	overviewsvciface "github.com/sunibgram/domain/service/overview"
 	reportsvciface "github.com/sunibgram/domain/service/report"
 	rolesvciface "github.com/sunibgram/domain/service/role"
 	schemasvciface "github.com/sunibgram/domain/service/schema"
@@ -124,6 +126,7 @@ type Services struct {
 	Category                    categorysvciface.ICategoryService
 	Violation                   violationsvciface.IViolationService
 	Report                      reportsvciface.IReportService
+	Overview                    overviewsvciface.IOverviewService
 	Community                   communitysvciface.ICommunityService
 	CommunityActionConfirmation communityactionconfirmationsvciface.ICommunityActionConfirmationService
 	CommunityEvent              communityeventsvciface.ICommunityEventService
@@ -190,7 +193,8 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		ThreadPin:                   threadpinuc.NewThreadPinService(repos.ThreadPin, repos.Thread),
 		Category:                    categoryuc.NewCategoryService(repos.Category),
 		Violation:                   violationuc.NewViolationService(repos.Violation),
-		Report:                      reportuc.NewReportService(repos.Report, repos.Violation, repos.User, repos.Thread, profile, repos.Cache),
+		Report:                      reportuc.NewReportService(repos.Report, repos.Violation, repos.User, repos.Thread, notification),
+		Overview:                    overviewuc.NewOverviewService(repos.Overview),
 		Community:                   communityuc.NewCommunityService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.User, repos.Category, repos.CommunityRule, ext.Storage, communityActionConfirmation),
 		CommunityActionConfirmation: communityActionConfirmation,
 		CommunityEvent:              communityeventuc.NewCommunityEventService(repos.CommunityEvent, repos.CommunityMember, repos.Community, repos.User, repos.Follow, ext.Storage, notification),
