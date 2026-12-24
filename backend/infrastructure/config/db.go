@@ -1,13 +1,17 @@
 package config
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"os"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -60,9 +64,8 @@ func newPostgres(role string) *gorm.DB {
 	sslmode := os.Getenv("DB_SSLMODE")
 
 	// jit=off: compiling the privacy rules of a list took seconds, running them takes milliseconds.
-	// force_custom_plan: a plan that ignores the values reads 136,000 posts for a common search word.
 	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s statement_timeout=%d idle_in_transaction_session_timeout=30000 jit=off plan_cache_mode=force_custom_plan",
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s statement_timeout=%d idle_in_transaction_session_timeout=30000 jit=off",
 		host, port, user, pass, name, sslmode, statementTimeout.Milliseconds(),
 	)
 
@@ -87,6 +90,30 @@ func newPostgres(role string) *gorm.DB {
 	sqlDB.SetMaxIdleConns(conns)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+	pool := searchPool{sqlDB}
+	db.ConnPool, db.Statement.ConnPool = pool, pool
 
 	return db
+}
+
+// searchPool lets Postgres reuse its plan of a query, except for a search by words: a plan that does
+// not know the word reads 136,000 posts for a common one. Planning every query again cost the database
+// more time than running most of them.
+type searchPool struct{ *sql.DB }
+
+func (p searchPool) GetDBConn() (*sql.DB, error) { return p.DB, nil }
+
+func (p searchPool) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return p.DB.QueryContext(ctx, query, planArgs(query, args)...)
+}
+
+func (p searchPool) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return p.DB.QueryRowContext(ctx, query, planArgs(query, args)...)
+}
+
+func planArgs(query string, args []any) []any {
+	if strings.Contains(query, "ILIKE") || strings.Contains(query, "~*") {
+		return append([]any{pgx.QueryExecModeCacheDescribe}, args...) // no named statement, so no kept plan
+	}
+	return args
 }
