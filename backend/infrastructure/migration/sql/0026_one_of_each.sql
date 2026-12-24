@@ -1,6 +1,9 @@
 -- The app checked these before it saved, so two requests at the same moment both got through.
 
 -- "Hana" and "hana" are one username: a mention finds people without looking at capitals.
+-- The later account gets its number behind the name.
+UPDATE users u SET user_name = left(u.user_name, 15) || '_' || u.user_id
+    WHERE EXISTS (SELECT 1 FROM users o WHERE lower(o.user_name) = lower(u.user_name) AND o.user_id < u.user_id);
 DROP INDEX idx_users_user_name;
 CREATE UNIQUE INDEX idx_users_user_name ON users (lower(user_name));
 
