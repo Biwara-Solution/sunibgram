@@ -48,28 +48,6 @@ export interface PollResponse {
   options: PollOptionResponse[];
 }
 
-export interface ThreadResponse {
-  thread_id: number;
-  user_id: number;
-  username: string;
-  content: string;
-  parent_id: number | null;
-  root_id: number | null;
-  media: ThreadMediaResponse[];
-  poll?: PollResponse;
-  like_count: number;
-  repost_count: number;
-  bookmark_count: number;
-  comment_count: number;
-  reposted_at?: FormattedTime;
-  reposted_by_id?: number;
-  reposted_by_username?: string;
-  reposted_by_name?: string;
-  created_at: FormattedTime;
-  updated_at: FormattedTime;
-  reply_permission?: string;
-}
-
 export interface FeedAuthorFaculty {
   faculty_id: number;
   faculty_name: string;

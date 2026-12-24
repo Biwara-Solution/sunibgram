@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -248,14 +246,4 @@ func (r *ThreadPollRepository) CastVote(pollID, threadID, optionID, userID uint)
 		}
 	}
 	return nil
-}
-
-// parsePollIDFromKey unused helper kept for future debug; intentionally simple.
-func parsePollIDFromKey(key string) (uint, error) {
-	parts := strings.Split(key, ":")
-	if len(parts) < 2 {
-		return 0, errors.New("invalid key")
-	}
-	v, err := strconv.ParseUint(parts[1], 10, 64)
-	return uint(v), err
 }

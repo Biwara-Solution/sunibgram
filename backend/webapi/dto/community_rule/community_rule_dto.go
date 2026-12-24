@@ -2,11 +2,6 @@ package communityruledto
 
 import utils "github.com/sunibgram/webapi/dto/_shared"
 
-type CommunityRuleRequest struct {
-	OrderNum int    `json:"order_num"`
-	Text     string `json:"text"`
-}
-
 type CommunityRuleResponse struct {
 	ID          uint                `json:"id"`
 	CommunityID uint                `json:"community_id"`

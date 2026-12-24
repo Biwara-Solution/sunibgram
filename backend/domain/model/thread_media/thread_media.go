@@ -64,8 +64,3 @@ type ThreadMedia struct {
 	Height     int
 	CreatedAt  time.Time
 }
-
-type CommunityThreadMedia struct {
-	ThreadID uint
-	Media    []ThreadMedia
-}

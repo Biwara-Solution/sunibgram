@@ -61,10 +61,3 @@ type OnboardingStatusResponse struct {
 	RequiredFollows int `json:"required_follows"`
 	FollowingCount  int `json:"following_count"`
 }
-
-type UpdateProfileRequest struct {
-	Name         string `json:"name,omitempty"`
-	Username     string `json:"username,omitempty"`
-	BirthdayDate string `json:"birthday_date,omitempty"`
-	Bio          string `json:"bio,omitempty"`
-}

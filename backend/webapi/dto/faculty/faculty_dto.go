@@ -12,11 +12,6 @@ type UpdateFacultyRequest struct {
 	FacultyName string `json:"faculty_name"`
 }
 
-type AssignUserFacultyRequest struct {
-	UserID    uint `json:"user_id"`
-	FacultyID uint `json:"faculty_id"`
-}
-
 type FacultyResponse struct {
 	FacultyID   uint   `json:"faculty_id"`
 	FacultyName string `json:"faculty_name"`

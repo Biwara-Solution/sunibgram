@@ -29,12 +29,6 @@ type VotePollRequest struct {
 	OptionID uint `json:"option_id"`
 }
 
-type CreatePollDTO struct {
-	Question        string
-	Labels          []string
-	DurationSeconds int
-}
-
 func BuildPollResponse(poll *threadpollmodel.ThreadPoll, votedOptionID *uint, urlFn func(object string) string) *PollResponse {
 	if poll == nil {
 		return nil

@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	threadmodel "github.com/sunibgram/domain/model/thread"
@@ -39,4 +40,12 @@ type Chat struct {
 	EditedAt       *time.Time
 	DeletedAt      *time.Time
 	CreatedAt      time.Time
+}
+
+// ValidateMessage takes a message without the spaces around it.
+func ValidateMessage(message string) error {
+	if utf8.RuneCountInString(message) > 5000 {
+		return errors.New("message must be 5000 characters or less")
+	}
+	return nil
 }

@@ -48,14 +48,6 @@ type RefreshResponse struct {
 	SID         string `json:"sid"`
 }
 
-type UserData struct {
-	UserID   uint   `json:"user_id"`
-	Name     string `json:"name"`
-	UserName string `json:"username"`
-	Email    string `json:"email"`
-	RoleID   uint   `json:"role_id"`
-}
-
 type ErrorResponse struct {
 	Message string `json:"message"`
 }

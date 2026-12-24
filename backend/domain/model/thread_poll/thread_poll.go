@@ -8,7 +8,6 @@ import (
 	"time"
 
 	mediamodel "github.com/sunibgram/domain/model/media"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
 const (
@@ -100,11 +99,4 @@ func ValidatePollImage(header *multipart.FileHeader, file multipart.File) error 
 		return err
 	}
 	return mediamodel.ValidateImageFile(file)
-}
-
-func ValidatePollAllowed(threadType threadmodel.ThreadType) error {
-	if threadType != threadmodel.ThreadTypePost {
-		return errors.New("polls are only allowed on post-type threads")
-	}
-	return nil
 }

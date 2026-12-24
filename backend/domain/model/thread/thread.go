@@ -1,7 +1,9 @@
 package threadmodel
 
 import (
+	"errors"
 	"time"
+	"unicode/utf8"
 
 	communitymodel "github.com/sunibgram/domain/model/community"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -89,4 +91,12 @@ func (t *Thread) Shown() *Thread {
 		return t.OriginalThread
 	}
 	return t
+}
+
+// ValidateContent takes a text without the spaces around it.
+func ValidateContent(content string) error {
+	if utf8.RuneCountInString(content) > 500 {
+		return errors.New("content must be 500 characters or less")
+	}
+	return nil
 }

@@ -117,18 +117,8 @@ type CreateGroupChatRoomRequest struct {
 	MemberIDs   []uint  `json:"member_ids"`
 }
 
-type UpdateGroupChatRoomRequest struct {
-	Name        string  `json:"name"`
-	Description *string `json:"description,omitempty"`
-}
-
 type AddGroupMemberRequest struct {
 	UserIDs []uint `json:"user_ids"`
-}
-
-type SendMessageRequest struct {
-	Message   *string `json:"message"`
-	ReplyToID *uint   `json:"reply_to_id,omitempty"`
 }
 
 type AddReactionRequest struct {

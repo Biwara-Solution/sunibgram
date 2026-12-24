@@ -252,13 +252,6 @@ func (r *UserRepository) CompleteOnboarding(userID uint) error {
 	return nil
 }
 
-func (r *UserRepository) invalidateProfileMeta(userID uint) {
-	if r.cache == nil {
-		return
-	}
-	r.cache.Forget(context.Background(), cacherepoiface.FacultyNameKey(userID))
-}
-
 func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
 	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache, "user_id = ?", userID)
 }

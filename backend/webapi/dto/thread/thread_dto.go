@@ -16,11 +16,6 @@ type MentionUserResponse struct {
 	IsFollowing bool   `json:"is_following"`
 }
 
-type UpdateThreadRequest struct {
-	Content string  `json:"content"`
-	EventID *string `json:"event_id"`
-}
-
 type UpdateReplyPermissionRequest struct {
 	ReplyPermission string `json:"reply_permission"`
 }
@@ -44,18 +39,6 @@ type ThreadResponse struct {
 	RepostedAt      *utils.FormattedTime                 `json:"reposted_at,omitempty"`
 	CreatedAt       utils.FormattedTime                  `json:"created_at"`
 	UpdatedAt       utils.FormattedTime                  `json:"updated_at"`
-}
-
-type PaginatedThreadsResponse struct {
-	Data  []ThreadResponse `json:"data"`
-	Total int64            `json:"total"`
-	Page  int              `json:"page"`
-	Limit int              `json:"limit"`
-}
-
-type ReplyResponse struct {
-	Parent *ThreadResponse `json:"parent,omitempty"`
-	Reply  ThreadResponse  `json:"reply"`
 }
 
 type FeedAuthorFaculty struct {

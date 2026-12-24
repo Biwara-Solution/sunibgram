@@ -45,7 +45,6 @@ export const Trash2 = draw(<path d="M4.5 7h15M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13"/>
 export const ChevronRight = draw(<path d="m9.5 6 6 6-6 6"/>);
 export const ChevronDown = draw(<path d="m6 9.5 6 6 6-6"/>);
 export const ChevronLeft = draw(<path d="m14.5 6-6 6 6 6"/>);
-export const LoaderCircle = draw(<path d="M12 3.8A8.2 8.2 0 1 1 3.8 12"/>);
 export const Pencil = draw(<path d="M4.5 19.5v-4L15.5 4.5l4 4-11 11Z"/>);
 export const SquarePen = Pencil;
 export const Send = draw(<path d="M4 12 20 4.5 15.5 20l-3.7-6.3Z"/>);
@@ -78,7 +77,6 @@ export const AlertTriangle = draw(<path d="M12 4 3 20h18ZM12 10v4.5M12 17v.5"/>)
 export const BookOpen = draw(<path d="M6 3.5h8l4 4V20.5H6ZM14 3.5v4h4"/>);
 export const FileText = BookOpen;
 export const User = draw(<><circle cx="12" cy="8" r="3.9"/><path d="M4.5 20.5c.7-4.2 3.6-6.2 7.5-6.2s6.8 2 7.5 6.2"/></>);
-export const Film = draw(<path d="M3.5 6.5h11.5v11H3.5ZM15 11l5.5-3.5v9L15 13"/>);
 export const Bug = draw(<path d="M8 9.5h8V15a4 4 0 0 1-8 0ZM9.5 9.5V8a2.5 2.5 0 0 1 5 0v1.5M3.8 12.5H8M16 12.5h4.2M4.8 19 8.3 16.5M15.7 16.5 19.2 19M5 7l3 2.5M19 7l-3 2.5"/>);
 export const Link2 = draw(<path d="M10 14 14 10M8.5 11 5.8 13.7a3.2 3.2 0 0 0 4.5 4.5L13 15.5M11 8.5l2.7-2.7a3.2 3.2 0 0 1 4.5 4.5L15.5 13"/>);
 export const Camera = draw(<><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20V19H4Z"/><circle cx="12" cy="13" r="3.2"/></>);

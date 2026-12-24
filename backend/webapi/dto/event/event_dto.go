@@ -90,9 +90,3 @@ type PaginatedEventsForAdmin struct {
 	Data []EventResponse    `json:"data"`
 	Meta threaddto.FeedMeta `json:"meta"`
 }
-
-type EventMiniResponse struct {
-	ID        string `json:"id"`
-	Title     string `json:"title"`
-	BannerURL string `json:"banner_url,omitempty"`
-}
