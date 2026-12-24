@@ -1,19 +1,22 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Share2 } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
-import { ShareModal } from '@/components/share/ShareModal';
 import { useThreadActions } from '@/hooks/useThreadActions';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { shortCount } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore } from '@/stores/composeStore';
-import { MessageReply } from './MessageReply';
-import { SaveToCollection } from './SaveToCollection';
+
+// Windows that open later. The feed does not wait for their code.
+const ShareModal = dynamic(() => import('@/components/share/ShareModal').then((m) => m.ShareModal), { ssr: false });
+const MessageReply = dynamic(() => import('./MessageReply').then((m) => m.MessageReply), { ssr: false });
+const SaveToCollection = dynamic(() => import('./SaveToCollection').then((m) => m.SaveToCollection), { ssr: false });
 
 function Count({ n }: { n: number }) {
   return n > 0 && <span>{shortCount(n)}</span>;

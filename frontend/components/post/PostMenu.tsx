@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -17,8 +18,9 @@ import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
-import { ReplyRule } from './ReplyRule';
-import { ReportWindow } from './ReportWindow';
+
+const ReplyRule = dynamic(() => import('./ReplyRule').then((m) => m.ReplyRule), { ssr: false });
+const ReportWindow = dynamic(() => import('./ReportWindow').then((m) => m.ReportWindow), { ssr: false });
 
 function whyText({ reason, author, community }: ThreadItem): string {
   switch (reason?.kind) {
