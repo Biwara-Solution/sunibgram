@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Logo } from '@/components/ui/Logo';
@@ -42,11 +42,15 @@ export function AuthGuard({ children }: AuthGuardProps) {
     };
   }, []);
 
+  const wasIn = useRef(false);
   useEffect(() => {
-    if (initialized && !isAuthenticated) {
-      queryClient.clear();
-      router.replace('/login');
-    }
+    if (isAuthenticated) wasIn.current = true;
+    if (!initialized || isAuthenticated) return;
+    queryClient.clear();
+    // After logging in they come back here, unless they logged out themselves.
+    const { pathname, search, hash } = window.location;
+    const left = wasIn.current && !useAuthStore.getState().ended;
+    router.replace(left || pathname === '/' ? '/login' : `/login?next=${encodeURIComponent(pathname + search + hash)}`);
   }, [initialized, isAuthenticated, queryClient, router]);
 
   if (!initialized || !isAuthenticated) {

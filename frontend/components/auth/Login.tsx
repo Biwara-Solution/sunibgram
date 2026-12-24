@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { FieldProblem, problemProps } from '@/components/shared/FieldProblem';
 import { AlertTriangle } from '@/components/ui/icons';
 import { ApiError } from '@/lib/api';
+import { nextPage } from '@/lib/auth/nextPage';
 import { startSession } from '@/lib/auth/session';
 import { errorText } from '@/lib/errorText';
 import { login } from '@/lib/services/auth';
@@ -46,7 +47,7 @@ export function Login() {
     onSuccess: (kept) => {
       if (kept) toast('Welcome back. Your account will not be deleted.');
       queryClient.clear(); // nothing of an earlier person may stay
-      router.replace('/');
+      router.replace(nextPage(new URLSearchParams(window.location.search).get('next')));
     },
   });
 
