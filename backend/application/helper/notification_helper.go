@@ -42,21 +42,33 @@ func FinishNotices(longest time.Duration) {
 	}
 }
 
+// How long to wait before each new try. A notice is saved in one step, so nobody gets it twice.
+var tryAgainAfter = []time.Duration{time.Second, 5 * time.Second, 30 * time.Second}
+
 func inBackground(send func() error) {
 	unsent.Add(1)
 	go func() {
 		defer unsent.Done()
-		notices <- struct{}{}
-		defer func() {
-			<-notices
-			if r := recover(); r != nil {
-				log.Printf("notification panic: %v", r)
+		for _, wait := range append(tryAgainAfter, 0) {
+			err := tryOnce(send)
+			if err == nil {
+				return
 			}
-		}()
-		if err := send(); err != nil {
 			log.Printf("notification not saved: %v", err)
+			time.Sleep(wait)
 		}
 	}()
+}
+
+func tryOnce(send func() error) (err error) {
+	notices <- struct{}{}
+	defer func() {
+		<-notices
+		if r := recover(); r != nil {
+			log.Printf("notification panic: %v", r)
+		}
+	}()
+	return send()
 }
 
 // Notify saves a notice after the request was answered.
