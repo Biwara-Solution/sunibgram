@@ -73,6 +73,10 @@ func (s *ReportService) Create(reporterID uint, reportedUserID, reportedPostID *
 			return errors.New("reported user not found")
 		}
 	}
+	// A second report about the same thing tells the admins nothing new.
+	if open, err := s.reportRepo.IsOpen(report); err != nil || open {
+		return err
+	}
 	return s.reportRepo.Save(report)
 }
 

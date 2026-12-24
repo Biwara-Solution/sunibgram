@@ -51,7 +51,9 @@ func TestReports(t *testing.T) {
 	id := func(n uint) *uint { return &n }
 	must(service.Create(4, nil, id(11), spam.ID, "same link"))
 	must(service.Create(5, nil, id(11), spam.ID, ""))
+	must(service.Create(5, nil, id(11), spam.ID, "again, does not count"))
 	must(service.Create(4, id(2), nil, spam.ID, ""))
+	must(service.Create(4, id(2), nil, spam.ID, "again, does not count"))
 	must(service.Create(4, nil, id(20), spam.ID, ""))
 
 	list := func(status, query string) string {

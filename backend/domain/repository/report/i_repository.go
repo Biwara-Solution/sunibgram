@@ -8,6 +8,8 @@ import (
 
 type IReportRepository interface {
 	Save(report *reportmodel.Report) error
+	// IsOpen says whether this person already has a waiting report about the same post or person.
+	IsOpen(report *reportmodel.Report) (bool, error)
 	// List has the waiting reports first, from the oldest, and then the closed ones from the newest.
 	List(status, query string, page, limit int) ([]reportmodel.Item, int64, error)
 	FindItem(id uuid.UUID) (*reportmodel.Item, error)

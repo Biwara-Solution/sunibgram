@@ -24,6 +24,18 @@ func (r *reportRepository) Save(report *reportmodel.Report) error {
 	return r.writeDB.Create(report).Error
 }
 
+func (r *reportRepository) IsOpen(report *reportmodel.Report) (bool, error) {
+	q := r.writeDB.Model(&reportmodel.Report{}).Where("reporter_id = ? AND status = ?", report.ReporterID, reportmodel.ReportStatusPending)
+	if report.ReportedPostID != nil {
+		q = q.Where("reported_post_id = ?", *report.ReportedPostID)
+	} else {
+		q = q.Where("about = ? AND reported_user_id = ?", reportmodel.AboutPerson, report.ReportedUserID)
+	}
+	var n int64
+	err := q.Count(&n).Error
+	return n > 0, err
+}
+
 func items(db *gorm.DB) *gorm.DB {
 	return db.Table("reports").
 		Joins("JOIN violations ON violations.id = reports.violation_id").
