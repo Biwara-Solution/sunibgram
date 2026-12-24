@@ -46,7 +46,7 @@ use crate::{
         live::Live,
         mail::Mail,
     },
-    seed,
+    messages, seed,
 };
 
 /// How long a stopping server waits for requests, and then for notices and emails.
@@ -185,7 +185,10 @@ pub fn router(app: &App) -> Router {
         }))
         .layer(from_fn_with_state(numbers, Numbers::count));
 
-    let router = Router::new().nest("/api", api).route("/health", get(health).with_state(app.clone()));
+    let router = Router::new()
+        .nest("/api", api)
+        .merge(messages::socket::routes().with_state(app.clone()))
+        .route("/health", get(health).with_state(app.clone()));
     website(router, &app.config.web_dir)
         .layer(CompressionLayer::new())
         .layer(fixed(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
