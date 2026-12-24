@@ -151,7 +151,7 @@ func (c *FeedbackController) Crash(ctx *fiber.Ctx) error {
 		return nil
 	}
 	var req feedbackdto.CrashRequest
-	if err := ctx.BodyParser(&req); err != nil || len(req.Message) > 1200 || len(req.Stack) > 4000 || len(req.Page) > 300 {
+	if err := ctx.BodyParser(&req); err != nil || req.Message == "" || len(req.Message) > 1200 || len(req.Stack) > 4000 || len(req.Page) > 300 {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 	if err := c.crashes.Allow(strconv.FormatUint(uint64(claims.UserID), 10)); err != nil {
