@@ -11,7 +11,7 @@ import { PhotoStage } from '@/components/ui/PhotoStage';
 import { clock } from '@/lib/chatText';
 import { decodeMentionsForEditing } from '@/lib/mentions';
 import type { ChatMessage, ChatReplyInfo, SharedThreadEmbed } from '@/lib/services/chat';
-import { parseTime } from '@/lib/utils';
+import { nameOf, parseTime } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { VoiceNote } from './VoiceNote';
 
@@ -89,7 +89,7 @@ export const Message = memo(function Message({
   };
   const letGo = () => clearTimeout(hold.current);
 
-  const quoteLine = quote && `${quote.sender.username}: ${quoteText(quote)}`;
+  const quoteLine = quote && `${nameOf(quote.sender.username)}: ${quoteText(quote)}`;
   const files = media.filter((m) => !m.media_type.startsWith('image/'));
   const hasBubble = deleted || !!quote || !!text || !!post || files.some((m) => m.media_type.startsWith('audio/'));
 
@@ -100,7 +100,7 @@ export const Message = memo(function Message({
       className={`message${mine ? ' is-mine' : ''}${first ? ' is-first' : ''}`}
       title={time}
     >
-      {named && <p className="message-name">{sender.username}</p>}
+      {named && <p className="message-name">{nameOf(sender.username)}</p>}
       <div className="message-row">
         <div
           className="message-body"
@@ -116,7 +116,7 @@ export const Message = memo(function Message({
           onPointerCancel={letGo}
           onPointerMove={letGo}
         >
-          {images.length > 0 && <Photos urls={images} sender={sender.username} />}
+          {images.length > 0 && <Photos urls={images} sender={nameOf(sender.username)} />}
           {files
             .filter((m) => m.media_type.startsWith('video/'))
             .map((m) => (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { EventFact, EventPageLoading, EventTop } from '@/components/events/EventTop';
+import { EventFact, EventPageLoading, EventTop, PersonLink } from '@/components/events/EventTop';
 import { Page } from '@/components/layout/Page';
 import { Avatar } from '@/components/shared/Avatar';
 import { AlertTriangle, Link2, Lock, MoreHorizontal, Pencil, Trash2, Users } from '@/components/ui/icons';
@@ -103,9 +103,7 @@ function Open({ event }: { event: CommunityEvent }) {
                 , by{' '}
               </>
             )}
-            <Link href={`/profile/${by.user_id}`} className="link">
-              {by.username}
-            </Link>
+            <PersonLink id={by.user_id} name={by.username} />
           </>
         }
         notice={

@@ -36,8 +36,7 @@ export default function TermsPage() {
         details. If you suspect someone else has accessed your account, change your password and let us know.
       </p>
       <p>
-        You can edit your profile and change your password at any time. To delete your account, write to{' '}
-        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
+        You can edit your profile, change your password and delete your account at any time in Settings.
       </p>
 
       <h2 id="your-content">Your content</h2>
@@ -96,7 +95,7 @@ export default function TermsPage() {
 
       <h2 id="termination">Termination</h2>
       <p>
-        You can ask us to delete your account at any time. We can suspend or terminate your access if you break these
+        You can delete your account in Settings at any time. We can suspend or terminate your access if you break these
         terms, if your eligibility changes (for example, you are no longer a BINUS student), or if we&apos;re required
         to do so by law.
       </p>

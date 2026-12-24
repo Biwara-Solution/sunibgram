@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
 import type { UserProfile } from '@/lib/services/profile';
 import { useAuthStore } from '@/stores/authStore';
+import { DeleteAccount } from './DeleteAccount';
 import { Loaded } from './Loaded';
 
 export function AccountSettings() {
@@ -19,6 +20,7 @@ export function AccountSettings() {
   return (
     <Page title="Account" back="/settings">
       <Loaded query={profile}>{(me) => <AccountForm profile={me} />}</Loaded>
+      <DeleteAccount />
     </Page>
   );
 }

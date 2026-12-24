@@ -90,6 +90,6 @@ export const api = {
       token,
     }),
 
-  delete: <T>(path: string, token?: string) =>
-    request<T>(path, { method: 'DELETE', token }),
+  delete: <T>(path: string, token?: string, body?: unknown) =>
+    request<T>(path, { method: 'DELETE', body: JSON.stringify(body), token }),
 };

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { FieldProblem, problemProps } from '@/components/shared/FieldProblem';
 import { AlertTriangle } from '@/components/ui/icons';
@@ -37,8 +38,13 @@ export function Login() {
   } = useForm({ resolver: zodResolver(fields), mode: 'onTouched' });
 
   const enter = useMutation({
-    mutationFn: async (values: z.infer<typeof fields>) => startSession(await login(values)),
-    onSuccess: () => {
+    mutationFn: async (values: z.infer<typeof fields>) => {
+      const session = await login(values);
+      await startSession(session);
+      return session.kept;
+    },
+    onSuccess: (kept) => {
+      if (kept) toast('Welcome back. Your account will not be deleted.');
       queryClient.clear(); // nothing of an earlier person may stay
       router.replace('/');
     },

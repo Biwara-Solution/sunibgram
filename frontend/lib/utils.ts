@@ -65,3 +65,6 @@ export function timeAgo(dateStr: string): string {
   if (weeks < 5) return `${weeks}w ago`;
   return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+/** The server sends no name for someone who deleted their account. */
+export const nameOf = (username?: string | null) => username || 'Deleted account';

@@ -10,6 +10,7 @@ import { canRecord, useRecorder } from '@/hooks/chat/useRecorder';
 import { errorText } from '@/lib/errorText';
 import { sendTyping } from '@/lib/liveSocket';
 import type { ChatMessage } from '@/lib/services/chat';
+import { nameOf } from '@/lib/utils';
 import { quoteText } from './Message';
 import { minutes } from './VoiceNote';
 
@@ -155,7 +156,7 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
           <p className="truncate">
             {editing
               ? 'Editing your message'
-              : `Replying to ${working.message.sender.username}: ${quoteText(working.message)}`}
+              : `Replying to ${nameOf(working.message.sender.username)}: ${quoteText(working.message)}`}
           </p>
           <button
             type="button"

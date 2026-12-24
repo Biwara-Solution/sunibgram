@@ -1,4 +1,5 @@
 import type { ChatRoom, LastMessagePreview } from './services/chat';
+import { nameOf } from './utils';
 
 const DAY = 86_400_000;
 const format = (date: Date, options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('en-GB', options);
@@ -38,11 +39,11 @@ export function thingIn(m: Pick<LastMessagePreview, 'gif_url' | 'media_type' | '
   return 'a photo';
 }
 
-export const roomName = (room: ChatRoom) => (room.type === 'group' ? room.name : room.other_user?.username) || 'Deleted account';
+export const roomName = (room: ChatRoom) => nameOf(room.type === 'group' ? room.name : room.other_user?.username);
 
 export function lastLine({ type, last_message: last }: ChatRoom, myId?: number): string {
   if (!last) return 'No messages yet';
-  const who = last.sender_id === myId ? 'You' : type === 'group' ? last.sender_username : '';
+  const who = last.sender_id === myId ? 'You' : type === 'group' ? nameOf(last.sender_username) : '';
   if (last.message) return who ? `${who}: ${last.message}` : last.message;
   return who ? `${who} sent ${thingIn(last)}` : `Sent ${thingIn(last)}`;
 }

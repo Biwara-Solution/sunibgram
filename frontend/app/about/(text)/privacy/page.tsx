@@ -98,8 +98,7 @@ export default function PrivacyPage() {
         <li><b>Unsend messages</b> to remove them from a conversation for everyone.</li>
         <li><b>Switch to a private account</b> so new followers need your approval.</li>
         <li>
-          <b>Delete your account</b>. There is no button for this yet, so write to{' '}
-          <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
+          <b>Delete your account</b> in Settings, under Account. It is hidden at once and deleted after 30 days.
         </li>
       </ul>
       <p>

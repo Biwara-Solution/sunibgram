@@ -22,6 +22,7 @@ const TEXTS: Record<string, string> = {
   'take the admin role first': 'They are an admin now. Take the admin role first.',
   'ban not found': 'Another admin already lifted this ban.',
   'invitee is banned from this community': 'Someone you invited is banned here.',
+  'you are the only admin of the app': 'You are the only admin of Sunibgram. Make someone else an admin first.',
   'you are the only admin': 'You are the only admin. Make someone else an admin first.',
   'member not found': 'They already left.',
   'maximum of 3 pinned communities reached': 'You can keep 3 communities on top.',

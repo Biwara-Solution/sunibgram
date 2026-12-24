@@ -10,10 +10,11 @@ export function useLogout() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return async () => {
+  /** Pass true when the server has ended the session already. */
+  return async (isEnded = false) => {
     const { token, logout } = useAuthStore.getState();
     // Leaving must work without internet too, so a failed request does not stop it.
-    if (token) await logoutRequest(token).catch(() => {});
+    if (token && !isEnded) await logoutRequest(token).catch(() => {});
     await fetch('/auth/clear-session', { method: 'POST' }).catch(() => {});
     logout();
     queryClient.clear();

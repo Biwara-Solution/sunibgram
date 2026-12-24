@@ -1,8 +1,10 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CalendarDays, FileText, MapPin } from '@/components/ui/icons';
 import { PostText } from '@/components/post/PostParts';
 import { whenLines } from '@/lib/eventTime';
 import { photoSizes } from '@/lib/photo';
+import { nameOf } from '@/lib/utils';
 
 interface EventRowProps {
   icon: ReactNode;
@@ -22,6 +24,16 @@ export function EventFact({ icon, title, text, action }: EventRowProps) {
       </p>
       {action}
     </div>
+  );
+}
+
+/** Who made an event. An account that is gone has no profile to open. */
+export function PersonLink({ id, name }: { id: number; name: string }) {
+  if (!name) return nameOf(name);
+  return (
+    <Link href={`/profile/${id}`} className="link">
+      {name}
+    </Link>
   );
 }
 

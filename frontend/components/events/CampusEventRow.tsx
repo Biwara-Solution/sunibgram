@@ -2,6 +2,7 @@
 
 import { isOver } from '@/lib/eventTime';
 import type { EventItem, EventStatus } from '@/lib/services/events';
+import { nameOf } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { EventRow } from './EventRow';
 import { JoinButton } from './JoinButton';
@@ -32,7 +33,7 @@ export function CampusEventRow({ event }: { event: EventItem }) {
         ) : isMine ? (
           `Your event, ${going ?? 0} going`
         ) : (
-          `${organiser.username}, ${isCancelled ? type : over ? `${type}, over` : type}`
+          `${nameOf(organiser.username)}, ${isCancelled ? type : over ? `${type}, over` : type}`
         )
       }
       action={!isMine && !isCancelled && !over && <JoinButton event={event} className="is-small" />}

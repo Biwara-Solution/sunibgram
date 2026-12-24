@@ -55,7 +55,10 @@ export default function HelpPage() {
       <p>Open the menu of the post or the profile and choose Report. An admin reads it. The person is not told who sent it.</p>
 
       <h2>Can I delete my account?</h2>
-      <p>There is no button for it yet. Write to us from your BINUS email.</p>
+      <p>
+        Yes, in Settings, under Account. Nobody can see your account from then on, and after 30 days it is deleted for good.
+        Log in before that to keep it.
+      </p>
     </>
   );
 }

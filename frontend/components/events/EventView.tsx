@@ -19,7 +19,7 @@ import { dayMonth, isOver } from '@/lib/eventTime';
 import type { EventDetail } from '@/lib/services/events';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore } from '@/stores/composeStore';
-import { EventFact, EventPageLoading, EventTop } from './EventTop';
+import { EventFact, EventPageLoading, EventTop, PersonLink } from './EventTop';
 import { JoinButton } from './JoinButton';
 
 const EventForm = dynamic(() => import('./EventForm').then((m) => m.EventForm), { ssr: false });
@@ -98,9 +98,7 @@ function Open({ event }: { event: EventDetail }) {
         by={
           <>
             {type === 'official' ? 'Official' : 'Unofficial'} event by{' '}
-            <Link href={`/profile/${organiser.user_id}`} className="link">
-              {organiser.username}
-            </Link>
+            <PersonLink id={organiser.user_id} name={organiser.username} />
           </>
         }
         notice={<Notice event={event} onEdit={() => setOpened('edit')} />}

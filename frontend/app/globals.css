@@ -2677,6 +2677,19 @@ button.post-activity-row:hover {
   border-color: var(--line);
   color: var(--ter);
 }
+.delete-account {
+  margin-top: 12px;
+  padding: 20px;
+  border-top: 1px solid var(--line);
+}
+.delete-account h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.delete-account > p {
+  margin: 6px 0 16px;
+  color: var(--sec);
+}
 .edit-photo {
   display: flex;
   align-items: center;
