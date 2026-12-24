@@ -86,7 +86,7 @@ func (s *ChatMediaService) uploadFiles(ctx context.Context, chatID uint, prefix 
 			}
 			defer file.Close()
 
-			mediaType, err := chatmediamodel.ValidateChatMediaFile(file)
+			mediaType, err := chatmediamodel.ValidateChatMediaFile(file, header.Header.Get("Content-Type"))
 			if err != nil {
 				errCh <- err
 				return
@@ -127,10 +127,6 @@ func (s *ChatMediaService) rollbackUploaded(ctx context.Context, chatID uint, me
 			log.Printf("chat media orphan on rollback chat %d: %s: %v", chatID, item.ObjectName, err)
 		}
 	}
-}
-
-func (s *ChatMediaService) GetByChatID(chatID uint) ([]chatmediamodel.ChatMedia, error) {
-	return s.mediaRepo.FindByChatID(chatID)
 }
 
 func (s *ChatMediaService) GetByChatIDs(chatIDs []uint) ([]chatmediamodel.ChatMedia, error) {

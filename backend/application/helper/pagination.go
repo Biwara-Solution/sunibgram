@@ -9,3 +9,8 @@ func NormalizePageLimit(page, limit, defaultLimit int) (int, int) {
 	}
 	return page, limit
 }
+
+func NormalizeLimit(limit, defaultLimit int) int {
+	_, limit = NormalizePageLimit(1, limit, defaultLimit)
+	return limit
+}

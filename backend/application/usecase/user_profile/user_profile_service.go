@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/sunibgram/application/helper"
-	communityuc "github.com/sunibgram/application/usecase/community"
 	storageuc "github.com/sunibgram/application/usecase/storage"
 	mediamodel "github.com/sunibgram/domain/model/media"
 	profilefieldchangemodel "github.com/sunibgram/domain/model/profile_field_change"
@@ -26,6 +25,7 @@ import (
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	userfacultyrepoiface "github.com/sunibgram/domain/repository/user_faculty"
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
+	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 )
 
@@ -42,6 +42,7 @@ type UserProfileService struct {
 	pfcRepo             profilefieldchangerepoiface.IProfileFieldChangeRepository
 	userFacultyRepo     userfacultyrepoiface.IUserFacultyRepository
 	facultyLocationRepo facultylocationrepoiface.IFacultyLocationRepository
+	settingsRepo        usersettingsrepoiface.IUserSettingsRepository
 	cacheRepo           cacherepoiface.ICacheRepository
 	storageUsecase      *storageuc.StorageUsecase
 }
@@ -55,6 +56,7 @@ func NewUserProfileService(
 	pfcRepo profilefieldchangerepoiface.IProfileFieldChangeRepository,
 	userFacultyRepo userfacultyrepoiface.IUserFacultyRepository,
 	facultyLocationRepo facultylocationrepoiface.IFacultyLocationRepository,
+	settingsRepo usersettingsrepoiface.IUserSettingsRepository,
 	cacheRepo cacherepoiface.ICacheRepository,
 	storageUsecase *storageuc.StorageUsecase,
 ) userprofilesvciface.IUserProfileService {
@@ -67,6 +69,7 @@ func NewUserProfileService(
 		pfcRepo:             pfcRepo,
 		userFacultyRepo:     userFacultyRepo,
 		facultyLocationRepo: facultyLocationRepo,
+		settingsRepo:        settingsRepo,
 		cacheRepo:           cacheRepo,
 		storageUsecase:      storageUsecase,
 	}
@@ -129,9 +132,6 @@ func (s *UserProfileService) UpsertProfile(ctx context.Context, userID uint, inp
 	if err := s.profileRepo.Upsert(existing); err != nil {
 		return err
 	}
-	if input.Avatar != nil {
-		communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	}
 	s.invalidateUserProfileCaches(ctx, userID)
 	return nil
 }
@@ -193,16 +193,6 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 		if usernameChanged {
 			_ = s.pfcRepo.Record(userID, profilefieldchangemodel.FieldUsername, now, user.UserName, username)
 		}
-		if s.cacheRepo != nil {
-			// Tag-based invalidation. Global thread feed families cover the
-			// legacy patterns "community:threads:top/latest:*",
-			// "thread:all-communities:*", "thread:following:*"; userFeeds /
-			// userForYou cover the per-user user feeds and foryou source.
-			_ = s.cacheRepo.InvalidateUserFeeds(ctx, userID)
-			_ = s.cacheRepo.InvalidateUserForYouFeeds(ctx, userID)
-			_ = s.cacheRepo.InvalidateGlobalThreadFeeds(ctx)
-			_ = s.cacheRepo.Delete(ctx, "feed:trending:global")
-		}
 		s.invalidateUserProfileCaches(ctx, userID)
 	}
 
@@ -257,9 +247,6 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 			if err := s.profileRepo.Upsert(existing); err != nil {
 				return err
 			}
-			if input.ClearAvatar {
-				communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-			}
 			s.invalidateUserProfileCaches(ctx, userID)
 		}
 	}
@@ -313,28 +300,8 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 		userAvatarCacheKey(userID),
 		fmt.Sprintf("user:id:%d", userID),
 		fmt.Sprintf("profile:user:%d", userID),
-		fmt.Sprintf("notification:sender:%d", userID),
 		fmt.Sprintf("userfaculty:user:%d", userID),
 	)
-	_ = s.cacheRepo.Delete(ctx, "reports:all", "feed:trending:global")
-	// Tag-based invalidation — covers thread:userfeed/usermedia/following:<uid>
-	// (userFeedsTag), feed:foryou:user:<uid>:src/newcount (userForYouTag),
-	// thread:my-communities:user:<uid> + per-viewer feed slices
-	// (viewerThreadFeedsTag), and the global thread feed families
-	// (thread:roots/community/all-communities/following/event:threads, all
-	// registered under globalThreadFeedsTag at every Set site).
-	_ = s.cacheRepo.InvalidateUserFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateUserForYouFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateViewerThreadFeeds(ctx, userID)
-	_ = s.cacheRepo.InvalidateGlobalThreadFeeds(ctx)
-	// Per-user interaction lists (bookmarks/likes:user:<uid>:*) → tag invalidation.
-	_ = s.cacheRepo.InvalidateInteractionUserList(ctx, "bookmarks", userID)
-	_ = s.cacheRepo.InvalidateInteractionUserList(ctx, "likes", userID)
-	// community:users:* (member listings showing is_following etc) →
-	// communityMembersGlobalTag drops every community's user list.
-	_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
-	_ = s.cacheRepo.InvalidateReportsID(ctx)
-	_ = s.cacheRepo.InvalidateCommunityRequestsGlobal(ctx)
 }
 
 func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofilesvciface.FullProfile, error) {
@@ -358,6 +325,8 @@ func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofi
 	isBlocked := false
 	isBlockedBy := false
 	isMuted := false
+	followsYou := false
+	var followedBy []string
 	if viewerID != nil && *viewerID != 0 && *viewerID != userID {
 		isFollowing, err = s.followRepo.Exists(*viewerID, userID)
 		if err != nil {
@@ -374,6 +343,18 @@ func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofi
 			if err != nil {
 				return nil, err
 			}
+			// Someone who blocked the viewer looks the same as an account that does not exist.
+			if isBlockedBy && !isBlocked {
+				return nil, errors.New("user not found")
+			}
+		}
+		followers, err := s.followRepo.FollowersAmong(context.Background(), *viewerID, []uint{userID})
+		if err != nil {
+			return nil, err
+		}
+		followsYou = followers[userID]
+		if followedBy, err = s.followRepo.FollowedByNames(*viewerID, userID, 2); err != nil {
+			return nil, err
 		}
 		if s.muteRepo != nil {
 			// Directional one-way: viewer muted target → show Unmute UI.
@@ -383,6 +364,10 @@ func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofi
 			}
 		}
 	}
+	isPrivate, err := s.settingsRepo.IsUserPrivate(context.Background(), userID)
+	if err != nil {
+		return nil, err
+	}
 	fp := &userprofilesvciface.FullProfile{
 		User:        user,
 		Stat:        stat,
@@ -390,7 +375,9 @@ func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofi
 		UserFaculty: userFaculty,
 		IsFollowing: isFollowing,
 		IsBlocked:   isBlocked,
-		IsBlockedBy: isBlockedBy,
+		FollowsYou:  followsYou,
+		FollowedBy:  followedBy,
+		IsPrivate:   isPrivate,
 		IsMuted:     isMuted,
 	}
 	// Per-field change cooldown for the edit UI. Set only while still locked;
@@ -430,6 +417,18 @@ func (s *UserProfileService) requiredFollows(userID uint) (int, error) {
 	return required, nil
 }
 
+// followedOrAsked also counts private accounts that still have to answer, so nobody gets stuck on them.
+func (s *UserProfileService) followedOrAsked(userID uint) int {
+	count := 0
+	if stat, err := s.followRepo.GetStat(userID); err == nil && stat != nil {
+		count = stat.FollowingCount
+	}
+	if asked, err := s.followRepo.RequestedIDs(userID); err == nil {
+		count += len(asked)
+	}
+	return count
+}
+
 // OnboardingStatus returns the dynamic follow requirement and the user's current
 // following count, used by the frontend to size the onboarding gate.
 func (s *UserProfileService) OnboardingStatus(userID uint) (int, int, error) {
@@ -437,10 +436,7 @@ func (s *UserProfileService) OnboardingStatus(userID uint) (int, int, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	following := 0
-	if stat, err := s.followRepo.GetStat(userID); err == nil && stat != nil {
-		following = stat.FollowingCount
-	}
+	following := s.followedOrAsked(userID)
 	return required, following, nil
 }
 
@@ -457,10 +453,7 @@ func (s *UserProfileService) CompleteOnboarding(userID uint) error {
 	if err != nil {
 		return err
 	}
-	following := 0
-	if stat, err := s.followRepo.GetStat(userID); err == nil && stat != nil {
-		following = stat.FollowingCount
-	}
+	following := s.followedOrAsked(userID)
 	if following < required {
 		return fmt.Errorf("must follow at least %d people to continue", required)
 	}
@@ -475,10 +468,6 @@ func (s *UserProfileService) UsernameHistory(userID uint) ([]profilefieldchangem
 
 func (s *UserProfileService) GetProfiles(userIDs []uint) ([]userprofilemodel.UserProfile, error) {
 	return s.profileRepo.FindByUserIDs(userIDs)
-}
-
-func (s *UserProfileService) GetUsers(userIDs []uint) ([]usermodel.User, error) {
-	return s.userRepo.FindByIDs(userIDs)
 }
 
 func (s *UserProfileService) GetUserFaculties(userIDs []uint) ([]usermodel.UserFaculty, error) {

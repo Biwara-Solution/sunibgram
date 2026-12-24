@@ -60,25 +60,10 @@ func (r *notificationUserMuteRepository) Unmute(userID, mutedUserID uint) error 
 	return nil
 }
 
-// invalidate clears the cached mute flag and the muter's visibility-feed caches.
-// Mute is one-way → only the muter's feeds change, so only the muter is invalidated
-// (unlike block, which invalidates both sides).
 func (r *notificationUserMuteRepository) invalidate(userID, mutedUserID uint) {
 	ctx := context.Background()
 	r.cache.Delete(ctx, muteExistsKey(userID, mutedUserID))
-	r.invalidateVisibilityFeedsForViewer(ctx, userID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-}
-
-// invalidateVisibilityFeedsForViewer drops the per-viewer feed caches that bake
-// author visibility into their key, so the muted user's posts disappear from the
-// muter's feeds on the next read.
-func (r *notificationUserMuteRepository) invalidateVisibilityFeedsForViewer(ctx context.Context, viewerID uint) {
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.UserFeedsTag(viewerID),
-		infrarepoShared.ViewerThreadFeedsTag(viewerID),
-	)
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, viewerID)
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }
 
 func (r *notificationUserMuteRepository) IsMuted(userID, mutedUserID uint) (bool, error) {
@@ -103,6 +88,7 @@ func (r *notificationUserMuteRepository) GetMutedIDs(userID uint) ([]uint, error
 	var ids []uint
 	if err := r.readDB.Model(&notificationusermutemodel.NotificationUserMute{}).
 		Where("user_id = ?", userID).
+		Order("created_at DESC, muted_user_id").
 		Pluck("muted_user_id", &ids).Error; err != nil {
 		return nil, err
 	}

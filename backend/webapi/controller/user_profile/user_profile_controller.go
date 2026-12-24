@@ -52,7 +52,6 @@ func (c *UserProfileController) GetMyFaculty(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(facultydto.MyFacultyResponse{
 		FacultyID:   uf.Faculty.FacultyID,
 		FacultyName: uf.Faculty.FacultyName,
-		TotalUsers:  uf.Faculty.TotalUsers,
 	})
 }
 
@@ -180,8 +179,9 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 	} else if clearBanner {
 		input.ClearBanner = true
 	}
-	if bio := ctx.FormValue("bio"); bio != "" {
-		input.Bio = &bio
+	// An empty bio clears it, so what counts is that the field was sent.
+	if form, err := ctx.MultipartForm(); err == nil && len(form.Value["bio"]) > 0 {
+		input.Bio = &form.Value["bio"][0]
 	}
 	if raw := ctx.FormValue("faculty_location_id"); raw != "" {
 		lid, err := strconv.ParseUint(raw, 10, 64)
@@ -211,7 +211,7 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 		}
 	}
 
-	// Broadcast avatar change to all rooms so other users see the update in real-time
+	// People with an open chat see the new photo at once.
 	if avatarChanged && c.hub != nil && c.chatRoomService != nil {
 		go func(userID uint) {
 			defer func() { _ = recover() }()
@@ -224,11 +224,8 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 				avatarURL = ctrlshared.BuildMediaURL(fp.Profile.AvatarObjectName, c.profileService.GetURL)
 			}
 			payload := fiber.Map{"user_id": userID, "avatar_url": avatarURL}
-			c.hub.EmitToUser(userID, "user:profile_updated", payload)
-			roomIDs, _ := c.chatRoomService.GetUserRoomIDs(userID)
-			for _, roomID := range roomIDs {
-				c.hub.Broadcast(roomID, "user:profile_updated", payload)
-			}
+			partners, _ := c.chatRoomService.PrivatePartnerIDs(userID)
+			c.hub.Send(append(partners, userID), "user:profile_updated", payload)
 		}(claims.UserID)
 	}
 
@@ -238,29 +235,27 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 func (c *UserProfileController) fetchAndRespond(ctx *fiber.Ctx, userID uint, viewerID *uint) error {
 	fp, err := c.profileService.GetProfile(userID, viewerID)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "user not found"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	includeEmail := viewerID != nil && *viewerID == userID
 	return ctx.Status(fiber.StatusOK).JSON(ToUserProfileResponse(fp, c.profileService.GetURL, includeEmail))
 }
 
 func ToUserProfileResponse(fp *userprofilesvciface.FullProfile, getURL func(string) string, includeEmail bool) userprofiledto.UserProfileResponse {
-	// Blocked relationship (either direction): strip to a shell. Keep only
-	// identity + block flags so the client can render the restricted state.
+	// The viewer blocked them: strip to a shell. Keep only
+	// identity + block flag so the client can render the restricted state.
 	// Self-view is never blocked against itself, so includeEmail callers are safe.
-	if fp.IsBlocked || fp.IsBlockedBy {
+	if fp.IsBlocked {
 		shellAvatar := ""
 		if fp.Profile != nil {
 			shellAvatar = ctrlshared.BuildMediaURL(fp.Profile.AvatarObjectName, getURL)
 		}
 		return userprofiledto.UserProfileResponse{
-			UserID:      fp.User.UserID,
-			Name:        fp.User.Name,
-			Username:    fp.User.UserName,
-			AvatarURL:   shellAvatar,
-			IsFollowing: false,
-			IsBlocked:   fp.IsBlocked,
-			IsBlockedBy: fp.IsBlockedBy,
+			UserID:    fp.User.UserID,
+			Name:      fp.User.Name,
+			Username:  fp.User.UserName,
+			AvatarURL: shellAvatar,
+			IsBlocked: true,
 		}
 	}
 
@@ -275,8 +270,10 @@ func ToUserProfileResponse(fp *userprofilesvciface.FullProfile, getURL func(stri
 	birthdayDate := ""
 	if fp.Profile != nil {
 		bio = fp.Profile.Bio
-		gender = string(fp.Profile.Gender)
-		birthdayDate = ctrlshared.FormatDate(fp.Profile.BirthdayDate)
+		if includeEmail { // private, like the email address
+			gender = string(fp.Profile.Gender)
+			birthdayDate = ctrlshared.FormatDate(fp.Profile.BirthdayDate)
+		}
 	}
 	followerCount := 0
 	followingCount := 0
@@ -323,7 +320,6 @@ func ToUserProfileResponse(fp *userprofilesvciface.FullProfile, getURL func(stri
 		Name:           fp.User.Name,
 		Username:       fp.User.UserName,
 		Email:          email,
-		IsPremium:      fp.User.IsPremium,
 		Gender:         gender,
 		BirthdayDate:   birthdayDate,
 		Bio:            bio,
@@ -333,7 +329,9 @@ func ToUserProfileResponse(fp *userprofilesvciface.FullProfile, getURL func(stri
 		FollowingCount: followingCount,
 		IsFollowing:    fp.IsFollowing,
 		IsBlocked:      fp.IsBlocked,
-		IsBlockedBy:    fp.IsBlockedBy,
+		FollowsYou:     fp.FollowsYou,
+		FollowedBy:     fp.FollowedBy,
+		IsPrivate:      fp.IsPrivate,
 		IsMuted:        fp.IsMuted,
 		// Only meaningful on self-view; the frontend gate reads it off /profile/me.
 		OnboardingCompleted:              includeEmail && fp.User.OnboardingCompleted,

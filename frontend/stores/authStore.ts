@@ -15,10 +15,11 @@ interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
   initialized: boolean;
+  /** Logged out by the server, not by the person. */
+  ended: boolean;
   setToken: (token: string, sid: string | null) => void;
-  setUser: (user: AuthUser | null) => void;
   setInitialized: (value: boolean) => void;
-  logout: () => void;
+  logout: (ended?: boolean) => void;
 }
 
 interface JwtPayload {
@@ -67,14 +68,14 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       initialized: false,
+      ended: false,
       setToken: (token: string, sid: string | null) => {
         const user = decodeJwtUser(token);
-        set({ token, sid, user, isAuthenticated: token !== null });
+        set({ token, sid, user, isAuthenticated: token !== null, ended: false });
       },
-      setUser: (user: AuthUser | null) => set({ user }),
       setInitialized: (value: boolean) => set({ initialized: value }),
-      logout: () =>
-        set({ token: null, sid: null, user: null, isAuthenticated: false, initialized: true }),
+      logout: (ended = false) =>
+        set({ token: null, sid: null, user: null, isAuthenticated: false, initialized: true, ended }),
     }),
     {
       name: 'auth-store',

@@ -8,7 +8,6 @@ import (
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 )
 
 func RegisterThreadRoutes(
@@ -18,7 +17,6 @@ func RegisterThreadRoutes(
 	bookmarkCtrl *bookmarkctrl.BookmarkController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	summaryCtrl *threadsummaryctrl.ThreadSummaryController,
 	auth fiber.Handler,
 ) {
 	api.Get("/likes", auth, likeCtrl.GetMyLikes)
@@ -28,22 +26,28 @@ func RegisterThreadRoutes(
 	threads.Get("/mention", auth, threadCtrl.Mention)
 	threads.Get("/", auth, threadCtrl.GetRoots)
 
-	api.Post("/threads-event", auth, threadCtrl.CreateEventThread)
-
 	threadsAuth := api.Group("/threads", auth)
 	threadsAuth.Post("/", threadCtrl.Create)
-	threadsAuth.Post("/feed/refresh", threadCtrl.RefreshFeed)
 	threadsAuth.Get("/feed/new-count", threadCtrl.GetNewFeedCount)
-	threadsAuth.Get("/feed/since", threadCtrl.GetNewForYouSince)
+	threadsAuth.Post("/seen", threadCtrl.MarkSeen)
+	threadsAuth.Post("/:id/visit", threadCtrl.Visit)
+	threadsAuth.Post("/:id/hide", threadCtrl.Hide)
+	threadsAuth.Delete("/:id/hide", threadCtrl.Unhide)
 	threadsAuth.Get("/following", threadCtrl.GetFollowingFeed)
 	threadsAuth.Get("/faculty", threadCtrl.GetFacultyThreads)
+	threadsAuth.Get("/archive", threadCtrl.GetArchive)
+	threadsAuth.Get("/archive/old", threadCtrl.CountOld)
+	threadsAuth.Put("/archive/after", threadCtrl.ArchiveAfter)
+	threadsAuth.Post("/:id/archive", threadCtrl.Archive)
+	threadsAuth.Delete("/:id/archive", threadCtrl.Restore)
 	threadsAuth.Get("/user/:userId/media", threadCtrl.GetMyMediaThread)
 	threadsAuth.Get("/user/:userID", threadCtrl.GetMyPosts)
 	threadsAuth.Get("/user/:userID/replies", threadCtrl.GetMyReplies)
-	threadsAuth.Get("/:id/summary", summaryCtrl.GetSummary)
-	threadsAuth.Get("/:id/summary/stream", summaryCtrl.StreamSummary)
+	threadsAuth.Get("/user/:userID/reposts", threadCtrl.GetUserReposts)
 	threadsAuth.Get("/:id", threadCtrl.GetByID)
 	threadsAuth.Get("/:id/chain", threadCtrl.GetChain)
+	threadsAuth.Get("/:id/reactions", threadCtrl.GetReactions)
+	threadsAuth.Get("/:id/quotes", threadCtrl.GetQuotes)
 	threadsAuth.Put("/:id", threadCtrl.Update)
 	threadsAuth.Patch("/:id/reply-permission", threadCtrl.UpdateReplyPermission)
 	threadsAuth.Delete("/:id", threadCtrl.Delete)

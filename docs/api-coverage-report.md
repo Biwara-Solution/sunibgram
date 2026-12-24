@@ -27,11 +27,6 @@ Comparison of every registered backend route against every frontend API call.
 | PUT | `/api/reports/:id/status` (admin) | ❌ Not called |
 | DELETE | `/api/reports/:id` (admin) | ❌ Not called |
 
-### Premium / Subscriptions
-| Method | Route | Status |
-|---|---|---|
-| POST | `/api/subscriptions/trial/activate` | ❌ Not called |
-
 ---
 
 ## 2. Individual Endpoints Not Wired in Frontend
@@ -87,7 +82,6 @@ Only `GET /api/events`, `GET /api/events/:id`, and `POST /api/events` are called
 | GET | `/api/faculties/me` | Faculty data arrives embedded in the profile response — not called separately |
 | POST | `/api/email/send` | Likely internal/server-only |
 | POST | `/api/admin/cache/clear` | Intentionally absent from frontend |
-| POST | `/api/dev/subscriptions/expire` | Dev-only route |
 
 ---
 
@@ -103,15 +97,6 @@ The events service was written against a different API spec than what the backen
 | POST | `/api/events/:id/share` | ❌ Not registered |
 | GET | `/api/events/:id/official-posts` | ❌ Not registered |
 | GET | `/api/events/:id/discussion` | ❌ Not registered |
-
-### Orders service (`frontend/lib/services/orders.ts`)
-Backend registers `POST /api/orders/notification`, `GET /api/orders`, and `GET /api/orders/:id` — the following frontend calls hit non-existent routes:
-
-| Method | Route frontend calls | Backend reality |
-|---|---|---|
-| POST | `/api/orders/premium` | ❌ Not registered |
-| GET | `/api/orders/me` | ❌ Not registered (backend has `/api/orders`) |
-| PATCH | `/api/orders/:id/cancel` | ❌ Not registered |
 
 ### Threads service
 | Method | Route frontend calls | Backend reality |
@@ -136,12 +121,10 @@ These gaps from the previous report are now closed:
 | Priority | Area | Gap |
 |---|---|---|
 | 🔴 High | **Events** | 5 frontend calls hit non-existent routes; 16 backend management/participation routes have no frontend |
-| 🔴 High | **Orders / Premium** | 3 frontend calls (`/orders/premium`, `/orders/me`, `/orders/:id/cancel`) hit non-existent backend routes |
 | 🟡 Medium | **User Settings** | 2 endpoints, zero frontend — private account toggle is blocked |
 | 🟡 Medium | **Reports & Violations** | 10 endpoints, zero frontend — reporting flow is completely absent |
 | 🟡 Medium | **Thread mention feed** | `GET /api/threads/mention` — backend ready, no page or hook wired |
 | 🟡 Medium | **Thread AI summary** | `GET /api/threads/:id/summary` — endpoint ready, never surfaced in UI |
 | 🟢 Low | **Thread unpin** | `DELETE /api/threads/:id/unpin` — likely broken; frontend uses pin as a toggle only |
-| 🟢 Low | **Subscriptions trial** | `POST /api/subscriptions/trial/activate` exists, not callable from UI |
 | 🟢 Low | **Chat room GET by ID** | Functional workaround via list cache |
 | 🟢 Low | **Community rules GET** | Redundant — rules come bundled in community response |

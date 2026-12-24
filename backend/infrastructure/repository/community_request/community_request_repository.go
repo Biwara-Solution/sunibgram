@@ -3,7 +3,6 @@ package communityrequestrepo
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"gorm.io/gorm"
 
@@ -12,6 +11,10 @@ import (
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
+
+// shortcut: an admin sees the newest 100 requests, and the next ones after answering these. Page the
+// list when communities get more than that at once.
+const pendingMax = 100
 
 type communityRequestRepository struct {
 	writeDB *gorm.DB
@@ -23,89 +26,59 @@ func NewCommunityRequestRepository(writeDB, readDB *gorm.DB, c *cache.Cache) com
 	return &communityRequestRepository{writeDB: writeDB, readDB: readDB, cache: c}
 }
 
-func communityRequestsKey(communityID uint, page, limit int) string {
-	return fmt.Sprintf("community:requests:%d:page:%d:limit:%d", communityID, page, limit)
-}
-
-type cachedCommunityRequests struct {
-	Requests []communityrequestmodel.CommunityRequest
-	Total    int64
-}
-
-func (r *communityRequestRepository) Save(req *communityrequestmodel.CommunityRequest) error {
-	if err := r.writeDB.Save(req).Error; err != nil {
-		return err
-	}
-	r.invalidateCommunityRequests(req.CommunityID)
-	return nil
-}
-
-func (r *communityRequestRepository) FindRequest(communityID, userID uint) (*communityrequestmodel.CommunityRequest, error) {
-	var req communityrequestmodel.CommunityRequest
-	if err := r.readDB.Where("community_id = ? AND user_id = ?", communityID, userID).First(&req).Error; err != nil {
-		return nil, err
-	}
-	return &req, nil
-}
-
-func (r *communityRequestRepository) UpdateStatus(communityID, userID uint, status communityrequestmodel.CommunityRequestStatus) error {
-	if err := r.writeDB.Model(&communityrequestmodel.CommunityRequest{}).
-		Where("community_id = ? AND user_id = ?", communityID, userID).
-		UpdateColumn("status", status).Error; err != nil {
-		return err
-	}
-	r.invalidateCommunityRequests(communityID)
-	return nil
-}
-
-func (r *communityRequestRepository) Delete(communityID, userID uint) error {
-	result := r.writeDB.Delete(&communityrequestmodel.CommunityRequest{}, "community_id = ? AND user_id = ?", communityID, userID)
-	if result.RowsAffected == 0 {
-		return errors.New("request not found")
-	}
+func (r *communityRequestRepository) Ask(communityID, userID uint) error {
+	result := r.writeDB.Exec(`INSERT INTO community_requests (community_id, user_id, status, created_at, updated_at)
+		VALUES (?, ?, 'PENDING', now(), now())
+		ON CONFLICT (community_id, user_id) DO UPDATE SET status = 'PENDING', created_at = now(), updated_at = now()
+		WHERE community_requests.status <> 'PENDING'`, communityID, userID)
 	if result.Error != nil {
 		return result.Error
 	}
-	r.invalidateCommunityRequests(communityID)
+	if result.RowsAffected == 0 {
+		return errors.New("request already pending")
+	}
+	r.forget(userID)
 	return nil
 }
 
-func (r *communityRequestRepository) FindPending(communityID uint, page, limit int) ([]communityrequestmodel.CommunityRequest, int64, error) {
-	ctx := context.Background()
-	key := communityRequestsKey(communityID, page, limit)
-	var result cachedCommunityRequests
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Requests, result.Total, nil
-		}
-	}
-
-	var requests []communityrequestmodel.CommunityRequest
-	var total int64
-	r.readDB.Model(&communityrequestmodel.CommunityRequest{}).
-		Where("community_id = ? AND status = ?", communityID, communityrequestmodel.CommunityRequestStatusPending).
-		Count(&total)
-	offset := (page - 1) * limit
-	if err := r.readDB.Preload("User").
-		Where("community_id = ? AND status = ?", communityID, communityrequestmodel.CommunityRequestStatusPending).
-		Order("created_at ASC").
-		Offset(offset).Limit(limit).
-		Find(&requests).Error; err != nil {
-		return nil, 0, err
-	}
-	if r.cache != nil {
-		result = cachedCommunityRequests{Requests: requests, Total: total}
-		if err := r.cache.Set(ctx, key, result, cache.DefaultTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityRequestsTag(communityID), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityRequestsGlobalTag(), key)
-		}
-	}
-	return requests, total, nil
+func (r *communityRequestRepository) IsPending(communityID, userID uint) (bool, error) {
+	var found bool
+	err := r.readDB.Raw("SELECT EXISTS (SELECT 1 FROM community_requests WHERE community_id = ? AND user_id = ? AND status = 'PENDING')",
+		communityID, userID).Scan(&found).Error
+	return found, err
 }
 
-func (r *communityRequestRepository) invalidateCommunityRequests(communityID uint) {
-	if r.cache == nil {
-		return
+func (r *communityRequestRepository) Decline(communityID, userID uint) error {
+	return r.answer(userID, r.writeDB.Exec("UPDATE community_requests SET status = 'DECLINED', updated_at = now() WHERE community_id = ? AND user_id = ? AND status = 'PENDING'", communityID, userID))
+}
+
+func (r *communityRequestRepository) Cancel(communityID, userID uint) error {
+	return r.answer(userID, r.writeDB.Exec("DELETE FROM community_requests WHERE community_id = ? AND user_id = ? AND status = 'PENDING'", communityID, userID))
+}
+
+func (r *communityRequestRepository) answer(userID uint, result *gorm.DB) error {
+	if result.Error != nil {
+		return result.Error
 	}
-	_ = r.cache.InvalidateTag(context.Background(), infrarepoShared.CommunityRequestsTag(communityID))
+	if result.RowsAffected == 0 {
+		return errors.New("request not found")
+	}
+	r.forget(userID)
+	return nil
+}
+
+func (r *communityRequestRepository) FindPending(ctx context.Context, communityID uint) ([]communityrequestmodel.PendingRequest, error) {
+	requests := []communityrequestmodel.PendingRequest{}
+	err := r.readDB.WithContext(ctx).Raw(`SELECT users.user_id, users.user_name AS username, users.name, q.created_at,
+			COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`
+		FROM community_requests q JOIN users ON users.user_id = q.user_id
+		LEFT JOIN user_profiles p ON p.user_id = q.user_id
+		WHERE q.community_id = ? AND q.status = 'PENDING' AND users.delete_after IS NULL
+		ORDER BY q.created_at DESC, q.user_id LIMIT ?`, communityID, pendingMax).Scan(&requests).Error
+	return requests, err
+}
+
+// forget drops the lists that tell this person whether they asked.
+func (r *communityRequestRepository) forget(userID uint) {
+	infrarepoShared.ForgetExploreOf(context.Background(), r.cache, userID)
 }

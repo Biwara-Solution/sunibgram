@@ -3,48 +3,45 @@ package threadsvciface
 import (
 	"context"
 
-	"github.com/google/uuid"
-
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 )
 
 type IThreadService interface {
-	Create(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error)
-	CreateEventThread(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string, isOfficial bool) (*threadmodel.Thread, error)
-	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, eventID *string) (*threadmodel.Thread, error)
+	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error)
+	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error)
 	UpdateReplyPermission(ctx context.Context, threadID, userID uint, replyPermission string) error
-	GetByID(id uint) (*threadmodel.Thread, error)
-	GetByIDs(ids []uint) ([]threadmodel.Thread, error)
-	GetRoots(ctx context.Context, requesterID *uint, page, limit int) ([]threadmodel.Thread, int64, error)
-	GetChain(ctx context.Context, rootID, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error)
+	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)
 	Delete(ctx context.Context, id, userID uint) error
+	Archive(id, userID uint) error
+	Restore(id, userID uint) error
+	Archived(ctx context.Context, userID uint, query, cursor string, limit int) (*threadmodel.Page, error)
+	CountOld(ctx context.Context, userID uint, days int) (int64, error)
+	// ArchiveAfter archives the user's posts by themselves from this age, beginning now. 0 turns it off.
+	ArchiveAfter(ctx context.Context, userID uint, days int) error
+	RemoveFromCommunity(ctx context.Context, communityID, adminID, threadID uint) error
 	Repost(ctx context.Context, userID, threadID uint) error
 	Unrepost(ctx context.Context, userID, threadID uint) error
-	IsReposted(userID, threadID uint) bool
-	AreThreadsReposted(userID uint, threadIDs []uint) (map[uint]bool, error)
 	CanViewUserThreads(ctx context.Context, requesterID, targetUserID uint) error
-	// IsAuthorMutedBy reports whether viewerID has muted authorID (one-way).
-	IsAuthorMutedBy(viewerID, authorID uint) (bool, error)
-	GetMyPosts(ctx context.Context, requesterID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetMyReplies(ctx context.Context, requesterID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetMyMediaThread(ctx context.Context, requesterID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
 	GetMentionUsers(ctx context.Context, userID uint, query string, limit int) ([]exploremodel.ExploreUserResult, error)
-	GetMyCommunityThreads(ctx context.Context, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetAllCommunityThreads(ctx context.Context, userID uint, categoryID *uuid.UUID, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetAllCommunityThreadsByQueryTop(ctx context.Context, userID uint, query string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetAllCommunityThreadsByQueryLatest(ctx context.Context, userID uint, query string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetCommunityThreadTop(communityID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetCommunityThreadLatest(communityID, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetCommunityThreadsBySort(communityID, userID uint, sort string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetCommunityThreadMedia(communityID, userID uint) ([]threadmediamodel.CommunityThreadMedia, error)
-	GetFollowingFeed(userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	GetForYouFeed(ctx context.Context, userID uint, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
-	RefreshForYouFeed(ctx context.Context, userID uint)
-	CountNewForYouSinceID(ctx context.Context, userID, sinceID uint) (int64, error)
-	GetMaxForYouThreadID(ctx context.Context, userID uint) (uint, error)
-	GetNewForYouSinceID(ctx context.Context, userID, sinceID uint, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, error)
-	GetFacultyThreads(facultyID, requesterID uint, page, limit int) ([]threadmodel.Thread, int64, error)
+	List(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error)
+	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)
+	GetChain(ctx context.Context, viewerID, threadID uint, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error)
+	// Reactions lists who liked or reposted a post, with the number of its quotes on the first page.
+	Reactions(ctx context.Context, viewerID, threadID uint, kind string, page, limit int) ([]threadmodel.Reaction, int64, error)
+	Quotes(ctx context.Context, viewerID, threadID uint, cursor string, limit int) (*threadmodel.Page, error)
+	// Quoted loads the posts that a page of quotes points at. A post the viewer may not see is nil,
+	// and one that was deleted is missing.
+	Quoted(viewerID uint, ids []uint) (map[uint]*threadmodel.Thread, error)
+	ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error)
+	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
+	LastID(ctx context.Context) (uint, error)
+	MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error
+	// MarkVisit counts once per person that they opened the author's profile from a post, or followed
+	// the author from it.
+	MarkVisit(ctx context.Context, viewerID, threadID uint, followed bool) error
+	// Hide marks a post Not interested: it leaves For you, and posts like it count less.
+	Hide(viewerID, threadID uint) error
+	Unhide(viewerID, threadID uint) error
 }

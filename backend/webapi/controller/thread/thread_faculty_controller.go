@@ -6,9 +6,9 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
 
+	threadmodel "github.com/sunibgram/domain/model/thread"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 	"github.com/sunibgram/webapi/middleware"
 )
 
@@ -42,17 +42,12 @@ func (c *ThreadController) GetFacultyThreads(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
 	}
 
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, total, err := c.threadService.GetFacultyThreads(facultyID, claims.UserID, page, limit)
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.buildFeedItemsNoPin(threads, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+		FacultyID: facultyID,
+		Types:     []threadmodel.ThreadType{threadmodel.ThreadTypePost, threadmodel.ThreadTypeRepost},
+	}, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *ThreadController) authenticatedFacultyID(ctx *fiber.Ctx, userID uint) (uint, bool) {

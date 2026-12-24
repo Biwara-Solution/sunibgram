@@ -10,10 +10,8 @@ interface BackendProfileResponse {
   name?: string;
   username: string;
   email?: string;
-  is_premium?: boolean;
   bio?: string;
   avatar_url?: string | null;
-  banner_url?: string | null;
   follower_count?: number;
   following_count?: number;
   faculty?: { faculty_id: number; faculty_name: string } | null;
@@ -22,7 +20,9 @@ interface BackendProfileResponse {
   created_at?: string;
   is_following?: boolean;
   is_blocked?: boolean;
-  is_blocked_by?: boolean;
+  follows_you?: boolean;
+  followed_by?: string[] | null;
+  is_private?: boolean;
   is_muted?: boolean;
   onboarding_completed?: boolean;
   name_change_available_at?: string | null;
@@ -36,9 +36,7 @@ export interface UserProfile {
   name?: string;
   username: string;
   email?: string;
-  is_premium?: boolean;
   avatar?: string | null;
-  banner?: string | null;
   bio?: string | null;
   faculty_id?: number | null;
   faculty?: { faculty_id: number; faculty_name: string } | null;
@@ -48,7 +46,10 @@ export interface UserProfile {
   following_count?: number;
   is_following?: boolean;
   is_blocked?: boolean;
-  is_blocked_by?: boolean;
+  follows_you?: boolean;
+  /** Up to two people the reader follows who follow this account. */
+  followed_by: string[];
+  is_private?: boolean;
   is_muted?: boolean;
   onboarding_completed?: boolean;
   created_at?: string;
@@ -63,9 +64,7 @@ function mapProfile(raw: BackendProfileResponse): UserProfile {
     name: raw.name,
     username: raw.username,
     email: raw.email,
-    is_premium: raw.is_premium,
     avatar: raw.avatar_url ?? null,
-    banner: raw.banner_url ?? null,
     bio: raw.bio ?? null,
     faculty_id: raw.faculty?.faculty_id ?? null,
     faculty: raw.faculty ?? null,
@@ -75,7 +74,9 @@ function mapProfile(raw: BackendProfileResponse): UserProfile {
     following_count: raw.following_count ?? 0,
     is_following: raw.is_following,
     is_blocked: raw.is_blocked,
-    is_blocked_by: raw.is_blocked_by,
+    follows_you: raw.follows_you,
+    followed_by: raw.followed_by ?? [],
+    is_private: raw.is_private,
     is_muted: raw.is_muted,
     onboarding_completed: raw.onboarding_completed ?? false,
     created_at: raw.created_at,
@@ -89,12 +90,9 @@ export interface UpdateProfileParams {
   name?: string;
   username?: string;
   avatar?: File | null;
-  banner?: File | null;
   bio?: string;
-  facultyId?: number | string;
   facultyLocationId?: number | string;
   clearAvatar?: boolean;
-  clearBanner?: boolean;
   birthdayDate?: string;
 }
 
@@ -102,30 +100,6 @@ function appendOptionalString(formData: FormData, key: string, value?: string | 
   if (value !== undefined) {
     formData.append(key, String(value));
   }
-}
-
-async function putFormData<T>(path: string, formData: FormData, token: string): Promise<T> {
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${baseUrl}${normalizedPath}`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const error: unknown = await res.json().catch(() => ({ message: 'Request failed' }));
-    const message =
-      typeof error === 'object' &&
-      error !== null &&
-      'message' in error &&
-      typeof error.message === 'string'
-        ? error.message
-        : 'Request failed';
-    throw new Error(message);
-  }
-
-  return res.json() as Promise<T>;
 }
 
 export async function getMyProfile(token: string): Promise<UserProfile> {
@@ -165,8 +139,6 @@ export async function getProfileByUserId(userId: number | string, token: string)
   return mapProfile(raw);
 }
 
-export const getProfile = getProfileByUserId;
-
 export interface UsernameChange {
   old_username: string;
   new_username: string;
@@ -197,19 +169,14 @@ export async function updateMyProfile(
   appendOptionalString(formData, 'name', params.name);
   appendOptionalString(formData, 'username', params.username);
   appendOptionalString(formData, 'bio', params.bio);
-  appendOptionalString(formData, 'faculty_id', params.facultyId);
   appendOptionalString(formData, 'faculty_location_id', params.facultyLocationId);
   appendOptionalString(formData, 'clear_avatar', params.clearAvatar);
-  appendOptionalString(formData, 'clear_banner', params.clearBanner);
   appendOptionalString(formData, 'birthday_date', params.birthdayDate);
 
   if (params.avatar) {
     formData.append('avatar', params.avatar);
   }
-  if (params.banner) {
-    formData.append('banner', params.banner);
-  }
 
-  const raw = await putFormData<BackendProfileResponse>('/api/profile/me', formData, token);
+  const raw = await api.put<BackendProfileResponse>('/api/profile/me', formData, token);
   return mapProfile(raw);
 }

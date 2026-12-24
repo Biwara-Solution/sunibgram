@@ -49,32 +49,12 @@ func (s *UserBlockService) IsBlocked(viewerID, targetID uint) (bool, error) {
 	return s.blockRepo.IsBlocked(viewerID, targetID)
 }
 
-// GetBlockedUsers returns the users that userID has blocked, paginated.
-// GetBlockedIDs returns all blocked IDs (small per-user set), so the page is
-// sliced in memory; total is the full count for accurate pagination meta.
-func (s *UserBlockService) GetBlockedUsers(userID uint, page, limit int) ([]usermodel.User, int64, error) {
+// GetBlockedUsers reads one page of them, the latest first.
+// shortcut: all their ids are read for each page, page them in SQL if people have thousands.
+func (s *UserBlockService) GetBlockedUsers(userID uint, page, limit int) ([]usermodel.User, error) {
 	ids, err := s.blockRepo.GetBlockedIDs(userID)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	total := int64(len(ids))
-	if total == 0 {
-		return []usermodel.User{}, 0, nil
-	}
-
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	start := (page - 1) * limit
-	if start >= len(ids) {
-		return []usermodel.User{}, total, nil
-	}
-	end := start + limit
-	if end > len(ids) {
-		end = len(ids)
-	}
-
-	users, err := s.userRepo.FindByIDs(ids[start:end])
-	if err != nil {
-		return nil, 0, err
-	}
-	return users, total, nil
+	return helper.PeoplePage(s.userRepo, ids, page, limit)
 }

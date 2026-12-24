@@ -21,6 +21,9 @@ var categoryNames = []string{
 }
 
 func SeedCategory(db *gorm.DB) {
+	if !isEmpty(db, &categorymodel.Category{}) {
+		return
+	}
 	for _, name := range categoryNames {
 		category := categorymodel.Category{Name: name}
 		if err := db.Where(categorymodel.Category{Name: name}).FirstOrCreate(&category).Error; err != nil {

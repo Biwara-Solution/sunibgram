@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	communityuc "github.com/sunibgram/application/usecase/community"
 	communitythreadpinmodel "github.com/sunibgram/domain/model/community_thread_pin"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
@@ -35,15 +34,11 @@ func NewCommunityThreadPinService(
 }
 
 func (s *CommunityThreadPinService) Pin(ctx context.Context, communityID, actorUserID, threadID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return errors.New("community not found")
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(actor.Role) {
+	if err != nil || !actor.IsAdmin() {
 		return errors.New("forbidden")
 	}
 	thread, err := s.threadRepo.FindByID(threadID)
@@ -71,15 +66,11 @@ func (s *CommunityThreadPinService) Pin(ctx context.Context, communityID, actorU
 }
 
 func (s *CommunityThreadPinService) Unpin(ctx context.Context, communityID, actorUserID, threadID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return errors.New("community not found")
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(actor.Role) {
+	if err != nil || !actor.IsAdmin() {
 		return errors.New("forbidden")
 	}
 	exists, err := s.pinRepo.Exists(communityID, threadID)

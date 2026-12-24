@@ -19,12 +19,14 @@ type RoomParticipant struct {
 
 // LastMessage is a lightweight preview of the most recent message in a room.
 type LastMessage struct {
-	ChatID    uint
-	SenderID  uint
-	Message   *string
-	GifURL    *string
-	HasMedia  bool
-	CreatedAt time.Time
+	ChatID         uint
+	SenderID       uint
+	SenderUsername string
+	Message        *string
+	GifURL         *string
+	MediaType      string
+	SharedPost     bool
+	CreatedAt      time.Time
 }
 
 // ChatRoomWithParticipant pairs a room with its other participant (private rooms only).
@@ -34,6 +36,8 @@ type ChatRoomWithParticipant struct {
 	IsMuted     bool
 	LastMessage *LastMessage
 	UnreadCount int
+	IsOwner     bool
+	BlockedBy   string
 }
 
 type IChatRoomService interface {
@@ -42,17 +46,22 @@ type IChatRoomService interface {
 	AddMemberToGroup(ctx context.Context, roomID, requesterID uint, newUserIDs []uint) (*chatroommodel.ChatRoom, []uint, error)
 	UpdateGroup(ctx context.Context, roomID, requesterID uint, name string, description *string, avatarFile *multipart.FileHeader) error
 	DeleteGroup(ctx context.Context, roomID, requesterID uint) error
+	// RemoveMember takes someone out of a group. Only its owner may.
+	RemoveMember(ctx context.Context, roomID, requesterID, userID uint) error
 	LeaveGroup(ctx context.Context, roomID, userID uint) error
 	GetGroupMembers(ctx context.Context, roomID, requesterID uint) ([]RoomParticipant, error)
-	GetUserRooms(userID uint, page, limit int) ([]chatroommodel.ChatRoom, int64, error)
-	GetUserRoomsWithParticipants(userID uint, page, limit int) ([]ChatRoomWithParticipant, int64, error)
+	// ListRooms returns the rooms of a user, most recently used first.
+	ListRooms(userID uint, cursor string, limit int) (rooms []ChatRoomWithParticipant, nextCursor string, err error)
 	// GetRoomForUser returns a room with the other participant's info as seen by viewingUserID.
 	GetRoomForUser(roomID, viewingUserID uint) (*ChatRoomWithParticipant, error)
-	// GetUserRoomIDs returns all room IDs the user is a member of.
-	GetUserRoomIDs(userID uint) ([]uint, error)
+	MemberIDs(roomID uint) ([]uint, error)
+	// PrivatePartnerIDs returns everyone the user has a private room with.
+	PrivatePartnerIDs(userID uint) ([]uint, error)
+	// UnreadRooms returns the rooms with unread messages and the muted rooms.
+	UnreadRooms(userID uint) (unread, muted []uint, err error)
 	GetByID(roomID, userID uint) (*chatroommodel.ChatRoom, error)
-	// IsPrivateRoomBlocked reports whether the room is a private DM whose other
-	// member is mutually blocked with userID (group rooms return false).
-	IsPrivateRoomBlocked(roomID, userID uint) bool
+	// TypingAudience returns who may see that userID types in the room: nobody when userID is not
+	// a member or one of the two people in a private room blocked the other.
+	TypingAudience(roomID, userID uint) []uint
 	ToggleMute(ctx context.Context, roomID, userID uint) (bool, error)
 }

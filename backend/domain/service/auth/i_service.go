@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"mime/multipart"
+	"time"
 
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 )
 
 var (
+	ErrWrongLogin         = errors.New("invalid email or password")
 	ErrSessionRevoked     = errors.New("session expired or revoked")
 	ErrSessionTransient   = errors.New("session lookup temporarily unavailable")
 	ErrRefreshRateLimited = errors.New("refresh rate limit exceeded")
@@ -22,6 +24,7 @@ type RegisterInput struct {
 	User              *usermodel.User
 	Profile           *userprofilemodel.UserProfile
 	ConfirmPassword   string
+	Code              string // from the email, already verified
 	Avatar            *multipart.FileHeader
 	Banner            *multipart.FileHeader
 	Bio               string
@@ -37,11 +40,18 @@ type LoginMeta struct {
 }
 
 type IAuthService interface {
-	Register(ctx context.Context, input RegisterInput) error
+	// Register creates the account and signs it in.
+	Register(ctx context.Context, input RegisterInput) (usermodel.TokenPair, error)
 	IsUsernameAvailable(username string) (bool, error)
 	Login(email, password string, meta LoginMeta) (usermodel.TokenPair, error)
 	RefreshToken(ctx context.Context, sid string) (usermodel.TokenPair, error)
 	Logout(ctx context.Context, sid string) error
-	ChangePassword(userID uint, email, newPassword string) error
-	ForgotPassword(email, newPassword string) error
+	// ChangePassword signs out every other device. The one with session keepSID stays.
+	ChangePassword(userID uint, email, newPassword, keepSID string) error
+	ForgotPassword(email, code, newPassword string) error
+	// RequestDeletion hides the account at once and signs it out everywhere. It says when the account
+	// is deleted for good. Until then a login keeps it.
+	RequestDeletion(ctx context.Context, email, password string) (time.Time, error)
+	// DeleteDueAccounts deletes the accounts whose time has passed, with their files.
+	DeleteDueAccounts(ctx context.Context) error
 }

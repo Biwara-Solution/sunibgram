@@ -1,15 +1,21 @@
 package followdto
 
 import (
+	utils "github.com/sunibgram/webapi/dto/_shared"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 type FollowUserResponse struct {
-	UserID    uint   `json:"user_id"`
-	Name      string `json:"name"`
-	UserName  string `json:"username"`
-	IsPremium bool   `json:"is_premium"`
-	AvatarURL string `json:"avatar_url"`
+	utils.PersonResponse
+	IsFollowing bool `json:"is_following"`
+	FollowsYou  bool `json:"follows_you"`
+}
+
+// ReactionResponse is someone who liked or reposted a post.
+type ReactionResponse struct {
+	FollowUserResponse
+	Liked    bool `json:"liked"`
+	Reposted bool `json:"reposted"`
 }
 
 type PaginatedFollowUsersResponse struct {

@@ -1,152 +1,44 @@
 'use client';
 
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
-import { FollowListTab } from '@/components/profile/FollowListTab';
+import { Page } from '@/components/layout/Page';
+import { PeopleList } from '@/components/profile/PeopleList';
 import { useProfile } from '@/hooks/useProfile';
+import { useAuthStore } from '@/stores/authStore';
 
-type FollowTab = 'verified' | 'followers' | 'following';
-
-const TABS: { id: FollowTab; label: string }[] = [
-  { id: 'verified', label: 'Verified followers' },
-  { id: 'followers', label: 'Followers' },
-  { id: 'following', label: 'Following' },
-];
-
-function FollowersPageInner() {
-  const params = useParams<{ userId: string }>();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const userId = Number(params.userId);
-  const activeTab = (searchParams.get('tab') as FollowTab) ?? 'followers';
-
-  const { data: profile } = useProfile(userId);
-
-  function setTab(tab: FollowTab) {
-    const url = new URLSearchParams(searchParams.toString());
-    url.set('tab', tab);
-    router.replace(`/profile/${userId}/followers?${url.toString()}`);
-  }
+function People() {
+  const userId = Number(useParams<{ userId: string }>().userId);
+  const kind = useSearchParams().get('tab') === 'following' ? 'following' : 'followers';
+  const isOwn = useAuthStore((s) => s.user?.id) === userId;
+  const { data: user } = useProfile(userId);
+  const path = `/profile/${userId}/followers`;
+  const name = user?.username ?? 'They';
+  const nobody =
+    kind === 'followers'
+      ? isOwn ? 'Nobody follows you yet' : `Nobody follows ${user?.username ?? 'them'} yet`
+      : isOwn ? 'You follow nobody yet' : `${name} ${user ? 'follows' : 'follow'} nobody yet`;
 
   return (
-    <div className="follow-page-shell">
-      {/* Header */}
-      <header
-        className="follow-page-header"
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 20,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid var(--border)',
-          padding: '12px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-        }}
-      >
-        <button
-          type="button"
-          aria-label="Go back"
-          onClick={() => router.back()}
-          className="btn-ghost"
-          style={{
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--text)',
-            padding: 6,
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <ArrowLeft size={20} strokeWidth={1.8} />
-        </button>
-        <div>
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: 17,
-              color: 'var(--text)',
-              letterSpacing: '-0.02em',
-              lineHeight: 1.2,
-            }}
-          >
-            {profile?.name ?? profile?.username ?? ''}
-          </div>
-          {profile?.username && (
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
-              @{profile.username}
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Tabs */}
-      <div
-        role="tablist"
-        className="follow-page-tabs"
-        style={{
-          display: 'flex',
-          borderBottom: '1px solid var(--border)',
-          position: 'sticky',
-          top: 65,
-          zIndex: 10,
-          background: 'var(--bg-blur)',
-          backdropFilter: 'blur(12px)',
-        }}
-      >
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setTab(tab.id)}
-            className="btn-ghost"
-            style={{
-              flex: 1,
-              padding: '16px 8px',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: 14,
-              fontWeight: activeTab === tab.id ? 700 : 400,
-              color: activeTab === tab.id ? 'var(--text)' : 'var(--text-tertiary)',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent)' : '2px solid transparent',
-              fontFamily: 'inherit',
-              letterSpacing: '-0.01em',
-              whiteSpace: 'nowrap',
-              transition: 'color 0.15s ease, border-color 0.15s ease',
-              marginBottom: -1,
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      {activeTab === 'verified' && (
-        <FollowListTab userId={userId} type="followers" filterPremium />
-      )}
-      {activeTab === 'followers' && (
-        <FollowListTab userId={userId} type="followers" />
-      )}
-      {activeTab === 'following' && (
-        <FollowListTab userId={userId} type="following" />
-      )}
-    </div>
+    <Page title={user?.username ?? 'People'} tabTitle={`Followers of ${user?.username ?? 'this person'}`} back={`/profile/${userId}`}>
+      <nav className="tabs" aria-label="People">
+        <Link replace scroll={false} href={path} aria-current={kind === 'followers' ? 'page' : undefined}>
+          Followers
+        </Link>
+        <Link replace scroll={false} href={`${path}?tab=following`} aria-current={kind === 'following' ? 'page' : undefined}>
+          Following
+        </Link>
+      </nav>
+      <PeopleList key={kind} userId={userId} kind={kind} empty={nobody} />
+    </Page>
   );
 }
 
 export default function FollowersPage() {
   return (
     <Suspense>
-      <FollowersPageInner />
+      <People />
     </Suspense>
   );
 }

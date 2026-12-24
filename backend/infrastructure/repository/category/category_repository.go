@@ -10,7 +10,6 @@ import (
 	"gorm.io/gorm"
 
 	categorymodel "github.com/sunibgram/domain/model/category"
-	communitymodel "github.com/sunibgram/domain/model/community"
 	categoryrepoiface "github.com/sunibgram/domain/repository/category"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
@@ -38,7 +37,7 @@ func categoryIDKey(id uuid.UUID) string {
 
 func (r *categoryRepository) Save(category *categorymodel.Category) error {
 	if err := r.writeDB.Create(category).Error; err != nil {
-		return err
+		return infrarepoShared.NameError(err)
 	}
 	r.invalidateCategoryList()
 	return nil
@@ -95,7 +94,7 @@ func (r *categoryRepository) Update(category *categorymodel.Category) error {
 			"name": category.Name,
 		})
 	if result.Error != nil {
-		return result.Error
+		return infrarepoShared.NameError(result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return errors.New("category not found")
@@ -104,24 +103,29 @@ func (r *categoryRepository) Update(category *categorymodel.Category) error {
 	return nil
 }
 
+func (r *categoryRepository) CountCommunities() (map[uuid.UUID]int, error) {
+	var rows []struct {
+		CategoryID uuid.UUID
+		Count      int
+	}
+	if err := r.readDB.Table("communities").Select("category_id, count(*) AS count").
+		Where("category_id IS NOT NULL").Group("category_id").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	counts := make(map[uuid.UUID]int, len(rows))
+	for _, row := range rows {
+		counts[row.CategoryID] = row.Count
+	}
+	return counts, nil
+}
+
 func (r *categoryRepository) Delete(id uuid.UUID) error {
-	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&communitymodel.Community{}).
-			Where("category_id = ?", id).
-			UpdateColumns(map[string]any{"category_id": nil}).Error; err != nil {
-			return err
-		}
-		result := tx.Delete(&categorymodel.Category{}, "id = ?", id)
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected == 0 {
-			return errors.New("category not found")
-		}
-		return nil
-	})
-	if err != nil {
-		return err
+	result := r.writeDB.Delete(&categorymodel.Category{}, "id = ?", id)
+	if result.Error != nil {
+		return infrarepoShared.NameError(result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return errors.New("category not found")
 	}
 	r.invalidateCategoryUpdate(id)
 	return nil
@@ -140,10 +144,6 @@ func (r *categoryRepository) invalidateCategoryUpdate(id uuid.UUID) {
 	}
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, categoryAllKey(), categoryIDKey(id))
-	_ = r.cache.Delete(ctx, "discover:communities")
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.CommunityIDGlobalTag(),
-		infrarepoShared.CommunityListsGlobalTag(),
-	)
+	_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityIDGlobalTag())
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 }

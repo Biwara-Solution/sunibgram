@@ -10,23 +10,38 @@ import (
 	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
+type EventInput struct {
+	Title       string
+	Description string
+	Location    string
+	Type        string
+	StartTime   time.Time
+	EndTime     time.Time
+	CampusIDs   []uint // no campus keeps the campuses of an event that is changed
+	Banner      *multipart.FileHeader
+	ClearBanner bool
+	Document    *multipart.FileHeader
+}
+
 type IEventService interface {
-	Create(ctx context.Context, userID uint, title, description, location string, eventType string, startTime, endTime time.Time, banner *multipart.FileHeader, attachments []*multipart.FileHeader, facultyLocationIDs []uint) (*threadmodel.Event, error)
-	GetByID(id string) (*threadmodel.Event, error)
-	GetByIDWithReviews(id string) (*threadmodel.Event, []eventreviewmodel.EventReview, error)
-	GetAll(limit int, locationID *uint, region string) ([]threadmodel.Event, []threadmodel.Event, []threadmodel.Event, []threadmodel.Event, error)
-	GetTopRunningOrFuture(limit int) ([]threadmodel.Event, error)
+	Create(ctx context.Context, userID uint, input EventInput) (*threadmodel.Event, error)
+	Update(ctx context.Context, id string, userID uint, input EventInput) (*threadmodel.Event, error)
+	// Delete by the organiser cancels an event that people joined. They keep it in their list and
+	// get a notice. Every other event is really deleted.
+	Delete(ctx context.Context, id string, userID uint, isAdmin bool) error
+	Get(ctx context.Context, id string, viewerID uint, isAdmin bool) (*threadmodel.EventItem, error)
+	List(ctx context.Context, viewerID uint, filter threadmodel.EventFilter, page, limit int) ([]threadmodel.EventItem, error)
+	GetThreads(ctx context.Context, viewerID uint, id, sort, cursor string, limit int) (*threadmodel.Page, error)
 	// GetAudienceByEventIDs returns each event's target campuses, keyed by event id.
 	GetAudienceByEventIDs(eventIDs []string) (map[string][]facultylocationmodel.FacultyLocation, error)
-	GetPending(limit int) ([]threadmodel.Event, error)
-	GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, map[string][]eventreviewmodel.EventReview, int64, error)
-	GetMyEvents(userID uint, status, name string, page, limit int) ([]threadmodel.Event, map[string][]eventreviewmodel.EventReview, int64, error)
-	Update(ctx context.Context, id, title, description, location, eventType string, startTime, endTime time.Time, banner *multipart.FileHeader, clearBanner bool, attachments []*multipart.FileHeader, facultyLocationIDs []uint) (*threadmodel.Event, error)
-	ApproveEvent(id, adminID string) error
-	DeclineEvent(id, adminID, reason string) error
-	RequestRevision(id, adminID, note string) error
-	Delete(ctx context.Context, id string) error
-	GetThreads(ctx context.Context, requesterID *uint, id, filter, sort string, page, limit int) ([]threadmodel.Thread, []*threadmodel.Thread, int64, error)
+
+	// For admins of the app.
+	GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
+	GetReviews(eventID string) ([]eventreviewmodel.EventReview, error)
+	Approve(id string, adminID uint) error
+	Decline(id string, adminID uint, reason string) error
+	RequestRevision(id string, adminID uint, note string) error
+
 	GetURL(objectName string) string
 	GeneratePresignedAttachmentURL(ctx context.Context, objectName string) (string, error)
 }

@@ -18,8 +18,11 @@ type FullProfile struct {
 	UserFaculty *usermodel.UserFaculty
 	IsFollowing bool
 	IsBlocked   bool
-	IsBlockedBy bool
-	IsMuted     bool
+	FollowsYou  bool
+	// FollowedBy names up to two people the viewer follows who follow this account.
+	FollowedBy []string
+	IsPrivate  bool
+	IsMuted    bool
 	// *ChangeAvailableAt are pre-computed earliest-next-change times for the
 	// rate-limited profile fields, set only while still within the cooldown.
 	// Rendered self-view only by the controller.
@@ -57,7 +60,6 @@ type IUserProfileService interface {
 	// user's current following count for the first-time onboarding gate.
 	OnboardingStatus(userID uint) (required int, following int, err error)
 	GetProfiles(userIDs []uint) ([]userprofilemodel.UserProfile, error)
-	GetUsers(userIDs []uint) ([]usermodel.User, error)
 	GetUserFaculties(userIDs []uint) ([]usermodel.UserFaculty, error)
 	GetURL(objectName string) string
 }

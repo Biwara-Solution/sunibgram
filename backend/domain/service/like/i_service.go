@@ -1,7 +1,7 @@
 package likesvciface
 
 import (
-	"time"
+	"context"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 )
@@ -9,8 +9,5 @@ import (
 type ILikeService interface {
 	Like(userID, threadID uint) error
 	Unlike(userID, threadID uint) error
-	IsLiked(userID, threadID uint) bool
-	AreThreadsLiked(userID uint, threadIDs []uint) (map[uint]bool, error)
-	AllLikedThreadIDs(userID uint) ([]uint, error)
-	GetMyLikes(userID uint, page, limit int) ([]threadmodel.Thread, []time.Time, int64, error)
+	GetMyLikes(ctx context.Context, userID uint, cursor string, limit int) (*threadmodel.Page, error)
 }

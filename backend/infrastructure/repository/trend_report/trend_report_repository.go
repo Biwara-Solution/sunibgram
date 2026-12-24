@@ -39,17 +39,6 @@ func (r *trendReportRepository) FindReasonByCode(ctx context.Context, code strin
 	return &reason, nil
 }
 
-func (r *trendReportRepository) FindReasonByID(ctx context.Context, id uuid.UUID) (*trendreportmodel.TrendReportReason, error) {
-	var reason trendreportmodel.TrendReportReason
-	if err := r.readDB.WithContext(ctx).First(&reason, "id = ?", id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return &reason, nil
-}
-
 func (r *trendReportRepository) ListReasons(ctx context.Context) ([]trendreportmodel.TrendReportReason, error) {
 	var reasons []trendreportmodel.TrendReportReason
 	if err := r.readDB.WithContext(ctx).Order("label ASC").Find(&reasons).Error; err != nil {

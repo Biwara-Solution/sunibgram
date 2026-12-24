@@ -12,4 +12,6 @@ type ICategoryRepository interface {
 	FindByID(id uuid.UUID) (*categorymodel.Category, error)
 	Update(category *categorymodel.Category) error
 	Delete(id uuid.UUID) error
+	// CountCommunities leaves out categories without communities.
+	CountCommunities() (map[uuid.UUID]int, error)
 }

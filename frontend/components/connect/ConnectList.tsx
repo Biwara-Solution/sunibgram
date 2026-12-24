@@ -34,7 +34,7 @@ export function ConnectList({ query, emptyTitle, emptySubtitle }: ConnectListPro
 
   if (query.isLoading) {
     return (
-      <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+      <div style={{ padding: 24, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
         Loading…
       </div>
     );
@@ -42,7 +42,7 @@ export function ConnectList({ query, emptyTitle, emptySubtitle }: ConnectListPro
 
   if (query.isError) {
     return (
-      <div style={{ padding: 24, textAlign: 'center', color: 'var(--coral)', fontSize: 14 }}>
+      <div style={{ padding: 24, textAlign: 'center', color: 'var(--danger)', fontSize: 14 }}>
         {query.error.message}
       </div>
     );
@@ -61,7 +61,7 @@ export function ConnectList({ query, emptyTitle, emptySubtitle }: ConnectListPro
       ))}
       <div ref={sentinelRef} style={{ height: 1 }} />
       {query.isFetchingNextPage && (
-        <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 14 }}>
+        <div style={{ padding: 16, textAlign: 'center', color: 'var(--ter)', fontSize: 14 }}>
           Loading…
         </div>
       )}

@@ -10,12 +10,6 @@ type RevisionRequest struct {
 	Note string `json:"note" validate:"required"`
 }
 
-type EventReviewNoteResponse struct {
-	RevisionNumber int                 `json:"revision_number"`
-	Notes          string              `json:"notes"`
-	CreatedAt      utils.FormattedTime `json:"created_at"`
-}
-
 type EventAdminReviewNoteResponse struct {
 	RevisionNumber int                 `json:"revision_number"`
 	Notes          string              `json:"notes"`

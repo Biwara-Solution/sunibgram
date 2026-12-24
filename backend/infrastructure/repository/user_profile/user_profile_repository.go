@@ -11,7 +11,6 @@ import (
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
 type UserProfileRepository struct {
@@ -44,15 +43,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 			return err
 		}
 		r.invalidateUser(profile.UserID)
-		ctx := context.Background()
-		notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-		if r.cache != nil {
-			_ = r.cache.InvalidateTags(ctx,
-				infrarepoShared.CommunityMembersGlobalTag(),
-				infrarepoShared.CommunityIDGlobalTag(),
-			)
-		}
+		infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
 		return nil
 	}
 	if err := r.writeDB.Clauses(clause.OnConflict{
@@ -62,15 +53,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 		return err
 	}
 	r.invalidateUser(profile.UserID)
-	ctx := context.Background()
-	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, profile.UserID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-	if r.cache != nil {
-		_ = r.cache.InvalidateTags(ctx,
-			infrarepoShared.CommunityMembersGlobalTag(),
-			infrarepoShared.CommunityIDGlobalTag(),
-		)
-	}
+	infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
 	return nil
 }
 
@@ -111,12 +94,6 @@ func (r *UserProfileRepository) FindByUserIDs(ids []uint) ([]userprofilemodel.Us
 	var profiles []userprofilemodel.UserProfile
 	err := r.readDB.Where("user_id IN ?", ids).Find(&profiles).Error
 	return profiles, err
-}
-
-func (r *UserProfileRepository) ExistsByUserID(userID uint) (bool, error) {
-	var count int64
-	err := r.readDB.Model(&userprofilemodel.UserProfile{}).Where("user_id = ?", userID).Count(&count).Error
-	return count > 0, err
 }
 
 func (r *UserProfileRepository) invalidateUser(userID uint) {

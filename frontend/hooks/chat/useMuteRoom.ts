@@ -1,43 +1,23 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toggleMuteRoom, type ChatRoomsResponse } from '@/lib/services/chat';
+import { toggleMuteRoom } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
+import { unreadKey, updateRoom } from './chatCache';
 
 export function useMuteRoom() {
   const queryClient = useQueryClient();
   const token = useAuthStore((s) => s.token);
+  const flip = (roomId: number) =>
+    updateRoom(queryClient, roomId, (room) => ({ ...room, is_muted: !room.is_muted }));
 
   return useMutation({
-    mutationFn: ({ roomId }: { roomId: number }) =>
-      toggleMuteRoom(roomId, token!),
-    onMutate: async ({ roomId }) => {
-      await queryClient.cancelQueries({ queryKey: ['chat', 'rooms'] });
-      const prev = queryClient.getQueryData<ChatRoomsResponse>(['chat', 'rooms']);
-      queryClient.setQueryData<ChatRoomsResponse>(['chat', 'rooms'], (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          data: old.data.map((r) =>
-            r.room_id === roomId ? { ...r, is_muted: !r.is_muted } : r
-          ),
-        };
-      });
-      return { prev };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.prev) queryClient.setQueryData(['chat', 'rooms'], ctx.prev);
-    },
+    mutationFn: ({ roomId }: { roomId: number }) => toggleMuteRoom(roomId, token!),
+    onMutate: ({ roomId }) => flip(roomId),
+    onError: (_err, { roomId }) => flip(roomId),
     onSuccess: (data, { roomId }) => {
-      queryClient.setQueryData<ChatRoomsResponse>(['chat', 'rooms'], (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          data: old.data.map((r) =>
-            r.room_id === roomId ? { ...r, is_muted: data.is_muted } : r
-          ),
-        };
-      });
+      updateRoom(queryClient, roomId, (room) => ({ ...room, is_muted: data.is_muted }));
+      void queryClient.invalidateQueries({ queryKey: unreadKey });
     },
   });
 }

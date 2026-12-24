@@ -8,6 +8,7 @@ import (
 
 	violationmodel "github.com/sunibgram/domain/model/violation"
 	violationrepoiface "github.com/sunibgram/domain/repository/violation"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type violationRepository struct {
@@ -20,7 +21,7 @@ func NewViolationRepository(writeDB, readDB *gorm.DB) violationrepoiface.IViolat
 }
 
 func (r *violationRepository) Save(violation *violationmodel.Violation) error {
-	return r.writeDB.Create(violation).Error
+	return infrarepoShared.NameError(r.writeDB.Create(violation).Error)
 }
 
 func (r *violationRepository) FindAll() ([]violationmodel.Violation, error) {
@@ -47,7 +48,7 @@ func (r *violationRepository) Update(violation *violationmodel.Violation) error 
 			"description": violation.Description,
 		})
 	if result.Error != nil {
-		return result.Error
+		return infrarepoShared.NameError(result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return errors.New("violation not found")
@@ -58,7 +59,7 @@ func (r *violationRepository) Update(violation *violationmodel.Violation) error 
 func (r *violationRepository) Delete(id uuid.UUID) error {
 	result := r.writeDB.Delete(&violationmodel.Violation{}, "id = ?", id)
 	if result.Error != nil {
-		return result.Error
+		return infrarepoShared.NameError(result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return errors.New("violation not found")

@@ -3,7 +3,8 @@ package chatuc
 import (
 	"context"
 	"errors"
-	"log"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -11,68 +12,47 @@ import (
 	chatmodel "github.com/sunibgram/domain/model/chat"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
-	chatreadrepoiface "github.com/sunibgram/domain/repository/chat_read"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
+	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	chatsvciface "github.com/sunibgram/domain/service/chat"
-	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
 type ChatService struct {
-	chatRepo            chatrepoiface.IChatRepository
-	roomRepo            chatroomrepoiface.IChatRoomRepository
-	chatReadRepo        chatreadrepoiface.IChatReadRepository
-	blockRepo           userblockrepoiface.IUserBlockRepository
-	notificationService notificationsvciface.INotificationService
+	chatRepo   chatrepoiface.IChatRepository
+	roomRepo   chatroomrepoiface.IChatRoomRepository
+	threadRepo threadrepoiface.IThreadRepository
 }
 
 func NewChatService(
 	chatRepo chatrepoiface.IChatRepository,
 	roomRepo chatroomrepoiface.IChatRoomRepository,
-	chatReadRepo chatreadrepoiface.IChatReadRepository,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	notificationServices ...notificationsvciface.INotificationService,
+	threadRepo threadrepoiface.IThreadRepository,
 ) chatsvciface.IChatService {
-	var notificationService notificationsvciface.INotificationService
-	if len(notificationServices) > 0 {
-		notificationService = notificationServices[0]
-	}
 	return &ChatService{
-		chatRepo:            chatRepo,
-		roomRepo:            roomRepo,
-		chatReadRepo:        chatReadRepo,
-		blockRepo:           blockRepo,
-		notificationService: notificationService,
+		chatRepo:   chatRepo,
+		roomRepo:   roomRepo,
+		threadRepo: threadRepo,
 	}
 }
 
-// privateRoomBlocked reports whether roomID is a private room whose other member
-// is in a mutual block relationship with userID. Group rooms always return false
-// (FindOtherMemberInfo only resolves private-room counterparts). Used to seal an
-// existing A↔B DM after a block — IsMember alone still passes post-block.
-func (s *ChatService) privateRoomBlocked(roomID, userID uint) bool {
-	if s.blockRepo == nil {
-		return false
-	}
-	memberMap, err := s.roomRepo.FindOtherMemberInfo([]uint{roomID}, userID)
+// checkNotBlocked seals an existing private room after a block. IsMember alone still passes then.
+func (s *ChatService) checkNotBlocked(roomID, userID uint) error {
+	blocked, err := s.roomRepo.IsPrivateRoomBlocked(roomID, userID)
 	if err != nil {
-		return false
+		return err
 	}
-	info, ok := memberMap[roomID]
-	if !ok {
-		return false
+	if blocked {
+		return errors.New("blocked")
 	}
-	blocked, err := s.blockRepo.IsBlocked(userID, info.UserID)
-	return err == nil && blocked
+	return nil
 }
 
 func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *string, gifURL *string, replyToID *uint, sharedThreadID *uint) (*chatmodel.Chat, error) {
 	if !s.roomRepo.IsMember(roomID, senderID) {
 		return nil, errors.New("forbidden")
 	}
-	// Seal an existing private DM once a block is in place (either direction).
-	if s.privateRoomBlocked(roomID, senderID) {
-		return nil, errors.New("blocked")
+	if err := s.checkNotBlocked(roomID, senderID); err != nil {
+		return nil, err
 	}
 	room, err := s.roomRepo.FindByID(roomID)
 	if err != nil {
@@ -96,6 +76,11 @@ func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *
 		}
 		*gifURL = trimmed
 	}
+	if replyToID != nil {
+		if original, err := s.chatRepo.FindByID(*replyToID); err != nil || original.RoomID != roomID {
+			return nil, errors.New("chat not found")
+		}
+	}
 	roomKey, err := s.roomKey(room)
 	if err != nil {
 		return nil, err
@@ -112,88 +97,7 @@ func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *
 		return nil, err
 	}
 	s.decryptChat(chat, roomKey)
-	_ = s.roomRepo.TouchUpdatedAt(roomID)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("chat notif fanout panic: %v", r)
-			}
-		}()
-		s.sendMessageNotifications(room, chat)
-	}()
 	return chat, nil
-}
-
-func (s *ChatService) sendMessageNotifications(room *chatroommodel.ChatRoom, chat *chatmodel.Chat) {
-	if s.notificationService == nil || room == nil || chat == nil {
-		return
-	}
-
-	members, err := s.roomRepo.FindMembers(chat.RoomID)
-	if err != nil {
-		return
-	}
-
-	preview := chatMessagePreview(chat)
-	referenceID := chat.RoomID
-	payload := map[string]any{
-		"sender": map[string]any{
-			"user_id": chat.SenderID,
-		},
-		"sender_user_id":  chat.SenderID,
-		"chat_id":         chat.ChatID,
-		"room_id":         chat.RoomID,
-		"conversation_id": chat.RoomID,
-		"message":         preview,
-		"preview":         preview,
-		"message_type":    string(room.Type),
-	}
-
-	seen := make(map[uint]struct{}, len(members))
-	for _, member := range members {
-		if member.UserID == chat.SenderID {
-			continue
-		}
-		if _, ok := seen[member.UserID]; ok {
-			continue
-		}
-		seen[member.UserID] = struct{}{}
-
-		_ = s.notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-			Type:            "chat_message",
-			Message:         chatNotificationMessage(chat),
-			SenderUserID:    chat.SenderID,
-			RecipientUserID: member.UserID,
-			ReferenceID:     &referenceID,
-			Data:            payload,
-		})
-	}
-}
-
-func chatMessagePreview(chat *chatmodel.Chat) string {
-	if chat == nil {
-		return "sent a message"
-	}
-	if chat.Message != nil {
-		trimmed := strings.TrimSpace(*chat.Message)
-		if trimmed != "" {
-			return trimmed
-		}
-	}
-	if chat.GifURL != nil && strings.TrimSpace(*chat.GifURL) != "" {
-		return "sent a GIF"
-	}
-	return "sent an attachment"
-}
-
-func chatNotificationMessage(chat *chatmodel.Chat) string {
-	if chat == nil {
-		return "sent a message"
-	}
-	if chat.GifURL != nil && strings.TrimSpace(*chat.GifURL) != "" {
-		return "sent a GIF"
-	}
-	return "sent a message"
 }
 
 func (s *ChatService) GetByID(ctx context.Context, chatID uint) (*chatmodel.Chat, error) {
@@ -213,27 +117,71 @@ func (s *ChatService) GetByID(ctx context.Context, chatID uint) (*chatmodel.Chat
 	return chat, nil
 }
 
-func (s *ChatService) GetMessages(roomID, userID uint, page, limit int) ([]chatmodel.Chat, int64, error) {
+func (s *ChatService) GetMessages(roomID, userID uint, cursor string, limit int) (*chatsvciface.MessagePage, error) {
 	if !s.roomRepo.IsMember(roomID, userID) {
-		return nil, 0, errors.New("forbidden")
+		return nil, errors.New("forbidden")
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	chats, total, err := s.chatRepo.FindByRoomID(roomID, page, limit)
+	var before uint64
+	if cursor != "" {
+		var err error
+		if before, err = strconv.ParseUint(cursor, 10, 63); err != nil {
+			return nil, errors.New("invalid cursor")
+		}
+	}
+	limit = helper.NormalizeLimit(limit, 40)
+	chats, err := s.chatRepo.FindByRoomID(roomID, uint(before), limit+1)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
+	}
+	for i := range chats {
+		if chats[i].DeletedAt != nil {
+			chats[i].Message, chats[i].GifURL, chats[i].ReplyTo, chats[i].SharedThreadID, chats[i].SharedThread = nil, nil, nil, nil, nil
+		}
+	}
+	page := &chatsvciface.MessagePage{Chats: chats}
+	if len(chats) > limit {
+		page.Chats = chats[:limit]
+		page.NextCursor = strconv.FormatUint(uint64(chats[limit-1].ChatID), 10)
+	}
+	if page.ReadUpTo, page.ReadAt, err = s.roomRepo.ReadUpTo(roomID, userID); err != nil {
+		return nil, err
 	}
 	room, err := s.roomRepo.FindByID(roomID)
 	if err != nil {
-		return nil, 0, errors.New("chat room not found")
+		return nil, errors.New("chat room not found")
 	}
 	roomKey, err := s.roomKey(room)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
+	}
+	for i := range page.Chats {
+		s.decryptChat(&page.Chats[i], roomKey)
+	}
+	return page, s.hideSharedPosts(userID, page.Chats)
+}
+
+// hideSharedPosts removes shared posts the reader may not open, such as one from a private account.
+// Their own post always shows, so an answer to a 24-hour post makes sense after it ended.
+func (s *ChatService) hideSharedPosts(userID uint, chats []chatmodel.Chat) error {
+	var ids []uint
+	for i := range chats {
+		if chats[i].SharedThread != nil {
+			ids = append(ids, chats[i].SharedThread.ThreadID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	visible, err := s.threadRepo.VisibleIDs(userID, ids)
+	if err != nil {
+		return err
 	}
 	for i := range chats {
-		s.decryptChat(&chats[i], roomKey)
+		if post := chats[i].SharedThread; post != nil && post.UserID != userID && !slices.Contains(visible, post.ThreadID) {
+			chats[i].SharedThread = nil
+		}
 	}
-	return chats, total, nil
+	return nil
 }
 
 func (s *ChatService) Unsend(ctx context.Context, chatID, senderID uint) error {
@@ -282,39 +230,20 @@ func (s *ChatService) UpdateMessage(ctx context.Context, chatID, senderID uint, 
 	return s.chatRepo.UpdateMessage(chatID, encrypted)
 }
 
-func (s *ChatService) MarkRead(roomID, userID uint) ([]uint, error) {
+func (s *ChatService) MarkRead(roomID, userID, chatID uint) (uint, bool, error) {
 	if !s.roomRepo.IsMember(roomID, userID) {
-		return nil, errors.New("forbidden")
+		return 0, false, errors.New("forbidden")
 	}
-
-	room, err := s.roomRepo.FindByID(roomID)
-	if err != nil {
-		return nil, errors.New("chat room not found")
+	// No read receipts to a blocked counterpart in an existing private DM.
+	if err := s.checkNotBlocked(roomID, userID); err != nil {
+		return 0, false, err
 	}
-	if room.Type == chatroommodel.ChatRoomTypePrivate {
-		ids, err := s.chatRepo.MarkRoomRead(roomID, userID)
-		return ids, err
+	changed, err := s.roomRepo.MarkRead(roomID, userID, chatID)
+	if err != nil || !changed {
+		return 0, false, err
 	}
-
-	inserted, err := s.chatReadRepo.BatchMarkRead(roomID, userID)
-	if err != nil {
-		return nil, err
-	}
-	memberCount := int64(room.MemberCount)
-	readCounts, err := s.chatReadRepo.CountReadsBatch(context.Background(), inserted)
-	if err != nil {
-		return nil, err
-	}
-	toMark := make([]uint, 0, len(inserted))
-	for _, chatID := range inserted {
-		if readCounts[chatID] >= memberCount-1 {
-			toMark = append(toMark, chatID)
-		}
-	}
-	if len(toMark) > 0 {
-		_ = s.chatRepo.UpdateIsReadBulk(toMark)
-	}
-	return inserted, nil
+	readUpTo, _, err := s.roomRepo.ReadUpTo(roomID, userID)
+	return readUpTo, true, err
 }
 
 func (s *ChatService) roomKey(room *chatroommodel.ChatRoom) ([]byte, error) {
@@ -360,62 +289,9 @@ func (s *ChatService) decryptChat(chat *chatmodel.Chat, roomKey []byte) {
 	}
 	decryptMessage(chat.Message)
 	if chat.ReplyTo != nil {
+		if chat.ReplyTo.DeletedAt != nil {
+			chat.ReplyTo.Message, chat.ReplyTo.GifURL = nil, nil
+		}
 		decryptMessage(chat.ReplyTo.Message)
 	}
-}
-
-func (s *ChatService) MarkMessagesRead(ctx context.Context, roomID uint, chatIDs []uint, userID uint) ([]chatsvciface.ChatMarkResult, error) {
-	if !s.roomRepo.IsMember(roomID, userID) {
-		return nil, errors.New("forbidden")
-	}
-	// No read receipts to a blocked counterpart in an existing private DM.
-	if s.privateRoomBlocked(roomID, userID) {
-		return nil, errors.New("blocked")
-	}
-	room, err := s.roomRepo.FindByID(roomID)
-	if err != nil {
-		return nil, errors.New("chat room not found")
-	}
-
-	results := make([]chatsvciface.ChatMarkResult, 0, len(chatIDs))
-	chats, err := s.chatRepo.FindByIDs(chatIDs)
-	if err != nil {
-		for _, chatID := range chatIDs {
-			results = append(results, chatsvciface.ChatMarkResult{ChatID: chatID, Status: "not_found"})
-		}
-		return results, nil
-	}
-	chatByID := make(map[uint]*chatmodel.Chat, len(chats))
-	for i := range chats {
-		chatByID[chats[i].ChatID] = &chats[i]
-	}
-	for _, chatID := range chatIDs {
-		chat, ok := chatByID[chatID]
-		if !ok {
-			results = append(results, chatsvciface.ChatMarkResult{ChatID: chatID, Status: "not_found"})
-			continue
-		}
-		if chat.RoomID != roomID || chat.SenderID == userID {
-			results = append(results, chatsvciface.ChatMarkResult{ChatID: chatID, SenderID: chat.SenderID, Status: "skipped"})
-			continue
-		}
-		if chat.IsRead {
-			results = append(results, chatsvciface.ChatMarkResult{ChatID: chatID, SenderID: chat.SenderID, Status: "already_read"})
-			continue
-		}
-		if room.Type == chatroommodel.ChatRoomTypePrivate {
-			if err := s.chatRepo.UpdateIsRead(chatID); err != nil {
-				return nil, err
-			}
-		} else {
-			if err := s.chatReadRepo.MarkRead(chatID, userID); err != nil {
-				return nil, err
-			}
-			if s.chatReadRepo.CountReads(chatID) >= int64(room.MemberCount)-1 {
-				_ = s.chatRepo.UpdateIsRead(chatID)
-			}
-		}
-		results = append(results, chatsvciface.ChatMarkResult{ChatID: chatID, SenderID: chat.SenderID, Status: "marked"})
-	}
-	return results, nil
 }

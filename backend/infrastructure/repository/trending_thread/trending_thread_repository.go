@@ -30,7 +30,7 @@ func NewTrendingThreadRepository(readDB *gorm.DB, c *cache.Cache) trendingthread
 }
 
 // scoreRow is the cached, viewer-agnostic aggregate per thread. Mutable fields
-// (content, author name/username/avatar/is_premium) are hydrated fresh on each
+// (content, author name/username/avatar) are hydrated fresh on each
 // request so edits/renames are never served stale. JSON tags keep the cached
 // blob compact; GORM scans by field name (snake_case), matching the SQL aliases.
 type scoreRow struct {
@@ -59,7 +59,6 @@ type threadInfoRow struct {
 	UserID           uint
 	Username         string
 	Name             string
-	IsPremium        bool
 	AvatarObjectName string
 }
 
@@ -112,7 +111,7 @@ thread_received AS (
         GROUP BY thread_id
     ) b ON b.thread_id = t.thread_id
     LEFT JOIN (
-        SELECT thread_id, COUNT(*) AS cnt FROM reposts
+        SELECT thread_id, COUNT(*) AS cnt FROM (SELECT original_thread_id AS thread_id, user_id, created_at FROM threads WHERE type = 'REPOST') reposts
         WHERE created_at > (SELECT ts FROM window_start)
         GROUP BY thread_id
     ) rp ON rp.thread_id = t.thread_id
@@ -123,6 +122,7 @@ thread_received AS (
         GROUP BY parent_id
     ) cm ON cm.thread_id = t.thread_id
     WHERE t.type = 'POST'
+      AND (t.archived_at IS NULL OR t.archived_at > now())
       AND (t.community_id IS NULL OR c.visibility = 'PUBLIC')
       AND COALESCE(us.is_private, false) = false
       AND (l.cnt IS NOT NULL OR b.cnt IS NOT NULL OR rp.cnt IS NOT NULL OR cm.cnt IS NOT NULL)
@@ -156,12 +156,11 @@ SELECT t.thread_id,
     t.user_id,
     u.user_name AS username,
     u.name,
-    u.is_premium,
     COALESCE(up.avatar_object_name, '') AS avatar_object_name
 FROM threads t
 JOIN users u ON u.user_id = t.user_id
 LEFT JOIN user_profiles up ON up.user_id = t.user_id
-WHERE t.thread_id IN ?
+WHERE t.thread_id IN ? AND u.delete_after IS NULL
 `
 
 func (r *trendingThreadRepository) GetTopWeekly(ctx context.Context, viewerID uint, limit int) (trendingthreadrepoiface.TrendingThreadsResult, error) {
@@ -224,7 +223,6 @@ func (r *trendingThreadRepository) GetTopWeekly(ctx context.Context, viewerID ui
 			Username:         info.Username,
 			Name:             info.Name,
 			AvatarObjectName: info.AvatarObjectName,
-			IsPremium:        info.IsPremium,
 			LikesIn:          s.LikesIn,
 			CommentsIn:       s.CommentsIn,
 			BookmarksIn:      s.BookmarksIn,

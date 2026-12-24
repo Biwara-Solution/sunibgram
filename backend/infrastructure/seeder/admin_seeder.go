@@ -22,10 +22,14 @@ func SeedAdmin(db *gorm.DB) {
 		return
 	}
 
-	email := strings.TrimSpace(os.Getenv("ADMIN_EMAIL"))
+	email := usermodel.NormalizeEmail(os.Getenv("ADMIN_EMAIL"))
 	password := strings.TrimSpace(os.Getenv("ADMIN_PASSWORD"))
 	name := strings.TrimSpace(os.Getenv("ADMIN_NAME"))
 	username := strings.TrimSpace(os.Getenv("ADMIN_USERNAME"))
+	if email == "" || password == "" || username == "" {
+		log.Println("admin seeder: ADMIN_EMAIL, ADMIN_PASSWORD or ADMIN_USERNAME is empty, no admin created")
+		return
+	}
 
 	var existing usermodel.User
 	if err := db.Where("email = ?", email).First(&existing).Error; err == nil {
@@ -53,12 +57,11 @@ func SeedAdmin(db *gorm.DB) {
 	}
 
 	admin := usermodel.User{
-		Name:      name,
-		UserName:  username,
-		Email:     email,
-		Password:  string(hashed),
-		RoleID:    adminRole.RoleID,
-		IsPremium: true,
+		Name:     name,
+		UserName: username,
+		Email:    email,
+		Password: string(hashed),
+		RoleID:   adminRole.RoleID,
 	}
 
 	if err := db.Create(&admin).Error; err != nil {

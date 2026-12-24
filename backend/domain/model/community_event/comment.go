@@ -15,8 +15,8 @@ import (
 // @[username|id] mention tokens; mentioned users are notified.
 type CommunityEventComment struct {
 	ID               uint   `gorm:"primaryKey;autoIncrement"`
-	CommunityEventID uint   `gorm:"not null;index"`
-	UserID           uint   `gorm:"not null;index"`
+	CommunityEventID uint   `gorm:"not null"`
+	UserID           uint   `gorm:"not null"`
 	Content          string `gorm:"type:text;not null"`
 	CreatedAt        time.Time
 	UpdatedAt        time.Time

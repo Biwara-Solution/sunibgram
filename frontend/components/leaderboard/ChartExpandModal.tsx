@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Plus } from 'lucide-react';
+import { X, Search, Plus } from '@/components/ui/icons';
 import {
   CartesianGrid,
   Legend,
@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import { useMeasuredSize } from '@/hooks/useMeasuredSize';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingHistory } from '@/hooks/useMyTrendingHistory';
 import { useUserTrendingHistory } from '@/hooks/useUserTrendingHistory';
 import { useMutualCompareSearch } from '@/hooks/useMutualCompareSearch';
@@ -187,7 +186,6 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
         animation: 'modal-backdrop-in 0.18s ease',
         padding: 16,
       }}
@@ -199,8 +197,8 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
           maxWidth: 1100,
           maxHeight: '92vh',
           overflowY: 'auto',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           padding: 24,
           animation: 'modal-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -215,8 +213,8 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             top: 12,
             right: 12,
             zIndex: 1,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
             borderRadius: '50%',
             width: 32,
             height: 32,
@@ -227,14 +225,14 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             color: 'var(--text)',
           }}
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} />
         </button>
 
         <div style={{ marginBottom: 18 }}>
           <div
             style={{
               fontSize: 11,
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
               marginBottom: 4,
@@ -243,7 +241,7 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             All-Time History
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>
-            Weekly Score — {currentUserName}
+            Weekly score of {currentUserName}
           </div>
         </div>
 
@@ -272,7 +270,7 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             style={{
               padding: '40px 0',
               textAlign: 'center',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 13,
             }}
           >
@@ -283,7 +281,7 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             style={{
               padding: '40px 0',
               textAlign: 'center',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 13,
             }}
           >
@@ -302,26 +300,26 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
           >
             {chartW > 0 && chartH > 0 && (
             <LineChart width={chartW} height={chartH} data={chartData} margin={{ top: 16, right: 24, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                 <XAxis
                   dataKey="weekLabel"
-                  stroke="var(--text-tertiary)"
+                  stroke="var(--ter)"
                   fontSize={11}
                   tickLine={false}
                   interval="preserveStartEnd"
                   minTickGap={32}
                 />
                 <YAxis
-                  stroke="var(--text-tertiary)"
+                  stroke="var(--ter)"
                   fontSize={11}
                   tickLine={false}
                   width={36}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
+                    background: 'var(--raise)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 8,
                     fontSize: 12,
                   }}
                   labelStyle={{ color: 'var(--text)' }}
@@ -438,7 +436,6 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
                                   username: u.username,
                                   name: u.name,
                                   profile: u.profile,
-                                  isPremium: u.isPremium,
                                 },
                               })
                             }
@@ -474,7 +471,6 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
                                   username: u.username,
                                   name: u.name,
                                   profile: u.profile,
-                                  isPremium: u.isPremium,
                                 },
                               })
                             }
@@ -493,7 +489,7 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
           style={{
             marginTop: 14,
             fontSize: 11,
-            color: 'var(--text-tertiary)',
+            color: 'var(--ter)',
           }}
         >
           Click your own dot to open the snapshot detail. Add mutual friends above to compare.
@@ -569,9 +565,9 @@ function CompareBar({
             alignItems: 'center',
             gap: 8,
             padding: '6px 10px 6px 6px',
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
-            borderRadius: 9999,
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
             fontSize: 12,
             color: 'var(--text)',
           }}
@@ -587,7 +583,6 @@ function CompareBar({
           />
           <Avatar username={u.username} avatarUrl={u.profile || null} size={20} />
           <span style={{ fontWeight: 600 }}>@{u.username}</span>
-          {u.isPremium && <VerifiedBadge size={12} />}
           <button
             type="button"
             onClick={() => onRemove(u.userId)}
@@ -596,12 +591,12 @@ function CompareBar({
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               display: 'flex',
               alignItems: 'center',
             }}
           >
-            <X size={14} strokeWidth={2} />
+            <X size={14} />
           </button>
         </div>
       ))}
@@ -614,17 +609,17 @@ function CompareBar({
           alignItems: 'center',
           gap: 6,
           padding: '6px 12px',
-          background: searchOpen ? 'var(--text)' : 'var(--bg-subtle)',
+          background: searchOpen ? 'var(--text)' : 'var(--raise)',
           color: searchOpen ? 'var(--bg)' : 'var(--text)',
-          border: '1px solid var(--border)',
-          borderRadius: 9999,
+          border: '1px solid var(--line)',
+          borderRadius: 8,
           fontSize: 12,
           fontWeight: 700,
           cursor: atLimit ? 'not-allowed' : 'pointer',
           opacity: atLimit ? 0.5 : 1,
         }}
       >
-        <Plus size={14} strokeWidth={2.5} />
+        <Plus size={14} />
         {atLimit ? 'Limit reached' : 'Add mutual'}
       </button>
     </div>
@@ -651,9 +646,9 @@ function SearchResultRow({
         alignItems: 'center',
         gap: 10,
         padding: '8px 10px',
-        background: hover ? 'var(--bg-hover)' : 'transparent',
+        background: hover ? 'var(--hover)' : 'transparent',
         border: '1px solid',
-        borderColor: hover ? 'var(--text-tertiary)' : 'transparent',
+        borderColor: hover ? 'var(--ter)' : 'transparent',
         borderRadius: 8,
         cursor: 'pointer',
         textAlign: 'left',
@@ -675,11 +670,10 @@ function SearchResultRow({
           }}
         >
           {user.name || user.username}
-          {user.isPremium && <VerifiedBadge size={12} />}
         </div>
-        <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>@{user.username}</div>
+        <div style={{ fontSize: 11, color: 'var(--ter)' }}>@{user.username}</div>
       </div>
-      <Plus size={16} strokeWidth={2} color="var(--text-tertiary)" />
+      <Plus size={16} color="var(--ter)" />
     </button>
   );
 }
@@ -707,9 +701,9 @@ function SearchPanel({
       style={{
         marginBottom: 12,
         maxWidth: 360,
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
         borderRadius: 12,
-        background: 'var(--bg-subtle)',
+        background: 'var(--raise)',
         padding: 10,
       }}
     >
@@ -718,17 +712,17 @@ function SearchPanel({
           display: 'flex',
           alignItems: 'center',
           gap: 6,
-          background: 'var(--bg-card)',
+          background: 'var(--raise)',
           border: '1px solid',
-          borderColor: focused ? '#3b82f6' : 'var(--border)',
+          borderColor: focused ? '#3b82f6' : 'var(--line)',
           boxShadow: focused ? '0 0 0 3px rgba(59, 130, 246, 0.25)' : 'none',
-          borderRadius: 9999,
+          borderRadius: 8,
           padding: '5px 10px',
           marginBottom: 8,
           transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
         }}
       >
-        <Search size={12} color={focused ? '#3b82f6' : 'var(--text-tertiary)'} />
+        <Search size={12} color={focused ? '#3b82f6' : 'var(--ter)'} />
         <input
           autoFocus
           type="text"
@@ -750,12 +744,12 @@ function SearchPanel({
       </div>
 
       {isLoading && (
-        <div style={{ padding: 10, fontSize: 12, color: 'var(--text-tertiary)' }}>
+        <div style={{ padding: 10, fontSize: 12, color: 'var(--ter)' }}>
           Searching…
         </div>
       )}
       {!isLoading && filtered.length === 0 && (
-        <div style={{ padding: 10, fontSize: 12, color: 'var(--text-tertiary)' }}>
+        <div style={{ padding: 10, fontSize: 12, color: 'var(--ter)' }}>
           {value ? 'No mutual friends match that search.' : 'Type to search your mutuals.'}
         </div>
       )}

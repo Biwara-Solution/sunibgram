@@ -18,7 +18,7 @@ const (
 
 type VerificationCode struct {
 	ID        uint             `gorm:"primaryKey;autoIncrement"`
-	Email     string           `gorm:"not null;index"`
+	Email     string           `gorm:"not null"`
 	Code      string           `gorm:"not null"`
 	Type      VerificationType `gorm:"not null;type:varchar(32)"`
 	ExpiresAt time.Time        `gorm:"not null"`

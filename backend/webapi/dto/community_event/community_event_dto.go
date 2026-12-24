@@ -3,7 +3,6 @@ package communityeventdto
 import (
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	eventdto "github.com/sunibgram/webapi/dto/event"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 // EventTime reuses the global event time marshaler ("2006-01-02 15:04:05").
@@ -63,18 +62,6 @@ type CommunityEventListResponse struct {
 	BannerURL    string              `json:"banner_url,omitempty"`
 	CommentCount int                 `json:"comment_count"`
 	CreatedAt    utils.FormattedTime `json:"created_at"`
-}
-
-type PaginatedCommunityEventResponse struct {
-	Data []CommunityEventListResponse `json:"data"`
-	Meta threaddto.FeedMeta           `json:"meta"`
-}
-
-type PaginatedCommentResponse struct {
-	Data            []CommentResponse  `json:"data"`
-	PinnedCommentID *uint              `json:"pinned_comment_id,omitempty"`
-	IsAdmin         bool               `json:"is_admin"`
-	Meta            threaddto.FeedMeta `json:"meta"`
 }
 
 type AddCommentRequest struct {

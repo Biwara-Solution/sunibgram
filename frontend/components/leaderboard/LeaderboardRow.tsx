@@ -4,9 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { FollowButton } from '@/components/shared/FollowButton';
-import { UserHoverCard } from '@/components/shared/UserHoverCard';
 import type { TrendingUser } from '@/lib/services/trendingUsers';
 
 interface LeaderboardRowProps {
@@ -29,9 +27,9 @@ export function LeaderboardRow({
   const isSelf = currentUserId === user.userId;
 
   const bg = hovered
-    ? 'var(--bg-hover)'
+    ? 'var(--hover)'
     : highlighted
-      ? 'var(--bg-subtle)'
+      ? 'var(--raise)'
       : 'transparent';
 
   function handleRowClick() {
@@ -59,7 +57,7 @@ export function LeaderboardRow({
         width: '100%',
         padding: '14px 16px',
         background: bg,
-        borderBottom: isLast ? 'none' : '1px solid var(--border)',
+        borderBottom: isLast ? 'none' : '1px solid var(--line)',
         transition: 'background 0.15s ease',
         cursor: 'pointer',
       }}
@@ -68,7 +66,7 @@ export function LeaderboardRow({
         style={{
           fontWeight: 700,
           fontSize: 14,
-          color: hovered ? 'var(--text)' : 'var(--text-tertiary)',
+          color: hovered ? 'var(--text)' : 'var(--ter)',
           textAlign: 'center',
           transition: 'color 0.15s ease',
         }}
@@ -76,7 +74,7 @@ export function LeaderboardRow({
         {rank}
       </span>
 
-      <UserHoverCard userId={user.userId} style={{ justifySelf: 'start', maxWidth: '100%' }}>
+      <div style={{ justifySelf: 'start', maxWidth: '100%' }}>
         <Link
           href={`/profile/${user.userId}`}
           onClick={(e) => e.stopPropagation()}
@@ -111,12 +109,11 @@ export function LeaderboardRow({
               >
                 {user.name}
               </span>
-              {user.isPremium && <VerifiedBadge size={13} />}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>@{user.username}</div>
+            <div style={{ fontSize: 12, color: 'var(--ter)' }}>@{user.username}</div>
           </div>
         </Link>
-      </UserHoverCard>
+      </div>
 
       <span
         style={{
@@ -134,7 +131,7 @@ export function LeaderboardRow({
         <span style={{ width: 1 }} />
       ) : (
         <div onClick={(e) => e.stopPropagation()}>
-          <FollowButton userId={user.userId} initialFollowing={user.isFollowing} />
+          <FollowButton userId={user.userId} username={user.username} initialFollowing={user.isFollowing} />
         </div>
       )}
     </div>

@@ -86,7 +86,7 @@ func (c *RoleController) Delete(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.roleService.Delete(id); err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "role deleted successfully"})

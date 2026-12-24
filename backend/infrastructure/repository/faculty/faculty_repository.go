@@ -11,7 +11,6 @@ import (
 	facultyrepoiface "github.com/sunibgram/domain/repository/faculty"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 )
 
 type facultyRepository struct {
@@ -43,7 +42,7 @@ func facultyListKey(page, limit int) string {
 
 func (r *facultyRepository) Save(faculty *facultymodel.Faculty) error {
 	if err := r.writeDB.Create(faculty).Error; err != nil {
-		return err
+		return infrarepoShared.NameError(err)
 	}
 	r.invalidateFacultyList()
 	return nil
@@ -63,7 +62,7 @@ func (r *facultyRepository) FindAll(page, limit int) ([]facultymodel.Faculty, in
 	var total int64
 	r.readDB.Model(&facultymodel.Faculty{}).Count(&total)
 	offset := (page - 1) * limit
-	if err := r.readDB.Offset(offset).Limit(limit).Find(&faculties).Error; err != nil {
+	if err := r.readDB.Order("faculty_name").Offset(offset).Limit(limit).Find(&faculties).Error; err != nil {
 		return nil, 0, err
 	}
 	if r.cache != nil {
@@ -98,44 +97,41 @@ func (r *facultyRepository) FindByID(id uint) (*facultymodel.Faculty, error) {
 func (r *facultyRepository) Update(faculty *facultymodel.Faculty) error {
 	result := r.writeDB.Model(faculty).Where("faculty_id = ?", faculty.FacultyID).
 		UpdateColumn("faculty_name", faculty.FacultyName)
+	if result.Error != nil {
+		return infrarepoShared.NameError(result.Error)
+	}
 	if result.RowsAffected == 0 {
 		return errors.New("faculty not found")
 	}
-	if result.Error != nil {
-		return result.Error
-	}
 	r.invalidateFacultyUpdate(faculty.FacultyID)
-	r.invalidateFacultyAuthorResponses()
 	return nil
 }
 
 func (r *facultyRepository) Delete(id uint) error {
 	result := r.writeDB.Delete(&facultymodel.Faculty{}, "faculty_id = ?", id)
+	if result.Error != nil {
+		return infrarepoShared.NameError(result.Error)
+	}
 	if result.RowsAffected == 0 {
 		return errors.New("faculty not found")
 	}
-	if result.Error != nil {
-		return result.Error
-	}
 	r.invalidateFacultyUpdate(id)
-	r.invalidateFacultyAuthorResponses()
 	return nil
 }
 
-func (r *facultyRepository) UpdateTotalUsers(facultyID uint, delta int) error {
-	var expr interface{}
-	if delta >= 0 {
-		expr = gorm.Expr("total_users + ?", delta)
-	} else {
-		expr = gorm.Expr("GREATEST(total_users + ?, 0)", delta)
+func (r *facultyRepository) CountStudents() (map[uint]int, error) {
+	var rows []struct {
+		FacultyID uint
+		Count     int
 	}
-	if err := r.writeDB.Model(&facultymodel.Faculty{}).
-		Where("faculty_id = ?", facultyID).
-		UpdateColumn("total_users", expr).Error; err != nil {
-		return err
+	if err := r.readDB.Table("user_faculties").Select("faculty_id, count(*) AS count").Group("faculty_id").Scan(&rows).Error; err != nil {
+		return nil, err
 	}
-	r.invalidateFacultyUpdate(facultyID)
-	return nil
+	counts := make(map[uint]int, len(rows))
+	for _, row := range rows {
+		counts[row.FacultyID] = row.Count
+	}
+	return counts, nil
 }
 
 func (r *facultyRepository) invalidateFacultyList() {
@@ -154,47 +150,12 @@ func (r *facultyRepository) invalidateFacultyUpdate(id uint) {
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, facultyIDKey(id))
 	_ = r.cache.InvalidateTag(ctx, infrarepoShared.FacultyListTag())
-	// profile:user:*, userfaculty:user:*, user:meta:*, notification:sender:*
+	// profile:user:*, userfaculty:user:*, user:meta:*
 	// still SCAN — admin op, no global tag for those families.
 	_ = r.cache.DeleteByPatterns(ctx,
 		"profile:user:*",
 		"userfaculty:user:*",
 		"user:meta:*",
 	)
-	notificationrepo.InvalidateNotificationSenderCachePattern(ctx, r.cache)
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
-}
-
-func (r *facultyRepository) invalidateFacultyAuthorResponses() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global", "reports:all")
-	// Per-family global tags. Faculty rename affects every cached thread/feed
-	// that snapshots the renamed faculty name in author/embedded metadata.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadChainGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	// thread:id:*, thread:userfeed/usermedia:*, feed:foryou:*,
-	// <interaction>:user:*, reports:id:* — no global tag (would add a SADD on
-	// every per-thread / per-user / per-list write). Faculty rename is an
-	// admin op (very rare), SCAN is acceptable for these surfaces.
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:id:*",
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-		"bookmarks:user:*",
-		"likes:user:*",
-		"reposts:user:*",
-		"reports:id:*",
-	)
 }

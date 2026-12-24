@@ -34,14 +34,14 @@ export function RefreshCountdown({ refreshAt }: RefreshCountdownProps) {
     <span
       style={{
         padding: '6px 12px',
-        borderRadius: 9999,
-        background: 'var(--bg-subtle)',
+        borderRadius: 8,
+        background: 'var(--raise)',
         color: 'var(--text)',
         fontSize: 12,
         fontWeight: 600,
         letterSpacing: '0.02em',
         fontVariantNumeric: 'tabular-nums',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--line)',
       }}
       title={refreshAt}
     >

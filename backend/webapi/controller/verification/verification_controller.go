@@ -2,14 +2,12 @@ package verificationctrl
 
 import (
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 
+	usermodel "github.com/sunibgram/domain/model/user"
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
-	"github.com/sunibgram/infrastructure/cache"
-	"github.com/sunibgram/infrastructure/ratelimit"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	verificationdto "github.com/sunibgram/webapi/dto/verification"
@@ -17,28 +15,21 @@ import (
 
 type VerificationController struct {
 	verificationService verificationsvciface.IVerificationService
-	ipSendLimiter       *ratelimit.RateLimiter
-	ipVerifyLimiter     *ratelimit.RateLimiter
 }
 
-func NewVerificationController(verificationService verificationsvciface.IVerificationService, c *cache.Cache) *VerificationController {
+func NewVerificationController(verificationService verificationsvciface.IVerificationService) *VerificationController {
 	return &VerificationController{
 		verificationService: verificationService,
-		ipSendLimiter:       ratelimit.New(c, "verification_send_ip", 30, time.Hour),
-		ipVerifyLimiter:     ratelimit.New(c, "verification_verify_ip", 60, time.Hour),
 	}
 }
 
 func (c *VerificationController) SendCode(ctx *fiber.Ctx) error {
-	if err := c.ipSendLimiter.Allow(ctx.IP()); err != nil {
-		return ctx.Status(fiber.StatusTooManyRequests).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
 	var req verificationdto.SendVerificationRequest
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	req.Email = strings.TrimSpace(req.Email)
+	req.Email = usermodel.NormalizeEmail(req.Email)
 	req.Type = strings.TrimSpace(strings.ToUpper(req.Type))
 
 	if err := c.verificationService.SendCode(req.Email, verificationcodemodel.VerificationType(req.Type)); err != nil {
@@ -49,15 +40,12 @@ func (c *VerificationController) SendCode(ctx *fiber.Ctx) error {
 }
 
 func (c *VerificationController) VerifyCode(ctx *fiber.Ctx) error {
-	if err := c.ipVerifyLimiter.Allow(ctx.IP()); err != nil {
-		return ctx.Status(fiber.StatusTooManyRequests).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
 	var req verificationdto.VerifyCodeRequest
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	req.Email = strings.TrimSpace(req.Email)
+	req.Email = usermodel.NormalizeEmail(req.Email)
 	req.Code = strings.TrimSpace(req.Code)
 	req.Type = strings.TrimSpace(strings.ToUpper(req.Type))
 

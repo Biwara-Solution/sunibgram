@@ -3,46 +3,33 @@ package threaduc
 import (
 	"context"
 	"errors"
-	"log"
+	"maps"
+	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 
 	"github.com/sunibgram/application/helper"
 	communitymodel "github.com/sunibgram/domain/model/community"
+	communitymembermodel "github.com/sunibgram/domain/model/community_member"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 )
 
-func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
-	return s.createThread(ctx, userID, content, parentID, eventID, replyPermission, false)
-}
-
-func (s *ThreadService) CreateEventThread(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string, isOfficial bool) (*threadmodel.Thread, error) {
-	if eventID == nil || *eventID == "" {
-		return nil, errors.New("event_id is required")
-	}
-	if isOfficial {
-		event, err := s.eventRepo.FindByID(*eventID)
-		if err != nil {
-			return nil, errors.New("event not found")
-		}
-		if event.UserID != userID {
-			return nil, errors.New("forbidden")
-		}
-	}
-	return s.createThread(ctx, userID, content, parentID, eventID, replyPermission, isOfficial)
-}
-
-func (s *ThreadService) createThread(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string, isOfficial bool) (*threadmodel.Thread, error) {
+func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
-	if err := s.requireEventApproved(eventID); err != nil {
+	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
 		return nil, err
 	}
-	if err := s.requireEventJoined(userID, eventID); err != nil {
+
+	quoted, err := s.findQuoted(userID, parentID, quoteID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -69,6 +56,12 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 			return nil, errors.New("parent thread not found")
 		}
 		parent = foundParent
+		if forADay {
+			return nil, errors.New("a reply cannot be a 24-hour post")
+		}
+		if parent.IsDayPost() {
+			return nil, errors.New("answer a 24-hour post with a message")
+		}
 		if parent.UserID != userID {
 			// Block check: can't reply to a thread by someone in a mutual block.
 			if s.blockRepo != nil {
@@ -108,15 +101,21 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 			if err != nil {
 				return nil, errors.New("community not found")
 			}
-			if !community.IsWritable() {
-				return nil, errors.New("community is inactive")
-			}
 			if community.Visibility == communitymodel.CommunityVisibilityPrivate {
 				if _, err := s.memberRepo.FindMember(*parent.CommunityID, userID); err != nil {
 					return nil, errors.New("you must be a member of the community to reply")
 				}
+			} else if banned, err := s.memberRepo.IsBanned(*parent.CommunityID, userID); err != nil {
+				return nil, err
+			} else if banned {
+				return nil, errors.New(communitymembermodel.BannedMessage)
 			}
 			communityID = parent.CommunityID
+		}
+		if visible, err := s.threadRepo.CanSee(userID, parent.ThreadID); err != nil {
+			return nil, err
+		} else if !visible {
+			return nil, errors.New("parent thread not found")
 		}
 	}
 
@@ -129,69 +128,70 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 		RootID:          rootID,
 		CommunityID:     communityID,
 		EventID:         eventID,
-		IsOfficial:      isOfficial,
+	}
+	if forADay {
+		ends, rule := time.Now().Add(threadmodel.DayPostLasts), threadmodel.ArchivedAfterDay
+		thread.ArchivedAt, thread.ArchiveRule = &ends, &rule
+	}
+	if quoted != nil {
+		thread.OriginalThreadID = &quoted.ThreadID
 	}
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
-	if parentID != nil && s.summaryService != nil {
-		rootThreadID := *parentID
-		if rootID != nil {
-			rootThreadID = *rootID
-		}
-		if err := s.summaryService.RegisterReply(ctx, rootThreadID); err != nil {
-			log.Printf("thread summary reply registration failed: %v", err)
-		}
-	}
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
 	}
-	if parentID != nil {
-		counterThreadID := *parentID
-		if rootID != nil {
-			counterThreadID = *rootID
-		}
-		if s.hashtagRepo != nil {
-			if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, counterThreadID, "thread_count", 1); err != nil {
-				log.Printf("reply hashtag trending boost failed: %v", err)
-			}
-		}
-		if s.eventRepo != nil {
-			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", 1); err != nil {
-				log.Printf("reply event trending boost failed: %v", err)
-			}
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	if parent != nil {
-		helper.SendCommentNotification(s.notification, userID, parent.UserID, thread.ThreadID)
+		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
+		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content, parent.UserID)
+	} else {
+		s.notifyAboutPost(thread, quoted)
 	}
-	helper.SendMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, userID, thread.ThreadID, content)
 	return thread, nil
 }
 
-func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, eventID *string) (*threadmodel.Thread, error) {
+// findQuoted loads the post a new post shows under its own words. Nil when it quotes nothing.
+func (s *ThreadService) findQuoted(userID uint, parentID, quoteID *uint) (*threadmodel.Thread, error) {
+	if quoteID == nil {
+		return nil, nil
+	}
+	if parentID != nil {
+		return nil, errors.New("a reply cannot quote a post")
+	}
+	quoted, err := s.threadRepo.FindVisible(userID, *quoteID)
+	if err == nil && quoted.IsDayPost() && quoted.UserID != userID {
+		return nil, errors.New("only the author can quote a 24-hour post")
+	}
+	return quoted, err
+}
+
+func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
+	var told []uint
+	if quoted != nil {
+		told = append(told, quoted.UserID)
+		helper.Notify(s.notification, notificationmodel.TypeQuote, thread.UserID, thread.ThreadID, quoted.UserID)
+	}
+	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, thread.UserID, thread.ThreadID, thread.Content, told...)
+}
+
+func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
-	if err := s.requireEventApproved(eventID); err != nil {
+	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
 		return nil, err
 	}
-	if err := s.requireEventJoined(userID, eventID); err != nil {
-		return nil, err
-	}
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
+	if _, err := s.communityRepo.FindByID(communityID); err != nil {
 		return nil, errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return nil, errors.New("community is inactive")
 	}
 	if _, err := s.memberRepo.FindMember(communityID, userID); err != nil {
 		return nil, errors.New("forbidden")
+	}
+	quoted, err := s.findQuoted(userID, nil, quoteID)
+	if err != nil {
+		return nil, err
 	}
 	thread := &threadmodel.Thread{
 		UserID:      userID,
@@ -200,16 +200,16 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 		Content:     content,
 		EventID:     eventID,
 	}
+	if quoted != nil {
+		thread.OriginalThreadID = &quoted.ThreadID
+	}
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
 	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
-	helper.SendMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, userID, thread.ThreadID, content)
+	s.notifyAboutPost(thread, quoted)
 	return thread, nil
 }
 
@@ -228,9 +228,6 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 	if thread.Type == threadmodel.ThreadTypeRepost {
 		return nil, errors.New("cannot edit a repost")
 	}
-	if err := s.ensureThreadCommunityWritable(thread); err != nil {
-		return nil, err
-	}
 	thread.Content = content
 	if err := s.threadRepo.Update(thread); err != nil {
 		return nil, err
@@ -238,85 +235,106 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, true); err != nil {
 		return nil, err
 	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	return thread, nil
 }
 
 func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
+	if _, err := s.findOwn(id, userID); err != nil {
+		return err
+	}
+	return s.threadRepo.Delete(id)
+}
+
+func (s *ThreadService) findOwn(id, userID uint) (*threadmodel.Thread, error) {
 	thread, err := s.threadRepo.FindByID(id)
 	if err != nil {
-		return errors.New("thread not found")
+		return nil, errors.New("thread not found")
 	}
 	if thread.UserID != userID {
+		return nil, errors.New("forbidden")
+	}
+	return thread, nil
+}
+
+func (s *ThreadService) Archive(id, userID uint) error {
+	thread, err := s.findOwn(id, userID)
+	if err != nil {
+		return err
+	}
+	if thread.Type != threadmodel.ThreadTypePost {
+		return errors.New("only your own posts can be archived")
+	}
+	if thread.IsArchived() {
+		return nil
+	}
+	return s.threadRepo.Archive(id)
+}
+
+func (s *ThreadService) Restore(id, userID uint) error {
+	thread, err := s.findOwn(id, userID)
+	if err != nil || !thread.IsArchived() {
+		return err
+	}
+	if thread.IsDayPost() && time.Since(thread.CreatedAt) >= threadmodel.DayPostLasts {
+		return errors.New("a 24-hour post cannot come back")
+	}
+	return s.threadRepo.Restore(id)
+}
+
+func (s *ThreadService) CountOld(ctx context.Context, userID uint, days int) (int64, error) {
+	if err := usersettingsmodel.ValidateArchiveAfter(days); err != nil {
+		return 0, err
+	}
+	return s.threadRepo.CountOld(ctx, userID, days)
+}
+
+func (s *ThreadService) ArchiveAfter(ctx context.Context, userID uint, days int) error {
+	if err := usersettingsmodel.ValidateArchiveAfter(days); err != nil {
+		return err
+	}
+	if err := s.settingsRepo.SetArchiveAfter(ctx, userID, days); err != nil || days == 0 {
+		return err
+	}
+	return s.threadRepo.ArchiveOld(ctx, userID)
+}
+
+// RemoveFromCommunity takes a post out of the community and leaves it on the profile of its author.
+// A post from a private community would then be public, and a reply has no place of its own, so
+// these are deleted.
+func (s *ThreadService) RemoveFromCommunity(ctx context.Context, communityID, adminID, threadID uint) error {
+	community, err := s.communityRepo.FindByID(communityID)
+	if err != nil {
+		return errors.New("community not found")
+	}
+	if admin, err := s.memberRepo.FindMember(communityID, adminID); err != nil || !admin.IsAdmin() {
 		return errors.New("forbidden")
 	}
-	if err := s.ensureThreadCommunityWritable(thread); err != nil {
-		return err
+	thread, err := s.threadRepo.FindByID(threadID)
+	if err != nil || thread.CommunityID == nil || *thread.CommunityID != communityID {
+		return errors.New("thread not found")
 	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.UnlinkHashtagsFromThread(ctx, id); err != nil {
-			return err
-		}
+	if community.Visibility == communitymodel.CommunityVisibilityPrivate || thread.ParentID != nil {
+		return s.threadRepo.Delete(thread.ThreadID)
 	}
-	if err := s.threadRepo.Delete(id); err != nil {
-		return err
-	}
-	if thread.ParentID != nil || thread.RootID != nil {
-		counterThreadID := id
-		if thread.RootID != nil {
-			counterThreadID = *thread.RootID
-		} else if thread.ParentID != nil {
-			counterThreadID = *thread.ParentID
-		}
-		if s.hashtagRepo != nil {
-			if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, counterThreadID, "thread_count", -1); err != nil {
-				log.Printf("reply hashtag trending decrement failed: %v", err)
-			}
-		}
-		if s.eventRepo != nil {
-			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", -1); err != nil {
-				log.Printf("reply event trending decrement failed: %v", err)
-			}
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
-	return nil
+	return s.threadRepo.LeaveCommunity(threadID)
 }
 
 func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error {
-	original, err := s.threadRepo.FindByID(threadID)
+	original, err := s.threadRepo.FindVisible(userID, threadID)
 	if err != nil {
-		return errors.New("thread not found")
-	}
-	if original.Type == threadmodel.ThreadTypeRepost {
-		return errors.New("cannot repost a repost")
-	}
-	if err := CanViewPrivateUser(ctx, s.settingsRepo, s.followRepo, &userID, original.UserID); err != nil {
 		return err
 	}
-	// Cannot repost a blocked user's thread (mutual hide).
-	if s.blockRepo != nil && userID != original.UserID {
-		blocked, err := s.blockRepo.IsBlocked(userID, original.UserID)
+	threadID = original.ThreadID
+	if original.UserID != userID {
+		if original.IsDayPost() {
+			return errors.New("only the author can repost a 24-hour post")
+		}
+		private, err := s.settingsRepo.IsUserPrivate(ctx, original.UserID)
 		if err != nil {
 			return err
 		}
-		if blocked {
-			return errors.New("blocked")
-		}
-	}
-	if original.CommunityID != nil {
-		community, err := s.communityRepo.FindByID(*original.CommunityID)
-		if err != nil {
-			return errors.New("community not found")
-		}
-		if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-			if _, err := s.memberRepo.FindMember(*original.CommunityID, userID); err != nil {
-				return errors.New("you must be a member of the community to repost this thread")
-			}
+		if private {
+			return errors.New("posts from private accounts can't be reposted")
 		}
 	}
 	exists, err := s.threadRepo.ExistsRepost(userID, threadID)
@@ -331,19 +349,16 @@ func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error
 		Type:             threadmodel.ThreadTypeRepost,
 		Content:          "",
 		OriginalThreadID: &original.ThreadID,
+		CommunityID:      original.CommunityID,
 	}
 	if err := s.threadRepo.Save(repost); err != nil {
+		// Two taps at once: the database keeps one repost, so the second tap is already done.
+		if done, checkErr := s.threadRepo.ExistsRepost(userID, threadID); checkErr == nil && done {
+			return nil
+		}
 		return err
 	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, threadID, "repost_count", 1); err != nil {
-			log.Printf("repost hashtag trending boost failed: %v", err)
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
-	helper.SendInteractionNotification(s.notification, "repost", "reposted your thread", userID, original.UserID, threadID)
+	helper.Notify(s.notification, notificationmodel.TypeRepost, userID, threadID, original.UserID)
 	return nil
 }
 
@@ -358,24 +373,7 @@ func (s *ThreadService) Unrepost(ctx context.Context, userID, threadID uint) err
 	if err := s.threadRepo.DeleteRepost(userID, threadID); err != nil {
 		return err
 	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, threadID, "repost_count", -1); err != nil {
-			log.Printf("repost hashtag trending decrement failed: %v", err)
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	return nil
-}
-
-func (s *ThreadService) IsReposted(userID, threadID uint) bool {
-	ok, _ := s.threadRepo.ExistsRepost(userID, threadID)
-	return ok
-}
-
-func (s *ThreadService) AreThreadsReposted(userID uint, threadIDs []uint) (map[uint]bool, error) {
-	return s.threadRepo.AreThreadsReposted(userID, threadIDs)
 }
 
 func (s *ThreadService) enforceReplyPermission(parent *threadmodel.Thread, rootID *uint, replierID uint) error {
@@ -434,21 +432,10 @@ func (s *ThreadService) UpdateReplyPermission(ctx context.Context, threadID, use
 	if thread.Type != threadmodel.ThreadTypePost {
 		return errors.New("reply_permission can only be set on root threads")
 	}
+	if thread.CommunityID != nil {
+		return errors.New("members can reply in a community")
+	}
 	return s.threadRepo.UpdateReplyPermission(threadID, threadmodel.ReplyPermission(replyPermission))
-}
-
-func (s *ThreadService) ensureThreadCommunityWritable(thread *threadmodel.Thread) error {
-	if thread == nil || thread.CommunityID == nil {
-		return nil
-	}
-	community, err := s.communityRepo.FindByID(*thread.CommunityID)
-	if err != nil {
-		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
-	return nil
 }
 
 func validateThreadEventID(eventID *string) error {
@@ -461,62 +448,32 @@ func validateThreadEventID(eventID *string) error {
 	return nil
 }
 
-func (s *ThreadService) requireEventApproved(eventID *string) error {
-	if err := validateThreadEventID(eventID); err != nil {
+// canPostToEvent lets the organiser and the people who joined post to an event.
+func (s *ThreadService) canPostToEvent(ctx context.Context, userID uint, eventID *string) error {
+	if err := validateThreadEventID(eventID); err != nil || eventID == nil {
 		return err
 	}
-	if eventID == nil {
-		return nil
-	}
-	event, err := s.eventRepo.FindByID(*eventID)
-	if err != nil {
-		return errors.New("event not found")
-	}
-	if event.Status != "approved" {
-		return errors.New("event is not approved")
-	}
-	return nil
-}
-
-func (s *ThreadService) requireEventJoined(userID uint, eventID *string) error {
-	if eventID == nil || s.eventPartRepo == nil {
-		return nil
-	}
-	joined, err := s.eventPartRepo.Exists(userID, *eventID)
+	event, err := s.eventRepo.Find(ctx, *eventID, userID, false)
 	if err != nil {
 		return err
 	}
-	if !joined {
+	if event.Status != threadmodel.EventApproved {
+		return errors.New("event is not open")
+	}
+	if !event.IsJoined && event.UserID != userID {
 		return errors.New("you must join the event before posting")
 	}
 	return nil
 }
 
 func (s *ThreadService) persistThreadHashtags(ctx context.Context, threadID uint, content string, replace bool) error {
-	if s.hashtagRepo == nil {
-		return nil
-	}
-
 	names := helper.ExtractHashtags(content)
-	if len(names) == 0 {
-		if replace {
-			return s.hashtagRepo.ReplaceHashtagsForThread(ctx, threadID, nil)
-		}
+	if len(names) == 0 && !replace {
 		return nil
 	}
-
 	idsByName, err := s.hashtagRepo.UpsertHashtags(ctx, names)
 	if err != nil {
 		return err
 	}
-	hashtagIDs := make([]uuid.UUID, 0, len(names))
-	for _, name := range names {
-		if id, ok := idsByName[name]; ok {
-			hashtagIDs = append(hashtagIDs, id)
-		}
-	}
-	if replace {
-		return s.hashtagRepo.ReplaceHashtagsForThread(ctx, threadID, hashtagIDs)
-	}
-	return s.hashtagRepo.LinkHashtagsToThread(ctx, threadID, hashtagIDs)
+	return s.hashtagRepo.SetForThread(ctx, threadID, slices.Collect(maps.Values(idsByName)))
 }

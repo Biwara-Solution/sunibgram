@@ -1,111 +1,65 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { sendMessage, type ChatMessage, type ChatMedia, type ChatMessagesResponse, type ChatReplyInfo } from '@/lib/services/chat';
+import { errorText } from '@/lib/errorText';
+import { sendMessage, type ChatMessage, type OutgoingMessage } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
+import { useChatStore } from '@/stores/chatStore';
+import { addMessage, roomKey, roomsKey } from './chatCache';
 
-interface SendVars {
-  roomId: number;
-  message: string | null;
-  files: File[];
-  gifUrl?: string | null;
-  replyToId?: number | null;
+let lastId = 0;
+
+/** Takes a message that failed or arrived out of the waiting ones. */
+export function discardOutgoing(message: ChatMessage) {
+  useChatStore.getState().setOutgoing((all) => all.filter((m) => m.chat_id !== message.chat_id));
+  message.media.forEach((m) => URL.revokeObjectURL(m.url));
 }
 
-interface MutationContext {
-  optimistic: ChatMessage;
-  blobUrls: string[];
-}
+type Draft = Partial<Pick<OutgoingMessage, 'message' | 'gif_url' | 'reply_to' | 'media' | 'files'>>;
 
-export function useSendMessage() {
-  const token = useAuthStore((s) => s.token);
-  const user = useAuthStore((s) => s.user);
+/** The message is on screen at once. One that fails stays there, so nothing that was written gets lost. */
+export function useSendMessage(roomId: number) {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ({ roomId, message, files, gifUrl, replyToId }: SendVars) =>
-      sendMessage(roomId, message, files, token!, gifUrl, replyToId),
-
-    onMutate: async ({ roomId, message, files, gifUrl, replyToId }): Promise<MutationContext> => {
-      await queryClient.cancelQueries({ queryKey: ['chat', 'messages', roomId] });
-
-      const audioFiles = files.filter((f) => f.type.startsWith('audio/'));
-      const blobUrls = audioFiles.map((f) => URL.createObjectURL(f));
-
-      const optimisticMedia: ChatMedia[] = audioFiles.map((f, i) => ({
-        media_id: -(Date.now() + i),
-        url: blobUrls[i],
-        media_type: f.type,
-        file_size: f.size,
-      }));
-
-      // Try to resolve the reply_to preview from the cache
-      let replyTo: ChatReplyInfo | undefined;
-      if (replyToId) {
-        const cached = queryClient.getQueryData<ChatMessagesResponse>(['chat', 'messages', roomId]);
-        const original = cached?.data.find((m) => m.chat_id === replyToId);
-        if (original) {
-          replyTo = {
-            chat_id: original.chat_id,
-            sender: original.sender,
-            message: original.message,
-            gif_url: original.gif_url,
-          };
-        }
-      }
-
-      const optimistic: ChatMessage = {
-        chat_id: -Date.now(),
-        room_id: roomId,
-        sender: { id: user!.id, username: user!.username },
-        reply_to: replyTo ?? null,
-        message,
-        gif_url: gifUrl ?? null,
-        media: optimisticMedia,
-        reactions: [],
-        is_read: false,
-        is_edited: false,
-        deleted_at: null,
-        created_at: new Date().toISOString(),
-      };
-
-      queryClient.setQueryData(
-        ['chat', 'messages', roomId],
-        (old: ChatMessagesResponse | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: [optimistic, ...old.data],
-            meta: { ...old.meta, total: old.meta.total + 1 },
-          };
-        },
-      );
-
-      return { optimistic, blobUrls };
+  const { mutate } = useMutation({
+    // One after the other, so they arrive in the order they were written.
+    scope: { id: `chat-${roomId}` },
+    mutationFn: (m: OutgoingMessage) =>
+      sendMessage(roomId, m.message, m.files, useAuthStore.getState().token!, m.gif_url, m.reply_to?.chat_id),
+    onMutate: (m) => {
+      useChatStore
+        .getState()
+        .setOutgoing((all) => [{ ...m, problem: undefined }, ...all.filter((o) => o.chat_id !== m.chat_id)]);
     },
-
-    onSuccess: (_data, { roomId }, ctx) => {
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', roomId] });
-      if (ctx && ctx.blobUrls.length > 0) {
-        const urls = ctx.blobUrls;
-        setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 10_000);
-      }
+    onSuccess: (sent, m) => {
+      discardOutgoing(m);
+      addMessage(queryClient, sent);
     },
-
-    onError: (_err, { roomId }, ctx) => {
-      if (!ctx) return;
-      ctx.blobUrls.forEach((u) => URL.revokeObjectURL(u));
-      queryClient.setQueryData(
-        ['chat', 'messages', roomId],
-        (old: ChatMessagesResponse | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: old.data.filter((m) => m.chat_id !== ctx.optimistic.chat_id),
-            meta: { ...old.meta, total: old.meta.total - 1 },
-          };
-        },
-      );
+    onError: (error, m) => {
+      const problem = errorText(error, 'Not sent.');
+      useChatStore
+        .getState()
+        .setOutgoing((all) => all.map((o) => (o.chat_id === m.chat_id ? { ...o, problem } : o)));
+      // Maybe a block or a removal is the reason. Then the conversation has to say so.
+      void queryClient.invalidateQueries({ queryKey: roomKey(roomId) });
+      void queryClient.invalidateQueries({ queryKey: roomsKey });
     },
   });
+
+  const send = (draft: Draft) => {
+    const { id, username } = useAuthStore.getState().user!;
+    mutate({
+      chat_id: --lastId,
+      room_id: roomId,
+      sender: { id, username },
+      message: null,
+      media: [],
+      files: [],
+      deleted_at: null,
+      // The way the server writes times.
+      created_at: new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 16).replace('T', ' '),
+      ...draft,
+    });
+  };
+  return { send, sendAgain: mutate };
 }

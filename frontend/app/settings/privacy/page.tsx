@@ -1,68 +1,53 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorAlert } from '@/components/ui/ErrorAlert';
-import {
-  SettingRow,
-  SettingsPanel,
-  SuccessBanner,
-  Toggle,
-} from '@/components/settings/SettingsPanel';
+import { Page } from '@/components/layout/Page';
+import { Loaded } from '@/components/settings/Loaded';
+import { Ask } from '@/components/ui/Modal';
+import { Switch } from '@/components/ui/Switch';
 import { useUpdateUserSettings, useUserSettings } from '@/hooks/useUserSettings';
+import { errorText } from '@/lib/errorText';
 
-export default function PrivacySettingsPage() {
-  const { data: settings, isLoading } = useUserSettings();
-  const { mutate, isPending, error } = useUpdateUserSettings();
-  const [success, setSuccess] = useState<string | null>(null);
-
-  function handleTogglePrivate(nextValue: boolean) {
-    setSuccess(null);
-    mutate(
-      { is_private: nextValue },
-      {
-        onSuccess: () =>
-          setSuccess(nextValue ? 'Your account is now private.' : 'Your account is now public.'),
-      }
-    );
-  }
+export default function PrivacyPage() {
+  const settings = useUserSettings();
+  const save = useUpdateUserSettings();
+  const [asking, setAsking] = useState<'private' | 'public'>();
 
   return (
-    <SettingsPanel
-      title="Privacy and safety"
-      description="Control who can see your posts and follow you."
-    >
-      <div style={{ maxWidth: 640 }}>
-        <SuccessBanner message={success} />
-        <ErrorAlert message={error ? (error as Error).message : null} />
-
-        {isLoading || !settings ? (
-          <SkeletonRow />
-        ) : (
-          <SettingRow
-            title="Private account"
-            description="When enabled, only approved followers can see your posts. Existing followers won't be affected."
-          >
-            <Toggle
-              checked={settings.is_private}
-              onChange={handleTogglePrivate}
-              disabled={isPending}
-              ariaLabel="Toggle private account"
+    <Page title="Privacy" tabTitle="Your privacy" back="/settings">
+      <Loaded query={settings}>
+        {({ is_private }) => (
+          <div className="setting-row">
+            <span>
+              <b>Private account</b>
+              Only followers you accept see your posts. People who follow you now stay.
+            </span>
+            <Switch
+              label="Private account"
+              checked={is_private}
+              onChange={(on) => {
+                save.reset();
+                setAsking(on ? 'private' : 'public');
+              }}
             />
-          </SettingRow>
+          </div>
         )}
-      </div>
-    </SettingsPanel>
-  );
-}
-
-function SkeletonRow() {
-  return (
-    <div style={{ display: 'flex', gap: 16, padding: '14px 0' }}>
-      <div style={{ flex: 1 }}>
-        <div style={{ width: 160, height: 14, background: 'var(--bg-subtle)', borderRadius: 4, marginBottom: 8 }} />
-        <div style={{ width: '90%', height: 12, background: 'var(--bg-subtle)', borderRadius: 4 }} />
-      </div>
-      <div style={{ width: 44, height: 26, background: 'var(--bg-subtle)', borderRadius: 9999 }} />
-    </div>
+      </Loaded>
+      {asking && (
+        <Ask
+          title={`Make your account ${asking}?`}
+          text={
+            asking === 'private'
+              ? 'New followers need your OK. Your posts leave For you and Search for everyone else.'
+              : 'Every student can see your posts, the older ones too. People who asked to follow you become followers.'
+          }
+          ok={`Make ${asking}`}
+          busy={save.isPending}
+          error={save.isError ? errorText(save.error, 'Not saved. Try again.') : undefined}
+          onOk={() => save.mutate({ is_private: asking === 'private' }, { onSuccess: () => setAsking(undefined) })}
+          onClose={() => setAsking(undefined)}
+        />
+      )}
+    </Page>
   );
 }

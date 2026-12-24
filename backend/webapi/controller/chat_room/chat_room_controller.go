@@ -1,6 +1,7 @@
 package chatroomctrl
 
 import (
+	"log"
 	"mime/multipart"
 
 	"github.com/gofiber/fiber/v2"
@@ -20,12 +21,18 @@ type ChatRoomController struct {
 	hub             sockethubsvciface.IHub
 }
 
-func NewChatRoomController(chatRoomService chatroomsvciface.IChatRoomService, hubs ...sockethubsvciface.IHub) *ChatRoomController {
-	var hub sockethubsvciface.IHub
-	if len(hubs) > 0 {
-		hub = hubs[0]
-	}
+func NewChatRoomController(chatRoomService chatroomsvciface.IChatRoomService, hub sockethubsvciface.IHub) *ChatRoomController {
 	return &ChatRoomController{chatRoomService: chatRoomService, hub: hub}
+}
+
+// roomChanged tells the members to load the room again.
+func (c *ChatRoomController) roomChanged(roomID uint) {
+	members, err := c.chatRoomService.MemberIDs(roomID)
+	if err != nil {
+		log.Printf("room %d: members not told about a change: %v", roomID, err)
+		return
+	}
+	c.hub.Send(members, "room:changed", fiber.Map{"room_id": roomID})
 }
 
 func (c *ChatRoomController) CreatePrivate(ctx *fiber.Ctx) error {
@@ -42,13 +49,6 @@ func (c *ChatRoomController) CreatePrivate(ctx *fiber.Ctx) error {
 	room, err := c.chatRoomService.CreatePrivate(ctx.Context(), claims.UserID, req.TargetUserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	// Notify the target user so their conversation list updates without a refresh
-	if c.hub != nil {
-		if roomForTarget, err := c.chatRoomService.GetRoomForUser(room.RoomID, req.TargetUserID); err == nil {
-			c.hub.EmitToUser(req.TargetUserID, "room:new", toChatRoomResponseWithParticipant(roomForTarget))
-		}
 	}
 
 	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"room_id": room.RoomID})
@@ -70,15 +70,7 @@ func (c *ChatRoomController) CreateGroup(ctx *fiber.Ctx) error {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	// Notify all non-creator members so their conversation list updates without a refresh
-	if c.hub != nil {
-		payload := toChatRoomResponse(room)
-		for _, memberID := range req.MemberIDs {
-			if memberID != claims.UserID {
-				c.hub.EmitToUser(memberID, "room:new", payload)
-			}
-		}
-	}
+	c.roomChanged(room.RoomID)
 
 	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"room_id": room.RoomID})
 }
@@ -99,7 +91,7 @@ func (c *ChatRoomController) AddMember(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid payload"})
 	}
 
-	room, alreadyMembers, err := c.chatRoomService.AddMemberToGroup(ctx.Context(), id, claims.UserID, req.UserIDs)
+	_, alreadyMembers, err := c.chatRoomService.AddMemberToGroup(ctx.Context(), id, claims.UserID, req.UserIDs)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -107,16 +99,7 @@ func (c *ChatRoomController) AddMember(ctx *fiber.Ctx) error {
 		alreadyMembers = []uint{}
 	}
 
-	addedUserIDs := addedMembers(req.UserIDs, alreadyMembers)
-	if c.hub != nil && len(addedUserIDs) > 0 {
-		c.hub.Broadcast(id, "room:member_added", fiber.Map{
-			"room_id":         room.RoomID,
-			"added_user_ids":  addedUserIDs,
-			"added_by":        claims.UserID,
-			"already_members": alreadyMembers,
-			"room":            toChatRoomResponse(room),
-		})
-	}
+	c.roomChanged(id)
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message":         "members added successfully",
@@ -137,7 +120,7 @@ func (c *ChatRoomController) UpdateGroup(ctx *fiber.Ctx) error {
 	}
 
 	name := ctx.FormValue("name")
-	descStr := ctx.FormValue("description")
+	descStr := ctrlshared.FormText(ctx, "description")
 	var description *string
 	if descStr != "" {
 		description = &descStr
@@ -151,6 +134,7 @@ func (c *ChatRoomController) UpdateGroup(ctx *fiber.Ctx) error {
 	if err := c.chatRoomService.UpdateGroup(ctx.Context(), id, claims.UserID, name, description, avatarFile); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
+	c.roomChanged(id)
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "group updated successfully"})
 }
 
@@ -197,13 +181,30 @@ func (c *ChatRoomController) LeaveGroup(ctx *fiber.Ctx) error {
 	if err := c.chatRoomService.LeaveGroup(ctx.Context(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	if c.hub != nil {
-		c.hub.Broadcast(id, "room:member_left", fiber.Map{
-			"room_id": id,
-			"user_id": claims.UserID,
-		})
-	}
+	c.hub.Send([]uint{claims.UserID}, "room:removed", fiber.Map{"room_id": id})
+	c.roomChanged(id)
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "left group successfully"})
+}
+
+func (c *ChatRoomController) RemoveMember(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "chat room")
+	if !ok {
+		return nil
+	}
+	userID, ok := ctrlshared.ParseIDParam(ctx, "user_id", "user")
+	if !ok {
+		return nil
+	}
+	if err := c.chatRoomService.RemoveMember(ctx.Context(), id, claims.UserID, userID); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	c.hub.Send([]uint{userID}, "room:removed", fiber.Map{"room_id": id})
+	c.roomChanged(id)
+	return ctx.JSON(fiber.Map{"message": "member removed successfully"})
 }
 
 func (c *ChatRoomController) DeleteGroup(ctx *fiber.Ctx) error {
@@ -217,15 +218,14 @@ func (c *ChatRoomController) DeleteGroup(ctx *fiber.Ctx) error {
 		return nil
 	}
 
+	members, err := c.chatRoomService.MemberIDs(id)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
 	if err := c.chatRoomService.DeleteGroup(ctx.Context(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	if c.hub != nil {
-		c.hub.Broadcast(id, "group_chat_deleted", fiber.Map{
-			"room_id":    id,
-			"deleted_by": claims.UserID,
-		})
-	}
+	c.hub.Send(members, "room:removed", fiber.Map{"room_id": id})
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "group deleted successfully"})
 }
@@ -236,9 +236,9 @@ func (c *ChatRoomController) GetMyRooms(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	page, limit := ctrlshared.ParsePagination(ctx)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
 
-	rooms, total, err := c.chatRoomService.GetUserRoomsWithParticipants(claims.UserID, page, limit)
+	rooms, next, err := c.chatRoomService.ListRooms(claims.UserID, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -249,8 +249,21 @@ func (c *ChatRoomController) GetMyRooms(ctx *fiber.Ctx) error {
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{
 		"data": data,
-		"meta": threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
+		"meta": threaddto.PostListMeta{NextCursor: next},
 	})
+}
+
+// GetUnread is what the Messages badge needs.
+func (c *ChatRoomController) GetUnread(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	unread, muted, err := c.chatRoomService.UnreadRooms(claims.UserID)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.JSON(chatdto.UnreadRoomsResponse{Unread: unread, Muted: muted})
 }
 
 func (c *ChatRoomController) GetByID(ctx *fiber.Ctx) error {
@@ -264,11 +277,11 @@ func (c *ChatRoomController) GetByID(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	room, err := c.chatRoomService.GetByID(id, claims.UserID)
+	room, err := c.chatRoomService.GetRoomForUser(id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	return ctx.Status(fiber.StatusOK).JSON(toChatRoomResponse(room))
+	return ctx.JSON(toChatRoomResponseWithParticipant(room))
 }
 
 func toChatRoomResponse(room *chatroommodel.ChatRoom) chatdto.ChatRoomResponse {
@@ -288,6 +301,8 @@ func toChatRoomResponseWithParticipant(room *chatroomsvciface.ChatRoomWithPartic
 	resp := toChatRoomResponse(&room.ChatRoom)
 	resp.IsMuted = room.IsMuted
 	resp.UnreadCount = room.UnreadCount
+	resp.IsOwner = room.IsOwner
+	resp.BlockedBy = room.BlockedBy
 	if room.OtherUser != nil {
 		var avatarURL *string
 		if room.OtherUser.AvatarURL != "" {
@@ -303,12 +318,14 @@ func toChatRoomResponseWithParticipant(room *chatroomsvciface.ChatRoomWithPartic
 	}
 	if room.LastMessage != nil {
 		resp.LastMessage = &chatdto.LastMessagePreview{
-			ChatID:    room.LastMessage.ChatID,
-			SenderID:  room.LastMessage.SenderID,
-			Message:   room.LastMessage.Message,
-			GifURL:    room.LastMessage.GifURL,
-			HasMedia:  room.LastMessage.HasMedia,
-			CreatedAt: dtoutils.Wrap(room.LastMessage.CreatedAt),
+			ChatID:         room.LastMessage.ChatID,
+			SenderID:       room.LastMessage.SenderID,
+			Message:        room.LastMessage.Message,
+			GifURL:         room.LastMessage.GifURL,
+			MediaType:      room.LastMessage.MediaType,
+			SharedPost:     room.LastMessage.SharedPost,
+			SenderUsername: room.LastMessage.SenderUsername,
+			CreatedAt:      dtoutils.Wrap(room.LastMessage.CreatedAt),
 		}
 	}
 	return resp
@@ -328,25 +345,4 @@ func (c *ChatRoomController) ToggleMute(ctx *fiber.Ctx) error {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"is_muted": isMuted})
-}
-
-func addedMembers(requested, alreadyMembers []uint) []uint {
-	already := make(map[uint]struct{}, len(alreadyMembers))
-	for _, id := range alreadyMembers {
-		already[id] = struct{}{}
-	}
-
-	seen := make(map[uint]struct{}, len(requested))
-	added := make([]uint, 0, len(requested))
-	for _, id := range requested {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		if _, ok := already[id]; ok {
-			continue
-		}
-		added = append(added, id)
-	}
-	return added
 }

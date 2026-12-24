@@ -375,7 +375,6 @@ Background `var(--sidebar)` (dark) — matches the final-CTA band, no seam betwe
 | Leaderboard | | | | Terms |
 | Connect | | | | |
 | Bookmarks | | | | |
-| Premium | | | | |
 
 - **Bottom row:** social icons (X, GitHub, LinkedIn, YouTube — placeholder hrefs) on the left, `© Sunibgram 2026` on the right (mono caps, muted).
 

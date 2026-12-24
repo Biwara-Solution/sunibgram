@@ -3,7 +3,6 @@ package communityeventuc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -12,13 +11,12 @@ import (
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communityeventmodel "github.com/sunibgram/domain/model/community_event"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communityeventrepoiface "github.com/sunibgram/domain/repository/community_event"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
-	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	communityeventsvciface "github.com/sunibgram/domain/service/community_event"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
@@ -33,8 +31,6 @@ type CommunityEventService struct {
 	followRepo     followrepoiface.IFollowRepository
 	storageUsecase *storageuc.StorageUsecase
 	notification   notificationsvciface.INotificationService
-	blockRepo      userblockrepoiface.IUserBlockRepository
-	muteRepo       notificationusermuterepoiface.INotificationUserMuteRepository
 }
 
 func NewCommunityEventService(
@@ -45,8 +41,6 @@ func NewCommunityEventService(
 	followRepo followrepoiface.IFollowRepository,
 	storageUsecase *storageuc.StorageUsecase,
 	notification notificationsvciface.INotificationService,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
 ) communityeventsvciface.ICommunityEventService {
 	return &CommunityEventService{
 		eventRepo:      eventRepo,
@@ -56,8 +50,6 @@ func NewCommunityEventService(
 		followRepo:     followRepo,
 		storageUsecase: storageUsecase,
 		notification:   notification,
-		blockRepo:      blockRepo,
-		muteRepo:       muteRepo,
 	}
 }
 
@@ -77,55 +69,29 @@ func (s *CommunityEventService) canSee(event *communityeventmodel.CommunityEvent
 	return err == nil && ok
 }
 
-// resolveInvitees maps tagged emails AND user IDs to a deduped user-ID list. For
-// PRIVATE communities every invitee must already be a member; for PUBLIC
-// communities any existing user is allowed.
-func (s *CommunityEventService) resolveInvitees(community *communitymodel.Community, emails []string, userIDs []uint) ([]uint, error) {
-	seen := map[uint]bool{}
-	out := make([]uint, 0, len(emails)+len(userIDs))
-	isPrivate := community.Visibility == communitymodel.CommunityVisibilityPrivate
-
-	add := func(uid uint) {
-		if uid == 0 || seen[uid] {
-			return
+// resolveInvitees drops repeated people. A private community can only invite its members.
+func (s *CommunityEventService) resolveInvitees(community *communitymodel.Community, userIDs []uint) ([]uint, error) {
+	seen := map[uint]bool{0: true}
+	out := make([]uint, 0, len(userIDs))
+	for _, uid := range userIDs {
+		if seen[uid] {
+			continue
 		}
 		seen[uid] = true
+		if user, err := s.userRepo.FindByID(uid); err != nil || user == nil {
+			return nil, errors.New("invalid invitee")
+		}
+		if community.Visibility == communitymodel.CommunityVisibilityPrivate {
+			if _, err := s.memberRepo.FindMember(community.CommunityID, uid); err != nil {
+				return nil, errors.New("invitee is not a member of this community")
+			}
+		} else if banned, err := s.memberRepo.IsBanned(community.CommunityID, uid); err != nil {
+			return nil, err
+		} else if banned {
+			return nil, errors.New("invitee is banned from this community")
+		}
 		out = append(out, uid)
 	}
-
-	for _, raw := range emails {
-		email := strings.TrimSpace(strings.ToLower(raw))
-		if email == "" {
-			continue
-		}
-		user, err := s.userRepo.FindByEmail(email)
-		if err != nil || user == nil {
-			return nil, fmt.Errorf("user not found: %s", email)
-		}
-		if isPrivate {
-			if _, mErr := s.memberRepo.FindMember(community.CommunityID, user.UserID); mErr != nil {
-				return nil, fmt.Errorf("%s is not a member of this community", email)
-			}
-		}
-		add(user.UserID)
-	}
-
-	for _, uid := range userIDs {
-		if uid == 0 || seen[uid] {
-			continue
-		}
-		user, err := s.userRepo.FindByID(uid)
-		if err != nil || user == nil {
-			return nil, fmt.Errorf("invalid invitee")
-		}
-		if isPrivate {
-			if _, mErr := s.memberRepo.FindMember(community.CommunityID, uid); mErr != nil {
-				return nil, fmt.Errorf("%s is not a member of this community", user.UserName)
-			}
-		}
-		add(uid)
-	}
-
 	return out, nil
 }
 
@@ -142,21 +108,17 @@ func (s *CommunityEventService) SearchInviteeCandidates(ctx context.Context, com
 	query = strings.TrimSpace(query)
 
 	if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		members, _, mErr := s.memberRepo.FindCommunityUsers(communityID, nil, query, 1, 10)
+		members, mErr := s.memberRepo.FindPeople(ctx, communityID, requesterID, "", query, false, 1, 10)
 		if mErr != nil {
 			return nil, mErr
 		}
 		out := make([]communityeventsvciface.InviteeCandidate, 0, len(members))
 		for _, m := range members {
-			avatar := ""
-			if m.Profile != nil {
-				avatar = m.Profile.AvatarObjectName
-			}
 			out = append(out, communityeventsvciface.InviteeCandidate{
 				UserID:           m.UserID,
-				Username:         m.User.UserName,
-				Name:             m.User.Name,
-				AvatarObjectName: avatar,
+				Username:         m.Username,
+				Name:             m.Name,
+				AvatarObjectName: m.AvatarObjectName,
 			})
 		}
 		return out, nil
@@ -202,7 +164,7 @@ func (s *CommunityEventService) Create(ctx context.Context, communityID, actorID
 	if !s.isAdmin(communityID, actorID) {
 		return nil, errors.New("forbidden: only community admins can create events")
 	}
-	inviteeIDs, err := s.resolveInvitees(community, input.InviteeEmails, input.InviteeUserIDs)
+	inviteeIDs, err := s.resolveInvitees(community, input.InviteeUserIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +181,7 @@ func (s *CommunityEventService) Create(ctx context.Context, communityID, actorID
 	if input.Banner != nil {
 		objName, uErr := helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType)
 		if uErr != nil {
-			return nil, fmt.Errorf("banner upload failed: %w", uErr)
+			return nil, uErr
 		}
 		event.BannerObjectName = objName
 	}
@@ -229,10 +191,11 @@ func (s *CommunityEventService) Create(ctx context.Context, communityID, actorID
 		}
 		return nil, err
 	}
-	if err := s.eventRepo.ReplaceInvitees(event.ID, inviteeIDs); err != nil {
+	added, err := s.eventRepo.ReplaceInvitees(event.ID, inviteeIDs)
+	if err != nil {
 		return nil, err
 	}
-	helper.SendCommunityEventInviteNotifications(s.notification, s.blockRepo, s.muteRepo, actorID, event.ID, inviteeIDs)
+	helper.Notify(s.notification, notificationmodel.TypeEventInvite, actorID, event.ID, added...)
 	return event, nil
 }
 
@@ -270,11 +233,10 @@ func (s *CommunityEventService) GetByID(ctx context.Context, eventID, requesterI
 	}, nil
 }
 
-func (s *CommunityEventService) GetByCommunity(ctx context.Context, communityID, requesterID uint, page, limit int) ([]communityeventmodel.CommunityEvent, int64, error) {
+func (s *CommunityEventService) GetByCommunity(ctx context.Context, communityID, requesterID uint, page, limit int) ([]communityeventmodel.CommunityEvent, error) {
 	if _, err := s.communityRepo.FindByID(communityID); err != nil {
-		return nil, 0, errors.New("community not found")
+		return nil, errors.New("community not found")
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
 	isAdmin := s.isAdmin(communityID, requesterID)
 	return s.eventRepo.FindVisibleByCommunity(communityID, requesterID, isAdmin, page, limit)
 }
@@ -298,38 +260,44 @@ func (s *CommunityEventService) Update(ctx context.Context, eventID, actorID uin
 		return nil, errors.New("community not found")
 	}
 
+	var inviteeIDs []uint
+	if input.InviteeUserIDs != nil {
+		if inviteeIDs, err = s.resolveInvitees(community, input.InviteeUserIDs); err != nil {
+			return nil, err
+		}
+	}
+
 	event.Title = strings.TrimSpace(input.Title)
 	event.Description = strings.TrimSpace(input.Description)
 	event.Location = strings.TrimSpace(input.Location)
 	event.StartTime = input.StartTime.UTC()
 	event.EndTime = input.EndTime.UTC()
 
-	if input.ClearBanner && event.BannerObjectName != "" {
-		_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
-		event.BannerObjectName = ""
-	} else if input.Banner != nil {
-		if event.BannerObjectName != "" {
-			_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
-		}
-		objName, uErr := helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType)
-		if uErr != nil {
-			return nil, fmt.Errorf("banner upload failed: %w", uErr)
-		}
-		event.BannerObjectName = objName
-	}
-
-	if err := s.eventRepo.Update(event); err != nil {
-		return nil, err
-	}
-	if input.InviteeEmails != nil || input.InviteeUserIDs != nil {
-		inviteeIDs, rErr := s.resolveInvitees(community, input.InviteeEmails, input.InviteeUserIDs)
-		if rErr != nil {
-			return nil, rErr
-		}
-		if err := s.eventRepo.ReplaceInvitees(event.ID, inviteeIDs); err != nil {
+	oldBanner := event.BannerObjectName
+	if input.Banner != nil {
+		if event.BannerObjectName, err = helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType); err != nil {
 			return nil, err
 		}
+	} else if input.ClearBanner {
+		event.BannerObjectName = ""
 	}
+	if err := s.eventRepo.Update(event); err != nil {
+		if input.Banner != nil {
+			_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
+		}
+		return nil, err
+	}
+	if oldBanner != "" && oldBanner != event.BannerObjectName {
+		_ = s.storageUsecase.Delete(ctx, oldBanner)
+	}
+	if input.InviteeUserIDs == nil {
+		return event, nil
+	}
+	added, err := s.eventRepo.ReplaceInvitees(event.ID, inviteeIDs)
+	if err != nil {
+		return nil, err
+	}
+	helper.Notify(s.notification, notificationmodel.TypeEventInvite, actorID, event.ID, added...)
 	return event, nil
 }
 
@@ -366,14 +334,14 @@ func (s *CommunityEventService) AddComment(ctx context.Context, eventID, actorID
 	if err := s.eventRepo.SaveComment(comment); err != nil {
 		return nil, err
 	}
-	helper.SendCommunityEventMentionNotifications(s.notification, s.userRepo, s.blockRepo, s.muteRepo, actorID, eventID, comment.Content)
+	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeEventMention, actorID, eventID, comment.Content)
 	if helper.HasTagAllMention(comment.Content) {
 		if invitees, iErr := s.eventRepo.FindInvitees(eventID); iErr == nil && len(invitees) > 0 {
 			ids := make([]uint, 0, len(invitees))
 			for _, inv := range invitees {
 				ids = append(ids, inv.UserID)
 			}
-			helper.SendCommunityEventTagAllNotifications(s.notification, s.blockRepo, s.muteRepo, actorID, eventID, ids)
+			helper.Notify(s.notification, notificationmodel.TypeEventMention, actorID, eventID, ids...)
 		}
 	}
 	saved, err := s.eventRepo.FindCommentByID(comment.ID)
@@ -391,11 +359,7 @@ func (s *CommunityEventService) UpdateComment(ctx context.Context, eventID, comm
 	if err != nil || comment.CommunityEventID != eventID {
 		return nil, errors.New("comment not found")
 	}
-	event, err := s.eventRepo.FindByID(eventID)
-	if err != nil {
-		return nil, errors.New("community event not found")
-	}
-	if !s.isAdmin(event.CommunityID, actorID) && comment.UserID != actorID {
+	if comment.UserID != actorID {
 		return nil, errors.New("forbidden: you cannot edit this comment")
 	}
 	comment.Content = strings.TrimSpace(content)
@@ -409,27 +373,15 @@ func (s *CommunityEventService) UpdateComment(ctx context.Context, eventID, comm
 	return saved, nil
 }
 
-func (s *CommunityEventService) GetComments(ctx context.Context, eventID, requesterID uint, page, limit int) (*communityeventsvciface.CommentList, error) {
+func (s *CommunityEventService) GetComments(ctx context.Context, eventID, requesterID uint, page, limit int) ([]communityeventmodel.CommunityEventComment, error) {
 	event, err := s.eventRepo.FindByID(eventID)
 	if err != nil {
 		return nil, errors.New("community event not found")
 	}
-	isAdmin := s.isAdmin(event.CommunityID, requesterID)
-	isInvitee, _ := s.eventRepo.IsInvitee(eventID, requesterID)
-	if !isAdmin && !isInvitee {
+	if !s.canSee(event, requesterID) {
 		return nil, errors.New("forbidden: you cannot view this event")
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 30)
-	comments, total, err := s.eventRepo.FindComments(eventID, page, limit)
-	if err != nil {
-		return nil, err
-	}
-	return &communityeventsvciface.CommentList{
-		Comments:        comments,
-		Total:           total,
-		PinnedCommentID: event.PinnedCommentID,
-		IsAdmin:         isAdmin,
-	}, nil
+	return s.eventRepo.FindComments(eventID, page, limit)
 }
 
 func (s *CommunityEventService) DeleteComment(ctx context.Context, eventID, commentID, actorID uint) error {

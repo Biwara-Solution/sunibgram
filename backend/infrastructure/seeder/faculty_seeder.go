@@ -27,6 +27,9 @@ var facultyNames = []string{
 
 
 func SeedFaculty(db *gorm.DB) {
+	if !isEmpty(db, &facultymodel.Faculty{}) {
+		return
+	}
 	for _, name := range facultyNames {
 		faculty := facultymodel.Faculty{FacultyName: name}
 		if err := db.Where(facultymodel.Faculty{FacultyName: name}).FirstOrCreate(&faculty).Error; err != nil {

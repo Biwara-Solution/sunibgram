@@ -13,7 +13,7 @@
 | User & Auth | `users`, `roles`, `verification_codes`, `user_stats`, `user_faculties` |
 | Profile & Settings | `user_profiles`, `user_settings`, `profile_field_changes` |
 | Social Graph | `user_relationships`, `user_blocks`, `notification_user_mutes` |
-| Content | `threads`, `thread_media`, `thread_polls`, `thread_poll_options`, `thread_poll_votes`, `thread_summaries` |
+| Content | `threads`, `thread_media`, `thread_polls`, `thread_poll_options`, `thread_poll_votes` |
 | Interactions | `likes`, `bookmarks`, `reposts`, `thread_pins` |
 | Hashtags | `hashtags`, `thread_hashtags` |
 | Events | `events`, `thread_events`, `event_participants`, `event_faculty_locations`, `event_reviews`, `event_pins`, `event_thread_pins`, `event_action_confirmations` |
@@ -21,9 +21,7 @@
 | Community Events | `community_events`, `community_event_invitees`, `community_event_comments`, `community_event_reactions` |
 | Chat | `chat_rooms`, `chat_room_members`, `chats`, `chat_media`, `chat_reads`, `chat_reactions` |
 | Moderation | `reports`, `violations`, `trend_reports`, `trend_report_reasons` |
-| Premium | `premium_subscriptions`, `orders` |
 | Bookmarks/Collections | `bookmark_collections`, `bookmark_collection_items` |
-| Fox (AI) | `fox_sessions`, `fox_histories` |
 | Analytics | `trending_user_snapshots` |
 | Lookups | `faculties`, `faculty_locations`, `categories` |
 | Feedback | `feedbacks`, `feedback_votes`, `feedback_media` |
@@ -43,9 +41,9 @@ PK `user_id`. The central entity — almost everything FKs back to it.
 | email | string | unique, not null (@binus.ac.id) |
 | password | string | not null (never serialized) |
 | role_id | uint | FK → roles.role_id (default 1) |
-| is_premium | bool | default false |
 | onboarding_completed | bool | default false |
 | terms_accepted | bool | default false |
+| delete_after | time | nullable. Set while the account is hidden and waits to be deleted |
 | created_at / updated_at | time | |
 
 **Relations:** FK role_id → roles. 1:1 user_stats, user_profiles, user_settings. M:N user_faculties.
@@ -102,8 +100,8 @@ PK `profile_id`. 1:1 with users (unique user_id).
 | user_id | uint | unique, FK → users.user_id |
 | gender | varchar(30) | nullable; CHECK in (male, female, other, prefer_not_to_say) |
 | birthday_date | date | nullable |
-| avatar_object_name | string | default '' (S3) |
-| banner_object_name | string | default '' (S3) |
+| avatar_object_name | string | default '' (COS) |
+| banner_object_name | string | default '' (COS) |
 | bio | text | default '' |
 | faculty_location_id | uint | nullable, FK → faculty_locations.id |
 | created_at / updated_at | time | |
@@ -181,7 +179,7 @@ PK `thread_id`. Core post entity. Self-referential (parent/root/original). POST 
 | feed_score | float64 | default 0 |
 | created_at / updated_at | time | |
 
-**Relations:** FK user_id, community_id; 3× self-FK; 1:1 thread_polls, thread_summaries; 1:N thread_media; M:N thread_hashtags, thread_events.
+**Relations:** FK user_id, community_id; 3× self-FK; 1:1 thread_polls; 1:N thread_media; M:N thread_hashtags, thread_events.
 
 ### thread_media
 PK `media_id`. Max 4 per thread.
@@ -190,7 +188,7 @@ PK `media_id`. Max 4 per thread.
 |--------|------|-----|
 | media_id | uint | PK |
 | thread_id | uint | FK → threads.thread_id |
-| object_name | string | S3 |
+| object_name | string | COS |
 | created_at | time | |
 
 ### thread_polls
@@ -213,7 +211,7 @@ PK `option_id`. FK poll_id → thread_polls (CASCADE).
 | option_id | uint | PK |
 | poll_id | uint | FK → thread_polls.poll_id |
 | label | varchar(25) | not null |
-| object_name | varchar(500) | nullable (S3) |
+| object_name | varchar(500) | nullable (COS) |
 | position | int16 | not null |
 | vote_count | int | default 0 |
 | created_at | time | |
@@ -229,19 +227,6 @@ PK `vote_id`. Unique `(poll_id, user_id)` — one vote per user per poll.
 | user_id | uint | FK → users.user_id (CASCADE) |
 | created_at | time | |
 
-### thread_summaries
-PK `thread_id` (FK → threads). AI-generated, survives edits/deletes.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| thread_id | uint | PK, FK → threads.thread_id |
-| summary | text | nullable |
-| content_snapshot | text | nullable |
-| version | int | default 1 |
-| is_stale | bool | default false |
-| created_at / updated_at | time | |
-
----
 
 ## 5. Interactions (M:N users ↔ threads)
 
@@ -297,7 +282,7 @@ PK `id` (varchar(36) UUID). Created by users; approval workflow.
 | type | varchar(20) | official / unofficial |
 | status | varchar(20) | pending / approved / rejected |
 | start_time / end_time | time | not null, indexed |
-| banner_object_name / attachment_object_name | varchar(500) | nullable (S3) |
+| banner_object_name / attachment_object_name | varchar(500) | nullable (COS) |
 | docs | jsonb | default '[]' (array of EventDoc) |
 | participant_count / thread_count / like_count / repost_count / share_count | int | counters |
 | week_* counters | int | weekly |
@@ -337,7 +322,7 @@ PK `id` (UUID). Admin moderation of events.
 |--------|------|-------------|
 | id | uuid | PK |
 | event_id | varchar(36) | FK → events.id (CASCADE) |
-| admin_id | uint | FK → users.user_id |
+| admin_id | uint | nullable, FK → users.user_id (SET NULL) |
 | action | varchar(20) | approve / reject |
 | note | text | nullable |
 | created_at | timestamptz | |
@@ -375,9 +360,8 @@ PK `community_id`. Created/admin'd by a user.
 | description | text | nullable |
 | category_id | uuid | nullable, FK → categories.id (SET NULL) |
 | visibility | varchar(10) | PUBLIC / PRIVATE |
-| banner_object_name | varchar(500) | nullable (S3) |
+| banner_object_name | varchar(500) | nullable (COS) |
 | member_count | int | default 1 |
-| is_active | bool | default true (soft delete) |
 | created_at / updated_at | time | |
 
 ### community_members (M:N users ↔ communities)
@@ -446,7 +430,7 @@ PK `id`. Belongs to a community; created by an admin.
 | description | text | nullable |
 | location | varchar(255) | nullable |
 | start_time / end_time | time | not null, indexed |
-| banner_object_name | varchar(500) | nullable (S3) |
+| banner_object_name | varchar(500) | nullable (COS) |
 | pinned_comment_id | uint | nullable → community_event_comments.id |
 | comment_count | int | default 0 |
 | created_at / updated_at | time | |
@@ -487,7 +471,7 @@ PK `room_id`. DM (private) or group.
 | room_id | uint | PK |
 | name | varchar(100) | nullable (NULL for DM) |
 | description | text | nullable |
-| avatar_url | varchar(500) | nullable (S3) |
+| avatar_url | varchar(500) | nullable (COS) |
 | type | varchar(10) | private / group |
 | member_count | int | default 0 |
 | encrypted_key | text | nullable |
@@ -502,6 +486,8 @@ Composite PK `(room_id, user_id)`. Both FKs CASCADE.
 | user_id | uint | PK, FK → users.user_id |
 | joined_at | time | |
 | is_muted | bool | default false |
+| last_read_chat_id | uint | position up to which this person has read |
+| last_read_at | time | nullable, when they last read |
 
 ### chats
 PK `chat_id`. Self-referential (reply_to). Can share a thread.
@@ -513,7 +499,7 @@ PK `chat_id`. Self-referential (reply_to). Can share a thread.
 | sender_id | uint | FK → users.user_id |
 | reply_to_id | uint | nullable, FK → chats.chat_id (self) |
 | message | text | nullable |
-| gif_url | text | nullable (Giphy) |
+| gif_url | text | nullable (Klipy) |
 | shared_thread_id | uint | nullable, FK → threads.thread_id |
 | is_read / is_edited | bool | default false |
 | edited_at / deleted_at | time | nullable (soft delete) |
@@ -526,7 +512,7 @@ PK `media_id`. FK chat_id → chats (CASCADE). Max 4 per message.
 |--------|------|-------------|
 | media_id | uint | PK |
 | chat_id | uint | FK → chats.chat_id |
-| object_name | string | S3 (private) |
+| object_name | string | COS (private) |
 | media_type | varchar(50) | image/* video/* audio/* |
 | file_size | int64 | nullable |
 | created_at | time | |
@@ -603,35 +589,6 @@ PK `id` (UUID). Seeded lookup.
 
 ---
 
-## 12. Premium
-
-### premium_subscriptions
-PK `id` (UUID). FK user_id → users (CASCADE).
-
-| Column | Type | Key |
-|--------|------|-----|
-| id | uuid | PK |
-| user_id | uint | FK → users.user_id |
-| is_trial | bool | default false |
-| subscription_start_date / subscription_end_date | time | not null |
-| created_at / updated_at | time | |
-
-### orders
-PK `id`. Payment orders.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| order_id | string | unique (external id) |
-| user_id | uint | FK → users.user_id |
-| amount | int64 | cents |
-| purpose | string | GENERAL / PREMIUM |
-| status | string | PENDING / COMPLETED / FAILED / CANCELLED |
-| payment_type | string | default '' |
-| created_at / updated_at | time | |
-
----
-
 ## 13. Bookmarks / Collections
 
 ### bookmark_collections
@@ -658,35 +615,6 @@ Composite PK `(collection_id, user_id, thread_id)`. FK collection_id → bookmar
 
 ---
 
-## 14. Fox (AI Assistant)
-
-### fox_sessions
-PK `id`. Session header. Partial unique `(user_id, thread_id)` where type='summary'.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| user_id | uint | FK → users.user_id |
-| type | varchar(16) | chat / summary |
-| thread_id | uint | nullable (summary only) |
-| title | text | |
-| is_stale | bool | default false |
-| created_at / updated_at | time | |
-
-### fox_histories
-PK `id`. Entries within a session.
-
-| Column | Type | Key / Notes |
-|--------|------|-------------|
-| id | uint | PK |
-| session_id | uint | FK → fox_sessions.id |
-| user_id | uint | FK → users.user_id |
-| type | varchar(16) | chat / summary |
-| thread_id | uint | nullable |
-| question / body / snapshot | text | nullable |
-| created_at / updated_at | time | |
-
----
 
 ## 15. Analytics
 
@@ -772,7 +700,7 @@ PK `media_id`. FK feedback_id → feedbacks. Max 4.
 |--------|------|-----|
 | media_id | uint | PK |
 | feedback_id | uuid | FK → feedbacks.id |
-| object_name | string | S3 |
+| object_name | string | COS |
 | created_at | time | |
 
 ---
@@ -826,7 +754,6 @@ erDiagram
     thread_polls ||--o{ thread_poll_votes : "receives"
     thread_poll_options ||--o{ thread_poll_votes : "chosen"
     users ||--o{ thread_poll_votes : "votes"
-    threads ||--|| thread_summaries : "summarized"
 
     users ||--o{ likes : ""
     threads ||--o{ likes : ""
@@ -896,16 +823,11 @@ erDiagram
     hashtags ||--o{ trend_reports : ""
     trend_report_reasons ||--o{ trend_reports : ""
 
-    users ||--o{ premium_subscriptions : ""
-    users ||--o{ orders : ""
 
     users ||--o{ bookmark_collections : ""
     bookmark_collections ||--o{ bookmark_collection_items : ""
     threads ||--o{ bookmark_collection_items : ""
 
-    users ||--o{ fox_sessions : ""
-    fox_sessions ||--o{ fox_histories : ""
-    users ||--o{ fox_histories : ""
 
     users ||--o{ trending_user_snapshots : ""
 

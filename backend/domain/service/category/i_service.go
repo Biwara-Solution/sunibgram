@@ -11,4 +11,5 @@ type ICategoryService interface {
 	GetAll() ([]categorymodel.Category, error)
 	Update(id uuid.UUID, name string) error
 	Delete(id uuid.UUID) error
+	CountCommunities() (map[uuid.UUID]int, error)
 }

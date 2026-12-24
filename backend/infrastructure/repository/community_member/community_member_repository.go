@@ -3,8 +3,6 @@ package communitymemberrepo
 import (
 	"context"
 	"errors"
-	"fmt"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -28,25 +26,42 @@ func NewCommunityMemberRepository(writeDB, readDB *gorm.DB, c *cache.Cache) comm
 	return &communityMemberRepository{writeDB: writeDB, readDB: readDB, cache: c}
 }
 
-func communityMembersKey(communityID uint, page, limit int) string {
-	return fmt.Sprintf("community:members:%d:page:%d:limit:%d", communityID, page, limit)
-}
-
-type cachedCommunityMembers struct {
-	Members []communitymembermodel.CommunityMember
-	Total   int64
-}
-
 func (r *communityMemberRepository) Save(member *communitymembermodel.CommunityMember) error {
-	return r.SaveWithTx(r.writeDB, member)
+	member.JoinedAt = time.Now()
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		// This locks the community, as Ban does. So nobody slips in while they are being banned.
+		if err := addToMemberCount(tx, member.CommunityID, 1); err != nil {
+			return err
+		}
+		if banned, err := isBanned(tx, member.CommunityID, member.UserID); err != nil {
+			return err
+		} else if banned {
+			return errors.New(communitymembermodel.BannedMessage)
+		}
+		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(member)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("already a member")
+		}
+		return tx.Exec("DELETE FROM community_requests WHERE community_id = ? AND user_id = ?", member.CommunityID, member.UserID).Error
+	}); err != nil {
+		return err
+	}
+	r.forget(member.CommunityID, member.UserID)
+	return nil
 }
 
 func (r *communityMemberRepository) SaveWithTx(tx *gorm.DB, member *communitymembermodel.CommunityMember) error {
 	member.JoinedAt = time.Now()
+	if member.IsAdmin() {
+		member.AdminSince = &member.JoinedAt
+	}
 	if err := tx.Create(member).Error; err != nil {
 		return err
 	}
-	r.invalidateCommunityMemberChange(member.CommunityID, member.UserID)
+	r.forget(member.CommunityID, member.UserID)
 	return nil
 }
 
@@ -58,291 +73,197 @@ func (r *communityMemberRepository) FindMember(communityID, userID uint) (*commu
 	return &member, nil
 }
 
-func (r *communityMemberRepository) FindByCommunityID(communityID uint, page, limit int) ([]communitymembermodel.CommunityMember, int64, error) {
-	ctx := context.Background()
-	key := communityMembersKey(communityID, page, limit)
-	var result cachedCommunityMembers
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Members, result.Total, nil
-		}
-	}
-
-	var members []communitymembermodel.CommunityMember
-	var total int64
-	r.readDB.Model(&communitymembermodel.CommunityMember{}).Where("community_id = ?", communityID).Count(&total)
-	offset := (page - 1) * limit
-	if err := r.readDB.Preload("User").Preload("Profile").
-		Where("community_id = ?", communityID).
-		Order("joined_at ASC").
-		Offset(offset).Limit(limit).
-		Find(&members).Error; err != nil {
-		return nil, 0, err
-	}
-	if r.cache != nil {
-		result = cachedCommunityMembers{Members: members, Total: total}
-		if err := r.cache.Set(ctx, key, result, cache.DefaultTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersTag(communityID), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersGlobalTag(), key)
-		}
-	}
-	return members, total, nil
-}
-
-func communityUsersKey(communityID uint, role *communitymembermodel.CommunityMemberRole, query string, page, limit int) string {
-	r := "ALL"
-	if role != nil {
-		r = string(*role)
-	}
-	return fmt.Sprintf("community:users:%d:role:%s:q:%s:p:%d:l:%d", communityID, r, strings.ToLower(query), page, limit)
-}
-
-type cachedCommunityUsers struct {
-	Members []communitymembermodel.CommunityMember
-	Total   int64
-}
-
-func (r *communityMemberRepository) FindCommunityUsers(communityID uint, role *communitymembermodel.CommunityMemberRole, query string, page, limit int) ([]communitymembermodel.CommunityMember, int64, error) {
-	ctx := context.Background()
-	query = strings.TrimSpace(query)
-	key := communityUsersKey(communityID, role, query, page, limit)
-	var result cachedCommunityUsers
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Members, result.Total, nil
-		}
-	}
-
-	base := r.readDB.Model(&communitymembermodel.CommunityMember{}).
-		Joins("JOIN users ON users.user_id = community_members.user_id").
-		Where("community_members.community_id = ?", communityID)
-	if role != nil {
-		base = base.Where("community_members.role = ?", *role)
+func (r *communityMemberRepository) FindPeople(ctx context.Context, communityID, viewerID uint, role communitymembermodel.CommunityMemberRole, query string, withBlocked bool, page, limit int) ([]communitymembermodel.Person, error) {
+	where := "m.community_id = @community AND users.delete_after IS NULL"
+	if role != "" {
+		where += " AND m.role = @role"
 	}
 	if query != "" {
-		like := "%" + query + "%"
-		base = base.Where("users.user_name ILIKE ? OR users.name ILIKE ?", like, like)
+		where += " AND (users.user_name ILIKE @query OR users.name ILIKE @query)"
 	}
-
-	var total int64
-	if err := base.Count(&total).Error; err != nil {
-		return nil, 0, err
+	if !withBlocked {
+		where += ` AND NOT EXISTS (SELECT 1 FROM user_blocks b
+			WHERE (b.blocker_id = @viewer AND b.blocked_id = m.user_id) OR (b.blocker_id = m.user_id AND b.blocked_id = @viewer))`
 	}
-
-	var members []communitymembermodel.CommunityMember
-	offset := (page - 1) * limit
-	q := r.readDB.Preload("User").Preload("Profile").
-		Joins("JOIN users ON users.user_id = community_members.user_id").
-		Where("community_members.community_id = ?", communityID)
-	if role != nil {
-		q = q.Where("community_members.role = ?", *role)
-	}
-	if query != "" {
-		like := "%" + query + "%"
-		q = q.Where("users.user_name ILIKE ? OR users.name ILIKE ?", like, like)
-	}
-	if err := q.Order("community_members.joined_at ASC").
-		Offset(offset).Limit(limit).
-		Find(&members).Error; err != nil {
-		return nil, 0, err
-	}
-
-	if r.cache != nil {
-		result = cachedCommunityUsers{Members: members, Total: total}
-		if err := r.cache.Set(ctx, key, result, cache.DefaultTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersTag(communityID), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersGlobalTag(), key)
-		}
-	}
-	return members, total, nil
+	people := []communitymembermodel.Person{}
+	// ADMIN comes before MEMBER in the alphabet.
+	err := r.readDB.WithContext(ctx).Raw(`WITH page AS (
+			SELECT m.user_id, m.role, m.joined_at, m.admin_since, users.user_name AS username, users.name
+			FROM community_members m JOIN users ON users.user_id = m.user_id
+			WHERE `+where+`
+			ORDER BY m.role, m.joined_at, m.user_id LIMIT @limit OFFSET @offset
+		)
+		SELECT users.*, COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`,
+			EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @viewer AND f.following_id = users.user_id) AS is_following
+		FROM page AS users LEFT JOIN user_profiles p ON p.user_id = users.user_id
+		ORDER BY users.role, users.joined_at, users.user_id`,
+		map[string]any{
+			"community": communityID, "viewer": viewerID, "role": role, "query": infrarepoShared.LikePattern(query),
+			"limit": limit, "offset": (page - 1) * limit,
+		}).Scan(&people).Error
+	return people, err
 }
 
-func (r *communityMemberRepository) FindAdmins(communityID uint) ([]communitymembermodel.CommunityMember, error) {
-	ctx := context.Background()
-	key := fmt.Sprintf("community:about:admins:%d", communityID)
-	var cached []communitymembermodel.CommunityMember
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &cached); err == nil {
-			return cached, nil
-		}
-	}
-	var admins []communitymembermodel.CommunityMember
-	if err := r.readDB.Preload("User").Preload("Profile").
+func (r *communityMemberRepository) AdminIDs(communityID uint) ([]uint, error) {
+	var ids []uint
+	err := r.readDB.Model(&communitymembermodel.CommunityMember{}).
 		Where("community_id = ? AND role = ?", communityID, communitymembermodel.CommunityMemberRoleAdmin).
-		Order("joined_at ASC").
-		Find(&admins).Error; err != nil {
-		return nil, err
-	}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, admins, cache.DefaultTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersTag(communityID), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersGlobalTag(), key)
-		}
-	}
-	return admins, nil
-}
-
-func (r *communityMemberRepository) FindTopMembers(communityID uint, limit int) ([]communitymembermodel.CommunityMember, error) {
-	if limit <= 0 {
-		limit = 10
-	}
-	ctx := context.Background()
-	key := fmt.Sprintf("community:about:topmembers:%d:limit:%d", communityID, limit)
-	var cached []communitymembermodel.CommunityMember
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &cached); err == nil {
-			return cached, nil
-		}
-	}
-	var members []communitymembermodel.CommunityMember
-	if err := r.readDB.Preload("User").Preload("Profile").
-		Where("community_id = ? AND role = ?", communityID, communitymembermodel.CommunityMemberRoleMember).
-		Order("joined_at ASC").
-		Limit(limit).
-		Find(&members).Error; err != nil {
-		return nil, err
-	}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, members, cache.DefaultTTL); err == nil {
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersTag(communityID), key)
-			r.cache.RegisterCacheKey(ctx, infrarepoShared.CommunityMembersGlobalTag(), key)
-		}
-	}
-	return members, nil
+		Pluck("user_id", &ids).Error
+	return ids, err
 }
 
 func (r *communityMemberRepository) Delete(communityID, userID uint) error {
-	result := r.writeDB.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
-	if result.RowsAffected == 0 {
-		return errors.New("member not found")
-	}
-	if result.Error != nil {
-		return result.Error
-	}
-	r.invalidateCommunityMemberChange(communityID, userID)
-	return nil
-}
-
-func (r *communityMemberRepository) UpdateRole(communityID, userID uint, role communitymembermodel.CommunityMemberRole) error {
-	if err := r.writeDB.Model(&communitymembermodel.CommunityMember{}).
-		Where("community_id = ? AND user_id = ?", communityID, userID).
-		UpdateColumn("role", role).Error; err != nil {
-		return err
-	}
-	r.invalidateCommunityMemberRole(communityID)
-	return nil
-}
-
-func (r *communityMemberRepository) TransferAdmin(communityID, fromUserID, toUserID uint) error {
-	if fromUserID == toUserID {
-		return errors.New("cannot transfer admin to the same user")
-	}
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		var from, to communitymembermodel.CommunityMember
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("community_id = ? AND user_id = ?", communityID, fromUserID).
-			First(&from).Error; err != nil {
-			return errors.New("current admin membership not found")
-		}
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("community_id = ? AND user_id = ?", communityID, toUserID).
-			First(&to).Error; err != nil {
-			return errors.New("target member not found")
-		}
-		if from.Role != communitymembermodel.CommunityMemberRoleAdmin {
-			return errors.New("actor is not admin")
-		}
-		if to.Role != communitymembermodel.CommunityMemberRoleMember {
-			return errors.New("target is not a member")
-		}
-		if err := tx.Model(&communitymembermodel.CommunityMember{}).
-			Where("community_id = ? AND user_id = ?", communityID, fromUserID).
-			UpdateColumn("role", communitymembermodel.CommunityMemberRoleMember).Error; err != nil {
+		if err := keepAnAdmin(tx, communityID, userID); err != nil {
 			return err
 		}
-		if err := tx.Model(&communitymembermodel.CommunityMember{}).
-			Where("community_id = ? AND user_id = ?", communityID, toUserID).
-			UpdateColumn("role", communitymembermodel.CommunityMemberRoleAdmin).Error; err != nil {
-			return err
+		removed, err := removeMember(tx, communityID, userID)
+		if err == nil && !removed {
+			return errors.New("member not found")
 		}
-		return nil
+		return err
 	}); err != nil {
 		return err
 	}
-	r.invalidateCommunityMemberRole(communityID)
+	r.forget(communityID, userID)
 	return nil
 }
 
-func (r *communityMemberRepository) CountAdmins(communityID uint) (int64, error) {
-	var count int64
-	if err := r.readDB.Model(&communitymembermodel.CommunityMember{}).
-		Where("community_id = ? AND role = ?", communityID, communitymembermodel.CommunityMemberRoleAdmin).
-		Count(&count).Error; err != nil {
-		return 0, err
+func removeMember(tx *gorm.DB, communityID, userID uint) (removed bool, err error) {
+	result := tx.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return false, result.Error
 	}
-	return count, nil
+	if err := tx.Exec("DELETE FROM user_community_pins WHERE community_id = ? AND user_id = ?", communityID, userID).Error; err != nil {
+		return false, err
+	}
+	return true, addToMemberCount(tx, communityID, -1)
 }
 
-func (r *communityMemberRepository) UpdateMemberCount(communityID uint, delta int) error {
-	var expr interface{}
-	if delta >= 0 {
-		expr = gorm.Expr("member_count + ?", delta)
-	} else {
-		expr = gorm.Expr("GREATEST(member_count + ?, 0)", delta)
-	}
-	if err := r.writeDB.Model(&communitymodel.Community{}).
-		Where("community_id = ?", communityID).
-		UpdateColumn("member_count", expr).Error; err != nil {
+func (r *communityMemberRepository) Ban(communityID, userID, adminID uint, reason string) error {
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := lockCommunity(tx, communityID); err != nil {
+			return err
+		}
+		var admins int64
+		if err := tx.Model(&communitymembermodel.CommunityMember{}).
+			Where("community_id = ? AND user_id = ? AND role = ?", communityID, userID, communitymembermodel.CommunityMemberRoleAdmin).
+			Count(&admins).Error; err != nil {
+			return err
+		}
+		if admins > 0 {
+			return errors.New("take the admin role first")
+		}
+		if _, err := removeMember(tx, communityID, userID); err != nil {
+			return err
+		}
+		for _, query := range []string{
+			"DELETE FROM community_requests WHERE community_id = ? AND user_id = ?",
+			`DELETE FROM community_event_invitees i USING community_events e
+				WHERE e.id = i.community_event_id AND e.community_id = ? AND i.user_id = ?`,
+		} {
+			if err := tx.Exec(query, communityID, userID).Error; err != nil {
+				return err
+			}
+		}
+		// When two admins ban at the same moment, the first ban stays.
+		return tx.Exec(`INSERT INTO community_bans (community_id, user_id, banned_by, reason) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO NOTHING`, communityID, userID, adminID, reason).Error
+	}); err != nil {
 		return err
 	}
-	if r.cache != nil {
-		ctx := context.Background()
-		_ = r.cache.Delete(ctx, communityrepo.CommunityIDKey(communityID))
-		// infrarepoShared.CommunityListsGlobalTag covers community:joined/created:* across
-		// every user — registered at FindByCreatorID/FindJoinedByUserID Set
-		// sites.
-		_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsGlobalTag())
-		infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+	r.forget(communityID, userID)
+	return nil
+}
+
+func (r *communityMemberRepository) LiftBan(communityID, userID uint) error {
+	result := r.writeDB.Exec("DELETE FROM community_bans WHERE community_id = ? AND user_id = ?", communityID, userID)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return errors.New("ban not found")
+	}
+	r.forget(communityID, userID)
+	return nil
+}
+
+func (r *communityMemberRepository) IsBanned(communityID, userID uint) (bool, error) {
+	return isBanned(r.readDB, communityID, userID)
+}
+
+func isBanned(db *gorm.DB, communityID, userID uint) (bool, error) {
+	var banned bool
+	err := db.Raw("SELECT EXISTS (SELECT 1 FROM community_bans WHERE community_id = ? AND user_id = ?)", communityID, userID).Scan(&banned).Error
+	return banned, err
+}
+
+func (r *communityMemberRepository) FindBanned(ctx context.Context, communityID uint, page, limit int) ([]communitymembermodel.BannedPerson, error) {
+	people := []communitymembermodel.BannedPerson{}
+	err := r.readDB.WithContext(ctx).Raw(`SELECT users.user_id, users.user_name AS username, b.reason, b.created_at,
+			COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`,
+			COALESCE(b.banned_by, 0) AS banned_by, COALESCE(CASE WHEN admin.delete_after IS NULL THEN admin.user_name END, '') AS banned_name
+		FROM community_bans b JOIN users ON users.user_id = b.user_id
+		LEFT JOIN users admin ON admin.user_id = b.banned_by
+		LEFT JOIN user_profiles p ON p.user_id = b.user_id
+		WHERE b.community_id = ? AND users.delete_after IS NULL
+		ORDER BY b.created_at DESC, b.user_id LIMIT ? OFFSET ?`, communityID, limit, (page-1)*limit).Scan(&people).Error
+	return people, err
+}
+
+func (r *communityMemberRepository) UpdateRole(communityID, userID uint, role communitymembermodel.CommunityMemberRole) error {
+	return r.writeDB.Transaction(func(tx *gorm.DB) error {
+		since := gorm.Expr("COALESCE(admin_since, now())")
+		if role != communitymembermodel.CommunityMemberRoleAdmin {
+			since = gorm.Expr("NULL")
+			if err := keepAnAdmin(tx, communityID, userID); err != nil {
+				return err
+			}
+		}
+		result := tx.Model(&communitymembermodel.CommunityMember{}).
+			Where("community_id = ? AND user_id = ?", communityID, userID).
+			UpdateColumns(map[string]any{"role": role, "admin_since": since})
+		if result.Error == nil && result.RowsAffected == 0 {
+			return errors.New("member not found")
+		}
+		return result.Error
+	})
+}
+
+// keepAnAdmin stops the only admin from going. Someone who is deleting their account does not count.
+// It locks the community, so two admins who go at the same moment are checked one after the other.
+func keepAnAdmin(tx *gorm.DB, communityID, userID uint) error {
+	if err := lockCommunity(tx, communityID); err != nil {
+		return err
+	}
+	var admins []uint
+	if err := tx.Model(&communitymembermodel.CommunityMember{}).
+		Where("community_id = ? AND role = ?", communityID, communitymembermodel.CommunityMemberRoleAdmin).
+		Where(infrarepoShared.NotLeaving("community_members.user_id")).Limit(2).Pluck("user_id", &admins).Error; err != nil {
+		return err
+	}
+	if len(admins) == 1 && admins[0] == userID {
+		return errors.New("you are the only admin")
 	}
 	return nil
 }
 
-func (r *communityMemberRepository) invalidateCommunityMemberChange(communityID, userID uint) {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, communityrepo.CommunityIDKey(communityID), fmt.Sprintf("community:about:admins:%d", communityID))
-	// Tag-based — covers every legacy pattern:
-	//   infrarepoShared.CommunityMembersTag    → community:members/users/about/about:topmembers:<cid>:*
-	//   infrarepoShared.CommunityListsByUserTag → community:joined/created:<uid>:*
-	//   infrarepoShared.UserFeedsTag           → thread:userfeed/usermedia/following:<uid>:*
-	//   infrarepoShared.ViewerThreadFeedsTag   → thread:userfeed/usermedia:*:req:<uid>,
-	//                            thread:my-communities/all-communities:user:<uid>:*,
-	//                            community:threads:*:user:<uid>:*,
-	//                            event:threads:*:viewer:<uid>:*
-	// For You caches use a version-counter (see ForYouVersionKey), invalidated
-	// by IncrForYouVersion — single atomic O(1) op, no SMEMBERS / DEL fan-out.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.CommunityMembersTag(communityID),
-		infrarepoShared.CommunityListsByUserTag(userID),
-		infrarepoShared.UserFeedsTag(userID),
-		infrarepoShared.ViewerThreadFeedsTag(userID),
-	)
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, userID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
+func lockCommunity(tx *gorm.DB, communityID uint) error {
+	return tx.Exec("SELECT 1 FROM communities WHERE community_id = ? FOR UPDATE", communityID).Error
 }
 
-// Flush community:members:* manually after a backend deploy that changes what
-// FindByCommunityID preloads or serializes. Use:
-// redis-cli --scan --pattern "community:members:*" | xargs redis-cli del
-// or, from the app cache layer:
-// cache.DeleteByPattern(ctx, "community:members:*")
-func (r *communityMemberRepository) invalidateCommunityMemberRole(communityID uint) {
+func addToMemberCount(tx *gorm.DB, communityID uint, delta int) error {
+	return tx.Model(&communitymodel.Community{}).Where("community_id = ?", communityID).
+		UpdateColumn("member_count", gorm.Expr("GREATEST(member_count + ?, 0)", delta)).Error
+}
+
+// forget drops the community, for its number of members, and the lists of this person. Everyone else
+// sees the new number in their lists within a minute.
+func (r *communityMemberRepository) forget(communityID, userID uint) {
 	if r.cache == nil {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, fmt.Sprintf("community:about:admins:%d", communityID))
-	_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityMembersTag(communityID))
+	_ = r.cache.Delete(ctx, communityrepo.CommunityIDKey(communityID))
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }

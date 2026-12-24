@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMentionSearch } from '@/hooks/thread/useMentionSearch';
 import type { MentionUser } from '@/lib/services/threads';
 
+export const mentionOptionId = (listId: string, index: number) => `${listId}-${index}`;
+
 interface MentionAutocompleteProps {
+  id?: string;
   query: string;
-  anchorEl: HTMLTextAreaElement | null;
+  /** The text field. */
+  anchor: RefObject<HTMLTextAreaElement | null>;
   mentionStart: number;
   caretIndex: number;
   activeIndex: number;
@@ -17,13 +19,6 @@ interface MentionAutocompleteProps {
   onSelect: (user: MentionUser) => void;
   onClose: () => void;
   onResults?: (results: MentionUser[]) => void;
-  /** Optional pinned row rendered above the user results (e.g. "Everyone · @all"). */
-  topSlot?: ReactNode;
-}
-
-interface Position {
-  top: number;
-  left: number;
 }
 
 const MIRROR_COPIED_PROPS = [
@@ -93,8 +88,9 @@ function getCaretCoordinates(el: HTMLTextAreaElement, position: number): { top: 
 }
 
 export function MentionAutocomplete({
+  id = 'mentions',
   query,
-  anchorEl,
+  anchor,
   mentionStart,
   caretIndex,
   activeIndex,
@@ -102,173 +98,76 @@ export function MentionAutocomplete({
   onSelect,
   onClose,
   onResults,
-  topSlot,
 }: MentionAutocompleteProps) {
   const { data, isLoading } = useMentionSearch(query, true);
   const results = data ?? [];
-  const [pos, setPos] = useState<Position | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     onResults?.(data ?? []);
   }, [data, onResults]);
 
+  const count = results.length;
   useLayoutEffect(() => {
-    if (!anchorEl) return;
-    const update = () => {
-      const r = anchorEl.getBoundingClientRect();
-      const anchor = getCaretCoordinates(anchorEl, mentionStart);
+    const box = popoverRef.current;
+    const anchorEl = anchor.current;
+    if (!anchorEl || !box) return;
+    // A popover, so a window or a scroll area around the text cannot cut it off.
+    if (!box.matches(':popover-open')) box.showPopover();
+    const place = () => {
+      const field = anchorEl.getBoundingClientRect();
+      const start = getCaretCoordinates(anchorEl, mentionStart);
       const caret = getCaretCoordinates(anchorEl, caretIndex);
-      const top = r.top + caret.top - anchorEl.scrollTop + caret.height + 6;
-      const left = r.left + anchor.left - anchorEl.scrollLeft;
-      setPos({ top, left });
+      const line = field.top + caret.top - anchorEl.scrollTop;
+      const below = line + caret.height + 6;
+      const fits = below + box.offsetHeight + 8 <= window.innerHeight;
+      box.style.top = `${fits ? below : Math.max(8, line - box.offsetHeight - 6)}px`;
+      box.style.left = `${Math.max(8, Math.min(field.left + start.left, window.innerWidth - box.offsetWidth - 8))}px`;
     };
-    update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
     return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
     };
-  }, [anchorEl, mentionStart, caretIndex]);
+  }, [anchor, mentionStart, caretIndex, count, isLoading]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (popoverRef.current?.contains(t)) return;
-      if (anchorEl?.contains(t)) return;
+      if (anchor.current?.contains(t)) return;
       onClose();
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [anchorEl, onClose]);
+  }, [anchor, onClose]);
 
-  if (!pos || typeof document === 'undefined') return null;
-
-  const popover = (
-    <div
-      ref={popoverRef}
-      role="listbox"
-      style={{
-        position: 'fixed',
-        top: pos.top,
-        left: pos.left,
-        width: 340,
-        maxHeight: 360,
-        overflowY: 'auto',
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 14,
-        boxShadow: '0 4px 24px rgba(0,0,0,0.22)',
-        zIndex: 1200,
-        padding: 4,
-      }}
-    >
-      {topSlot}
-      {isLoading && results.length === 0 ? (
-        topSlot ? null : <SkeletonRows />
-      ) : results.length === 0 ? (
-        topSlot ? null : (
-          <div
-            style={{
-              padding: '12px 14px',
-              color: 'var(--text-tertiary)',
-              fontSize: 14,
-            }}
-          >
-            No users found
-          </div>
-        )
-      ) : (
-        results.map((user, i) => (
-          <button
-            key={user.user_id}
-            type="button"
-            role="option"
-            aria-selected={i === activeIndex}
-            onMouseEnter={() => onActiveIndexChange(i)}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              onSelect(user);
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 10,
-              border: 'none',
-              background: i === activeIndex ? 'var(--bg-hover)' : 'transparent',
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-          >
-            <Avatar username={user.username} avatarUrl={user.user_profile || null} size={32} />
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-                <span
-                  style={{
-                    fontWeight: 700,
-                    fontSize: 14,
-                    color: 'var(--text)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {user.name || user.username}
-                </span>
-                {user.is_premium && <VerifiedBadge size={14} />}
-              </div>
-              <span
-                style={{
-                  fontSize: 13,
-                  color: 'var(--text-tertiary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                @{user.username}
-              </span>
-            </div>
-          </button>
-        ))
-      )}
-    </div>
-  );
-
-  return createPortal(popover, document.body);
-}
-
-function SkeletonRows() {
   return (
-    <>
-      {[0, 1, 2].map((i) => (
+    <div ref={popoverRef} id={id} popover="manual" role="listbox" aria-label="People" className="menu mention-list">
+      {isLoading && <p role="status">Searching</p>}
+      {!isLoading && count === 0 && <p>No one found</p>}
+      {results.map((user, i) => (
         <div
-          key={i}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '8px 10px',
+          key={user.user_id}
+          id={mentionOptionId(id, i)}
+          role="option"
+          aria-selected={i === activeIndex}
+          className="mention-option"
+          onPointerEnter={() => onActiveIndexChange(i)}
+          // Before the text field loses the cursor.
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onSelect(user);
           }}
         >
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
-              background: 'var(--bg-subtle)',
-            }}
-          />
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ height: 10, width: '40%', borderRadius: 4, background: 'var(--bg-subtle)' }} />
-            <div style={{ height: 10, width: '30%', borderRadius: 4, background: 'var(--bg-subtle)' }} />
-          </div>
+          <Avatar username={user.username} avatarUrl={user.user_profile || null} size={32} />
+          <span className="truncate">
+            <b>{user.username}</b> {user.name}
+          </span>
         </div>
       ))}
-    </>
+    </div>
   );
 }

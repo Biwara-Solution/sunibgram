@@ -21,5 +21,4 @@ type IThreadPollService interface {
 	Vote(ctx context.Context, threadID, optionID, userID uint) (*threadpollmodel.ThreadPoll, *uint, error)
 	DeleteByThread(ctx context.Context, threadID uint) error
 	GetImageURL(objectName string) string
-	HasPoll(threadID uint) bool
 }

@@ -27,31 +27,20 @@ func RegisterCommunityRoutes(
 
 	//communities
 	communities.Post("/", communityCtrl.Create)
-	communities.Get("/discover", communityCtrl.Discover)
-	communities.Get("/search", communityCtrl.SearchByName)
-	communities.Get("/me", communityCtrl.GetMyCreated)
-	communities.Get("/joined", communityCtrl.GetMyJoined)
-	communities.Get("/pins/me", communityPinCtrl.GetMyPins)
-
-	//community threads (static paths before /:id wildcard)
-	communities.Get("/me/threads", communityThreadCtrl.GetMyCommunityThreads)
-	communities.Get("/threads", communityThreadCtrl.GetAllCommunityThreads)
-	communities.Get("/threads/top", communityThreadCtrl.GetCommunityThreadTopByName)
-	communities.Get("/threads/latest", communityThreadCtrl.GetCommunityThreadLatestByName)
 
 	communities.Get("/:id", communityCtrl.GetByID)
-	communities.Get("/:id/about", communityCtrl.GetAbout)
 	communities.Put("/:id", communityCtrl.Update)
 	communities.Delete("/:id", communityCtrl.Delete)
 
 	//community members
 	communities.Post("/:id/join", memberCtrl.Join)
 	communities.Delete("/:id/leave", memberCtrl.Leave)
-	communities.Get("/:id/members", memberCtrl.GetMembers)
-	communities.Get("/:id/users", memberCtrl.GetCommunityUsers)
+	communities.Get("/:id/members", memberCtrl.GetPeople)
 	communities.Delete("/:id/members/:userId", memberCtrl.RemoveMember)
-	communities.Post("/:id/members/:userId/kick", memberCtrl.Kick)
 	communities.Patch("/:id/members/:userId/role", memberCtrl.UpdateRole)
+	communities.Get("/:id/bans", memberCtrl.GetBanned)
+	communities.Put("/:id/bans/:userId", memberCtrl.Ban)
+	communities.Delete("/:id/bans/:userId", memberCtrl.LiftBan)
 
 	//community join requests
 	communities.Post("/:id/requests", requestCtrl.Send)
@@ -60,10 +49,9 @@ func RegisterCommunityRoutes(
 	communities.Post("/:id/requests/:userId/approve", requestCtrl.Approve)
 	communities.Post("/:id/requests/:userId/decline", requestCtrl.Decline)
 	communities.Post("/:communityID/threads", communityThreadCtrl.CreateCommunityThread)
-	communities.Get("/:id/threads/sort", communityThreadCtrl.GetCommunityThreadsBySort)
-	communities.Get("/:id/threads/top", communityThreadCtrl.GetCommunityThreadTop)
-	communities.Get("/:id/threads/latest", communityThreadCtrl.GetCommunityThreadLatest)
+	communities.Get("/:id/threads", communityThreadCtrl.GetCommunityThreads)
 	communities.Get("/:id/threads/media", communityThreadCtrl.GetCommunityThreadMedia)
+	communities.Delete("/:id/threads/:threadId", communityThreadCtrl.RemoveThread)
 
 	//community thread pin
 	communities.Post("/:id/threads/:threadId/pin", pinCtrl.Pin)

@@ -6,7 +6,8 @@ export interface AuthSessionResponse {
   message: string;
   access_token: string;
   sid: string;
-  access_token_expires_at: string;
+  /** The account was about to be deleted, and this login kept it. */
+  kept?: boolean;
 }
 
 export interface MessageResponse {
@@ -23,10 +24,11 @@ export interface RegisterParams {
   birthdayDate?: string;
   facultyId: number | string;
   facultyLocationId: number | string;
-  avatar?: File | null;
-  banner?: File | null;
+  avatar?: File;
   bio?: string;
   agreeToTerms: boolean;
+  /** From the email, already verified. */
+  code: string;
 }
 
 export interface LoginParams {
@@ -41,6 +43,7 @@ export interface ChangePasswordParams {
 
 export interface ForgotPasswordParams {
   email: string;
+  code: string;
   newPassword: string;
   confirmPassword: string;
 }
@@ -51,7 +54,7 @@ function appendOptionalString(formData: FormData, key: string, value?: string | 
   }
 }
 
-export function register(params: RegisterParams): Promise<MessageResponse> {
+export function register(params: RegisterParams): Promise<AuthSessionResponse> {
   const formData = new FormData();
   formData.append('name', params.name);
   formData.append('username', params.username);
@@ -65,14 +68,13 @@ export function register(params: RegisterParams): Promise<MessageResponse> {
   appendOptionalString(formData, 'bio', params.bio);
   formData.append('terms_accepted', params.agreeToTerms ? 'true' : 'false');
 
+  formData.append('code', params.code);
+
   if (params.avatar) {
     formData.append('avatar', params.avatar);
   }
-  if (params.banner) {
-    formData.append('banner', params.banner);
-  }
 
-  return api.post<MessageResponse>('/api/auth/register', formData);
+  return api.post<AuthSessionResponse>('/api/auth/register', formData);
 }
 
 export function login(params: LoginParams): Promise<AuthSessionResponse> {
@@ -82,12 +84,13 @@ export function login(params: LoginParams): Promise<AuthSessionResponse> {
   });
 }
 
-export function refreshAuth(sid: string): Promise<AuthSessionResponse> {
-  return api.post<AuthSessionResponse>('/api/auth/refresh', { sid });
-}
-
 export function logout(token: string): Promise<MessageResponse> {
   return api.post<MessageResponse>('/api/auth/logout', undefined, token);
+}
+
+/** Hides the account now and ends every session. Logging in before `delete_after` keeps it. */
+export function deleteAccount(password: string, token: string): Promise<{ delete_after: string }> {
+  return api.delete('/api/auth/account', token, { password });
 }
 
 export function changePasswordWithOtp(
@@ -107,6 +110,7 @@ export function changePasswordWithOtp(
 export function forgotPassword(params: ForgotPasswordParams): Promise<MessageResponse> {
   return api.post<MessageResponse>('/api/auth/forgot-password', {
     email: params.email,
+    code: params.code,
     new_password: params.newPassword,
     confirm_password: params.confirmPassword,
   });

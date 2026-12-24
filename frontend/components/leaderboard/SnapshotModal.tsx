@@ -1,16 +1,14 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingSnapshot } from '@/hooks/useMyTrendingSnapshot';
 
 export interface SnapshotOwnerHint {
   username: string;
   name?: string;
   profile?: string | null;
-  isPremium?: boolean;
 }
 
 interface SnapshotModalProps {
@@ -36,9 +34,9 @@ function HoverCell({ children, padding = '10px 12px', radius = 10 }: { children:
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        background: hover ? 'var(--bg-hover)' : 'var(--bg-subtle)',
+        background: hover ? 'var(--hover)' : 'var(--raise)',
         border: '1px solid',
-        borderColor: hover ? 'var(--text-tertiary)' : 'var(--border)',
+        borderColor: hover ? 'var(--ter)' : 'var(--line)',
         borderRadius: radius,
         padding,
         display: 'flex',
@@ -60,7 +58,7 @@ function StatCell({ label, value }: { label: string; value: number }) {
       <span
         style={{
           fontSize: 11,
-          color: 'var(--text-tertiary)',
+          color: 'var(--ter)',
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
         }}
@@ -96,7 +94,6 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
         animation: 'modal-backdrop-in 0.18s ease',
         padding: 16,
       }}
@@ -108,8 +105,8 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
           maxWidth: 460,
           maxHeight: '85vh',
           overflowY: 'auto',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--raise)',
+          border: '1px solid var(--line)',
           borderRadius: 16,
           padding: 24,
           animation: 'modal-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -124,8 +121,8 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
             top: 12,
             right: 12,
             zIndex: 1,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
             borderRadius: '50%',
             width: 32,
             height: 32,
@@ -136,16 +133,16 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
             color: 'var(--text)',
           }}
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} />
         </button>
 
         {isLoading && (
-          <div style={{ padding: '24px 0', color: 'var(--text-tertiary)', fontSize: 14 }}>
+          <div style={{ padding: '24px 0', color: 'var(--ter)', fontSize: 14 }}>
             Loading snapshot…
           </div>
         )}
         {isError && !isLoading && (
-          <div style={{ padding: '24px 0', color: 'var(--coral)', fontSize: 14 }}>
+          <div style={{ padding: '24px 0', color: 'var(--danger)', fontSize: 14 }}>
             Failed to load snapshot.
           </div>
         )}
@@ -159,8 +156,8 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                   gap: 10,
                   marginBottom: 14,
                   padding: '8px 10px',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
+                  background: 'var(--raise)',
+                  border: '1px solid var(--line)',
                   borderRadius: 12,
                 }}
               >
@@ -181,9 +178,8 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                     }}
                   >
                     {ownerHint.name || ownerHint.username}
-                    {ownerHint.isPremium && <VerifiedBadge size={12} />}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--ter)' }}>
                     @{ownerHint.username}
                   </div>
                 </div>
@@ -194,7 +190,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
               <div
                 style={{
                   fontSize: 11,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.06em',
                   marginBottom: 4,
@@ -219,7 +215,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                 <div
                   style={{
                     fontSize: 11,
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                   }}
@@ -241,7 +237,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                 <div
                   style={{
                     fontSize: 11,
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                   }}
@@ -266,7 +262,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                 style={{
                   fontSize: 12,
                   fontWeight: 600,
-                  color: 'var(--text-secondary)',
+                  color: 'var(--sec)',
                   marginBottom: 8,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
@@ -288,7 +284,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                 style={{
                   fontSize: 12,
                   fontWeight: 600,
-                  color: 'var(--text-secondary)',
+                  color: 'var(--sec)',
                   marginBottom: 8,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',

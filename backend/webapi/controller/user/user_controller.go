@@ -1,17 +1,15 @@
 package userctrl
 
 import (
-	"math"
-
 	"github.com/gofiber/fiber/v2"
 
-	rolemodel "github.com/sunibgram/domain/model/role"
 	usersvciface "github.com/sunibgram/domain/service/user"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	userprofilectrl "github.com/sunibgram/webapi/controller/user_profile"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	threaddto "github.com/sunibgram/webapi/dto/thread"
 	userdto "github.com/sunibgram/webapi/dto/user"
 )
 
@@ -27,7 +25,7 @@ func NewUserController(userService usersvciface.IUserService, profileService use
 func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 	page, limit := ctrlshared.ParsePagination(ctx)
 
-	users, total, err := c.userService.GetAllPaginated(page, limit)
+	users, total, err := c.userService.FindForAdmin(ctx.Query("q"), ctx.Query("role"), page, limit)
 	if err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
@@ -67,7 +65,6 @@ func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 			RoleID:    u.RoleID,
 			RoleName:  u.Role.Name,
 			AvatarURL: avatarByUser[u.UserID],
-			IsPremium: u.IsPremium,
 			CreatedAt: utils.Wrap(u.CreatedAt),
 		}
 		if f, ok := facultyByUser[u.UserID]; ok {
@@ -77,25 +74,7 @@ func (c *UserController) GetAll(ctx *fiber.Ctx) error {
 		data[i] = resp
 	}
 
-	totalPages := int(math.Ceil(float64(total) / float64(limit)))
-
-	return ctx.Status(fiber.StatusOK).JSON(userdto.PaginatedUsersResponse{
-		Data:       data,
-		Total:      total,
-		Page:       page,
-		Limit:      limit,
-		TotalPages: totalPages,
-	})
-}
-
-// CountRegularUsers returns the total number of users with the default "user"
-// role. Public endpoint — no auth required.
-func (c *UserController) CountRegularUsers(ctx *fiber.Ctx) error {
-	total, err := c.userService.CountUsersByRole(rolemodel.DefaultRoleName)
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "internal server error"})
-	}
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"total": total})
+	return ctx.JSON(userdto.PaginatedUsersResponse{Data: data, Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit}})
 }
 
 func (c *UserController) GetByID(ctx *fiber.Ctx) error {
@@ -117,6 +96,9 @@ func (c *UserController) GetByID(ctx *fiber.Ctx) error {
 	if user, uerr := c.userService.GetByID(id); uerr == nil && user != nil {
 		detail.RoleID = user.RoleID
 		detail.RoleName = user.Role.Name
+	}
+	if detail.PostCount, detail.ReportCount, err = c.userService.CountActivity(id); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(detail)

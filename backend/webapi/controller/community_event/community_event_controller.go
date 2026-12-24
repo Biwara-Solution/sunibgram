@@ -15,7 +15,7 @@ import (
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	communityeventdto "github.com/sunibgram/webapi/dto/community_event"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
+	eventdto "github.com/sunibgram/webapi/dto/event"
 )
 
 type CommunityEventController struct {
@@ -29,42 +29,23 @@ func NewCommunityEventController(svc communityeventsvciface.ICommunityEventServi
 // ---- helpers ----
 
 func parseFormTime(raw string) (time.Time, error) {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return time.Time{}, errors.New("time is required")
+	t, err := eventdto.ParseEventTime(raw)
+	if err == nil && t.IsZero() {
+		err = errors.New("time is required")
 	}
-	layouts := []string{"2006-01-02 15:04:05", "2006-01-02 15:04", time.RFC3339Nano, time.RFC3339}
-	for _, l := range layouts {
-		if t, err := time.Parse(l, s); err == nil {
-			return t.UTC(), nil
-		}
-	}
-	return time.Time{}, errors.New("invalid time format")
+	return t, err
 }
 
-func parseInviteeEmails(ctx *fiber.Ctx) []string {
-	out := make([]string, 0)
-	if form, err := ctx.MultipartForm(); err == nil && form != nil {
-		for _, v := range form.Value["invitee_emails"] {
-			for _, part := range strings.Split(v, ",") {
-				if e := strings.TrimSpace(part); e != "" {
-					out = append(out, e)
-				}
-			}
-		}
-	}
-	return out
-}
-
+// parseInviteeUserIDs returns nil when the form does not mention the invited people at all.
 func parseInviteeUserIDs(ctx *fiber.Ctx) []uint {
-	out := make([]uint, 0)
-	if form, err := ctx.MultipartForm(); err == nil && form != nil {
-		for _, v := range form.Value["invitee_user_ids"] {
-			for _, part := range strings.Split(v, ",") {
-				if id, pErr := strconv.ParseUint(strings.TrimSpace(part), 10, 64); pErr == nil && id > 0 {
-					out = append(out, uint(id))
-				}
-			}
+	form, err := ctx.MultipartForm()
+	if err != nil || form.Value["invitee_user_ids"] == nil {
+		return nil
+	}
+	out := []uint{}
+	for _, v := range form.Value["invitee_user_ids"] {
+		if id, err := strconv.ParseUint(v, 10, 64); err == nil {
+			out = append(out, uint(id))
 		}
 	}
 	return out
@@ -173,11 +154,10 @@ func (c *CommunityEventController) Create(ctx *fiber.Ctx) error {
 
 	input := communityeventsvciface.CreateCommunityEventInput{
 		Title:          ctx.FormValue("title"),
-		Description:    ctx.FormValue("description"),
+		Description:    ctrlshared.FormText(ctx, "description"),
 		Location:       ctx.FormValue("location"),
 		StartTime:      start,
 		EndTime:        end,
-		InviteeEmails:  parseInviteeEmails(ctx),
 		InviteeUserIDs: parseInviteeUserIDs(ctx),
 	}
 	if banner, fErr := ctx.FormFile("banner"); fErr == nil {
@@ -229,9 +209,9 @@ func (c *CommunityEventController) GetByCommunity(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
+	page, limit := ctrlshared.ParsePageCursor(ctx)
 
-	events, total, err := c.svc.GetByCommunity(ctx.Context(), communityID, claims.UserID, page, limit)
+	events, err := c.svc.GetByCommunity(ctx.Context(), communityID, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -239,10 +219,7 @@ func (c *CommunityEventController) GetByCommunity(ctx *fiber.Ctx) error {
 	for _, e := range events {
 		data = append(data, c.toListResponse(e))
 	}
-	return ctx.Status(fiber.StatusOK).JSON(communityeventdto.PaginatedCommunityEventResponse{
-		Data: data,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	return ctx.JSON(fiber.Map{"data": data, "meta": ctrlshared.NextPage(page, limit, len(events))})
 }
 
 func (c *CommunityEventController) GetByID(ctx *fiber.Ctx) error {
@@ -281,18 +258,13 @@ func (c *CommunityEventController) Update(ctx *fiber.Ctx) error {
 	}
 
 	input := communityeventsvciface.CreateCommunityEventInput{
-		Title:       ctx.FormValue("title"),
-		Description: ctx.FormValue("description"),
-		Location:    ctx.FormValue("location"),
-		StartTime:   start,
-		EndTime:     end,
-		ClearBanner: strings.EqualFold(ctx.FormValue("clear_banner"), "true"),
-	}
-	if emails := parseInviteeEmails(ctx); len(emails) > 0 {
-		input.InviteeEmails = emails
-	}
-	if ids := parseInviteeUserIDs(ctx); len(ids) > 0 {
-		input.InviteeUserIDs = ids
+		Title:          ctx.FormValue("title"),
+		Description:    ctrlshared.FormText(ctx, "description"),
+		Location:       ctx.FormValue("location"),
+		StartTime:      start,
+		EndTime:        end,
+		ClearBanner:    strings.EqualFold(ctx.FormValue("clear_banner"), "true"),
+		InviteeUserIDs: parseInviteeUserIDs(ctx),
 	}
 	if banner, fErr := ctx.FormFile("banner"); fErr == nil {
 		input.Banner = banner
@@ -335,22 +307,17 @@ func (c *CommunityEventController) GetComments(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
+	page, limit := ctrlshared.ParsePageCursor(ctx)
 
-	list, err := c.svc.GetComments(ctx.Context(), eventID, claims.UserID, page, limit)
+	comments, err := c.svc.GetComments(ctx.Context(), eventID, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	data := make([]communityeventdto.CommentResponse, 0, len(list.Comments))
-	for i := range list.Comments {
-		data = append(data, c.toCommentResponse(&list.Comments[i], list.PinnedCommentID))
+	data := make([]communityeventdto.CommentResponse, 0, len(comments))
+	for i := range comments {
+		data = append(data, c.toCommentResponse(&comments[i], nil))
 	}
-	return ctx.Status(fiber.StatusOK).JSON(communityeventdto.PaginatedCommentResponse{
-		Data:            data,
-		PinnedCommentID: list.PinnedCommentID,
-		IsAdmin:         list.IsAdmin,
-		Meta:            threaddto.FeedMeta{Total: list.Total, Page: page, Limit: limit},
-	})
+	return ctx.JSON(fiber.Map{"data": data, "meta": ctrlshared.NextPage(page, limit, len(comments))})
 }
 
 func (c *CommunityEventController) AddComment(ctx *fiber.Ctx) error {

@@ -49,18 +49,15 @@ func ValidateChatMediaExt(filename string) error {
 	return nil
 }
 
-func ValidateChatMediaContentType(contentType string) error {
-	mediaType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	if !allowedChatMediaContentTypes[mediaType] {
-		return errors.New("only image, video, and audio files are allowed")
-	}
-	return nil
-}
-
-func ValidateChatMediaFile(file multipart.File) (string, error) {
+// ValidateChatMediaFile returns the type of the file. The first bytes of a voice note look the same
+// as those of a video, so for these formats the type that the app sent decides which one it is.
+func ValidateChatMediaFile(file multipart.File, sentType string) (string, error) {
 	contentType, err := mediamodel.DetectMultipartContentType(file)
 	if err != nil {
 		return "", err
+	}
+	if IsAudioMediaType(sentType) {
+		contentType = strings.Replace(contentType, "video/", "audio/", 1)
 	}
 	if !allowedChatMediaContentTypes[contentType] {
 		return "", fmt.Errorf("media content type %s is not allowed", contentType)
@@ -83,7 +80,7 @@ func (ChatMedia) TableName() string { return "chat_media" }
 
 type ChatMedia struct {
 	MediaID    uint           `gorm:"primaryKey;autoIncrement"`
-	ChatID     uint           `gorm:"not null;index"`
+	ChatID     uint           `gorm:"not null"`
 	Chat       chatmodel.Chat `gorm:"foreignKey:ChatID;references:ChatID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
 	ObjectName string         `gorm:"not null"`
 	MediaType  string         `gorm:"type:varchar(50);not null"`

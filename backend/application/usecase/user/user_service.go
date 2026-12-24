@@ -1,6 +1,8 @@
 package useruc
 
 import (
+	"strings"
+
 	"github.com/sunibgram/application/helper"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
@@ -21,9 +23,13 @@ func NewUserService(userRepo userrepoiface.IUserRepository, followRepo followrep
 	return &UserService{userRepo: userRepo, followRepo: followRepo, profileRepo: profileRepo}
 }
 
-func (s *UserService) GetAllPaginated(page, limit int) ([]usermodel.User, int64, error) {
-	page, limit = helper.NormalizePageLimit(page, limit, 10)
-	return s.userRepo.FindAllPaginated(page, limit)
+func (s *UserService) FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error) {
+	page, limit = helper.NormalizePageLimit(page, limit, 20)
+	return s.userRepo.FindForAdmin(strings.TrimSpace(query), role, page, limit)
+}
+
+func (s *UserService) CountActivity(userID uint) (posts, reports int, err error) {
+	return s.userRepo.CountActivity(userID)
 }
 
 func (s *UserService) GetByID(id uint) (*usermodel.User, error) {
@@ -46,6 +52,3 @@ func (s *UserService) GetProfile(userID uint) (*usermodel.User, *userstatmodel.U
 	return user, stat, profile, nil
 }
 
-func (s *UserService) CountUsersByRole(roleName string) (int64, error) {
-	return s.userRepo.CountByRoleName(roleName)
-}

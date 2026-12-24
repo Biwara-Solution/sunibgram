@@ -20,7 +20,8 @@ type AssignUserFacultyRequest struct {
 type FacultyResponse struct {
 	FacultyID   uint   `json:"faculty_id"`
 	FacultyName string `json:"faculty_name"`
-	TotalUsers  int    `json:"total_users"`
+	// Only in the list for admins.
+	StudentCount *int `json:"student_count,omitempty"`
 }
 
 type PaginatedFacultyResponse struct {
@@ -31,5 +32,4 @@ type PaginatedFacultyResponse struct {
 type MyFacultyResponse struct {
 	FacultyID   uint   `json:"faculty_id"`
 	FacultyName string `json:"faculty_name"`
-	TotalUsers  int    `json:"total_users"`
 }

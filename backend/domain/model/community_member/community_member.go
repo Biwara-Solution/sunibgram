@@ -1,14 +1,6 @@
 package communitymembermodel
 
-import (
-	"time"
-
-	communitymodel "github.com/sunibgram/domain/model/community"
-
-	usermodel "github.com/sunibgram/domain/model/user"
-
-	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
-)
+import "time"
 
 type CommunityMemberRole string
 
@@ -18,11 +10,9 @@ const (
 )
 
 type CommunityMember struct {
-	CommunityID uint                          `gorm:"primaryKey;autoIncrement:false;uniqueIndex:idx_community_member,priority:1"`
-	UserID      uint                          `gorm:"primaryKey;autoIncrement:false;uniqueIndex:idx_community_member,priority:2"`
-	Community   communitymodel.Community      `gorm:"foreignKey:CommunityID;references:CommunityID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
-	User        usermodel.User                `gorm:"foreignKey:UserID;references:UserID;constraint:OnUpdate:NO ACTION,OnDelete:CASCADE"`
-	Profile     *userprofilemodel.UserProfile `gorm:"foreignKey:UserID;references:UserID;<-:false"`
-	Role        CommunityMemberRole           `gorm:"type:varchar(12);not null;default:'MEMBER'"`
+	CommunityID uint                `gorm:"primaryKey;autoIncrement:false"`
+	UserID      uint                `gorm:"primaryKey;autoIncrement:false"`
+	Role        CommunityMemberRole `gorm:"type:varchar(12);not null;default:'MEMBER'"`
 	JoinedAt    time.Time
+	AdminSince  *time.Time
 }

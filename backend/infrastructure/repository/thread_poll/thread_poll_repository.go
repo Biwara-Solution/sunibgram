@@ -46,10 +46,6 @@ func PollUserVoteKey(pollID, userID uint) string {
 	return fmt.Sprintf("poll:%d:user:%d", pollID, userID)
 }
 
-func pollUserVotePattern(pollID uint) string {
-	return fmt.Sprintf("poll:%d:user:*", pollID)
-}
-
 func (r *ThreadPollRepository) Create(poll *threadpollmodel.ThreadPoll, options []threadpollmodel.ThreadPollOption) error {
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(poll).Error; err != nil {
@@ -68,7 +64,7 @@ func (r *ThreadPollRepository) Create(poll *threadpollmodel.ThreadPoll, options 
 	}
 	if r.cache != nil {
 		ctx := context.Background()
-		_ = r.cache.Delete(ctx, pollThreadKey(poll.ThreadID), threadrepo.ThreadKey(poll.ThreadID), threadrepo.ParentThreadKey(poll.ThreadID))
+		_ = r.cache.Delete(ctx, pollThreadKey(poll.ThreadID), threadrepo.ThreadKey(poll.ThreadID))
 	}
 	return nil
 }
@@ -77,7 +73,7 @@ func (r *ThreadPollRepository) FindByThreadID(threadID uint) (*threadpollmodel.T
 	ctx := context.Background()
 	if r.cache != nil {
 		var cached threadpollmodel.ThreadPoll
-		if err := r.cache.Get(ctx, pollThreadKey(threadID), &cached); err == nil {
+		if err := r.cache.Get(ctx, pollThreadKey(threadID), &cached); err == nil && cached.PollID != 0 {
 			return &cached, nil
 		}
 	}
@@ -114,7 +110,9 @@ func (r *ThreadPollRepository) FindByThreadIDs(threadIDs []uint) (map[uint]*thre
 			if raw, ok := hits[pollThreadKey(id)]; ok {
 				var cached threadpollmodel.ThreadPoll
 				if json.Unmarshal(raw, &cached) == nil {
-					result[id] = &cached
+					if cached.PollID != 0 {
+						result[id] = &cached
+					}
 					continue
 				}
 			}
@@ -136,10 +134,11 @@ func (r *ThreadPollRepository) FindByThreadIDs(threadIDs []uint) (map[uint]*thre
 		Find(&polls).Error; err != nil {
 		return nil, err
 	}
-	if len(polls) == 0 {
-		return result, nil
+	// Most posts have no poll. An empty poll in the cache says so.
+	entries := make(map[string]any, len(missing))
+	for _, id := range missing {
+		entries[pollThreadKey(id)] = threadpollmodel.ThreadPoll{ThreadID: id}
 	}
-	entries := make(map[string]any, len(polls))
 	for i := range polls {
 		p := &polls[i]
 		result[p.ThreadID] = p

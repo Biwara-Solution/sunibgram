@@ -1,18 +1,17 @@
 package threadctrl
 
 import (
+	"errors"
 	"mime/multipart"
 	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
 
-	communitymodel "github.com/sunibgram/domain/model/community"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
-	bookmarksvciface "github.com/sunibgram/domain/service/bookmark"
-	communitymembersvciface "github.com/sunibgram/domain/service/community_member"
-	likesvciface "github.com/sunibgram/domain/service/like"
+	usermodel "github.com/sunibgram/domain/model/user"
+	followsvciface "github.com/sunibgram/domain/service/follow"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
 	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
@@ -21,23 +20,22 @@ import (
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	followdto "github.com/sunibgram/webapi/dto/follow"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
-	threadmediadto "github.com/sunibgram/webapi/dto/thread_media"
 )
 
 type ThreadController struct {
 	threadService    threadsvciface.IThreadService
 	mediaService     threadmediasvciface.IThreadMediaService
-	memberService    communitymembersvciface.ICommunityMemberService
-	likeService      likesvciface.ILikeService
-	bookmarkService  bookmarksvciface.IBookmarkService
 	threadPinService threadpinsvciface.IThreadPinService
 	profileService   userprofilesvciface.IUserProfileService
 	pollService      threadpollsvciface.IThreadPollService
+	followService    followsvciface.IFollowService
+	posts            ctrlshared.Posts
 }
 
-func NewThreadController(threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, memberService communitymembersvciface.ICommunityMemberService, likeService likesvciface.ILikeService, bookmarkService bookmarksvciface.IBookmarkService, threadPinService threadpinsvciface.IThreadPinService, profileService userprofilesvciface.IUserProfileService, pollService threadpollsvciface.IThreadPollService) *ThreadController {
-	return &ThreadController{threadService: threadService, mediaService: mediaService, memberService: memberService, likeService: likeService, bookmarkService: bookmarkService, threadPinService: threadPinService, profileService: profileService, pollService: pollService}
+func NewThreadController(threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, threadPinService threadpinsvciface.IThreadPinService, profileService userprofilesvciface.IUserProfileService, pollService threadpollsvciface.IThreadPollService, followService followsvciface.IFollowService, posts ctrlshared.Posts) *ThreadController {
+	return &ThreadController{threadService: threadService, mediaService: mediaService, threadPinService: threadPinService, profileService: profileService, pollService: pollService, followService: followService, posts: posts}
 }
 
 func (c *ThreadController) Create(ctx *fiber.Ctx) error {
@@ -46,20 +44,13 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 	files := ThreadMediaFiles(ctx)
 	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
 
-	var parentID *uint
-	if raw := ctx.FormValue("parent_id"); raw != "" {
-		if pid, err := strconv.ParseUint(raw, 10, 64); err == nil {
-			v := uint(pid)
-			parentID = &v
-		}
-	}
-
+	parentID, quoteID := FormID(ctx, "parent_id"), FormID(ctx, "quote_id")
 	eventID, _, err := ParseOptionalEventID(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
@@ -78,11 +69,17 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "polls are only allowed on post-type threads"})
 	}
 
-	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, eventID, replyPermission)
+	if strings.TrimSpace(content) == "" && len(files) == 0 && !hasPoll {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
+	}
+
+	forADay := ctx.FormValue("day") == "true"
+	if forADay && hasPoll {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "a 24-hour post cannot have a poll"})
+	}
+
+	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay)
 	if err != nil {
-		if err.Error() == "not allowed to reply to this thread" || err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -101,164 +98,104 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		}
 	}
 
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "thread created successfully"})
+	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
 }
 
-func (c *ThreadController) CreateEventThread(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	content := ctx.FormValue("content")
-	files := ThreadMediaFiles(ctx)
-	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
-		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	var parentID *uint
-	if raw := ctx.FormValue("parent_id"); raw != "" {
-		if pid, err := strconv.ParseUint(raw, 10, 64); err == nil {
-			v := uint(pid)
-			parentID = &v
-		}
-	}
-
-	eventID, _, err := ParseOptionalEventID(ctx)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	if eventID == nil {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "event_id is required"})
-	}
-
-	isOfficial := parseBoolForm(ctx, "is_official")
-
-	var replyPermission *string
-	if raw := strings.TrimSpace(ctx.FormValue("reply_permission")); raw != "" {
-		replyPermission = &raw
-	}
-
-	pollInput, _, hasPoll, err := threadpollctrl.ParseCreatePollFromMultipart(ctx)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	if hasPoll && parentID != nil {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "polls are only allowed on post-type threads"})
-	}
-
-	thread, err := c.threadService.CreateEventThread(ctx.Context(), claims.UserID, content, parentID, eventID, replyPermission, isOfficial)
-	if err != nil {
-		switch err.Error() {
-		case "not allowed to reply to this thread", "forbidden", "blocked":
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	if len(files) > 0 {
-		if _, err := c.mediaService.Upload(ctx.Context(), thread.ThreadID, claims.UserID, files); err != nil {
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
-	}
-
-	if hasPoll {
-		if _, err := c.pollService.Create(ctx.Context(), thread.ThreadID, claims.UserID, pollInput); err != nil {
-			_ = c.mediaService.DeleteByThread(ctx.Context(), thread.ThreadID)
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
-	}
-
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "thread created successfully"})
-}
-
-func parseBoolForm(ctx *fiber.Ctx, key string) bool {
-	raw := strings.TrimSpace(ctx.FormValue(key))
-	switch strings.ToLower(raw) {
-	case "1", "true", "yes", "on":
-		return true
-	}
-	return false
-}
-
+// GetRoots is the For you feed.
 func (c *ThreadController) GetRoots(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetForYouFeed(ctx.Context(), claims.UserID, page, limit)
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	meta := threaddto.FeedMeta{Total: total, Page: page, Limit: limit}
-	// Page 1 only: hand the client the true highest feed-eligible thread id so it can
-	// freeze a "new posts" watermark. Page-1 ordering is fresh/feed_score, not id, so
-	// the client cannot derive this from the returned threads. Skipped on scroll pages.
-	if page == 1 {
-		if maxID, err := c.threadService.GetMaxForYouThreadID(ctx.Context(), claims.UserID); err == nil {
-			meta.MaxThreadID = maxID
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	var lastID uint
+	if cursor == "" {
+		// Read before the feed, so a post that arrives in between is counted as new.
+		var err error
+		if lastID, err = c.threadService.LastID(ctx.Context()); err != nil {
+			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsNoPin(threads, parents, &claims.UserID),
-		Meta: meta,
-	})
-}
-
-// RefreshFeed drops the caller's For You feed ordering seed so the next
-// GET /threads/ returns a reshuffled feed. Intended to be called from the
-// frontend pull-to-refresh gesture before re-fetching page 1.
-func (c *ThreadController) RefreshFeed(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	c.threadService.RefreshForYouFeed(ctx.Context(), claims.UserID)
-	return ctx.SendStatus(fiber.StatusNoContent)
-}
-
-// GetNewForYouSince returns visible feed-eligible threads created after the
-// supplied since_id, newest-first. Powers "Show N new posts" — the frontend
-// calls this on banner click and prepends the results onto the existing feed
-// instead of triggering /feed/refresh (which reshuffles the seed and can
-// surface older threads, re-triggering the banner).
-func (c *ThreadController) GetNewForYouSince(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	sinceID, _ := strconv.ParseUint(ctx.Query("since_id", "0"), 10, 64)
-	limit, _ := strconv.Atoi(ctx.Query("limit", "50"))
-	threads, parents, err := c.threadService.GetNewForYouSinceID(ctx.Context(), claims.UserID, uint(sinceID), limit)
+	page, err := c.threadService.ForYou(ctx.Context(), claims.UserID, cursor, limit)
 	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsNoPin(threads, parents, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: int64(len(threads)), Page: 1, Limit: limit},
-	})
+	res := c.posts.Page(page, claims.UserID)
+	res.Meta.LastID = lastID
+	return ctx.JSON(res)
 }
 
-// GetNewFeedCount returns the count of feed-eligible threads created after
-// the supplied since_id, capped at 1000. Powers the "Show N new posts" banner.
+// GetNewFeedCount says how many posts arrived after since_id, up to 100.
 func (c *ThreadController) GetNewFeedCount(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-	sinceID, _ := strconv.ParseUint(ctx.Query("since_id", "0"), 10, 64)
-	count, err := c.threadService.CountNewForYouSinceID(ctx.Context(), claims.UserID, uint(sinceID))
+	sinceID, _ := strconv.ParseUint(ctx.Query("since_id"), 10, 63)
+	count, err := c.threadService.CountNew(ctx.Context(), claims.UserID, uint(sinceID))
 	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"count": count})
+}
+
+// MarkSeen saves which posts were on screen, at most 50 at a time.
+func (c *ThreadController) MarkSeen(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	var req threaddto.SeenRequest
+	if err := ctx.BodyParser(&req); err != nil || len(req.Posts) == 0 || len(req.Posts) > 50 {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	for i := range req.Posts {
+		req.Posts[i].Clean()
+	}
+	if err := c.threadService.MarkSeen(ctx.Context(), claims.UserID, req.Posts); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
+}
+
+// Visit counts that the reader opened the author's profile from a post, or followed them from it.
+func (c *ThreadController) Visit(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	threadID, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	if err := c.threadService.MarkVisit(ctx.Context(), claims.UserID, threadID, ctx.QueryBool("followed")); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
+}
+
+// Hide is the Not interested button.
+func (c *ThreadController) Hide(ctx *fiber.Ctx) error {
+	return c.setHidden(ctx, c.threadService.Hide)
+}
+
+func (c *ThreadController) Unhide(ctx *fiber.Ctx) error {
+	return c.setHidden(ctx, c.threadService.Unhide)
+}
+
+func (c *ThreadController) setHidden(ctx *fiber.Ctx, set func(viewerID, threadID uint) error) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	if err := set(claims.UserID, id); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
 }
 
 func (c *ThreadController) GetByID(ctx *fiber.Ctx) error {
@@ -266,122 +203,38 @@ func (c *ThreadController) GetByID(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-
 	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
 	if !ok {
 		return nil
 	}
-
-	thread, err := c.threadService.GetByID(id)
+	thread, err := c.threadService.GetByID(claims.UserID, id)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	if thread.CommunityID != nil && thread.Community != nil && thread.Community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		if !c.memberService.IsMember(*thread.CommunityID, claims.UserID) {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-	}
-	if err := c.threadService.CanViewUserThreads(ctx.Context(), claims.UserID, thread.UserID); err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "you can't view this account"})
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	// Hide a muted author's post on direct GET (one-way mute), matching feed-level filtering.
-	if muted, mErr := c.threadService.IsAuthorMutedBy(claims.UserID, thread.UserID); mErr == nil && muted {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
-	}
-
-	media, _ := c.mediaService.GetByThreadID(id)
-	fb := c.fbNoPin(&claims.UserID)
-	fb.LoadAvatarsForUserIDs(ThreadUserIDs([]threadmodel.Thread{*thread}))
-	fb.LoadPollsForThreads([]threadmodel.Thread{*thread})
-	return ctx.Status(fiber.StatusOK).JSON(fb.ToFeedItem(thread, media))
+	return ctx.JSON(c.posts.Items([]threadmodel.Thread{*thread}, nil, claims.UserID)[0])
 }
 
+// GetChain is an open post with its replies, best replies first unless sort=recent.
 func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-
 	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
 	if !ok {
 		return nil
 	}
-
-	root, err := c.threadService.GetByID(id)
-	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "thread not found"})
+	sort := threadmodel.ListTop
+	if ctx.Query("sort") == "recent" {
+		sort = threadmodel.ListRecent
 	}
-
-	if root.CommunityID != nil && root.Community != nil && root.Community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		if !c.memberService.IsMember(*root.CommunityID, claims.UserID) {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.GetChain(ctx.Context(), claims.UserID, id, sort, cursor, limit)
+	var hidden *threadmodel.HiddenError
+	if errors.As(err, &hidden) {
+		return ctx.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": hidden.Error(), "hidden": hidden})
 	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, total, err := c.threadService.GetChain(ctx.Context(), id, claims.UserID, page, limit)
-	if err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	// Build a set of thread IDs already present in the chain so we don't
-	// re-fetch parents that are part of the chain itself.
-	chainIDs := make(map[uint]struct{}, len(threads))
-	for _, t := range threads {
-		chainIDs[t.ThreadID] = struct{}{}
-	}
-
-	// Collect unique parent IDs that are not already part of the chain, then
-	// fetch them all in one batched call instead of one query per parent.
-	parentCache := make(map[uint]*threadmodel.Thread)
-	missingParentIDs := make([]uint, 0)
-	for _, t := range threads {
-		if t.ParentID == nil {
-			continue
-		}
-		pid := *t.ParentID
-		if _, inChain := chainIDs[pid]; inChain {
-			continue
-		}
-		if _, queued := parentCache[pid]; queued {
-			continue
-		}
-		parentCache[pid] = nil // mark queued (dedups repeated parents)
-		missingParentIDs = append(missingParentIDs, pid)
-	}
-	if len(missingParentIDs) > 0 {
-		if fetched, err := c.threadService.GetByIDs(missingParentIDs); err == nil {
-			for i := range fetched {
-				p := fetched[i]
-				parentCache[p.ThreadID] = &p
-			}
-		}
-	}
-
-	// Build a parallel parents slice (nil where no external parent exists).
-	parents := make([]*threadmodel.Thread, len(threads))
-	for i, t := range threads {
-		if t.ParentID != nil {
-			parents[i] = parentCache[*t.ParentID]
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsNoPin(threads, parents, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *ThreadController) Update(ctx *fiber.Ctx) error {
@@ -399,7 +252,7 @@ func (c *ThreadController) Update(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "poll cannot be edited"})
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 
 	if _, err := c.threadService.Update(ctx.Context(), id, claims.UserID, content); err != nil {
 		if err.Error() == "forbidden" {
@@ -467,10 +320,7 @@ func (c *ThreadController) Delete(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.threadService.Delete(ctx.Context(), id, claims.UserID); err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	_ = c.mediaService.DeleteByThread(ctx.Context(), id)
@@ -484,17 +334,9 @@ func (c *ThreadController) GetFollowingFeed(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetFollowingFeed(claims.UserID, page, limit)
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsNoPin(threads, parents, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{Following: true}, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *ThreadController) GetMyPosts(ctx *fiber.Ctx) error {
@@ -502,63 +344,101 @@ func (c *ThreadController) GetMyPosts(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	id, ok := ctrlshared.ParseIDParam(ctx, "userID", "user")
+	userID, ok := ctrlshared.ParseIDParam(ctx, "userID", "user")
 	if !ok {
 		return nil
 	}
-	targetUserID := id
-	if err := c.threadService.CanViewUserThreads(ctx.Context(), claims.UserID, targetUserID); err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "you can't view this account"})
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, parents, total, err := c.threadService.GetMyPosts(ctx.Context(), claims.UserID, targetUserID, page, limit)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+		AuthorID: userID,
+		Types:    []threadmodel.ThreadType{threadmodel.ThreadTypePost},
+	}, cursor, limit)
 	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	pinnedID, err := c.threadPinService.PinnedThreadID(userID)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	pinned := c.posts.PinFirst(page, claims.UserID, pinnedID, cursor == "")
+	res := c.posts.Page(page, claims.UserID)
+	if pinned {
+		res.Data[0].IsPinned = true
+	}
+	return ctx.JSON(res)
 }
 
 func (c *ThreadController) GetMyReplies(ctx *fiber.Ctx) error {
+	return c.sendPostsOf(ctx, threadmodel.ThreadTypeReply)
+}
+
+func (c *ThreadController) GetUserReposts(ctx *fiber.Ctx) error {
+	return c.sendPostsOf(ctx, threadmodel.ThreadTypeRepost)
+}
+
+func (c *ThreadController) sendPostsOf(ctx *fiber.Ctx, kind threadmodel.ThreadType) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-	id, ok := ctrlshared.ParseIDParam(ctx, "userID", "user")
+	userID, ok := ctrlshared.ParseIDParam(ctx, "userID", "user")
 	if !ok {
 		return nil
 	}
-	targetUserID := id
-	if err := c.threadService.CanViewUserThreads(ctx.Context(), claims.UserID, targetUserID); err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "you can't view this account"})
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-	page, limit := ctrlshared.ParsePagination(ctx)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+		AuthorID: userID,
+		Types:    []threadmodel.ThreadType{kind},
+	}, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
+}
 
-	threads, parents, total, err := c.threadService.GetMyReplies(ctx.Context(), claims.UserID, targetUserID, page, limit)
+// GetReactions answers with who liked or reposted a post. ?kind=likes|reposts, or both without it.
+func (c *ThreadController) GetReactions(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	reactions, quotes, err := c.threadService.Reactions(ctx.Context(), claims.UserID, id, ctx.Query("kind"), page, limit)
 	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
+	users := make([]usermodel.User, len(reactions))
+	for i := range reactions {
+		users[i] = reactions[i].User
+	}
+	people, err := ctrlshared.PeopleWithFollow(c.profileService, c.followService, claims.UserID, users)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	data := make([]followdto.ReactionResponse, len(people))
+	for i := range people {
+		data[i] = followdto.ReactionResponse{FollowUserResponse: people[i], Liked: reactions[i].Liked, Reposted: reactions[i].Reposted}
+	}
+	meta := ctrlshared.NextPage(page, limit, len(data))
+	if page == 1 {
+		meta["quotes"] = quotes
+	}
+	return ctx.JSON(fiber.Map{"data": data, "meta": meta})
+}
 
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedFeedResponse{
-		Data: c.BuildUserFeedItemsWithPin(threads, parents, &claims.UserID),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+func (c *ThreadController) GetQuotes(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.Quotes(ctx.Context(), claims.UserID, id, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
 func (c *ThreadController) GetMyMediaThread(ctx *fiber.Ctx) error {
@@ -566,59 +446,13 @@ func (c *ThreadController) GetMyMediaThread(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	id, ok := ctrlshared.ParseIDParam(ctx, "userId", "user")
+	userID, ok := ctrlshared.ParseIDParam(ctx, "userId", "user")
 	if !ok {
 		return nil
 	}
-	targetUserID := id
-	if err := c.threadService.CanViewUserThreads(ctx.Context(), claims.UserID, targetUserID); err != nil {
-		if err.Error() == "this account is private" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "you can't view this account"})
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	threads, _, total, err := c.threadService.GetMyMediaThread(ctx.Context(), claims.UserID, targetUserID, page, limit)
-	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-
-	mediaByThread := ctrlshared.LoadThreadMediaByThread(c.mediaService, threads)
-	data := make([]threaddto.MediaOnlyItem, len(threads))
-	for i, thread := range threads {
-		media := make([]threadmediadto.ThreadMediaResponse, len(mediaByThread[thread.ThreadID]))
-		for j, item := range mediaByThread[thread.ThreadID] {
-			media[j] = threadmediadto.ThreadMediaResponse{
-				MediaID: item.MediaID,
-				URL:     c.mediaService.GetURL(item.ObjectName),
-			}
-		}
-		data[i] = threaddto.MediaOnlyItem{
-			ThreadID: thread.ThreadID,
-			Media:    media,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(threaddto.PaginatedMediaOnlyResponse{
-		Data: data,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func ThreadUserIDs(threads []threadmodel.Thread) []uint {
-	ids := make([]uint, 0, len(threads))
-	for _, t := range threads {
-		if t.Type == threadmodel.ThreadTypeRepost && t.OriginalThread != nil {
-			ids = append(ids, t.OriginalThread.User.UserID, t.UserID)
-		} else {
-			ids = append(ids, t.User.UserID)
-		}
-	}
-	return ids
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{AuthorID: userID, HasMedia: true}, cursor, limit)
+	return c.posts.SendMediaPage(ctx, page, err)
 }
 
 func ThreadMediaFiles(ctx *fiber.Ctx) []*multipart.FileHeader {
@@ -678,6 +512,16 @@ func parseKeepMediaIDs(ctx *fiber.Ctx) ([]uint, bool, error) {
 
 func errInvalidKeepMediaID() error {
 	return fiber.NewError(fiber.StatusBadRequest, "invalid keep_media_ids")
+}
+
+// FormID reads an optional id from a form. Nil when it is missing or not a number.
+func FormID(ctx *fiber.Ctx, name string) *uint {
+	id, err := strconv.ParseUint(ctx.FormValue(name), 10, 64)
+	if err != nil {
+		return nil
+	}
+	v := uint(id)
+	return &v
 }
 
 func ParseOptionalEventID(ctx *fiber.Ctx) (*string, bool, error) {

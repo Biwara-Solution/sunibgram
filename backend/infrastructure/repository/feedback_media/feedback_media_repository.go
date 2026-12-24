@@ -24,14 +24,6 @@ func (r *FeedbackMediaRepository) SaveAll(media []feedbackmediamodel.FeedbackMed
 	return r.writeDB.Create(&media).Error
 }
 
-func (r *FeedbackMediaRepository) FindByFeedbackID(feedbackID uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error) {
-	var media []feedbackmediamodel.FeedbackMedia
-	if err := r.readDB.Where("feedback_id = ?", feedbackID).Order("media_id ASC").Find(&media).Error; err != nil {
-		return nil, err
-	}
-	return media, nil
-}
-
 func (r *FeedbackMediaRepository) FindByFeedbackIDs(feedbackIDs []uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error) {
 	var media []feedbackmediamodel.FeedbackMedia
 	if len(feedbackIDs) == 0 {
@@ -41,8 +33,4 @@ func (r *FeedbackMediaRepository) FindByFeedbackIDs(feedbackIDs []uuid.UUID) ([]
 		return nil, err
 	}
 	return media, nil
-}
-
-func (r *FeedbackMediaRepository) DeleteByFeedbackID(feedbackID uuid.UUID) error {
-	return r.writeDB.Where("feedback_id = ?", feedbackID).Delete(&feedbackmediamodel.FeedbackMedia{}).Error
 }

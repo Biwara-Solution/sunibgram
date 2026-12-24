@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { FollowButton } from '@/components/shared/FollowButton';
 import type { ExplorePerson } from '@/lib/services/explore';
 
@@ -21,8 +20,8 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
       onClick={goToProfile}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToProfile(); } }}
       className="flex cursor-pointer items-start gap-3 transition-colors"
-      style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-subtle)'; }}
+      style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)' }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--raise)'; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       <Avatar username={person.username} avatarUrl={person.userProfilePic || null} size="md" />
@@ -34,14 +33,13 @@ export function ConnectPersonRow({ person }: ConnectPersonRowProps) {
               <span className="truncate text-[15px] font-bold" style={{ color: 'var(--text)' }}>
                 {person.name}
               </span>
-              {person.isPremium && <VerifiedBadge size={15} />}
             </div>
-            <div className="truncate text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
+            <div className="truncate text-[14px]" style={{ color: 'var(--ter)' }}>
               @{person.username}
             </div>
           </div>
 
-          <FollowButton userId={person.userId} initialFollowing={person.isFollowing} />
+          <FollowButton userId={person.userId} username={person.username} initialFollowing={person.isFollowing} />
         </div>
 
         {person.bio && (

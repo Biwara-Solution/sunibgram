@@ -2,6 +2,8 @@ package chatroomrepo
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -10,11 +12,11 @@ import (
 
 	chatmodel "github.com/sunibgram/domain/model/chat"
 	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
-	chatreadmodel "github.com/sunibgram/domain/model/chat_read"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
 	"github.com/sunibgram/infrastructure/cache"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type ChatRoomRepository struct {
@@ -46,21 +48,204 @@ func (r *ChatRoomRepository) FindByID(id uint) (*chatroommodel.ChatRoom, error) 
 	return &room, err
 }
 
-func (r *ChatRoomRepository) FindByUserID(userID uint, page, limit int) ([]chatroommodel.ChatRoom, int64, error) {
-	var total int64
-	if err := r.readDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("user_id = ?", userID).Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
+// ownerSQL finds who may delete the group r and remove people: whoever has been in it the longest.
+// That is the person who started it, until they leave or delete their account.
+var ownerSQL = `(SELECT o.user_id FROM chat_room_members o WHERE o.room_id = r.room_id AND ` + infrarepoShared.NotLeaving("o.user_id") + `
+	ORDER BY o.joined_at NULLS FIRST, o.user_id LIMIT 1)`
 
-	var rooms []chatroommodel.ChatRoom
-	offset := (page - 1) * limit
-	err := r.readDB.Model(&chatroommodel.ChatRoom{}).
-		Joins("JOIN chat_room_members ON chat_room_members.room_id = chat_rooms.room_id").
-		Where("chat_room_members.user_id = ?", userID).
-		Order("chat_rooms.updated_at DESC").
-		Offset(offset).Limit(limit).
-		Find(&rooms).Error
-	return rooms, total, err
+// roomForUserSQL reads one page of rooms first, then looks up the rest for those rooms only. A private
+// room whose other person deleted their account stays, without a name, and nothing can be sent.
+var roomForUserSQL = `
+	WITH page AS (
+		SELECT r.*, m.is_muted, m.last_read_chat_id, other.user_id AS other_id,
+			r.type = 'group' AND m.user_id = ` + ownerSQL + ` AS is_owner,
+			CASE WHEN r.type = 'group' THEN ''
+				WHEN other.user_id IS NULL OR NOT ` + infrarepoShared.NotLeaving("other.user_id") + ` THEN 'them'
+				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = @user AND blocked_id = other.user_id) THEN 'you'
+				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = other.user_id AND blocked_id = @user) THEN 'them'
+				ELSE '' END AS blocked_by
+		FROM chat_room_members m
+		JOIN chat_rooms r ON r.room_id = m.room_id
+		LEFT JOIN LATERAL (
+			SELECT o.user_id FROM chat_room_members o
+			WHERE r.type = 'private' AND o.room_id = r.room_id AND o.user_id <> @user LIMIT 1
+		) other ON true
+		WHERE m.user_id = @user %s
+		ORDER BY r.updated_at DESC, r.room_id DESC LIMIT @limit
+	)
+	SELECT page.*,
+		u.user_name AS other_username, u.name AS other_name,
+		COALESCE(f.faculty_name, '') AS other_faculty, COALESCE(up.avatar_object_name, '') AS other_avatar,
+		last.chat_id AS last_id, last.sender_id AS last_sender, last.message AS last_message,
+		last.gif_url AS last_gif, last.created_at AS last_at, last.media_type AS last_media,
+		last.shared AS last_shared, last.user_name AS last_username,
+		unread.total AS unread
+	FROM page
+	LEFT JOIN users u ON u.user_id = page.other_id AND u.delete_after IS NULL
+	LEFT JOIN user_profiles up ON up.user_id = page.other_id
+	LEFT JOIN user_faculties uf ON uf.user_id = page.other_id
+	LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
+	LEFT JOIN LATERAL (
+		SELECT c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at,
+			CASE WHEN s.delete_after IS NULL THEN s.user_name ELSE '' END AS user_name,
+			c.shared_thread_id IS NOT NULL AS shared,
+			(SELECT cm.media_type FROM chat_media cm WHERE cm.chat_id = c.chat_id ORDER BY cm.media_id LIMIT 1) AS media_type
+		FROM chats c JOIN users s ON s.user_id = c.sender_id WHERE c.room_id = page.room_id AND c.deleted_at IS NULL
+		ORDER BY c.chat_id DESC LIMIT 1
+	) last ON true
+	LEFT JOIN LATERAL (
+		SELECT count(*) AS total FROM (
+			SELECT 1 FROM chats c
+			WHERE c.room_id = page.room_id AND c.deleted_at IS NULL
+				AND c.chat_id > page.last_read_chat_id AND c.sender_id <> @user
+			LIMIT 100
+		) newer
+	) unread ON true
+	ORDER BY page.updated_at DESC, page.room_id DESC`
+
+func (r *ChatRoomRepository) roomsForUser(userID uint, where string, limit int, args ...any) ([]chatroomrepoiface.RoomForUser, error) {
+	var rows []struct {
+		chatroommodel.ChatRoom
+		IsMuted       bool
+		OtherID       *uint
+		OtherUsername string
+		OtherName     string
+		OtherFaculty  string
+		OtherAvatar   string
+		LastID        *uint
+		LastSender    uint
+		LastMessage   *string
+		LastGif       *string
+		LastAt        time.Time
+		LastMedia     string
+		LastShared    bool
+		LastUsername  string
+		IsOwner       bool
+		BlockedBy     string
+		Unread        int
+	}
+	args = append(args, sql.Named("user", userID), sql.Named("limit", limit))
+	if err := r.readDB.Raw(fmt.Sprintf(roomForUserSQL, where), args...).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	rooms := make([]chatroomrepoiface.RoomForUser, len(rows))
+	for i, row := range rows {
+		rooms[i] = chatroomrepoiface.RoomForUser{Room: row.ChatRoom, IsMuted: row.IsMuted, UnreadCount: row.Unread, IsOwner: row.IsOwner, BlockedBy: row.BlockedBy}
+		if row.OtherID != nil && row.OtherUsername != "" {
+			rooms[i].OtherUser = &chatroomrepoiface.ChatRoomMemberInfo{
+				UserID: *row.OtherID, Username: row.OtherUsername, Name: row.OtherName,
+				FacultyName: row.OtherFaculty, AvatarObjectName: row.OtherAvatar,
+			}
+		}
+		if row.LastID != nil {
+			rooms[i].LastMessage = &chatroomrepoiface.LastMessageInfo{
+				ChatID: *row.LastID, SenderID: row.LastSender, Message: row.LastMessage,
+				GifURL: row.LastGif, MediaType: row.LastMedia, CreatedAt: row.LastAt,
+				SenderUsername: row.LastUsername, SharedPost: row.LastShared,
+			}
+		}
+	}
+	return rooms, nil
+}
+
+func (r *ChatRoomRepository) ListForUser(userID uint, cursor string, limit int) ([]chatroomrepoiface.RoomForUser, string, error) {
+	where := `AND NOT EXISTS (SELECT 1 FROM user_blocks b
+		WHERE (b.blocker_id = @user AND b.blocked_id = other.user_id)
+		   OR (b.blocker_id = other.user_id AND b.blocked_id = @user))`
+	var args []any
+	if cursor != "" {
+		var micros int64
+		var roomID uint
+		if n, _ := fmt.Sscanf(cursor, "%d_%d", &micros, &roomID); n != 2 {
+			return nil, "", errors.New("invalid cursor")
+		}
+		where += " AND (r.updated_at, r.room_id) < (@at, @room)"
+		args = append(args, sql.Named("at", time.UnixMicro(micros)), sql.Named("room", roomID))
+	}
+	rooms, err := r.roomsForUser(userID, where, limit+1, args...)
+	if err != nil || len(rooms) <= limit {
+		return rooms, "", err
+	}
+	last := rooms[limit-1].Room
+	return rooms[:limit], fmt.Sprintf("%d_%d", last.UpdatedAt.UnixMicro(), last.RoomID), nil
+}
+
+func (r *ChatRoomRepository) FindForUser(roomID, userID uint) (*chatroomrepoiface.RoomForUser, error) {
+	rooms, err := r.roomsForUser(userID, "AND r.room_id = @room", 1, sql.Named("room", roomID))
+	if err != nil {
+		return nil, err
+	}
+	if len(rooms) == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &rooms[0], nil
+}
+
+func (r *ChatRoomRepository) SavePrivate(room *chatroommodel.ChatRoom, userA, userB uint) (*chatroommodel.ChatRoom, error) {
+	pair := chatroommodel.PairKey(userA, userB)
+	room.PairKey, room.MemberCount = &pair, 2
+	saved := room
+	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		created := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "pair_key"}}, DoNothing: true}).Create(room)
+		if created.Error != nil {
+			return created.Error
+		}
+		if created.RowsAffected == 0 {
+			saved = &chatroommodel.ChatRoom{}
+			return tx.Where("pair_key = ?", pair).First(saved).Error
+		}
+		now := time.Now()
+		return tx.Create(&[]chatroommembermodel.ChatRoomMember{
+			{RoomID: room.RoomID, UserID: userA, JoinedAt: now},
+			{RoomID: room.RoomID, UserID: userB, JoinedAt: now},
+		}).Error
+	})
+	return saved, err
+}
+
+func (r *ChatRoomRepository) FindPrivateRoom(userA, userB uint) (*chatroommodel.ChatRoom, error) {
+	var room chatroommodel.ChatRoom
+	err := r.readDB.Where("pair_key = ?", chatroommodel.PairKey(userA, userB)).First(&room).Error
+	return &room, err
+}
+
+// IsPrivateRoomBlocked is also true when the other person deleted their account.
+func (r *ChatRoomRepository) IsPrivateRoomBlocked(roomID, userID uint) (bool, error) {
+	var blocked bool
+	err := r.readDB.Raw(`SELECT EXISTS (
+		SELECT 1 FROM chat_rooms r WHERE r.room_id = @room AND r.type = 'private' AND NOT EXISTS (
+			SELECT 1 FROM chat_room_members o WHERE o.room_id = r.room_id AND o.user_id <> @user
+				AND `+infrarepoShared.NotLeaving("o.user_id")+`
+				AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = @user AND b.blocked_id = o.user_id)
+					OR (b.blocker_id = o.user_id AND b.blocked_id = @user))))`,
+		sql.Named("room", roomID), sql.Named("user", userID)).Scan(&blocked).Error
+	return blocked, err
+}
+
+func (r *ChatRoomRepository) MarkRead(roomID, userID, chatID uint) (bool, error) {
+	result := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).
+		Where("room_id = ? AND user_id = ? AND last_read_chat_id < ?", roomID, userID, chatID).
+		Where("EXISTS (SELECT 1 FROM chats WHERE chat_id = ? AND room_id = ?)", chatID, roomID).
+		UpdateColumns(map[string]any{"last_read_chat_id": chatID, "last_read_at": time.Now()})
+	return result.RowsAffected > 0, result.Error
+}
+
+func (r *ChatRoomRepository) ReadUpTo(roomID, viewerID uint) (uint, *time.Time, error) {
+	var read struct {
+		ChatID uint
+		ReadAt *time.Time
+	}
+	err := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", roomID).
+		Where(infrarepoShared.NotLeaving("chat_room_members.user_id")).
+		Select("COALESCE(min(last_read_chat_id), 0) AS chat_id, max(last_read_at) FILTER (WHERE user_id <> ?) AS read_at", viewerID).
+		Scan(&read).Error
+	return read.ChatID, read.ReadAt, err
+}
+
+func (r *ChatRoomRepository) OwnerID(roomID uint) (uint, error) {
+	var userID uint
+	err := r.writeDB.Raw("SELECT "+ownerSQL+" FROM chat_rooms r WHERE r.room_id = ?", roomID).Scan(&userID).Error
+	return userID, err
 }
 
 func (r *ChatRoomRepository) IsMember(roomID, userID uint) bool {
@@ -82,56 +267,41 @@ func (r *ChatRoomRepository) IsMember(roomID, userID uint) bool {
 	return isMember
 }
 
-func (r *ChatRoomRepository) CountMembers(roomID uint) int64 {
-	var count int64
-	if err := r.readDB.Table("chat_room_members").
-		Where("room_id = ?", roomID).
-		Count(&count).Error; err != nil {
-		return 0
-	}
-	return count
-}
-
 func (r *ChatRoomRepository) AddMember(roomID, userID uint) error {
-	member := chatroommembermodel.ChatRoomMember{RoomID: roomID, UserID: userID, JoinedAt: time.Now()}
-	result := r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).Create(&member)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected > 0 {
-		r.writeDB.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).UpdateColumn("member_count", gorm.Expr("member_count + 1"))
-		_ = r.cache.Delete(context.Background(),
-			fmt.Sprintf("chat:member:%d:%d", roomID, userID),
-			fmt.Sprintf("chat:room:%d", roomID),
-		)
-	}
-	return nil
+	return r.AddMembersBulk(roomID, []uint{userID})
 }
 
-// AddMembersBulk inserts many members in one INSERT and bumps member_count by
-// the inserted row count. Skips duplicates via ON CONFLICT DO NOTHING.
+// AddMembersBulk skips people who are already in. Messages from before they joined are not unread.
 func (r *ChatRoomRepository) AddMembersBulk(roomID uint, userIDs []uint) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
-	now := time.Now()
-	members := make([]chatroommembermodel.ChatRoomMember, len(userIDs))
-	for i, uid := range userIDs {
-		members[i] = chatroommembermodel.ChatRoomMember{RoomID: roomID, UserID: uid, JoinedAt: now}
+	keys := []string{fmt.Sprintf("chat:room:%d", roomID)}
+	for _, uid := range userIDs {
+		keys = append(keys, fmt.Sprintf("chat:member:%d:%d", roomID, uid))
 	}
-	result := r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).Create(&members)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected > 0 {
-		r.writeDB.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).UpdateColumn("member_count", gorm.Expr("member_count + ?", result.RowsAffected))
-		keys := make([]string, 0, len(userIDs)+1)
-		keys = append(keys, fmt.Sprintf("chat:room:%d", roomID))
-		for _, uid := range userIDs {
-			keys = append(keys, fmt.Sprintf("chat:member:%d:%d", roomID, uid))
+	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		var newest uint
+		if err := tx.Model(&chatmodel.Chat{}).Where("room_id = ?", roomID).
+			Select("COALESCE(max(chat_id), 0)").Scan(&newest).Error; err != nil {
+			return err
 		}
-		_ = r.cache.Delete(context.Background(), keys...)
+		now := time.Now()
+		members := make([]chatroommembermodel.ChatRoomMember, len(userIDs))
+		for i, uid := range userIDs {
+			members[i] = chatroommembermodel.ChatRoomMember{RoomID: roomID, UserID: uid, JoinedAt: now, LastReadChatID: newest}
+		}
+		added := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&members)
+		if added.Error != nil {
+			return added.Error
+		}
+		return tx.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).
+			UpdateColumn("member_count", gorm.Expr("member_count + ?", added.RowsAffected)).Error
+	})
+	if err != nil {
+		return err
 	}
+	_ = r.cache.Delete(context.Background(), keys...)
 	return nil
 }
 
@@ -189,50 +359,25 @@ func (r *ChatRoomRepository) MediaObjectNamesByRoom(roomID uint) ([]string, erro
 }
 
 func (r *ChatRoomRepository) DeleteGroup(roomID uint) error {
-	ctx := context.Background()
 	var userIDs []uint
 	if err := r.readDB.Model(&chatroommembermodel.ChatRoomMember{}).
 		Where("room_id = ?", roomID).
 		Pluck("user_id", &userIDs).Error; err != nil {
 		return err
 	}
-
-	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		chatIDs := tx.Model(&chatmodel.Chat{}).Select("chat_id").Where("room_id = ?", roomID)
-		if err := tx.Where("chat_id IN (?)", chatIDs).Delete(&chatreadmodel.ChatRead{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("chat_id IN (?)", chatIDs).Delete(&chatmediamodel.ChatMedia{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("room_id = ?", roomID).Delete(&chatmodel.Chat{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("room_id = ?", roomID).Delete(&chatroommembermodel.ChatRoomMember{}).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&chatroommodel.ChatRoom{}, "room_id = ? AND type = ?", roomID, chatroommodel.ChatRoomTypeGroup).Error
-	})
-	if err != nil {
+	// The database removes the messages, files and members of the room with it.
+	if err := r.writeDB.Delete(&chatroommodel.ChatRoom{}, "room_id = ? AND type = ?", roomID, chatroommodel.ChatRoomTypeGroup).Error; err != nil {
 		return err
 	}
-
 	keys := []string{fmt.Sprintf("chat:room:%d", roomID)}
 	for _, userID := range userIDs {
 		keys = append(keys, fmt.Sprintf("chat:member:%d:%d", roomID, userID))
 	}
-	return r.cache.Delete(ctx, keys...)
+	return r.cache.Delete(context.Background(), keys...)
 }
 
-func (r *ChatRoomRepository) FindMembers(roomID uint) ([]chatroomrepoiface.ChatRoomMemberInfo, error) {
-	type row struct {
-		UserID           uint
-		Username         string
-		Name             string
-		FacultyName      string
-		AvatarObjectName string
-	}
-	var rows []row
+func (r *ChatRoomRepository) FindMembers(roomID, viewerID uint) ([]chatroomrepoiface.ChatRoomMemberInfo, error) {
+	var members []chatroomrepoiface.ChatRoomMemberInfo
 	err := r.readDB.Raw(`
 		SELECT u.user_id, u.user_name AS username, u.name,
 		       COALESCE(f.faculty_name, '') AS faculty_name,
@@ -242,154 +387,59 @@ func (r *ChatRoomRepository) FindMembers(roomID uint) ([]chatroomrepoiface.ChatR
 		LEFT JOIN user_profiles up ON up.user_id = u.user_id
 		LEFT JOIN user_faculties uf ON uf.user_id = u.user_id
 		LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
-		WHERE crm.room_id = ?
-		ORDER BY crm.joined_at ASC`,
-		roomID,
-	).Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make([]chatroomrepoiface.ChatRoomMemberInfo, len(rows))
-	for i, row := range rows {
-		result[i] = chatroomrepoiface.ChatRoomMemberInfo{
-			UserID:           row.UserID,
-			Username:         row.Username,
-			Name:             row.Name,
-			FacultyName:      row.FacultyName,
-			AvatarObjectName: row.AvatarObjectName,
-		}
-	}
-	return result, nil
+		WHERE crm.room_id = @room AND u.delete_after IS NULL AND NOT EXISTS (
+			SELECT 1 FROM user_blocks b
+			WHERE (b.blocker_id = @viewer AND b.blocked_id = u.user_id)
+			   OR (b.blocker_id = u.user_id AND b.blocked_id = @viewer))
+		ORDER BY crm.joined_at, u.user_id`,
+		sql.Named("room", roomID), sql.Named("viewer", viewerID),
+	).Scan(&members).Error
+	return members, err
 }
 
-func (r *ChatRoomRepository) FindOtherMemberInfo(roomIDs []uint, excludeUserID uint) (map[uint]chatroomrepoiface.ChatRoomMemberInfo, error) {
-	if len(roomIDs) == 0 {
-		return map[uint]chatroomrepoiface.ChatRoomMemberInfo{}, nil
-	}
-	type row struct {
-		RoomID           uint
-		UserID           uint
-		Username         string
-		Name             string
-		FacultyName      string
-		AvatarObjectName string
-	}
-	var rows []row
-	err := r.readDB.Raw(`
-		SELECT crm.room_id, u.user_id, u.user_name AS username, u.name,
-		       COALESCE(f.faculty_name, '') AS faculty_name,
-		       COALESCE(up.avatar_object_name, '') AS avatar_object_name
-		FROM chat_room_members crm
-		JOIN users u ON u.user_id = crm.user_id
-		LEFT JOIN user_faculties uf ON uf.user_id = u.user_id
-		LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
-		LEFT JOIN user_profiles up ON up.user_id = u.user_id
-		WHERE crm.room_id IN ? AND crm.user_id != ?`,
-		roomIDs, excludeUserID,
-	).Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[uint]chatroomrepoiface.ChatRoomMemberInfo, len(rows))
-	for _, r := range rows {
-		result[r.RoomID] = chatroomrepoiface.ChatRoomMemberInfo{
-			UserID:           r.UserID,
-			Username:         r.Username,
-			Name:             r.Name,
-			FacultyName:      r.FacultyName,
-			AvatarObjectName: r.AvatarObjectName,
-		}
-	}
-	return result, nil
-}
-
-func (r *ChatRoomRepository) FindLastMessages(roomIDs []uint) (map[uint]chatroomrepoiface.LastMessageInfo, error) {
-	if len(roomIDs) == 0 {
-		return map[uint]chatroomrepoiface.LastMessageInfo{}, nil
-	}
-	type row struct {
-		RoomID    uint
-		ChatID    uint
-		SenderID  uint
-		Message   *string
-		GifURL    *string
-		HasMedia  bool
-		CreatedAt time.Time
-	}
-	var rows []row
-	err := r.readDB.Raw(`
-		SELECT c.room_id, c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at,
-		       EXISTS(SELECT 1 FROM chat_media cm WHERE cm.chat_id = c.chat_id) AS has_media
-		FROM chats c
-		WHERE c.room_id IN ?
-		  AND c.deleted_at IS NULL
-		  AND c.chat_id = (
-		      SELECT MAX(c2.chat_id) FROM chats c2
-		      WHERE c2.room_id = c.room_id AND c2.deleted_at IS NULL
-		  )`,
-		roomIDs,
-	).Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[uint]chatroomrepoiface.LastMessageInfo, len(rows))
-	for _, row := range rows {
-		result[row.RoomID] = chatroomrepoiface.LastMessageInfo{
-			RoomID:    row.RoomID,
-			ChatID:    row.ChatID,
-			SenderID:  row.SenderID,
-			Message:   row.Message,
-			GifURL:    row.GifURL,
-			HasMedia:  row.HasMedia,
-			CreatedAt: row.CreatedAt,
-		}
-	}
-	return result, nil
-}
-
-func (r *ChatRoomRepository) FindUnreadCounts(userID uint, roomIDs []uint) (map[uint]int, error) {
-	if len(roomIDs) == 0 {
-		return map[uint]int{}, nil
-	}
-	type row struct {
-		RoomID      uint
-		UnreadCount int
-	}
-	var rows []row
-	err := r.readDB.Raw(`
-		SELECT c.room_id, COUNT(*) AS unread_count
-		FROM chats c
-		JOIN chat_rooms r ON r.room_id = c.room_id
-		WHERE c.room_id IN ?
-		  AND c.sender_id != ?
-		  AND c.deleted_at IS NULL
-		  AND (
-		      (r.type = 'private' AND c.is_read = false)
-		      OR
-		      (r.type = 'group' AND NOT EXISTS (
-		          SELECT 1 FROM chat_reads cr
-		          WHERE cr.chat_id = c.chat_id AND cr.user_id = ?
-		      ))
-		  )
-		GROUP BY c.room_id`,
-		roomIDs, userID, userID,
-	).Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[uint]int, len(rows))
-	for _, row := range rows {
-		result[row.RoomID] = row.UnreadCount
-	}
-	return result, nil
-}
-
-func (r *ChatRoomRepository) GetUserRoomIDs(userID uint) ([]uint, error) {
+func (r *ChatRoomRepository) MemberIDs(roomID uint) ([]uint, error) {
 	var ids []uint
-	err := r.readDB.Model(&chatroommembermodel.ChatRoomMember{}).
-		Where("user_id = ?", userID).
-		Pluck("room_id", &ids).Error
+	err := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", roomID).Pluck("user_id", &ids).Error
 	return ids, err
+}
+
+func (r *ChatRoomRepository) PrivatePartnerIDs(userID uint) ([]uint, error) {
+	var ids []uint
+	err := r.readDB.Raw(`SELECT o.user_id FROM chat_room_members m
+		JOIN chat_rooms r ON r.room_id = m.room_id AND r.type = 'private'
+		JOIN chat_room_members o ON o.room_id = m.room_id AND o.user_id <> m.user_id
+		WHERE m.user_id = ?`, userID).Scan(&ids).Error
+	return ids, err
+}
+
+func (r *ChatRoomRepository) UnreadRooms(userID uint) (unread, muted []uint, err error) {
+	var rooms []struct {
+		RoomID          uint
+		IsMuted, Unread bool
+	}
+	err = r.readDB.Raw(`SELECT * FROM (
+			SELECT m.room_id, m.is_muted, EXISTS (
+				SELECT 1 FROM chats c WHERE c.room_id = m.room_id AND c.chat_id > m.last_read_chat_id
+					AND c.deleted_at IS NULL AND c.sender_id <> @user
+			) AND NOT EXISTS (
+				SELECT 1 FROM chat_rooms r
+				JOIN chat_room_members o ON o.room_id = r.room_id AND o.user_id <> @user
+				JOIN user_blocks b ON (b.blocker_id = @user AND b.blocked_id = o.user_id)
+					OR (b.blocker_id = o.user_id AND b.blocked_id = @user)
+				WHERE r.room_id = m.room_id AND r.type = 'private'
+			) AS unread
+			FROM chat_room_members m WHERE m.user_id = @user
+		) rooms WHERE unread OR is_muted`, sql.Named("user", userID)).Scan(&rooms).Error
+	unread, muted = []uint{}, []uint{}
+	for _, room := range rooms {
+		if room.Unread {
+			unread = append(unread, room.RoomID)
+		}
+		if room.IsMuted {
+			muted = append(muted, room.RoomID)
+		}
+	}
+	return unread, muted, err
 }
 
 func (r *ChatRoomRepository) ToggleMute(roomID, userID uint) (bool, error) {
@@ -402,44 +452,4 @@ func (r *ChatRoomRepository) ToggleMute(roomID, userID uint) (bool, error) {
 		Where("room_id = ? AND user_id = ?", roomID, userID).
 		UpdateColumn("is_muted", newState).Error
 	return newState, err
-}
-
-func (r *ChatRoomRepository) GetMuteStatuses(userID uint, roomIDs []uint) (map[uint]bool, error) {
-	if len(roomIDs) == 0 {
-		return map[uint]bool{}, nil
-	}
-	type row struct {
-		RoomID  uint
-		IsMuted bool
-	}
-	var rows []row
-	err := r.readDB.Model(&chatroommembermodel.ChatRoomMember{}).
-		Where("user_id = ? AND room_id IN ?", userID, roomIDs).
-		Select("room_id, is_muted").
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	result := make(map[uint]bool, len(rows))
-	for _, row := range rows {
-		result[row.RoomID] = row.IsMuted
-	}
-	return result, nil
-}
-
-func (r *ChatRoomRepository) TouchUpdatedAt(roomID uint) error {
-	return r.writeDB.Model(&chatroommodel.ChatRoom{}).
-		Where("room_id = ?", roomID).
-		UpdateColumn("updated_at", gorm.Expr("NOW()")).Error
-}
-
-func (r *ChatRoomRepository) FindPrivateRoom(userA, userB uint) (*chatroommodel.ChatRoom, error) {
-	var room chatroommodel.ChatRoom
-	err := r.readDB.Table("chat_rooms").
-		Select("chat_rooms.*").
-		Joins("JOIN chat_room_members m1 ON m1.room_id = chat_rooms.room_id AND m1.user_id = ?", userA).
-		Joins("JOIN chat_room_members m2 ON m2.room_id = chat_rooms.room_id AND m2.user_id = ?", userB).
-		Where("chat_rooms.type = ?", chatroommodel.ChatRoomTypePrivate).
-		First(&room).Error
-	return &room, err
 }

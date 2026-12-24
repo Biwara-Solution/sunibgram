@@ -1,9 +1,8 @@
 package eventparticipantsvciface
 
-import threadmodel "github.com/sunibgram/domain/model/thread"
+import "context"
 
 type IEventParticipantService interface {
-	Join(userID uint, eventID string) error
+	Join(ctx context.Context, userID uint, eventID string) error
 	Leave(userID uint, eventID string) error
-	GetMyJoined(userID uint, page, limit int) ([]threadmodel.Event, int64, error)
 }

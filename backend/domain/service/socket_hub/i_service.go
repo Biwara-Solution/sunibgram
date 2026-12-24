@@ -1,12 +1,11 @@
 package sockethubsvciface
 
+// IHub delivers live events to people, whichever server they are connected to.
 type IHub interface {
-	Register(connID string, userID uint)
-	Unregister(connID string)
-	Join(roomID uint, connID string)
-	Leave(roomID uint, connID string)
-	IsInRoom(roomID uint, connID string) bool
-	Broadcast(roomID uint, event string, payload any)
-	EmitToUser(userID uint, event string, payload any)
-	BroadcastAll(event string, payload any)
+	// Connect adds an open connection. The channel is closed when the connection has to end:
+	// its session was signed out, or it is too slow to keep up.
+	Connect(userID uint, sessionID string) (messages <-chan []byte, disconnect func())
+	Send(userIDs []uint, event string, payload any)
+	// EndSessions closes the connections of signed-out sessions.
+	EndSessions(sessionIDs ...string)
 }

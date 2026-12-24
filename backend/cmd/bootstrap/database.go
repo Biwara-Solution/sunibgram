@@ -2,7 +2,6 @@ package bootstrap
 
 import (
 	"context"
-	"log"
 
 	"gorm.io/gorm"
 
@@ -10,7 +9,6 @@ import (
 	"github.com/sunibgram/infrastructure/config"
 	"github.com/sunibgram/infrastructure/migration"
 	"github.com/sunibgram/infrastructure/scheduler"
-	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	"github.com/sunibgram/webapi/middleware"
 	webapisocket "github.com/sunibgram/webapi/socket"
 )
@@ -23,31 +21,25 @@ type Database struct {
 func NewDatabase() *Database {
 	write := config.NewPostgresWrite()
 	read := config.NewPostgresRead()
-	migration.AutoMigrate(write)
+	migration.Run(write)
 	return &Database{Write: write, Read: read}
 }
 
 func NewCache() *cache.Cache {
 	c := cache.New()
-	if err := c.DeleteByPattern(context.Background(), "community:members:*"); err != nil {
-		log.Printf("community members cache startup flush error: %v", err)
-	}
 	middleware.Init(c)
 	webapisocket.InitRateLimiter(c)
-	ctrlshared.SetFeedBuilderCache(c)
 	return c
 }
 
-func StartWeeklySchedulers(db *gorm.DB) {
-	ctx := context.Background()
-	go scheduler.ResetWeeklyEventCounters(ctx, db)
-	go scheduler.ResetWeeklyHashtagCounters(ctx, db)
-}
-
-func StartFeedScoreScheduler(db *gorm.DB, c *cache.Cache) {
-	scheduler.NewFeedScoreScheduler(db, c).Start(context.Background())
-}
-
-func StartTrendingUserSnapshotScheduler(repos *Repositories) {
-	scheduler.NewTrendingUserSnapshotScheduler(repos.TrendingUser, repos.TrendingUserSnapshot).Start(context.Background())
+func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Services) {
+	scheduler.Start(ctx, db.Write,
+		scheduler.FeedScores(db.Write),
+		scheduler.ArchiveOldPosts(repos.Thread),
+		scheduler.EventReminders(svcs.Notification),
+		scheduler.SeenPosts(db.Write),
+		scheduler.DeletedAccounts(svcs.Auth),
+		scheduler.VerificationCodes(svcs.Verification),
+		scheduler.Leaderboard(repos.TrendingUser, repos.TrendingUserSnapshot),
+	)
 }

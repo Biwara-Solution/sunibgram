@@ -210,7 +210,6 @@ Mirrors Composio's multi-column categorized footer. Background `--sidebar` (the 
 | Leaderboard | | | | Terms |
 | Connect | | | | |
 | Bookmarks | | | | |
-| Premium | | | | |
 
 - **Bottom row:** social icons (X, GitHub, LinkedIn, YouTube placeholders) on the left, `© Sunibgram 2026` on the right.
 
@@ -241,10 +240,9 @@ Final tagline selection should follow stakeholder review.
 | 7 | Explore and unified search | Shipped |
 | 8 | Chats (private and group rooms) | Shipped |
 | 9 | Events with admin approval workflow, document preview | Shipped |
-| 10 | Premium subscriptions and payments | Shipped |
 | 11 | Reports and violations | Shipped |
 | 12 | Trending hashtags, mention autocomplete | Shipped |
-| 13 | User settings — privacy, appearance (light/dark), subscription | Shipped |
+| 13 | User settings — privacy, appearance (light/dark) | Shipped |
 | 14 | Leaderboard and trending users | Shipped |
 | 15 | Connect — mutual and faculty-based suggestions | Shipped |
 | 16 | Bookmark collections | Shipped |
@@ -261,7 +259,6 @@ Final tagline selection should follow stakeholder review.
 - **Community** — A user-formed group, public or private, with its own roles, rules, and posting surface.
 - **Event** — A scheduled campus happening. Official (admin-approved with attachments) or unofficial (student-published).
 - **For You** — The engagement-ranked default feed.
-- **Premium** — A paid subscription tier with profile recognition.
 - **Connect** — The dedicated people-discovery surface (mutual + faculty suggestions).
 - **Leaderboard** — The trending-users ranking surface with podium and personal stats.
 - **Collection** — A named group of bookmarked threads for curation.

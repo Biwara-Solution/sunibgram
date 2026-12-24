@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"os"
-
 	authuc "github.com/sunibgram/application/usecase/auth"
 	bookmarkuc "github.com/sunibgram/application/usecase/bookmark"
 	bookmarkcollectionuc "github.com/sunibgram/application/usecase/bookmark_collection"
@@ -22,7 +20,6 @@ import (
 	eventuc "github.com/sunibgram/application/usecase/event"
 	eventactionconfirmationuc "github.com/sunibgram/application/usecase/event_action_confirmation"
 	eventparticipantuc "github.com/sunibgram/application/usecase/event_participant"
-	eventpinuc "github.com/sunibgram/application/usecase/event_pin"
 	eventthreadpinuc "github.com/sunibgram/application/usecase/event_thread_pin"
 	exploreuc "github.com/sunibgram/application/usecase/explore"
 	facultyuc "github.com/sunibgram/application/usecase/faculty"
@@ -30,22 +27,21 @@ import (
 	feedbackuc "github.com/sunibgram/application/usecase/feedback"
 	feedbackmediauc "github.com/sunibgram/application/usecase/feedback_media"
 	followuc "github.com/sunibgram/application/usecase/follow"
-	foxchatuc "github.com/sunibgram/application/usecase/fox_chat"
-	foxsessionuc "github.com/sunibgram/application/usecase/fox_session"
 	hashtaguc "github.com/sunibgram/application/usecase/hashtag"
+	insightuc "github.com/sunibgram/application/usecase/insight"
 	likeuc "github.com/sunibgram/application/usecase/like"
 	notificationuc "github.com/sunibgram/application/usecase/notification"
 	notificationusermuteuc "github.com/sunibgram/application/usecase/notification_user_mute"
-	orderuc "github.com/sunibgram/application/usecase/order"
-	premiumsubscriptionuc "github.com/sunibgram/application/usecase/premium_subscription"
+	overviewuc "github.com/sunibgram/application/usecase/overview"
+	ownfeeduc "github.com/sunibgram/application/usecase/own_feed"
 	reportuc "github.com/sunibgram/application/usecase/report"
 	roleuc "github.com/sunibgram/application/usecase/role"
+	schemauc "github.com/sunibgram/application/usecase/schema"
 	shareuc "github.com/sunibgram/application/usecase/share"
 	threaduc "github.com/sunibgram/application/usecase/thread"
 	threadmediauc "github.com/sunibgram/application/usecase/thread_media"
 	threadpinuc "github.com/sunibgram/application/usecase/thread_pin"
 	threadpolluc "github.com/sunibgram/application/usecase/thread_poll"
-	threadsummaryuc "github.com/sunibgram/application/usecase/thread_summary"
 	trendreportuc "github.com/sunibgram/application/usecase/trend_report"
 	trendingthreaduc "github.com/sunibgram/application/usecase/trending_thread"
 	trendinguseruc "github.com/sunibgram/application/usecase/trending_user"
@@ -75,7 +71,6 @@ import (
 	eventsvciface "github.com/sunibgram/domain/service/event"
 	eventactionconfirmationsvciface "github.com/sunibgram/domain/service/event_action_confirmation"
 	eventparticipantsvciface "github.com/sunibgram/domain/service/event_participant"
-	eventpinsvciface "github.com/sunibgram/domain/service/event_pin"
 	eventthreadpinsvciface "github.com/sunibgram/domain/service/event_thread_pin"
 	exploresvciface "github.com/sunibgram/domain/service/explore"
 	facultysvciface "github.com/sunibgram/domain/service/faculty"
@@ -83,22 +78,21 @@ import (
 	feedbacksvciface "github.com/sunibgram/domain/service/feedback"
 	feedbackmediasvciface "github.com/sunibgram/domain/service/feedback_media"
 	followsvciface "github.com/sunibgram/domain/service/follow"
-	foxchatsvciface "github.com/sunibgram/domain/service/fox_chat"
-	foxsessionsvciface "github.com/sunibgram/domain/service/fox_session"
 	hashtagsvciface "github.com/sunibgram/domain/service/hashtag"
+	insightsvciface "github.com/sunibgram/domain/service/insight"
 	likesvciface "github.com/sunibgram/domain/service/like"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	notificationusermutesvciface "github.com/sunibgram/domain/service/notification_user_mute"
-	ordersvciface "github.com/sunibgram/domain/service/order"
-	premiumsubscriptionsvciface "github.com/sunibgram/domain/service/premium_subscription"
+	overviewsvciface "github.com/sunibgram/domain/service/overview"
+	ownfeedsvciface "github.com/sunibgram/domain/service/own_feed"
 	reportsvciface "github.com/sunibgram/domain/service/report"
 	rolesvciface "github.com/sunibgram/domain/service/role"
+	schemasvciface "github.com/sunibgram/domain/service/schema"
 	sharesvciface "github.com/sunibgram/domain/service/share"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
 	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
 	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
-	threadsummarysvciface "github.com/sunibgram/domain/service/thread_summary"
 	trendreportsvciface "github.com/sunibgram/domain/service/trend_report"
 	trendingthreadsvciface "github.com/sunibgram/domain/service/trending_thread"
 	trendingusersvciface "github.com/sunibgram/domain/service/trending_user"
@@ -115,6 +109,7 @@ type Services struct {
 	Cache                       cachesvciface.ICacheService
 	Auth                        authsvciface.IAuthService
 	Role                        rolesvciface.IRoleService
+	Schema                      schemasvciface.ISchemaService
 	User                        usersvciface.IUserService
 	UserSettings                usersettingssvciface.IUserSettingsService
 	UserProfile                 userprofilesvciface.IUserProfileService
@@ -124,9 +119,6 @@ type Services struct {
 	UserBlock                   userblocksvciface.IUserBlockService
 	NotificationUserMute        notificationusermutesvciface.INotificationUserMuteService
 	Hashtag                     hashtagsvciface.IHashtagService
-	ThreadSummary               threadsummarysvciface.IThreadSummaryService
-	FoxChat                     foxchatsvciface.IFoxChatService
-	FoxSession                  foxsessionsvciface.IFoxSessionService
 	Thread                      threadsvciface.IThreadService
 	Event                       eventsvciface.IEventService
 	Explore                     exploresvciface.IExploreService
@@ -134,10 +126,13 @@ type Services struct {
 	Like                        likesvciface.ILikeService
 	Bookmark                    bookmarksvciface.IBookmarkService
 	BookmarkCollection          bookmarkcollectionsvciface.IBookmarkCollectionService
+	OwnFeed                     ownfeedsvciface.IOwnFeedService
+	Insight                     insightsvciface.IInsightService
 	ThreadPin                   threadpinsvciface.IThreadPinService
 	Category                    categorysvciface.ICategoryService
 	Violation                   violationsvciface.IViolationService
 	Report                      reportsvciface.IReportService
+	Overview                    overviewsvciface.IOverviewService
 	Community                   communitysvciface.ICommunityService
 	CommunityActionConfirmation communityactionconfirmationsvciface.ICommunityActionConfirmationService
 	CommunityEvent              communityeventsvciface.ICommunityEventService
@@ -146,15 +141,12 @@ type Services struct {
 	CommunityRule               communityrulesvciface.ICommunityRuleService
 	CommunityThreadPin          communitythreadpinsvciface.ICommunityThreadPinService
 	CommunityPin                communitypinsvciface.ICommunityPinService
-	EventPin                    eventpinsvciface.IEventPinService
 	EventParticipant            eventparticipantsvciface.IEventParticipantService
 	EventActionConfirmation     eventactionconfirmationsvciface.IEventActionConfirmationService
 	Faculty                     facultysvciface.IFacultyService
 	FacultyLocation             facultylocationsvciface.IFacultyLocationService
 	Feedback                    feedbacksvciface.IFeedbackService
 	FeedbackMedia               feedbackmediasvciface.IFeedbackMediaService
-	Order                       ordersvciface.IOrderService
-	PremiumSubscription         premiumsubscriptionsvciface.IPremiumSubscriptionService
 	ChatRoom                    chatroomsvciface.IChatRoomService
 	Chat                        chatsvciface.IChatService
 	ChatMedia                   chatmediasvciface.IChatMediaService
@@ -168,75 +160,71 @@ type Services struct {
 }
 
 func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
-	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.Cache, ext.Storage)
-	notification := notificationuc.NewNotificationService(repos.Notification, repos.User, repos.UserProfile, repos.UserFaculty, ext.Storage, ext.SocketHub, repos.NotificationUserMute)
-	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.Cache, notification)
+	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.UserSettings, repos.Cache, ext.Storage)
+	notification := notificationuc.NewNotificationService(repos.Notification, ext.Storage, ext.SocketHub)
+	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
-	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
-	summary := threadsummaryuc.NewThreadSummaryService(repos.Thread, repos.Cache, repos.ThreadSummary, repos.FoxSession, ext.OpenAI)
-	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, repos.NotificationUserMute, notification, summary, repos.User)
-	like := likeuc.NewLikeService(repos.Like, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification)
-	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.BookmarkCollection)
-	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread, repos.UserSettings, repos.Follow)
+	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
+	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
+	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread)
+	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
 	communityActionConfirmation := communityactionconfirmationuc.NewCommunityActionConfirmationService(repos.CommunityActionConfirmation)
 	eventActionConfirmation := eventactionconfirmationuc.NewEventActionConfirmationService(repos.EventActionConfirmation)
 	chatRoom := chatroomuc.NewChatRoomService(repos.ChatRoom, repos.User, repos.UserBlock, ext.Storage)
-	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.ChatRead, repos.UserBlock, notification)
-	share := shareuc.NewShareService(repos.Thread, repos.User, repos.Chat, repos.UserBlock, chat, chatRoom, ext.Storage)
+	chat := chatuc.NewChatService(repos.Chat, repos.ChatRoom, repos.Thread)
+	share := shareuc.NewShareService(repos.Thread, repos.User, repos.Chat, repos.UserBlock, chat, chatRoom, ext.Storage, ext.SocketHub)
 
 	return &Services{
 		Cache:                       cacheuc.NewCacheService(repos.Cache),
-		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c),
+		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c, ext.SocketHub, notification),
 		Role:                        roleuc.NewRoleService(repos.Role),
+		Schema:                      schemauc.NewSchemaService(repos.Schema),
 		User:                        useruc.NewUserService(repos.User, repos.Follow, repos.UserProfile),
-		UserSettings:                usersettingsuc.NewUserSettingsService(repos.UserSettings, repos.Thread),
+		UserSettings:                usersettingsuc.NewUserSettingsService(repos.UserSettings, follow, repos.Follow),
 		UserProfile:                 profile,
 		Verification:                verificationuc.NewVerificationService(repos.Verification, repos.User, ext.Email, c),
 		Notification:                notification,
 		Follow:                      follow,
 		UserBlock:                   userBlock,
 		NotificationUserMute:        notificationUserMute,
-		Hashtag:                     hashtag,
-		ThreadSummary:               summary,
-		FoxChat:                     foxchatuc.NewFoxChatService(repos.FoxSession, ext.DeepSeek),
-		FoxSession:                  foxsessionuc.NewFoxSessionService(repos.FoxSession),
+		Hashtag:                     hashtaguc.NewHashtagService(repos.Hashtag),
 		Thread:                      thread,
-		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, repos.EventPin, repos.EventParticipant, ext.Storage, repos.UserSettings, repos.Follow, repos.Thread, eventActionConfirmation, repos.FacultyLocation),
-		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread, repos.UserSettings, repos.Follow),
+		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, ext.Storage, repos.Thread, eventActionConfirmation, repos.FacultyLocation, notification),
+		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread),
 		ThreadMedia:                 threadmediauc.NewThreadMediaService(repos.Thread, repos.ThreadMedia, ext.Storage),
 		Like:                        like,
 		Bookmark:                    bookmark,
 		BookmarkCollection:          bookmarkCollection,
+		OwnFeed:                     ownfeeduc.NewOwnFeedService(repos.OwnFeed, repos.Thread, repos.User),
+		Insight:                     insightuc.NewInsightService(repos.Insight, repos.Thread),
 		ThreadPin:                   threadpinuc.NewThreadPinService(repos.ThreadPin, repos.Thread),
 		Category:                    categoryuc.NewCategoryService(repos.Category),
 		Violation:                   violationuc.NewViolationService(repos.Violation),
-		Report:                      reportuc.NewReportService(repos.Report, repos.Violation, repos.User, repos.Thread, profile, repos.Cache),
-		Community:                   communityuc.NewCommunityService(repos.Community, repos.CommunityMember, repos.User, repos.UserProfile, repos.Follow, repos.UserBlock, repos.Category, repos.CommunityRule, repos.CommunityPin, repos.Cache, ext.Storage, communityActionConfirmation),
+		Report:                      reportuc.NewReportService(repos.Report, repos.Violation, repos.User, repos.Thread, notification),
+		Overview:                    overviewuc.NewOverviewService(repos.Overview),
+		Community:                   communityuc.NewCommunityService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.User, repos.Category, repos.CommunityRule, ext.Storage, communityActionConfirmation),
 		CommunityActionConfirmation: communityActionConfirmation,
-		CommunityEvent:              communityeventuc.NewCommunityEventService(repos.CommunityEvent, repos.CommunityMember, repos.Community, repos.User, repos.Follow, ext.Storage, notification, repos.UserBlock, repos.NotificationUserMute),
-		CommunityMember:             communityuc.NewCommunityMemberService(repos.Community, repos.CommunityMember, repos.Follow, repos.UserBlock, repos.Cache, communityActionConfirmation),
-		CommunityRequest:            communityrequestuc.NewCommunityRequestService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.UserBlock, repos.Cache),
+		CommunityEvent:              communityeventuc.NewCommunityEventService(repos.CommunityEvent, repos.CommunityMember, repos.Community, repos.User, repos.Follow, ext.Storage, notification),
+		CommunityMember:             communityuc.NewCommunityMemberService(repos.Community, repos.CommunityMember),
+		CommunityRequest:            communityrequestuc.NewCommunityRequestService(repos.Community, repos.CommunityMember, repos.CommunityRequest, repos.UserBlock, notification),
 		CommunityRule:               communityruleuc.NewCommunityRuleService(repos.Community, repos.CommunityRule),
 		CommunityThreadPin:          communitythreadpinuc.NewCommunityThreadPinService(repos.CommunityThreadPin, repos.Community, repos.CommunityMember, repos.Thread),
 		CommunityPin:                communitypinuc.NewCommunityPinService(repos.CommunityPin, repos.Community, repos.CommunityMember),
-		EventPin:                    eventpinuc.NewEventPinService(repos.EventPin, repos.Event),
-		EventParticipant:            eventparticipantuc.NewEventParticipantService(repos.EventParticipant, repos.Event, repos.UserBlock),
+		EventParticipant:            eventparticipantuc.NewEventParticipantService(repos.EventParticipant, repos.Event),
 		Faculty:                     facultyuc.NewFacultyService(repos.Faculty, repos.UserFaculty),
 		FacultyLocation:             facultylocationuc.NewFacultyLocationService(repos.FacultyLocation),
 		Feedback:                    feedbackuc.NewFeedbackService(repos.Feedback),
 		FeedbackMedia:               feedbackmediauc.NewFeedbackMediaService(repos.FeedbackMedia, ext.Storage),
-		Order:                       orderuc.NewOrderService(repos.Order, repos.User, repos.PremiumSubscription, repos.Community, repos.Cache, os.Getenv("MIDTRANS_SERVER_KEY"), os.Getenv("MIDTRANS_ENV")),
-		PremiumSubscription:         premiumsubscriptionuc.NewPremiumSubscriptionService(repos.User, repos.PremiumSubscription, repos.Community, repos.Cache),
 		ChatRoom:                    chatRoom,
 		Chat:                        chat,
 		ChatMedia:                   chatmediauc.NewChatMediaService(repos.Chat, repos.ChatMedia, ext.Storage),
-		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom, repos.UserBlock),
+		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom),
 		Share:                       share,
-		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, repos.UserBlock, ext.Storage),
+		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, ext.Storage),
 		EventThreadPin:              eventthreadpinuc.NewEventThreadPinService(repos.EventThreadPin, repos.Event, repos.Thread),
 		TrendingUser:                trendinguseruc.NewTrendingUserService(repos.TrendingUser, repos.TrendingUserSnapshot, repos.Follow),
 		TrendingThread:              trendingthreaduc.NewTrendingThreadService(repos.TrendingThread),
-		TrendReport:                 trendreportuc.NewTrendReportService(repos.TrendReport, hashtag),
+		TrendReport:                 trendreportuc.NewTrendReportService(repos.TrendReport),
 	}
 }

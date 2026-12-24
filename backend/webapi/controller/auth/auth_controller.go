@@ -3,6 +3,7 @@ package authctrl
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -14,6 +15,7 @@ import (
 	facultylocationsvciface "github.com/sunibgram/domain/service/faculty_location"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	"github.com/sunibgram/webapi/middleware"
 )
 
 type AuthController struct {
@@ -54,7 +56,7 @@ func (c *AuthController) Register(ctx *fiber.Ctx) error {
 	req := authdto.RegisterRequest{
 		Name:            ctx.FormValue("name"),
 		UserName:        ctx.FormValue("username"),
-		Email:           ctx.FormValue("email"),
+		Email:           usermodel.NormalizeEmail(ctx.FormValue("email")),
 		Password:        ctx.FormValue("password"),
 		ConfirmPassword: ctx.FormValue("confirm_password"),
 		Gender:          ctx.FormValue("gender"),
@@ -113,7 +115,8 @@ func (c *AuthController) Register(ctx *fiber.Ctx) error {
 		User:              user,
 		Profile:           profile,
 		ConfirmPassword:   req.ConfirmPassword,
-		Bio:               ctx.FormValue("bio"),
+		Code:              ctx.FormValue("code"),
+		Bio:               ctrlshared.FormText(ctx, "bio"),
 		FacultyID:         facultyID,
 		FacultyLocationID: &locID,
 	}
@@ -124,11 +127,16 @@ func (c *AuthController) Register(ctx *fiber.Ctx) error {
 		input.Banner = banner
 	}
 
-	if err := c.authService.Register(ctx.Context(), input); err != nil {
+	pair, err := c.authService.Register(ctx.Context(), input)
+	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "user registered successfully"})
+	return ctx.Status(fiber.StatusCreated).JSON(authdto.LoginResponse{
+		Message:     "user registered successfully",
+		AccessToken: pair.AccessToken,
+		SID:         pair.SID,
+	})
 }
 
 func (c *AuthController) ChangePassword(ctx *fiber.Ctx) error {
@@ -146,7 +154,7 @@ func (c *AuthController) ChangePassword(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "new password and confirm password do not match"})
 	}
 
-	if err := c.authService.ChangePassword(claims.UserID, claims.Email, req.NewPassword); err != nil {
+	if err := c.authService.ChangePassword(claims.UserID, claims.Email, req.NewPassword, claims.SID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -163,7 +171,7 @@ func (c *AuthController) ForgotPassword(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "new password and confirm password do not match"})
 	}
 
-	if err := c.authService.ForgotPassword(req.Email, req.NewPassword); err != nil {
+	if err := c.authService.ForgotPassword(usermodel.NormalizeEmail(req.Email), req.Code, req.NewPassword); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -178,19 +186,43 @@ func (c *AuthController) Login(ctx *fiber.Ctx) error {
 
 	meta := authsvciface.LoginMeta{
 		UserAgent: ctx.Get("User-Agent"),
-		IP:        ctx.IP(),
+		IP:        middleware.ClientIP(ctx),
 	}
 
-	pair, err := c.authService.Login(req.Email, req.Password, meta)
+	pair, err := c.authService.Login(usermodel.NormalizeEmail(req.Email), req.Password, meta)
 	if err != nil {
-		return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+		if strings.HasPrefix(err.Error(), "try again in") {
+			return middleware.TooManyRequests(ctx, err)
+		}
+		if errors.Is(err, authsvciface.ErrWrongLogin) {
+			return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+		}
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(authdto.LoginResponse{
 		Message:     "login successful",
 		AccessToken: pair.AccessToken,
 		SID:         pair.SID,
+		Kept:        pair.Kept,
 	})
+}
+
+// DeleteAccount hides the account now. A job deletes it later.
+func (c *AuthController) DeleteAccount(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	var req authdto.DeleteAccountRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	at, err := c.authService.RequestDeletion(ctx.Context(), claims.Email, req.Password)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "account deletion started", "delete_after": at})
 }
 
 func (c *AuthController) Refresh(ctx *fiber.Ctx) error {
@@ -210,7 +242,7 @@ func (c *AuthController) Refresh(ctx *fiber.Ctx) error {
 			ctx.Set("Retry-After", "1")
 			return ctx.Status(fiber.StatusTooManyRequests).JSON(authdto.ErrorResponse{Message: err.Error()})
 		default:
-			return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
 

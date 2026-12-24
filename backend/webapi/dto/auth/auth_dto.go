@@ -18,6 +18,7 @@ type ChangePasswordRequest struct {
 
 type ForgotPasswordRequest struct {
 	Email           string `json:"email"`
+	Code            string `json:"code"`
 	NewPassword     string `json:"new_password"`
 	ConfirmPassword string `json:"confirm_password"`
 }
@@ -31,6 +32,11 @@ type LoginResponse struct {
 	Message     string `json:"message"`
 	AccessToken string `json:"access_token"`
 	SID         string `json:"sid"`
+	Kept        bool   `json:"kept,omitempty"` // this login stopped the deletion of the account
+}
+
+type DeleteAccountRequest struct {
+	Password string `json:"password"`
 }
 
 type RefreshRequest struct {

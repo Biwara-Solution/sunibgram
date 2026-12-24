@@ -5,13 +5,13 @@ import (
 	"errors"
 
 	"github.com/sunibgram/application/helper"
-	communityuc "github.com/sunibgram/application/usecase/community"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userstatmodel "github.com/sunibgram/domain/model/user_stat"
-	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
+	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	followsvciface "github.com/sunibgram/domain/service/follow"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
@@ -20,7 +20,7 @@ type FollowService struct {
 	followRepo   followrepoiface.IFollowRepository
 	userRepo     userrepoiface.IUserRepository
 	blockRepo    userblockrepoiface.IUserBlockRepository
-	cacheRepo    cacherepoiface.ICacheRepository
+	settingsRepo usersettingsrepoiface.IUserSettingsRepository
 	notification notificationsvciface.INotificationService
 }
 
@@ -28,46 +28,109 @@ func NewFollowService(
 	followRepo followrepoiface.IFollowRepository,
 	userRepo userrepoiface.IUserRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
-	cacheRepo cacherepoiface.ICacheRepository,
+	settingsRepo usersettingsrepoiface.IUserSettingsRepository,
 	notification notificationsvciface.INotificationService,
 ) followsvciface.IFollowService {
-	return &FollowService{followRepo: followRepo, userRepo: userRepo, blockRepo: blockRepo, cacheRepo: cacheRepo, notification: notification}
+	return &FollowService{followRepo: followRepo, userRepo: userRepo, blockRepo: blockRepo, settingsRepo: settingsRepo, notification: notification}
 }
 
-func (s *FollowService) Follow(followerID, followingID uint) error {
+func (s *FollowService) Follow(followerID, followingID uint) (bool, error) {
 	if _, err := s.userRepo.FindByID(followingID); err != nil {
-		return errors.New("user not found")
+		return false, errors.New("user not found")
 	}
 	// Cannot follow someone in a mutual block relationship (re-follow guard).
 	if s.blockRepo != nil {
 		blocked, err := s.blockRepo.IsBlocked(followerID, followingID)
 		if err != nil {
-			return err
+			return false, err
 		}
 		if blocked {
-			return errors.New("blocked")
+			return false, errors.New("blocked")
 		}
 	}
+	private, err := s.settingsRepo.IsUserPrivate(context.Background(), followingID)
+	if err != nil {
+		return false, err
+	}
+	if private {
+		following, err := s.followRepo.GetFollowingSet(context.Background(), followerID, []uint{followingID})
+		if err != nil {
+			return false, err
+		}
+		if following[followingID] {
+			return false, errors.New("already following")
+		}
+		isNew, err := s.followRepo.Request(followerID, followingID)
+		if err != nil {
+			return false, err
+		}
+		if isNew {
+			helper.Notify(s.notification, notificationmodel.TypeFollowRequest, followerID, followingID, followingID)
+		}
+		return true, nil
+	}
 	if err := s.followRepo.Follow(followerID, followingID); err != nil {
+		return false, err
+	}
+	helper.Notify(s.notification, notificationmodel.TypeFollow, followerID, followingID, followingID)
+	return false, nil
+}
+
+func (s *FollowService) AcceptRequest(targetID, requesterID uint) error {
+	if err := s.followRepo.AcceptRequest(targetID, requesterID); err != nil {
 		return err
 	}
-	ctx := context.Background()
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
+	helper.Notify(s.notification, notificationmodel.TypeFollowAccepted, targetID, requesterID, requesterID)
+	return nil
+}
+
+func (s *FollowService) DeclineRequest(targetID, requesterID uint) error {
+	return s.followRepo.DropRequest(requesterID, targetID)
+}
+
+func (s *FollowService) Requests(targetID uint, page, limit int) ([]usermodel.User, int64, error) {
+	page, limit = helper.NormalizePageLimit(page, limit, 20)
+	return s.followRepo.Requests(targetID, page, limit)
+}
+
+func (s *FollowService) RequestedIDs(requesterID uint) ([]uint, error) {
+	return s.followRepo.RequestedIDs(requesterID)
+}
+
+func (s *FollowService) Relations(viewerID uint, ids []uint) (map[uint]bool, map[uint]bool, error) {
+	following, err := s.followRepo.GetFollowingSet(context.Background(), viewerID, ids)
+	if err != nil {
+		return nil, nil, err
 	}
-	helper.SendInteractionNotification(s.notification, "follow", "started following you", followerID, followingID, followingID)
+	followers, err := s.followRepo.FollowersAmong(context.Background(), viewerID, ids)
+	return following, followers, err
+}
+
+// canSeeList: the people around a private account are as private as its posts.
+func (s *FollowService) canSeeList(viewerID, userID uint) error {
+	if _, err := s.userRepo.FindByID(userID); err != nil {
+		return errors.New("user not found")
+	}
+	if viewerID == userID {
+		return nil
+	}
+	private, err := s.settingsRepo.IsUserPrivate(context.Background(), userID)
+	if err != nil || !private {
+		return err
+	}
+	following, err := s.followRepo.GetFollowingSet(context.Background(), viewerID, []uint{userID})
+	if err != nil {
+		return err
+	}
+	if !following[userID] {
+		return errors.New("this account is private")
+	}
 	return nil
 }
 
 func (s *FollowService) Unfollow(followerID, followingID uint) error {
 	if err := s.followRepo.Unfollow(followerID, followingID); err != nil {
 		return err
-	}
-	ctx := context.Background()
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	if s.cacheRepo != nil {
-		_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
 	}
 	return nil
 }
@@ -77,8 +140,8 @@ func (s *FollowService) GetStat(userID uint) (*userstatmodel.UserStat, error) {
 }
 
 func (s *FollowService) GetFollowing(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error) {
-	if _, err := s.userRepo.FindByID(userID); err != nil {
-		return nil, 0, errors.New("user not found")
+	if err := s.canSeeList(viewerID, userID); err != nil {
+		return nil, 0, err
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, 20)
 	users, total, err := s.followRepo.GetFollowing(userID, page, limit)
@@ -89,8 +152,8 @@ func (s *FollowService) GetFollowing(viewerID, userID uint, page, limit int) ([]
 }
 
 func (s *FollowService) GetFollowers(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error) {
-	if _, err := s.userRepo.FindByID(userID); err != nil {
-		return nil, 0, errors.New("user not found")
+	if err := s.canSeeList(viewerID, userID); err != nil {
+		return nil, 0, err
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, 20)
 	users, total, err := s.followRepo.GetFollowers(userID, page, limit)

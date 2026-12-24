@@ -42,10 +42,6 @@ func (r *communityRuleRepository) BulkCreateWithTx(tx *gorm.DB, rules []communit
 	return tx.Create(&rules).Error
 }
 
-func (r *communityRuleRepository) DeleteByCommunityWithTx(tx *gorm.DB, communityID uint) error {
-	return tx.Where("community_id = ?", communityID).Delete(&communityrulemodel.CommunityRule{}).Error
-}
-
 func (r *communityRuleRepository) DeleteByCommunityNotInWithTx(tx *gorm.DB, communityID uint, keepIDs []uint) error {
 	q := tx.Where("community_id = ?", communityID)
 	if len(keepIDs) > 0 {

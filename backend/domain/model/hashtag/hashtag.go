@@ -10,17 +10,9 @@ import (
 )
 
 type Hashtag struct {
-	ID              uuid.UUID `gorm:"type:uuid;primaryKey"`
-	Name            string    `gorm:"type:varchar(255);uniqueIndex;not null"`
-	ThreadCount     int64     `gorm:"not null;default:0"`
-	LikeCount       int64     `gorm:"not null;default:0"`
-	RepostCount     int64     `gorm:"not null;default:0"`
-	ShareCount      int64     `gorm:"not null;default:0"`
-	WeekThreadCount int64     `gorm:"not null;default:0"`
-	WeekLikeCount   int64     `gorm:"not null;default:0"`
-	WeekRepostCount int64     `gorm:"not null;default:0"`
-	WeekShareCount  int64     `gorm:"not null;default:0"`
-	CreatedAt       time.Time `gorm:"type:timestamptz"`
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Name      string    `gorm:"type:varchar(255);not null"`
+	CreatedAt time.Time `gorm:"type:timestamptz"`
 }
 
 func (h *Hashtag) BeforeCreate(tx *gorm.DB) error {
@@ -38,7 +30,16 @@ type ThreadHashtag struct {
 	Hashtag   Hashtag            `gorm:"foreignKey:HashtagID;references:ID;constraint:OnDelete:CASCADE"`
 }
 
-type TrendingHashtag struct {
-	Name        string `json:"name"`
-	ThreadCount int64  `json:"thread_count"`
+// Topic is a hashtag that more than one person posted about. Faculty is set when more than half of
+// the posts come from it.
+type Topic struct {
+	Name    string `json:"name"`
+	Posts   int    `json:"posts"`
+	Faculty string `json:"faculty"`
+}
+
+// Topics are counted over one day, or over a week when the day is quiet.
+type Topics struct {
+	Days  int     `json:"days"`
+	Items []Topic `json:"data"`
 }

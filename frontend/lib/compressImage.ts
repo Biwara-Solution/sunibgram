@@ -48,8 +48,8 @@ export async function compressImage(
         h = Math.round(h * scale);
       }
 
-      // Already fits — no work needed
-      if (file.size <= maxBytes && img.naturalWidth === w && img.naturalHeight === h) {
+      // A JPEG is always drawn again, because the camera can write the place where it was taken into the file.
+      if (file.type !== 'image/jpeg' && file.size <= maxBytes && img.naturalWidth === w && img.naturalHeight === h) {
         resolve(file);
         return;
       }
@@ -93,11 +93,4 @@ export async function compressImage(
 
     img.src = src;
   });
-}
-
-export async function compressImages(
-  files: File[],
-  opts?: CompressOptions,
-): Promise<File[]> {
-  return Promise.all(files.map((f) => compressImage(f, opts)));
 }

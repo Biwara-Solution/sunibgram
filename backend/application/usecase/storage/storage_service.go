@@ -1,19 +1,22 @@
 package storageuc
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"mime/multipart"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
 
 	storagesvciface "github.com/sunibgram/domain/service/storage"
 )
 
-// Two-bucket S3 model. Bucket name = "media" (public, CloudFront) or "private"
+// Two-bucket model. Bucket name = "media" (public) or "private"
 // (presigned). Object key = "<prefix>/<uuid>.<ext>". Both bucket+prefix are
 // derived from upload type; bucket no longer leaks into the DB.
 type bucketPrefix struct {
@@ -48,7 +51,7 @@ func NewStorageUsecase(storage storagesvciface.IStorageService) *StorageUsecase 
 }
 
 // ResolveBucketAndPrefix returns the logical bucket name ("media" or "private")
-// and the S3 key prefix for the given upload type.
+// and the key prefix for the given upload type.
 func (s *StorageUsecase) ResolveBucketAndPrefix(uploadType string) (string, string, error) {
 	bp, ok := bucketPrefixMap[strings.ToLower(uploadType)]
 	if !ok {
@@ -58,15 +61,29 @@ func (s *StorageUsecase) ResolveBucketAndPrefix(uploadType string) (string, stri
 }
 
 func (s *StorageUsecase) Upload(ctx context.Context, prefix string, file multipart.File, header *multipart.FileHeader) (string, error) {
+	copies, err := smallCopies(prefix, file)
+	if err != nil {
+		return "", err
+	}
 	ext := filepath.Ext(header.Filename)
-	objectName := fmt.Sprintf("%s/%s%s", prefix, uuid.New().String(), ext)
+	objectName := fmt.Sprintf("%s/%s%s%s", prefix, uuid.New().String(), copiesMark(prefix, copies), ext)
 
 	contentType := header.Header.Get("Content-Type")
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}
 
-	if err := s.storage.Upload(ctx, objectName, file, header.Size, contentType); err != nil {
+	var g errgroup.Group
+	g.Go(func() error { return s.storage.Upload(ctx, objectName, file, header.Size, contentType) })
+	for width, small := range copies {
+		g.Go(func() error {
+			return s.storage.Upload(ctx, copyName(objectName, strconv.Itoa(width)), memoryFile{bytes.NewReader(small)}, int64(len(small)), "image/jpeg")
+		})
+	}
+	if err := g.Wait(); err != nil {
+		if len(copies) > 0 {
+			_ = s.Delete(context.WithoutCancel(ctx), objectName)
+		}
 		return "", err
 	}
 	return objectName, nil
@@ -77,15 +94,12 @@ func (s *StorageUsecase) GetURL(objectName string) string {
 }
 
 func (s *StorageUsecase) Delete(ctx context.Context, objectName string) error {
-	return s.storage.Delete(ctx, objectName)
-}
-
-func (s *StorageUsecase) GetAllowedTypes() []string {
-	types := make([]string, 0, len(bucketPrefixMap))
-	for k := range bucketPrefixMap {
-		types = append(types, k)
+	for _, name := range copyNames(objectName) {
+		if err := s.storage.Delete(ctx, name); err != nil {
+			return err
+		}
 	}
-	return types
+	return s.storage.Delete(ctx, objectName)
 }
 
 func (s *StorageUsecase) GeneratePresignedURL(ctx context.Context, objectName string) (string, error) {

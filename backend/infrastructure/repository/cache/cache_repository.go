@@ -6,7 +6,6 @@ import (
 
 	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type CacheRepository struct {
@@ -17,8 +16,10 @@ func NewCacheRepository(c *cache.Cache) cacherepoiface.ICacheRepository {
 	return &CacheRepository{cache: c}
 }
 
+// ClearAll keeps what is not a copy of the database: without it everyone is signed out, waiting
+// emails are lost and login limits start again.
 func (r *CacheRepository) ClearAll() error {
-	return r.cache.FlushDB(context.Background())
+	return r.cache.ClearExcept(context.Background(), "session:", "user_sessions:", "refresh:", "ratelimit:", "email:")
 }
 
 func (r *CacheRepository) Get(ctx context.Context, key string, dest any) error {
@@ -86,147 +87,4 @@ func (r *CacheRepository) InvalidateTag(ctx context.Context, tag string) error {
 
 func (r *CacheRepository) InvalidateTags(ctx context.Context, tags ...string) error {
 	return r.cache.InvalidateTags(ctx, tags...)
-}
-
-func (r *CacheRepository) InvalidateGlobalThreadFeeds(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.GlobalThreadFeedsTag())
-}
-
-func (r *CacheRepository) InvalidateViewerThreadFeeds(ctx context.Context, viewerID uint) error {
-	if viewerID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ViewerThreadFeedsTag(viewerID))
-}
-
-func (r *CacheRepository) InvalidateUserFeeds(ctx context.Context, userID uint) error {
-	if userID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.UserFeedsTag(userID))
-}
-
-func (r *CacheRepository) InvalidateUserForYouFeeds(ctx context.Context, userID uint) error {
-	if userID == 0 {
-		return nil
-	}
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, userID)
-	return nil
-}
-
-func (r *CacheRepository) InvalidateThreadChain(ctx context.Context, rootID uint) error {
-	if rootID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadChainTag(rootID))
-}
-
-func (r *CacheRepository) InvalidateThreadCommunity(ctx context.Context, communityID uint) error {
-	if communityID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadCommunityTag(communityID))
-}
-
-func (r *CacheRepository) InvalidateEventThreadsByEvent(ctx context.Context, eventID string) error {
-	if eventID == "" {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.EventThreadsByEventTag(eventID))
-}
-
-func (r *CacheRepository) InvalidateEventLists(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.EventListsTag())
-}
-
-func (r *CacheRepository) InvalidateInteractionUserList(ctx context.Context, table string, userID uint) error {
-	if table == "" || userID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.InteractionUserListTag(table, userID))
-}
-
-func (r *CacheRepository) InvalidateCommunityMembersGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityMembersGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityListsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityListsByUser(ctx context.Context, userID uint) error {
-	if userID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsByUserTag(userID))
-}
-
-func (r *CacheRepository) InvalidateCommunityMembers(ctx context.Context, communityID uint) error {
-	if communityID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityMembersTag(communityID))
-}
-
-func (r *CacheRepository) InvalidateCommunityRequests(ctx context.Context, communityID uint) error {
-	if communityID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsTag(communityID))
-}
-
-func (r *CacheRepository) InvalidateCommunityIDGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityIDGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadRootsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadRootsGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadChainGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadChainGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadCommunityGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadCommunityGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadAllCommunitiesGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadAllCommunitiesGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadMyCommunitiesGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadMyCommunitiesGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateThreadFollowingGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ThreadFollowingGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityThreadsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityThreadsGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateEventThreadsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.EventThreadsGlobalTag())
-}
-
-func (r *CacheRepository) RegisterTrendingHashtag(ctx context.Context, cacheKey string) error {
-	return r.cache.RegisterCacheKey(ctx, infrarepoShared.TrendingHashtagsTag(), cacheKey)
-}
-
-func (r *CacheRepository) InvalidateTrendingHashtags(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.TrendingHashtagsTag())
-}
-
-func (r *CacheRepository) RegisterReportsID(ctx context.Context, cacheKey string) error {
-	return r.cache.RegisterCacheKey(ctx, infrarepoShared.ReportsIDTag(), cacheKey)
-}
-
-func (r *CacheRepository) InvalidateReportsID(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.ReportsIDTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityRequestsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsGlobalTag())
 }

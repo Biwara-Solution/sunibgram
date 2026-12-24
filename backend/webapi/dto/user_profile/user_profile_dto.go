@@ -10,7 +10,6 @@ type UserProfileResponse struct {
 	Name                string                       `json:"name"`
 	Username            string                       `json:"username"`
 	Email               string                       `json:"email"`
-	IsPremium           bool                         `json:"is_premium"`
 	Gender              string                       `json:"gender"`
 	BirthdayDate        string                       `json:"birthday_date"`
 	Bio                 string                       `json:"bio"`
@@ -20,7 +19,9 @@ type UserProfileResponse struct {
 	FollowingCount      int                          `json:"following_count"`
 	IsFollowing         bool                         `json:"is_following"`
 	IsBlocked           bool                         `json:"is_blocked"`
-	IsBlockedBy         bool                         `json:"is_blocked_by"`
+	FollowsYou          bool                         `json:"follows_you"`
+	FollowedBy          []string                     `json:"followed_by"`
+	IsPrivate           bool                         `json:"is_private"`
 	IsMuted             bool                         `json:"is_muted"`
 	OnboardingCompleted bool                         `json:"onboarding_completed"`
 	Faculty             *threaddto.FeedAuthorFaculty `json:"faculty,omitempty"`

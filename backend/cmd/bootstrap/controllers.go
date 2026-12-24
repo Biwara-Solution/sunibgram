@@ -1,9 +1,8 @@
 package bootstrap
 
 import (
-	"os"
-
 	"github.com/sunibgram/infrastructure/cache"
+	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	authctrl "github.com/sunibgram/webapi/controller/auth"
 	bookmarkctrl "github.com/sunibgram/webapi/controller/bookmark"
 	bookmarkcollectionctrl "github.com/sunibgram/webapi/controller/bookmark_collection"
@@ -20,29 +19,27 @@ import (
 	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
-	eventpinctrl "github.com/sunibgram/webapi/controller/event_pin"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
 	explorectrl "github.com/sunibgram/webapi/controller/explore"
 	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
 	facultylocationctrl "github.com/sunibgram/webapi/controller/faculty_location"
 	feedbackctrl "github.com/sunibgram/webapi/controller/feedback"
 	followctrl "github.com/sunibgram/webapi/controller/follow"
-	foxchatctrl "github.com/sunibgram/webapi/controller/fox_chat"
-	foxsessionctrl "github.com/sunibgram/webapi/controller/fox_session"
 	hashtagctrl "github.com/sunibgram/webapi/controller/hashtag"
+	insightctrl "github.com/sunibgram/webapi/controller/insight"
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
-	orderctrl "github.com/sunibgram/webapi/controller/order"
-	premiumsubscriptionctrl "github.com/sunibgram/webapi/controller/premium_subscription"
+	overviewctrl "github.com/sunibgram/webapi/controller/overview"
+	ownfeedctrl "github.com/sunibgram/webapi/controller/own_feed"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
+	schemactrl "github.com/sunibgram/webapi/controller/schema"
 	sharectrl "github.com/sunibgram/webapi/controller/share"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
 	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
@@ -52,13 +49,13 @@ import (
 	usersettingsctrl "github.com/sunibgram/webapi/controller/user_settings"
 	verificationctrl "github.com/sunibgram/webapi/controller/verification"
 	violationctrl "github.com/sunibgram/webapi/controller/violation"
-	webapisocket "github.com/sunibgram/webapi/socket"
 )
 
 type Controllers struct {
 	Cache                *cachectrl.CacheController
 	Auth                 *authctrl.AuthController
 	Role                 *rolectrl.RoleController
+	Schema               *schemactrl.SchemaController
 	User                 *userctrl.UserController
 	UserSettings         *usersettingsctrl.UserSettingsController
 	UserProfile          *userprofilectrl.UserProfileController
@@ -75,14 +72,14 @@ type Controllers struct {
 	Like                 *likectrl.LikeController
 	Bookmark             *bookmarkctrl.BookmarkController
 	BookmarkCollection   *bookmarkcollectionctrl.BookmarkCollectionController
+	OwnFeed              *ownfeedctrl.OwnFeedController
+	Insight              *insightctrl.InsightController
 	ThreadPin            *threadpinctrl.ThreadPinController
 	Repost               *repostctrl.RepostController
-	ThreadSummary        *threadsummaryctrl.ThreadSummaryController
-	FoxChat              *foxchatctrl.FoxChatController
-	FoxSession           *foxsessionctrl.FoxSessionController
 	Category             *categoryctrl.CategoryController
 	Violation            *violationctrl.ViolationController
 	Report               *reportctrl.ReportController
+	Overview             *overviewctrl.OverviewController
 	Community            *communityctrl.CommunityController
 	CommunityEvent       *communityeventctrl.CommunityEventController
 	CommunityMember      *communityctrl.CommunityMemberController
@@ -91,14 +88,10 @@ type Controllers struct {
 	CommunityThreadPin   *communitythreadpinctrl.CommunityThreadPinController
 	CommunityPin         *communitypinctrl.CommunityPinController
 	CommunityThread      *communityctrl.CommunityThreadController
-	EventPin             *eventpinctrl.EventPinController
 	EventParticipant     *eventparticipantctrl.EventParticipantController
 	Faculty              *facultyctrl.FacultyController
 	FacultyLocation      *facultylocationctrl.FacultyLocationController
 	Feedback             *feedbackctrl.FeedbackController
-	Order                *orderctrl.OrderController
-	PremiumSubscription  *premiumsubscriptionctrl.PremiumSubscriptionController
-	DevSubscription      *premiumsubscriptionctrl.DevSubscriptionController
 	ChatRoom             *chatroomctrl.ChatRoomController
 	Chat                 *chatctrl.ChatController
 	Share                *sharectrl.ShareController
@@ -107,62 +100,58 @@ type Controllers struct {
 	TrendingUser         *trendinguserctrl.TrendingUserController
 	TrendingThread       *trendingthreadctrl.TrendingThreadController
 	TrendReport          *trendreportctrl.TrendReportController
-	NotificationHandler  *webapisocket.NotificationHandler
 }
 
 func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers {
+	posts := ctrlshared.Posts{Threads: svcs.Thread, Media: svcs.ThreadMedia, Profiles: svcs.UserProfile, Polls: svcs.ThreadPoll, Cache: c}
 	return &Controllers{
 		Cache:                cachectrl.NewCacheController(svcs.Cache),
 		Auth:                 authctrl.NewAuthController(svcs.Auth, svcs.Faculty, svcs.FacultyLocation),
 		Role:                 rolectrl.NewRoleController(svcs.Role),
+		Schema:               schemactrl.NewSchemaController(svcs.Schema),
 		User:                 userctrl.NewUserController(svcs.User, svcs.UserProfile),
 		UserSettings:         usersettingsctrl.NewUserSettingsController(svcs.UserSettings),
 		UserProfile:          userprofilectrl.NewUserProfileController(svcs.UserProfile, svcs.Faculty, ext.SocketHub, svcs.ChatRoom),
 		Email:                emailctrl.NewEmailController(ext.Email),
-		Verification:         verificationctrl.NewVerificationController(svcs.Verification, c),
+		Verification:         verificationctrl.NewVerificationController(svcs.Verification),
 		Follow:               followctrl.NewFollowController(svcs.Follow, svcs.UserProfile),
 		UserBlock:            userblockctrl.NewUserBlockController(svcs.UserBlock, svcs.UserProfile),
 		NotificationUserMute: notificationusermutectrl.NewNotificationUserMuteController(svcs.NotificationUserMute, svcs.UserProfile),
-		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.CommunityMember, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll),
-		Event:                eventctrl.NewEventController(svcs.Event, svcs.Thread, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.EventThreadPin),
+		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.Follow, posts),
+		Event:                eventctrl.NewEventController(svcs.Event, svcs.EventThreadPin, posts),
 		EventThreadPin:       eventthreadpinctrl.NewEventThreadPinController(svcs.EventThreadPin),
 		Hashtag:              hashtagctrl.NewHashtagController(svcs.Hashtag),
-		Explore:              explorectrl.NewExploreController(svcs.Explore, svcs.UserProfile, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.Thread, svcs.Community, svcs.ThreadPoll),
-		Like:                 likectrl.NewLikeController(svcs.Like, svcs.Bookmark, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
-		Bookmark:             bookmarkctrl.NewBookmarkController(svcs.Bookmark, svcs.Like, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
-		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, svcs.Bookmark, svcs.Like, svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.UserProfile),
+		Explore:              explorectrl.NewExploreController(svcs.Explore, svcs.UserProfile, svcs.Community, posts),
+		Like:                 likectrl.NewLikeController(svcs.Like, posts),
+		Bookmark:             bookmarkctrl.NewBookmarkController(svcs.Bookmark, posts),
+		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, posts),
+		OwnFeed:              ownfeedctrl.NewOwnFeedController(svcs.OwnFeed, svcs.UserProfile, posts),
+		Insight:              insightctrl.NewInsightController(svcs.Insight),
 		ThreadPin:            threadpinctrl.NewThreadPinController(svcs.ThreadPin),
 		Repost:               repostctrl.NewRepostController(svcs.Thread, svcs.ThreadMedia),
-		ThreadSummary:        threadsummaryctrl.NewThreadSummaryController(svcs.ThreadSummary),
-		FoxChat:              foxchatctrl.NewFoxChatController(svcs.FoxChat),
-		FoxSession:           foxsessionctrl.NewFoxSessionController(svcs.FoxSession, svcs.ThreadMedia),
 		Category:             categoryctrl.NewCategoryController(svcs.Category),
 		Violation:            violationctrl.NewViolationController(svcs.Violation),
-		Report:               reportctrl.NewReportController(svcs.Report, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.Thread, svcs.ThreadPoll, svcs.UserProfile),
-		Community:            communityctrl.NewCommunityController(svcs.Community, svcs.CommunityRule, svcs.UserProfile),
+		Report:               reportctrl.NewReportController(svcs.Report, posts),
+		Overview:             overviewctrl.NewOverviewController(svcs.Overview),
+		Community:            communityctrl.NewCommunityController(svcs.Community, svcs.CommunityRule),
 		CommunityEvent:       communityeventctrl.NewCommunityEventController(svcs.CommunityEvent),
 		CommunityMember:      communityctrl.NewCommunityMemberController(svcs.CommunityMember, svcs.UserProfile),
 		CommunityRequest:     communityrequestctrl.NewCommunityRequestController(svcs.CommunityRequest, svcs.UserProfile),
 		CommunityRule:        communityrulectrl.NewCommunityRuleController(svcs.CommunityRule),
 		CommunityThreadPin:   communitythreadpinctrl.NewCommunityThreadPinController(svcs.CommunityThreadPin),
-		CommunityPin:         communitypinctrl.NewCommunityPinController(svcs.CommunityPin, svcs.Community),
-		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.Like, svcs.Bookmark, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.CommunityThreadPin),
-		EventPin:             eventpinctrl.NewEventPinController(svcs.EventPin, svcs.Event),
-		EventParticipant:     eventparticipantctrl.NewEventParticipantController(svcs.EventParticipant, svcs.Event),
+		CommunityPin:         communitypinctrl.NewCommunityPinController(svcs.CommunityPin),
+		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.CommunityThreadPin, posts),
+		EventParticipant:     eventparticipantctrl.NewEventParticipantController(svcs.EventParticipant),
 		Faculty:              facultyctrl.NewFacultyController(svcs.Faculty),
 		FacultyLocation:      facultylocationctrl.NewFacultyLocationController(svcs.FacultyLocation),
 		Feedback:             feedbackctrl.NewFeedbackController(svcs.Feedback, svcs.FeedbackMedia, svcs.UserProfile, c),
-		Order:                orderctrl.NewOrderController(svcs.Order, os.Getenv("MIDTRANS_SERVER_KEY")),
-		PremiumSubscription:  premiumsubscriptionctrl.NewPremiumSubscriptionController(svcs.PremiumSubscription),
-		DevSubscription:      premiumsubscriptionctrl.NewDevSubscriptionController(svcs.PremiumSubscription),
 		ChatRoom:             chatroomctrl.NewChatRoomController(svcs.ChatRoom, ext.SocketHub),
-		Chat:                 chatctrl.NewChatController(svcs.Chat, svcs.ChatMedia, svcs.ChatReaction, ext.SocketHub),
+		Chat:                 chatctrl.NewChatController(svcs.Chat, svcs.ChatMedia, svcs.ChatReaction, svcs.ChatRoom, ext.SocketHub),
 		Share:                sharectrl.NewShareController(svcs.Share, ext.Storage),
 		Notification:         notificationctrl.NewNotificationController(svcs.Notification),
 		ThreadPoll:           threadpollctrl.NewThreadPollController(svcs.ThreadPoll),
 		TrendingUser:         trendinguserctrl.NewTrendingUserController(svcs.TrendingUser, svcs.UserProfile),
 		TrendingThread:       trendingthreadctrl.NewTrendingThreadController(svcs.TrendingThread, svcs.UserProfile),
 		TrendReport:          trendreportctrl.NewTrendReportController(svcs.TrendReport),
-		NotificationHandler:  webapisocket.NewNotificationHandler(ext.SocketHub, svcs.Notification),
 	}
 }

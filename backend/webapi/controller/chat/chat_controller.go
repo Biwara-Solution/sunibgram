@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -16,27 +17,24 @@ import (
 	chatsvciface "github.com/sunibgram/domain/service/chat"
 	chatmediasvciface "github.com/sunibgram/domain/service/chat_media"
 	chatreactionsvciface "github.com/sunibgram/domain/service/chat_reaction"
+	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	dtoutils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	chatdto "github.com/sunibgram/webapi/dto/chat"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 type ChatController struct {
 	chatService         chatsvciface.IChatService
 	chatMediaService    chatmediasvciface.IChatMediaService
 	chatReactionService chatreactionsvciface.IChatReactionService
+	rooms               chatroomsvciface.IChatRoomService
 	hub                 sockethubsvciface.IHub
 }
 
-func NewChatController(chatService chatsvciface.IChatService, chatMediaService chatmediasvciface.IChatMediaService, chatReactionService chatreactionsvciface.IChatReactionService, hubs ...sockethubsvciface.IHub) *ChatController {
-	var hub sockethubsvciface.IHub
-	if len(hubs) > 0 {
-		hub = hubs[0]
-	}
-	return &ChatController{chatService: chatService, chatMediaService: chatMediaService, chatReactionService: chatReactionService, hub: hub}
+func NewChatController(chatService chatsvciface.IChatService, chatMediaService chatmediasvciface.IChatMediaService, chatReactionService chatreactionsvciface.IChatReactionService, rooms chatroomsvciface.IChatRoomService, hub sockethubsvciface.IHub) *ChatController {
+	return &ChatController{chatService: chatService, chatMediaService: chatMediaService, chatReactionService: chatReactionService, rooms: rooms, hub: hub}
 }
 
 func (c *ChatController) Send(ctx *fiber.Ctx) error {
@@ -51,7 +49,7 @@ func (c *ChatController) Send(ctx *fiber.Ctx) error {
 	}
 
 	var message *string
-	if raw := strings.TrimSpace(ctx.FormValue("message")); raw != "" {
+	if raw := strings.TrimSpace(ctrlshared.FormText(ctx, "message")); raw != "" {
 		message = &raw
 	}
 
@@ -95,9 +93,10 @@ func (c *ChatController) Send(ctx *fiber.Ctx) error {
 		}
 	}
 
-	c.broadcastRoom(chat.RoomID, "message:new", c.toChatResponse(ctx.Context(), chat, media, nil))
+	sent := c.toChatResponse(ctx.Context(), chat, media, nil)
+	c.broadcastRoom(chat.RoomID, "message:new", sent)
 
-	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "chat sent successfully"})
+	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"data": sent})
 }
 
 func (c *ChatController) GetMessages(ctx *fiber.Ctx) error {
@@ -110,46 +109,25 @@ func (c *ChatController) GetMessages(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	markedIDs, err := c.chatService.MarkRead(roomID, claims.UserID)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	chats, total, err := c.chatService.GetMessages(roomID, claims.UserID, page, limit)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.chatService.GetMessages(roomID, claims.UserID, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	mediaByChat := c.loadMediaByChat(chats)
-	reactionsByChat := c.loadReactionsByChat(chats)
-	data := make([]chatdto.ChatResponse, len(chats))
-	for i := range chats {
-		data[i] = c.toChatResponse(ctx.Context(), &chats[i], mediaByChat[chats[i].ChatID], reactionsByChat[chats[i].ChatID])
+	mediaByChat := c.loadMediaByChat(page.Chats)
+	reactionsByChat := c.loadReactionsByChat(page.Chats)
+	data := make([]chatdto.ChatResponse, len(page.Chats))
+	for i := range page.Chats {
+		chat := &page.Chats[i]
+		data[i] = c.toChatResponse(ctx.Context(), chat, mediaByChat[chat.ChatID], reactionsByChat[chat.ChatID])
 	}
-
-	if len(markedIDs) > 0 {
-		marked := make(map[uint]bool, len(markedIDs))
-		for _, id := range markedIDs {
-			marked[id] = true
-		}
-		var results []chatsvciface.ChatMarkResult
-		for i := range chats {
-			if marked[chats[i].ChatID] {
-				results = append(results, chatsvciface.ChatMarkResult{
-					ChatID:   chats[i].ChatID,
-					SenderID: chats[i].SenderID,
-					Status:   "marked",
-				})
-			}
-		}
-		c.broadcastReadReceipts(roomID, claims.UserID, results)
+	meta := chatdto.MessagesMeta{ReadUpTo: page.ReadUpTo, NextCursor: page.NextCursor}
+	if page.ReadAt != nil {
+		at := dtoutils.Wrap(*page.ReadAt)
+		meta.ReadAt = &at
 	}
-
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{
-		"data": data,
-		"meta": threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
+	return ctx.JSON(chatdto.MessagesResponse{Data: data, Meta: meta})
 }
 
 func (c *ChatController) Unsend(ctx *fiber.Ctx) error {
@@ -218,32 +196,28 @@ func (c *ChatController) EditMessage(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "chat updated successfully"})
 }
 
-func (c *ChatController) MarkMessagesRead(ctx *fiber.Ctx) error {
+func (c *ChatController) MarkRead(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-
-	var req chatdto.MarkMessagesReadRequest
-	if err := ctx.BodyParser(&req); err != nil {
+	var req chatdto.MarkReadRequest
+	if err := ctx.BodyParser(&req); err != nil || req.RoomID == 0 || req.ChatID == 0 {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	if req.RoomID == 0 || len(req.ChatIDs) == 0 {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
-	}
-
-	results, err := c.chatService.MarkMessagesRead(ctx.Context(), req.RoomID, req.ChatIDs, claims.UserID)
+	readUpTo, changed, err := c.chatService.MarkRead(req.RoomID, claims.UserID, req.ChatID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	data := make([]fiber.Map, len(results))
-	for i, r := range results {
-		data[i] = fiber.Map{"chat_id": r.ChatID, "status": r.Status}
+	if changed {
+		c.broadcastRoom(req.RoomID, "message:read", fiber.Map{
+			"room_id":    req.RoomID,
+			"read_by":    claims.UserID,
+			"read_up_to": readUpTo,
+			"read_at":    dtoutils.Wrap(time.Now()),
+		})
 	}
-
-	c.broadcastReadReceipts(req.RoomID, claims.UserID, results)
-
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"results": data})
+	return ctx.SendStatus(fiber.StatusNoContent)
 }
 
 func (c *ChatController) AddReaction(ctx *fiber.Ctx) error {
@@ -310,39 +284,27 @@ func (c *ChatController) RemoveReaction(ctx *fiber.Ctx) error {
 }
 
 func (c *ChatController) broadcastRoom(roomID uint, event string, payload any) {
-	if c.hub == nil {
+	members, err := c.rooms.MemberIDs(roomID)
+	if err != nil {
+		log.Printf("live event %s not sent to room %d: %v", event, roomID, err)
 		return
 	}
-	c.hub.Broadcast(roomID, event, payload)
+	c.hub.Send(members, event, payload)
 }
 
-func (c *ChatController) broadcastReadReceipts(roomID, readBy uint, results []chatsvciface.ChatMarkResult) {
-	if c.hub == nil {
-		return
-	}
-
-	chatIDsBySender := make(map[uint][]uint)
-	for _, result := range results {
-		if result.Status != "marked" || result.SenderID == 0 {
-			continue
+// shownIDs leaves out deleted messages, so their files and reactions are never sent.
+func shownIDs(chats []chatmodel.Chat) []uint {
+	ids := make([]uint, 0, len(chats))
+	for i := range chats {
+		if chats[i].DeletedAt == nil {
+			ids = append(ids, chats[i].ChatID)
 		}
-		chatIDsBySender[result.SenderID] = append(chatIDsBySender[result.SenderID], result.ChatID)
 	}
-
-	for senderID, chatIDs := range chatIDsBySender {
-		c.hub.EmitToUser(senderID, "message:read", fiber.Map{
-			"room_id":  roomID,
-			"chat_ids": chatIDs,
-			"read_by":  readBy,
-		})
-	}
+	return ids
 }
 
 func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chatmediamodel.ChatMedia {
-	ids := make([]uint, len(chats))
-	for i := range chats {
-		ids[i] = chats[i].ChatID
-	}
+	ids := shownIDs(chats)
 	allMedia, _ := c.chatMediaService.GetByChatIDs(ids)
 	byChat := make(map[uint][]chatmediamodel.ChatMedia, len(ids))
 	for _, m := range allMedia {
@@ -352,10 +314,7 @@ func (c *ChatController) loadMediaByChat(chats []chatmodel.Chat) map[uint][]chat
 }
 
 func (c *ChatController) loadReactionsByChat(chats []chatmodel.Chat) map[uint][]chatreactionmodel.ChatReaction {
-	ids := make([]uint, len(chats))
-	for i := range chats {
-		ids[i] = chats[i].ChatID
-	}
+	ids := shownIDs(chats)
 	allReactions, _ := c.chatReactionService.GetByChatIDs(ids)
 	byChat := make(map[uint][]chatreactionmodel.ChatReaction, len(ids))
 	for _, r := range allReactions {
@@ -384,8 +343,10 @@ func (c *ChatController) toChatResponse(ctx context.Context, chat *chatmodel.Cha
 				ID:       chat.ReplyTo.SenderID,
 				Username: chat.ReplyTo.Sender.UserName,
 			},
-			Message: chat.ReplyTo.Message,
-			GifURL:  chat.ReplyTo.GifURL,
+			Deleted: chat.ReplyTo.DeletedAt != nil,
+		}
+		if !replyTo.Deleted {
+			replyTo.Message, replyTo.GifURL = chat.ReplyTo.Message, chat.ReplyTo.GifURL
 		}
 	}
 
@@ -404,7 +365,6 @@ func (c *ChatController) toChatResponse(ctx context.Context, chat *chatmodel.Cha
 		SharedThread: sharedThread,
 		Media:        c.toChatMediaResponses(ctx, media),
 		Reactions:    groupReactions(reactions),
-		IsRead:       chat.IsRead,
 		IsEdited:     chat.IsEdited,
 		EditedAt:     editedAt,
 		DeletedAt:    deletedAt,
@@ -421,14 +381,13 @@ func buildSharedThreadEmbed(chat *chatmodel.Chat) *chatdto.SharedThreadEmbed {
 	}
 	thread := chat.SharedThread
 	content := thread.Content
-	if len(content) > 280 {
-		content = content[:280] + "…"
+	if letters := []rune(content); len(letters) > 280 {
+		content = string(letters[:280]) + "…"
 	}
 	author := &chatdto.SharedThreadAuthor{
-		UserID:    thread.User.UserID,
-		Username:  thread.User.UserName,
-		Name:      thread.User.Name,
-		IsPremium: thread.User.IsPremium,
+		UserID:   thread.User.UserID,
+		Username: thread.User.UserName,
+		Name:     thread.User.Name,
 	}
 	var communityName *string
 	if thread.Community != nil && thread.Community.Name != "" {
@@ -442,6 +401,7 @@ func buildSharedThreadEmbed(chat *chatmodel.Chat) *chatdto.SharedThreadEmbed {
 		Author:        author,
 		CommunityName: communityName,
 		CreatedAt:     &createdAt,
+		IsDayPost:     thread.IsDayPost(),
 	}
 }
 
@@ -466,17 +426,18 @@ func groupReactions(reactions []chatreactionmodel.ChatReaction) []chatdto.ChatRe
 	if len(reactions) == 0 {
 		return []chatdto.ChatReactionSummary{}
 	}
-	byEmoji := make(map[string][]uint)
+	// In the order the emoji came, so the line under a message does not change on its own.
+	summaries := []chatdto.ChatReactionSummary{}
+	at := map[string]int{}
 	for _, r := range reactions {
-		byEmoji[r.Emoji] = append(byEmoji[r.Emoji], r.UserID)
-	}
-	summaries := make([]chatdto.ChatReactionSummary, 0, len(byEmoji))
-	for emoji, userIDs := range byEmoji {
-		summaries = append(summaries, chatdto.ChatReactionSummary{
-			Emoji:   emoji,
-			Count:   len(userIDs),
-			UserIDs: userIDs,
-		})
+		i, seen := at[r.Emoji]
+		if !seen {
+			i = len(summaries)
+			at[r.Emoji] = i
+			summaries = append(summaries, chatdto.ChatReactionSummary{Emoji: r.Emoji})
+		}
+		summaries[i].Count++
+		summaries[i].UserIDs = append(summaries[i].UserIDs, r.UserID)
 	}
 	return summaries
 }

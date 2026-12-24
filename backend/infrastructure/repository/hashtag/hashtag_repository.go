@@ -2,26 +2,35 @@ package hashtagrepo
 
 import (
 	"context"
-	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	hashtagmodel "github.com/sunibgram/domain/model/hashtag"
-	threadmodel "github.com/sunibgram/domain/model/thread"
 	hashtagrepoiface "github.com/sunibgram/domain/repository/hashtag"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
+)
+
+const (
+	topicsKey = "topics"
+	topicsTTL = 5 * time.Minute
+	topicsMax = 5
+	// With fewer topics than this in a day, the list covers a week.
+	topicsMin = 3
 )
 
 type hashtagRepository struct {
 	writeDB *gorm.DB
 	readDB  *gorm.DB
+	cache   *cache.Cache
+	build   singleflight.Group
 }
 
-func NewHashtagRepository(writeDB, readDB *gorm.DB) hashtagrepoiface.IHashtagRepository {
-	return &hashtagRepository{writeDB: writeDB, readDB: readDB}
+func NewHashtagRepository(writeDB, readDB *gorm.DB, c *cache.Cache) hashtagrepoiface.IHashtagRepository {
+	return &hashtagRepository{writeDB: writeDB, readDB: readDB, cache: c}
 }
 
 func (r *hashtagRepository) UpsertHashtags(ctx context.Context, names []string) (map[string]uuid.UUID, error) {
@@ -52,259 +61,67 @@ func (r *hashtagRepository) UpsertHashtags(ctx context.Context, names []string) 
 	return ids, nil
 }
 
-func (r *hashtagRepository) LinkHashtagsToThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error {
-	if len(hashtagIDs) == 0 {
-		return nil
+func (r *hashtagRepository) SetForThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error {
+	return r.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		old := tx.Where("thread_id = ?", threadID)
+		if len(hashtagIDs) > 0 {
+			old = old.Where("hashtag_id NOT IN ?", hashtagIDs)
+		}
+		if err := old.Delete(&hashtagmodel.ThreadHashtag{}).Error; err != nil || len(hashtagIDs) == 0 {
+			return err
+		}
+		links := make([]hashtagmodel.ThreadHashtag, len(hashtagIDs))
+		for i, id := range hashtagIDs {
+			links[i] = hashtagmodel.ThreadHashtag{ThreadID: threadID, HashtagID: id}
+		}
+		return tx.Clauses(clause.OnConflict{DoNothing: true}).Omit(clause.Associations).Create(&links).Error
+	})
+}
+
+// Everyone gets the same list, so only posts that everyone may see count.
+const topicsSQL = `WITH posts AS (
+	SELECT th.hashtag_id, t.user_id,
+		(SELECT f.faculty_name FROM user_faculties uf JOIN faculties f ON f.faculty_id = uf.faculty_id
+			WHERE uf.user_id = t.user_id ORDER BY f.faculty_id LIMIT 1) AS faculty
+	FROM threads t JOIN thread_hashtags th ON th.thread_id = t.thread_id
+	WHERE t.created_at > now() - make_interval(days => @days)
+		AND (t.community_id IS NULL OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = t.community_id AND c.visibility = 'PUBLIC'))
+		AND NOT EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = t.user_id AND s.is_private)
+		AND NOT EXISTS (SELECT 1 FROM threads first WHERE first.thread_id = COALESCE(t.root_id, t.thread_id) AND first.archived_at <= now())
+), topics AS (
+	SELECT hashtag_id, count(*) AS posts FROM posts GROUP BY hashtag_id
+	HAVING count(DISTINCT user_id) > 1 ORDER BY posts DESC, hashtag_id LIMIT @max
+)
+SELECT h.name, topics.posts,
+	COALESCE((SELECT p.faculty FROM posts p WHERE p.hashtag_id = topics.hashtag_id
+		GROUP BY p.faculty HAVING count(*) * 2 > topics.posts), '') AS faculty
+FROM topics JOIN hashtags h ON h.id = topics.hashtag_id
+ORDER BY topics.posts DESC, h.name`
+
+func (r *hashtagRepository) Topics(ctx context.Context) (*hashtagmodel.Topics, error) {
+	var topics hashtagmodel.Topics
+	if err := r.cache.Get(ctx, topicsKey, &topics); err == nil {
+		return &topics, nil
 	}
-	return r.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		inserted, err := insertThreadHashtagLinks(tx, threadID, hashtagIDs)
-		if err != nil {
-			return err
+	v, err, _ := r.build.Do(topicsKey, func() (any, error) {
+		// Shared by every request that waits, so it must not stop when the first one leaves.
+		ctx := context.WithoutCancel(ctx)
+		topics := &hashtagmodel.Topics{}
+		for _, days := range []int{1, 7} {
+			topics.Days, topics.Items = days, []hashtagmodel.Topic{}
+			if err := r.readDB.WithContext(ctx).Raw(topicsSQL, map[string]any{"days": days, "max": topicsMax}).
+				Scan(&topics.Items).Error; err != nil {
+				return nil, err
+			}
+			if len(topics.Items) >= topicsMin {
+				break
+			}
 		}
-		return patchHashtagThreadCounts(tx, inserted, 1)
+		_ = r.cache.Set(ctx, topicsKey, topics, topicsTTL)
+		return topics, nil
 	})
-}
-
-func (r *hashtagRepository) ReplaceHashtagsForThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error {
-	return r.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var existing []uuid.UUID
-		if err := tx.Model(&hashtagmodel.ThreadHashtag{}).
-			Where("thread_id = ?", threadID).
-			Pluck("hashtag_id", &existing).Error; err != nil {
-			return err
-		}
-
-		existingSet := uuidSet(existing)
-		nextSet := uuidSet(hashtagIDs)
-		toRemove := make([]uuid.UUID, 0)
-		for _, id := range existing {
-			if _, ok := nextSet[id]; !ok {
-				toRemove = append(toRemove, id)
-			}
-		}
-		toAdd := make([]uuid.UUID, 0)
-		for _, id := range hashtagIDs {
-			if _, ok := existingSet[id]; !ok {
-				toAdd = append(toAdd, id)
-			}
-		}
-
-		if len(toRemove) > 0 {
-			if err := tx.Where("thread_id = ? AND hashtag_id IN ?", threadID, toRemove).Delete(&hashtagmodel.ThreadHashtag{}).Error; err != nil {
-				return err
-			}
-			if err := patchHashtagThreadCounts(tx, toRemove, -1); err != nil {
-				return err
-			}
-		}
-		inserted, err := insertThreadHashtagLinks(tx, threadID, toAdd)
-		if err != nil {
-			return err
-		}
-		return patchHashtagThreadCounts(tx, inserted, 1)
-	})
-}
-
-func (r *hashtagRepository) UnlinkHashtagsFromThread(ctx context.Context, threadID uint) error {
-	return r.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var existing []uuid.UUID
-		if err := tx.Model(&hashtagmodel.ThreadHashtag{}).
-			Where("thread_id = ?", threadID).
-			Pluck("hashtag_id", &existing).Error; err != nil {
-			return err
-		}
-		if len(existing) == 0 {
-			return nil
-		}
-		if err := tx.Where("thread_id = ?", threadID).Delete(&hashtagmodel.ThreadHashtag{}).Error; err != nil {
-			return err
-		}
-		return patchHashtagThreadCounts(tx, existing, -1)
-	})
-}
-
-func (r *hashtagRepository) GetTrending(ctx context.Context, limit int, excludeReporterID uint) ([]hashtagmodel.TrendingHashtag, error) {
-	var rows []hashtagmodel.Hashtag
-	q := r.readDB.WithContext(ctx).
-		Where("week_thread_count > 0 OR week_like_count > 0 OR week_repost_count > 0 OR week_share_count > 0")
-	if excludeReporterID != 0 {
-		q = q.Where("id NOT IN (?)",
-			r.readDB.Table("trend_reports").Select("hashtag_id").Where("reporter_id = ?", excludeReporterID),
-		)
-	}
-	if err := q.
-		Order("(week_thread_count * 3 + week_like_count + week_repost_count * 2 + week_share_count * 3) DESC, thread_count DESC, name ASC").
-		Limit(limit).Find(&rows).Error; err != nil {
+	if err != nil {
 		return nil, err
 	}
-
-	result := make([]hashtagmodel.TrendingHashtag, len(rows))
-	for i, row := range rows {
-		result[i] = hashtagmodel.TrendingHashtag{
-			Name:        row.Name,
-			ThreadCount: row.ThreadCount,
-		}
-	}
-	return result, nil
-}
-
-func (r *hashtagRepository) PatchHashtagCounterByThreadID(ctx context.Context, threadID uint, column string, delta int) error {
-	if delta == 0 {
-		return nil
-	}
-
-	var hashtagIDs []uuid.UUID
-	if err := r.readDB.WithContext(ctx).Model(&hashtagmodel.ThreadHashtag{}).
-		Where("thread_id = ?", threadID).
-		Pluck("hashtag_id", &hashtagIDs).Error; err != nil {
-		return err
-	}
-	if len(hashtagIDs) == 0 {
-		var thread threadmodel.Thread
-		if err := r.readDB.WithContext(ctx).Select("root_id", "parent_id", "original_thread_id").Where("thread_id = ?", threadID).First(&thread).Error; err != nil {
-			return err
-		}
-		if thread.RootID != nil {
-			threadID = *thread.RootID
-		} else if thread.ParentID != nil {
-			threadID = *thread.ParentID
-		} else if thread.OriginalThreadID != nil {
-			threadID = *thread.OriginalThreadID
-		} else {
-			return nil
-		}
-		if err := r.readDB.WithContext(ctx).Model(&hashtagmodel.ThreadHashtag{}).
-			Where("thread_id = ?", threadID).
-			Pluck("hashtag_id", &hashtagIDs).Error; err != nil {
-			return err
-		}
-		if len(hashtagIDs) == 0 {
-			return nil
-		}
-	}
-
-	updates := map[string]any{
-		column: gorm.Expr("GREATEST("+column+" + ?, 0)", delta),
-	}
-	switch column {
-	case "thread_count":
-		updates["week_thread_count"] = gorm.Expr("GREATEST(week_thread_count + ?, 0)", delta)
-	case "like_count":
-		updates["week_like_count"] = gorm.Expr("GREATEST(week_like_count + ?, 0)", delta)
-	case "repost_count":
-		updates["week_repost_count"] = gorm.Expr("GREATEST(week_repost_count + ?, 0)", delta)
-	case "share_count":
-		updates["week_share_count"] = gorm.Expr("GREATEST(week_share_count + ?, 0)", delta)
-	case "week_thread_count", "week_like_count", "week_repost_count", "week_share_count":
-	default:
-		return nil
-	}
-
-	return r.writeDB.WithContext(ctx).Model(&hashtagmodel.Hashtag{}).
-		Where("id IN ?", hashtagIDs).
-		UpdateColumns(updates).Error
-}
-
-func insertThreadHashtagLinks(tx *gorm.DB, threadID uint, hashtagIDs []uuid.UUID) ([]uuid.UUID, error) {
-	if len(hashtagIDs) == 0 {
-		return nil, nil
-	}
-
-	var query strings.Builder
-	query.WriteString("INSERT INTO thread_hashtags (thread_id, hashtag_id, created_at) VALUES ")
-	args := make([]any, 0, len(hashtagIDs)*2)
-	for i, hashtagID := range hashtagIDs {
-		if i > 0 {
-			query.WriteString(",")
-		}
-		query.WriteString("(?, ?, NOW())")
-		args = append(args, threadID, hashtagID)
-	}
-	query.WriteString(" ON CONFLICT DO NOTHING RETURNING hashtag_id")
-
-	inserted := make([]uuid.UUID, 0, len(hashtagIDs))
-	if err := tx.Raw(query.String(), args...).Scan(&inserted).Error; err != nil {
-		return nil, err
-	}
-	return inserted, nil
-}
-
-func patchHashtagThreadCounts(tx *gorm.DB, hashtagIDs []uuid.UUID, delta int) error {
-	if len(hashtagIDs) == 0 {
-		return nil
-	}
-	return tx.Model(&hashtagmodel.Hashtag{}).
-		Where("id IN ?", hashtagIDs).
-		UpdateColumns(map[string]any{
-			"thread_count":      gorm.Expr("GREATEST(thread_count + ?, 0)", delta),
-			"week_thread_count": gorm.Expr("GREATEST(week_thread_count + ?, 0)", delta),
-		}).Error
-}
-
-func patchHashtagCounters(db *gorm.DB, c *cache.Cache, hashtagIDs []uuid.UUID, column string, delta int) {
-	if len(hashtagIDs) == 0 || delta == 0 {
-		return
-	}
-	updates := map[string]any{
-		column: gorm.Expr("GREATEST("+column+" + ?, 0)", delta),
-	}
-	switch column {
-	case "thread_count":
-		updates["week_thread_count"] = gorm.Expr("GREATEST(week_thread_count + ?, 0)", delta)
-	case "like_count":
-		updates["week_like_count"] = gorm.Expr("GREATEST(week_like_count + ?, 0)", delta)
-	case "repost_count":
-		updates["week_repost_count"] = gorm.Expr("GREATEST(week_repost_count + ?, 0)", delta)
-	case "share_count":
-		updates["week_share_count"] = gorm.Expr("GREATEST(week_share_count + ?, 0)", delta)
-	default:
-		return
-	}
-	db.Model(&hashtagmodel.Hashtag{}).
-		Where("id IN ?", hashtagIDs).
-		UpdateColumns(updates)
-	if c != nil {
-		_ = c.InvalidateTag(context.Background(), infrarepoShared.TrendingHashtagsTag())
-	}
-}
-
-func PatchHashtagCounterByThreadID(db *gorm.DB, c *cache.Cache, threadID uint, column string, delta int) {
-	var hashtagIDs []uuid.UUID
-	if err := db.Model(&hashtagmodel.ThreadHashtag{}).
-		Where("thread_id = ?", threadID).
-		Pluck("hashtag_id", &hashtagIDs).Error; err != nil {
-		return
-	}
-	if len(hashtagIDs) == 0 {
-		var thread threadmodel.Thread
-		if err := db.Select("root_id", "parent_id", "original_thread_id").Where("thread_id = ?", threadID).First(&thread).Error; err != nil {
-			return
-		}
-		if thread.RootID != nil {
-			threadID = *thread.RootID
-		} else if thread.ParentID != nil {
-			threadID = *thread.ParentID
-		} else if thread.OriginalThreadID != nil {
-			threadID = *thread.OriginalThreadID
-		} else {
-			return
-		}
-		if err := db.Model(&hashtagmodel.ThreadHashtag{}).
-			Where("thread_id = ?", threadID).
-			Pluck("hashtag_id", &hashtagIDs).Error; err != nil {
-			return
-		}
-		if len(hashtagIDs) == 0 {
-			return
-		}
-	}
-	patchHashtagCounters(db, c, hashtagIDs, column, delta)
-}
-
-func uuidSet(ids []uuid.UUID) map[uuid.UUID]struct{} {
-	set := make(map[uuid.UUID]struct{}, len(ids))
-	for _, id := range ids {
-		set[id] = struct{}{}
-	}
-	return set
+	return v.(*hashtagmodel.Topics), nil
 }

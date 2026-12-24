@@ -3,18 +3,19 @@ package communityrequestuc
 import (
 	"context"
 	"errors"
+	"log"
 
 	"github.com/sunibgram/application/helper"
-	communityuc "github.com/sunibgram/application/usecase/community"
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	communityrequestmodel "github.com/sunibgram/domain/model/community_request"
-	cacherepoiface "github.com/sunibgram/domain/repository/cache"
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	communityrequestrepoiface "github.com/sunibgram/domain/repository/community_request"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	communityrequestsvciface "github.com/sunibgram/domain/service/community_request"
+	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
 type CommunityRequestService struct {
@@ -22,7 +23,7 @@ type CommunityRequestService struct {
 	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
 	requestRepo   communityrequestrepoiface.ICommunityRequestRepository
 	blockRepo     userblockrepoiface.IUserBlockRepository
-	cacheRepo     cacherepoiface.ICacheRepository
+	notification  notificationsvciface.INotificationService
 }
 
 func NewCommunityRequestService(
@@ -30,14 +31,14 @@ func NewCommunityRequestService(
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	requestRepo communityrequestrepoiface.ICommunityRequestRepository,
 	blockRepo userblockrepoiface.IUserBlockRepository,
-	cacheRepo cacherepoiface.ICacheRepository,
+	notification notificationsvciface.INotificationService,
 ) communityrequestsvciface.ICommunityRequestService {
 	return &CommunityRequestService{
 		communityRepo: communityRepo,
 		memberRepo:    memberRepo,
 		requestRepo:   requestRepo,
 		blockRepo:     blockRepo,
-		cacheRepo:     cacheRepo,
+		notification:  notification,
 	}
 }
 
@@ -45,9 +46,6 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 	community, err := s.communityRepo.FindByID(communityID)
 	if err != nil {
 		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
 	}
 	// Cannot request to join a community owned by a blocked user (mutual hide).
 	if s.blockRepo != nil && userID != community.UserID {
@@ -65,102 +63,71 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 	if _, err := s.memberRepo.FindMember(communityID, userID); err == nil {
 		return errors.New("already a member")
 	}
-	if existing, err := s.requestRepo.FindRequest(communityID, userID); err == nil {
-		switch existing.Status {
-		case communityrequestmodel.CommunityRequestStatusPending:
-			return errors.New("request already pending")
-		case communityrequestmodel.CommunityRequestStatusApproved:
-			return errors.New("already a member")
-		case communityrequestmodel.CommunityRequestStatusDeclined:
-			return s.requestRepo.UpdateStatus(communityID, userID, communityrequestmodel.CommunityRequestStatusPending)
-		}
+	if banned, err := s.memberRepo.IsBanned(communityID, userID); err != nil {
+		return err
+	} else if banned {
+		return errors.New(communitymembermodel.BannedMessage)
 	}
-	req := &communityrequestmodel.CommunityRequest{
-		CommunityID: communityID,
-		UserID:      userID,
-		Status:      communityrequestmodel.CommunityRequestStatusPending,
+	if err := s.requestRepo.Ask(communityID, userID); err != nil {
+		return err
 	}
-	return s.requestRepo.Save(req)
+	s.tellAdmins(communityID, userID)
+	return nil
+}
+
+func (s *CommunityRequestService) tellAdmins(communityID, userID uint) {
+	ids, err := s.memberRepo.AdminIDs(communityID)
+	if err != nil {
+		log.Printf("join request without a notice: %v", err)
+		return
+	}
+	helper.Notify(s.notification, notificationmodel.TypeCommunityRequest, userID, communityID, ids...)
 }
 
 func (s *CommunityRequestService) Cancel(ctx context.Context, communityID, userID uint) error {
-	req, err := s.requestRepo.FindRequest(communityID, userID)
-	if err != nil {
-		return errors.New("request not found")
-	}
-	if req.Status != communityrequestmodel.CommunityRequestStatusPending {
-		return errors.New("request is not pending")
-	}
-	return s.requestRepo.Delete(communityID, userID)
+	return s.requestRepo.Cancel(communityID, userID)
 }
 
 func (s *CommunityRequestService) Approve(ctx context.Context, communityID, adminUserID, targetUserID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
-		return errors.New("community not found")
-	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
-	adminMember, err := s.memberRepo.FindMember(communityID, adminUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(adminMember.Role) {
-		return errors.New("forbidden")
-	}
-	req, err := s.requestRepo.FindRequest(communityID, targetUserID)
-	if err != nil {
-		return errors.New("join request does not exist")
-	}
-	if req.Status != communityrequestmodel.CommunityRequestStatusPending {
-		return errors.New("join request is already " + string(req.Status))
-	}
-	if err := s.requestRepo.UpdateStatus(communityID, targetUserID, communityrequestmodel.CommunityRequestStatusApproved); err != nil {
+	if err := s.requireAdmin(communityID, adminUserID); err != nil {
 		return err
 	}
-	member := &communitymembermodel.CommunityMember{
+	pending, err := s.requestRepo.IsPending(communityID, targetUserID)
+	if err != nil {
+		return err
+	}
+	if !pending {
+		return errors.New("request not found")
+	}
+	if err := s.memberRepo.Save(&communitymembermodel.CommunityMember{
 		CommunityID: communityID,
 		UserID:      targetUserID,
 		Role:        communitymembermodel.CommunityMemberRoleMember,
-	}
-	if err := s.memberRepo.Save(member); err != nil {
+	}); err != nil {
 		return err
 	}
-	communityuc.InvalidateDiscoverCommunitiesCache(ctx, s.cacheRepo)
-	if err := s.memberRepo.UpdateMemberCount(communityID, 1); err != nil {
-		return err
-	}
+	helper.Notify(s.notification, notificationmodel.TypeCommunityAccepted, adminUserID, communityID, targetUserID)
 	return nil
 }
 
 func (s *CommunityRequestService) Decline(ctx context.Context, communityID, adminUserID, targetUserID uint) error {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil {
-		return errors.New("community not found")
+	if err := s.requireAdmin(communityID, adminUserID); err != nil {
+		return err
 	}
-	if !community.IsWritable() {
-		return errors.New("community is inactive")
-	}
-	adminMember, err := s.memberRepo.FindMember(communityID, adminUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(adminMember.Role) {
-		return errors.New("forbidden")
-	}
-	req, err := s.requestRepo.FindRequest(communityID, targetUserID)
-	if err != nil {
-		return errors.New("join request does not exist")
-	}
-	if req.Status != communityrequestmodel.CommunityRequestStatusPending {
-		return errors.New("join request is already " + string(req.Status))
-	}
-	return s.requestRepo.UpdateStatus(communityID, targetUserID, communityrequestmodel.CommunityRequestStatusDeclined)
+	return s.requestRepo.Decline(communityID, targetUserID)
 }
 
-func (s *CommunityRequestService) GetPending(ctx context.Context, communityID, adminUserID uint, page, limit int) ([]communityrequestmodel.CommunityRequest, int64, error) {
-	if _, err := s.communityRepo.FindByID(communityID); err != nil {
-		return nil, 0, errors.New("community not found")
+func (s *CommunityRequestService) GetPending(ctx context.Context, communityID, adminUserID uint) ([]communityrequestmodel.PendingRequest, error) {
+	if err := s.requireAdmin(communityID, adminUserID); err != nil {
+		return nil, err
 	}
-	adminMember, err := s.memberRepo.FindMember(communityID, adminUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(adminMember.Role) {
-		return nil, 0, errors.New("forbidden")
+	return s.requestRepo.FindPending(ctx, communityID)
+}
+
+func (s *CommunityRequestService) requireAdmin(communityID, userID uint) error {
+	member, err := s.memberRepo.FindMember(communityID, userID)
+	if err != nil || !member.IsAdmin() {
+		return errors.New("forbidden")
 	}
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.requestRepo.FindPending(communityID, page, limit)
+	return nil
 }

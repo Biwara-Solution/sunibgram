@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { UserStatsPanel } from './UserStatsPanel';
 import type { TrendingUser } from '@/lib/services/trendingUsers';
 
@@ -33,7 +33,6 @@ export function UserStatsModal({ user, rank, onClose }: UserStatsModalProps) {
         alignItems: 'center',
         justifyContent: 'center',
         background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
         animation: 'modal-backdrop-in 0.18s ease',
         padding: 16,
       }}
@@ -57,8 +56,8 @@ export function UserStatsModal({ user, rank, onClose }: UserStatsModalProps) {
             top: 12,
             right: 12,
             zIndex: 1,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
             borderRadius: '50%',
             width: 32,
             height: 32,
@@ -69,7 +68,7 @@ export function UserStatsModal({ user, rank, onClose }: UserStatsModalProps) {
             color: 'var(--text)',
           }}
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} />
         </button>
         <UserStatsPanel user={user} rank={rank} />
       </div>

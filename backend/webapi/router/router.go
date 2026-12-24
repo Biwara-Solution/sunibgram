@@ -20,29 +20,27 @@ import (
 	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
-	eventpinctrl "github.com/sunibgram/webapi/controller/event_pin"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
 	explorectrl "github.com/sunibgram/webapi/controller/explore"
 	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
 	facultylocationctrl "github.com/sunibgram/webapi/controller/faculty_location"
 	feedbackctrl "github.com/sunibgram/webapi/controller/feedback"
 	followctrl "github.com/sunibgram/webapi/controller/follow"
-	foxchatctrl "github.com/sunibgram/webapi/controller/fox_chat"
-	foxsessionctrl "github.com/sunibgram/webapi/controller/fox_session"
 	hashtagctrl "github.com/sunibgram/webapi/controller/hashtag"
+	insightctrl "github.com/sunibgram/webapi/controller/insight"
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
-	orderctrl "github.com/sunibgram/webapi/controller/order"
-	premiumsubscriptionctrl "github.com/sunibgram/webapi/controller/premium_subscription"
+	overviewctrl "github.com/sunibgram/webapi/controller/overview"
+	ownfeedctrl "github.com/sunibgram/webapi/controller/own_feed"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
+	schemactrl "github.com/sunibgram/webapi/controller/schema"
 	sharectrl "github.com/sunibgram/webapi/controller/share"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
-	threadsummaryctrl "github.com/sunibgram/webapi/controller/thread_summary"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
 	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
@@ -60,19 +58,16 @@ import (
 	chatroute "github.com/sunibgram/webapi/router/chat"
 	communityroute "github.com/sunibgram/webapi/router/community"
 	communityeventroute "github.com/sunibgram/webapi/router/community_event"
-	devroute "github.com/sunibgram/webapi/router/dev"
 	emailroute "github.com/sunibgram/webapi/router/email"
 	eventroute "github.com/sunibgram/webapi/router/event"
 	exploreroute "github.com/sunibgram/webapi/router/explore"
 	facultyroute "github.com/sunibgram/webapi/router/faculty"
 	facultylocationroute "github.com/sunibgram/webapi/router/faculty_location"
 	feedbackroute "github.com/sunibgram/webapi/router/feedback"
-	foxchatroute "github.com/sunibgram/webapi/router/fox_chat"
-	foxsessionroute "github.com/sunibgram/webapi/router/fox_session"
 	hashtagroute "github.com/sunibgram/webapi/router/hashtag"
+	insightroute "github.com/sunibgram/webapi/router/insight"
 	notificationroute "github.com/sunibgram/webapi/router/notification"
-	orderroute "github.com/sunibgram/webapi/router/order"
-	premiumsubscriptionroute "github.com/sunibgram/webapi/router/premium_subscription"
+	ownfeedroute "github.com/sunibgram/webapi/router/own_feed"
 	reportroute "github.com/sunibgram/webapi/router/report"
 	shareroute "github.com/sunibgram/webapi/router/share"
 	threadroute "github.com/sunibgram/webapi/router/thread"
@@ -102,11 +97,10 @@ func Register(
 	likeCtrl *likectrl.LikeController,
 	bookmarkCtrl *bookmarkctrl.BookmarkController,
 	bookmarkCollectionCtrl *bookmarkcollectionctrl.BookmarkCollectionController,
+	ownFeedCtrl *ownfeedctrl.OwnFeedController,
+	insightCtrl *insightctrl.InsightController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	summaryCtrl *threadsummaryctrl.ThreadSummaryController,
-	foxChatCtrl *foxchatctrl.FoxChatController,
-	foxSessionCtrl *foxsessionctrl.FoxSessionController,
 	emailCtrl *emailctrl.EmailController,
 	verificationCtrl *verificationctrl.VerificationController,
 	followCtrl *followctrl.FollowController,
@@ -120,7 +114,6 @@ func Register(
 	communityRuleCtrl *communityrulectrl.CommunityRuleController,
 	communityThreadPinCtrl *communitythreadpinctrl.CommunityThreadPinController,
 	communityPinCtrl *communitypinctrl.CommunityPinController,
-	eventPinCtrl *eventpinctrl.EventPinController,
 	eventParticipantCtrl *eventparticipantctrl.EventParticipantController,
 	eventThreadPinCtrl *eventthreadpinctrl.EventThreadPinController,
 	categoryCtrl *categoryctrl.CategoryController,
@@ -129,9 +122,6 @@ func Register(
 	facultyCtrl *facultyctrl.FacultyController,
 	facultyLocationCtrl *facultylocationctrl.FacultyLocationController,
 	feedbackCtrl *feedbackctrl.FeedbackController,
-	orderCtrl *orderctrl.OrderController,
-	premiumSubscriptionCtrl *premiumsubscriptionctrl.PremiumSubscriptionController,
-	devSubscriptionCtrl *premiumsubscriptionctrl.DevSubscriptionController,
 	chatRoomCtrl *chatroomctrl.ChatRoomController,
 	chatCtrl *chatctrl.ChatController,
 	shareCtrl *sharectrl.ShareController,
@@ -140,6 +130,8 @@ func Register(
 	trendingUserCtrl *trendinguserctrl.TrendingUserController,
 	trendingThreadCtrl *trendingthreadctrl.TrendingThreadController,
 	trendReportCtrl *trendreportctrl.TrendReportController,
+	schemaCtrl *schemactrl.SchemaController,
+	overviewCtrl *overviewctrl.OverviewController,
 	c *cache.Cache,
 ) {
 	api := app.Group("/api")
@@ -151,14 +143,14 @@ func Register(
 	userprofileroute.RegisterProfileRoutes(api, profileCtrl, auth)
 	exploreroute.RegisterExploreRoutes(api, exploreCtrl, auth)
 	hashtagroute.RegisterHashtagRoutes(api, hashtagCtrl, auth)
-	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, summaryCtrl, auth)
-	foxchatroute.RegisterFoxChatRoutes(api, foxChatCtrl, auth)
-	foxsessionroute.RegisterFoxSessionRoutes(api, foxSessionCtrl, auth)
+	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, auth)
 	bookmarkcollectionroute.RegisterBookmarkCollectionRoutes(api, bookmarkCollectionCtrl, auth)
-	eventroute.RegisterEventRoutes(api, eventCtrl, eventPinCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
+	ownfeedroute.RegisterOwnFeedRoutes(api, ownFeedCtrl, auth)
+	insightroute.RegisterInsightRoutes(api, insightCtrl, auth)
+	eventroute.RegisterEventRoutes(api, eventCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
 	emailroute.RegisterEmailRoutes(api, emailCtrl, auth)
 	userroute.RegisterUserRoutes(api, followCtrl, exploreCtrl, userBlockCtrl, muteCtrl, userCtrl, auth)
-	adminroute.RegisterAdminRoutes(api, roleCtrl, userCtrl, cacheCtrl)
+	adminroute.RegisterAdminRoutes(api, roleCtrl, userCtrl, cacheCtrl, schemaCtrl, overviewCtrl, categoryCtrl, facultyCtrl)
 	communityroute.RegisterCommunityRoutes(api, communityCtrl, communityMemberCtrl, communityRequestCtrl, communityThreadCtrl, communityRuleCtrl, communityThreadPinCtrl, communityPinCtrl, auth)
 	communityeventroute.RegisterCommunityEventRoutes(api, communityEventCtrl, auth)
 	categoryroute.RegisterCategoryRoutes(api, categoryCtrl)
@@ -167,9 +159,6 @@ func Register(
 	facultyroute.RegisterFacultyRoutes(api, facultyCtrl, profileCtrl, auth)
 	facultylocationroute.RegisterFacultyLocationRoutes(api, facultyLocationCtrl)
 	feedbackroute.RegisterFeedbackRoutes(api, feedbackCtrl, auth)
-	orderroute.RegisterOrderRoutes(api, orderCtrl, auth, c)
-	premiumsubscriptionroute.RegisterPremiumSubscriptionRoutes(api, premiumSubscriptionCtrl, auth)
-	devroute.RegisterDevRoutes(api, devSubscriptionCtrl, auth)
 	chatroute.RegisterChatRoutes(api, chatRoomCtrl, chatCtrl, auth)
 	shareroute.RegisterShareRoutes(api, shareCtrl, auth)
 	notificationroute.RegisterNotificationRoutes(api, notificationCtrl, auth)

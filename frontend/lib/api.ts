@@ -1,34 +1,60 @@
+import { renewSession } from '@/lib/auth/session';
+import { useAuthStore } from '@/stores/authStore';
+
+export class ApiError extends Error {
+  // 0 means the server was not reached.
+  constructor(message: string, readonly status: number, readonly body?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function send(url: string, options: RequestInit, token?: string): Promise<Response> {
+  const headers = new Headers(options.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
+  try {
+    return await fetch(url, { ...options, headers });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new ApiError("Couldn't connect. Check your internet.", 0);
+  }
+}
+
 async function request<T>(
   path: string,
   options: RequestInit & { token?: string } = {}
 ): Promise<T> {
   const { token, ...fetchOptions } = options;
+  if (token !== undefined && !token) {
+    throw new ApiError('Log in to continue.', 401);
+  }
   const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const url = `${baseUrl}${normalizedPath}`;
+  const url = `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
 
-  const headers: Record<string, string> = {};
+  // A component may still hold the token from before the last renewal.
+  const current = token && (useAuthStore.getState().token ?? token);
+  let res = await send(url, fetchOptions, current);
 
- 
-  if (token !== undefined) {
-    if (typeof token !== 'string' || token.length === 0) {
-      throw new Error('Authentication token is required for this request.');
+  if (res.status === 401 && current) {
+    const latest = useAuthStore.getState().token;
+    if (latest && latest !== current) {
+      res = await send(url, fetchOptions, latest);
+    } else {
+      const renewed = await renewSession();
+      if (renewed.status === 'ok') {
+        res = await send(url, fetchOptions, renewed.accessToken);
+      } else if (renewed.status === 'transient') {
+        throw new ApiError("Couldn't connect. Check your internet.", 0);
+      }
     }
-    headers['Authorization'] = `Bearer ${token}`;
   }
-
-  if (!(fetchOptions.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
-  }
-
-  const res = await fetch(url, {
-    ...fetchOptions,
-    headers: { ...headers, ...(fetchOptions.headers as Record<string, string> | undefined) },
-  });
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error((error as { message?: string }).message ?? 'Request failed');
+    const error = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiError(error?.message ?? 'Request failed', res.status, error);
   }
 
   if (res.status === 204) {
@@ -42,9 +68,10 @@ export const api = {
   get: <T>(path: string, token?: string) =>
     request<T>(path, { method: 'GET', token }),
 
-  post: <T>(path: string, body?: unknown, token?: string) =>
+  post: <T>(path: string, body?: unknown, token?: string, keepalive?: boolean) =>
     request<T>(path, {
       method: 'POST',
+      keepalive,
       body: body instanceof FormData ? body : JSON.stringify(body),
       token,
     }),
@@ -52,7 +79,7 @@ export const api = {
   put: <T>(path: string, body?: unknown, token?: string) =>
     request<T>(path, {
       method: 'PUT',
-      body: JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
       token,
     }),
 
@@ -63,12 +90,6 @@ export const api = {
       token,
     }),
 
-  delete: <T>(path: string, token?: string) =>
-    request<T>(path, { method: 'DELETE', token }),
+  delete: <T>(path: string, token?: string, body?: unknown) =>
+    request<T>(path, { method: 'DELETE', body: JSON.stringify(body), token }),
 };
-
-export const isInactiveCommunityError = (err: unknown): boolean =>
-  err instanceof Error && err.message.toLowerCase().includes('community is inactive');
-
-export const INACTIVE_COMMUNITY_TOAST =
-  'Please resubscribe your premium to perform this action.';

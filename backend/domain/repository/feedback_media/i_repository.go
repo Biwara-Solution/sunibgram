@@ -8,7 +8,5 @@ import (
 
 type IFeedbackMediaRepository interface {
 	SaveAll(media []feedbackmediamodel.FeedbackMedia) error
-	FindByFeedbackID(feedbackID uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error)
 	FindByFeedbackIDs(feedbackIDs []uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error)
-	DeleteByFeedbackID(feedbackID uuid.UUID) error
 }

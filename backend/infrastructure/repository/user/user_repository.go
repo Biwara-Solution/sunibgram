@@ -2,6 +2,7 @@ package userrepo
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,14 +13,12 @@ import (
 	"gorm.io/gorm"
 
 	exploremodel "github.com/sunibgram/domain/model/explore"
-	facultymodel "github.com/sunibgram/domain/model/faculty"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
-	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
+	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
 )
 
 type UserRepository struct {
@@ -45,6 +44,8 @@ func NewUserRepository(writeDB *gorm.DB, readDB *gorm.DB, c ...*cache.Cache) use
 	return &UserRepository{writeDB: writeDB, readDB: readDB, cache: redisCache, ttl: cache.DefaultTTL}
 }
 
+// FindByID does not find someone who asked to delete their account. Neither do FindByIDs and
+// FindByUserName. FindByEmail does, because signing in keeps the account.
 func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 	ctx := context.Background()
 	var user usermodel.User
@@ -54,7 +55,7 @@ func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 			return &user, nil
 		}
 	}
-	if err := r.readDB.Preload("Role").First(&user, id).Error; err != nil {
+	if err := r.readDB.Preload("Role").Where("delete_after IS NULL").First(&user, id).Error; err != nil {
 		return nil, err
 	}
 	if r.cache != nil {
@@ -68,7 +69,7 @@ func (r *UserRepository) FindByIDs(ids []uint) ([]usermodel.User, error) {
 		return []usermodel.User{}, nil
 	}
 	var users []usermodel.User
-	err := r.readDB.Preload("Role").Where("user_id IN ?", ids).Find(&users).Error
+	err := r.readDB.Preload("Role").Where("user_id IN ? AND delete_after IS NULL", ids).Find(&users).Error
 	return users, err
 }
 
@@ -76,23 +77,6 @@ func (r *UserRepository) Save(user *usermodel.User) error {
 	if err := r.writeDB.Create(user).Error; err != nil {
 		return err
 	}
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
-	return nil
-}
-
-func (r *UserRepository) SaveWithProfile(user *usermodel.User, profile *userprofilemodel.UserProfile) error {
-	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(user).Error; err != nil {
-			return err
-		}
-		profile.UserID = user.UserID
-		return tx.Create(profile).Error
-	}); err != nil {
-		return err
-	}
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	return nil
 }
 
@@ -115,14 +99,7 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 		if facultyID != nil {
 			// Omit associations so GORM persists only the join row, not the
 			// zero-value embedded User/Faculty structs.
-			if err := tx.Omit("User", "Faculty").Create(&usermodel.UserFaculty{UserID: user.UserID, FacultyID: *facultyID}).Error; err != nil {
-				return err
-			}
-			if err := tx.Model(&facultymodel.Faculty{}).
-				Where("faculty_id = ?", *facultyID).
-				UpdateColumn("total_users", gorm.Expr("total_users + 1")).Error; err != nil {
-				return err
-			}
+			return tx.Omit("User", "Faculty").Create(&usermodel.UserFaculty{UserID: user.UserID, FacultyID: *facultyID}).Error
 		}
 		return nil
 	}); err != nil {
@@ -144,8 +121,6 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 			fmt.Sprintf("user:exists:username:%s", user.UserName),
 		)
 	}
-	notificationrepo.InvalidateNotificationSenderCache(ctx, r.cache, user.UserID)
-	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 	return nil
 }
 
@@ -157,7 +132,7 @@ func (r *UserRepository) FindByEmail(email string) (*usermodel.User, error) {
 
 func (r *UserRepository) FindByUserName(username string) (*usermodel.User, error) {
 	var user usermodel.User
-	err := r.readDB.Preload("Role").Where("user_name = ?", username).First(&user).Error
+	err := r.readDB.Preload("Role").Where("user_name = ? AND delete_after IS NULL", username).First(&user).Error
 	return &user, err
 }
 
@@ -206,7 +181,6 @@ func (r *UserRepository) UpdatePassword(userID uint, hashedPassword string) erro
 		return err
 	}
 	r.invalidateUser(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
 	return nil
 }
 
@@ -216,40 +190,7 @@ func (r *UserRepository) UpdateInfo(userID uint, name, username string) error {
 		return err
 	}
 	r.invalidateUser(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateUserThreadCaches(userID)
-	return nil
-}
-
-func (r *UserRepository) UpdatePremium(userID uint, premium bool) error {
-	if err := r.writeDB.Model(&usermodel.User{}).Where("user_id = ?", userID).Update("is_premium", premium).Error; err != nil {
-		return err
-	}
-	r.invalidateUser(userID)
-	r.invalidateProfileMeta(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
-	r.invalidateUserPremiumCaches()
-	r.invalidateUserThreadCaches(userID)
-	return nil
-}
-
-func (r *UserRepository) UpdatePremiumByIDs(userIDs []uint, premium bool) error {
-	if len(userIDs) == 0 {
-		return nil
-	}
-	if err := r.writeDB.Model(&usermodel.User{}).Where("user_id IN ?", userIDs).Update("is_premium", premium).Error; err != nil {
-		return err
-	}
-	for _, uid := range userIDs {
-		r.invalidateUser(uid)
-		r.invalidateProfileMeta(uid)
-		notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, uid)
-		r.invalidateUserThreadCaches(uid)
-	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
-	r.invalidateUserPremiumCaches()
 	return nil
 }
 
@@ -284,21 +225,7 @@ func (r *UserRepository) CountFollowablePeers(excludeUserID uint) (int64, error)
 		Table("users").
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Where("roles.name <> ?", "admin").
-		Where("users.user_id <> ?", excludeUserID).
-		Count(&total).Error
-	if err != nil {
-		return 0, err
-	}
-	return total, nil
-}
-
-// CountByRoleName counts users whose role name equals roleName.
-func (r *UserRepository) CountByRoleName(roleName string) (int64, error) {
-	var total int64
-	err := r.readDB.
-		Table("users").
-		Joins("JOIN roles ON roles.role_id = users.role_id").
-		Where("roles.name = ?", roleName).
+		Where("users.user_id <> ? AND users.delete_after IS NULL", excludeUserID).
 		Count(&total).Error
 	if err != nil {
 		return 0, err
@@ -333,77 +260,38 @@ func (r *UserRepository) invalidateProfileMeta(userID uint) {
 	r.cache.Delete(context.Background(), ProfileMetaKey(userID))
 }
 
-func (r *UserRepository) invalidateUserPremiumCaches() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "reports:all")
-	// Tag-based invalidation. infrarepoShared.CommunityMembersGlobalTag also covers the
-	// community:about:* surface (registered there alongside community:users:*
-	// at the Set sites).
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.CommunityMembersGlobalTag(),
-		infrarepoShared.CommunityIDGlobalTag(),
-	)
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ReportsIDTag(),
-		infrarepoShared.CommunityRequestsGlobalTag(),
-	)
-	// infrarepoShared.FollowListGlobalTag is registered alongside infrarepoShared.FollowListUserTag at every
-	// GetFollowing/GetFollowers Set site — drops every cached follow-list page
-	// in O(set size).
-	_ = r.cache.InvalidateTag(ctx, infrarepoShared.FollowListGlobalTag())
-}
-
 func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global")
-	// For You caches use a version-counter (IncrForYouVersion) instead of a tag.
-	infrarepoShared.IncrForYouVersion(ctx, r.cache, userID)
-	// Tag-based invalidation.
-	//   infrarepoShared.UserFeedsTag           → thread:userfeed/usermedia/following:<uid>:*
-	//   infrarepoShared.ViewerThreadFeedsTag   → thread:my-communities:user:<uid>:* + all
-	//                            other viewer-scoped feed slices
-	//   infrarepoShared.InteractionUserListTag → bookmarks/likes:user:<uid>:*
-	//   infrarepoShared.ThreadFollowingGlobalTag / infrarepoShared.ThreadRootsGlobalTag /
-	//   infrarepoShared.ThreadCommunityGlobalTag / infrarepoShared.ThreadAllCommunitiesGlobalTag /
-	//   infrarepoShared.CommunityThreadsGlobalTag / infrarepoShared.EventThreadsGlobalTag → global feed
-	//   families.
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.UserFeedsTag(userID),
-		infrarepoShared.ViewerThreadFeedsTag(userID),
-		infrarepoShared.InteractionUserListTag("bookmarks", userID),
-		infrarepoShared.InteractionUserListTag("likes", userID),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
+	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache, "user_id = ?", userID)
 }
 
-func (r *UserRepository) FindAllPaginated(page, limit int) ([]usermodel.User, int64, error) {
-	var users []usermodel.User
+func (r *UserRepository) FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error) {
+	q := r.readDB.Model(&usermodel.User{}).Where("delete_after IS NULL")
+	if role != "" {
+		q = q.Where("role_id = (SELECT role_id FROM roles WHERE name = ?)", role)
+	}
+	if query != "" {
+		like := infrarepoShared.LikePattern(query)
+		q = q.Where("user_name ILIKE ? OR name ILIKE ? OR email ILIKE ?", like, like, like)
+	}
+	q = q.Session(&gorm.Session{})
 	var total int64
-
-	offset := (page - 1) * limit
-
-	if err := r.readDB.Model(&usermodel.User{}).Count(&total).Error; err != nil {
+	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-
-	err := r.readDB.Preload("Role").Offset(offset).Limit(limit).Find(&users).Error
+	var users []usermodel.User
+	err := q.Preload("Role").Order("created_at DESC, user_id DESC").Offset((page - 1) * limit).Limit(limit).Find(&users).Error
 	return users, total, err
 }
 
+func (r *UserRepository) CountActivity(userID uint) (posts, reports int, err error) {
+	var counts struct{ Posts, Reports int }
+	err = r.readDB.Raw(`SELECT (SELECT count(*) FROM threads WHERE user_id = @user AND type <> 'REPOST') AS posts,
+		(SELECT count(*) FROM reports WHERE reported_user_id = @user) AS reports`, sql.Named("user", userID)).Scan(&counts).Error
+	return counts.Posts, counts.Reports, err
+}
+
 func (r *UserRepository) SearchForShare(ctx context.Context, query string, excludeUserID uint) ([]exploremodel.ExploreUserResult, error) {
-	pattern := explorerepo.LikePattern(query)
+	pattern := infrarepoShared.LikePattern(query)
 	var rows []explorerepo.ExploreUserRow
 	if err := r.readDB.WithContext(ctx).
 		Table("users").
@@ -411,14 +299,13 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 			users.user_id,
 			users.name,
 			users.user_name AS username,
-			users.is_premium,
 			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 			FALSE AS is_following
 		`).
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Where("roles.name <> ?", "admin").
-		Where("users.user_id <> ?", excludeUserID).
+		Where("users.user_id <> ? AND users.delete_after IS NULL", excludeUserID).
 		Where(`users.user_id NOT IN (
 			SELECT blocked_id FROM user_blocks WHERE blocker_id = ?
 			UNION
@@ -426,7 +313,7 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 		Where(`users.user_id NOT IN (
 			SELECT muted_user_id FROM notification_user_mutes WHERE user_id = ?)`, excludeUserID).
 		Where("users.user_name ILIKE ? ESCAPE '\\' OR users.name ILIKE ? ESCAPE '\\'", pattern, pattern).
-		Order("users.is_premium DESC, users.created_at DESC").
+		Order("users.created_at DESC").
 		Limit(10).
 		Scan(&rows).Error; err != nil {
 		return nil, err
@@ -437,7 +324,6 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 			UserID:           row.UserID,
 			Name:             row.Name,
 			Username:         row.Username,
-			IsPremium:        row.IsPremium,
 			AvatarObjectName: row.AvatarObjectName,
 		}
 	}

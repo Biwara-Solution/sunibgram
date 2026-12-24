@@ -1,8 +1,11 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { unsendMessage, type ChatMessagesResponse } from '@/lib/services/chat';
+import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
+import { unsendMessage } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
+import { emptyMessage, messagesKey } from './chatCache';
 
 export function useDeleteMessage(roomId: number) {
   const token = useAuthStore((s) => s.token);
@@ -10,25 +13,13 @@ export function useDeleteMessage(roomId: number) {
 
   return useMutation({
     mutationFn: (chatId: number) => unsendMessage(chatId, token!),
-
     onMutate: async (chatId) => {
-      await queryClient.cancelQueries({ queryKey: ['chat', 'messages', roomId] });
-      queryClient.setQueryData<ChatMessagesResponse>(
-        ['chat', 'messages', roomId],
-        (old) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: old.data.map((m) =>
-              m.chat_id === chatId ? { ...m, deleted_at: new Date().toISOString() } : m,
-            ),
-          };
-        },
-      );
+      await queryClient.cancelQueries({ queryKey: messagesKey(roomId) });
+      emptyMessage(queryClient, roomId, chatId);
     },
-
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', roomId] });
+    onError: (error) => {
+      toast.error(errorText(error, "Couldn't delete the message. Try again."));
+      void queryClient.invalidateQueries({ queryKey: messagesKey(roomId) });
     },
   });
 }

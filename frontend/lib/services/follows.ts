@@ -4,12 +4,22 @@ export interface FollowMessageResponse {
   message: string;
 }
 
-export interface FollowUser {
+/** A private account answers first, so the follow is only a request. */
+export interface FollowResponse extends FollowMessageResponse {
+  requested: boolean;
+}
+
+export interface Person {
   user_id: number;
   name?: string;
   username: string;
-  is_premium?: boolean;
   avatar_url?: string | null;
+  faculty_name?: string;
+}
+
+export interface FollowUser extends Person {
+  is_following: boolean;
+  follows_you: boolean;
 }
 
 export interface FollowListResponse {
@@ -53,10 +63,23 @@ export function getFollowing(
   return api.get<FollowListResponse>(`/api/follows/${userId}/following${query(params)}`, token);
 }
 
-export function followUser(userId: number | string, token: string): Promise<FollowMessageResponse> {
-  return api.post<FollowMessageResponse>(`/api/users/${userId}/follow`, undefined, token);
+export function followUser(userId: number | string, token: string): Promise<FollowResponse> {
+  return api.post<FollowResponse>(`/api/users/${userId}/follow`, undefined, token);
 }
 
 export function unfollowUser(userId: number | string, token: string): Promise<FollowMessageResponse> {
   return api.delete<FollowMessageResponse>(`/api/users/${userId}/unfollow`, token);
+}
+
+export function answerFollowRequest(userId: number, accept: boolean, token: string): Promise<FollowMessageResponse> {
+  const path = `/api/follows/me/requests/${userId}`;
+  return accept
+    ? api.post<FollowMessageResponse>(path, undefined, token)
+    : api.delete<FollowMessageResponse>(path, token);
+}
+
+/** The private accounts that still have to answer the reader. */
+export async function getRequestedIds(token: string): Promise<number[]> {
+  const { user_ids } = await api.get<{ user_ids: number[] | null }>('/api/follows/me/requested', token);
+  return user_ids ?? [];
 }

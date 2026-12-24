@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -11,7 +12,6 @@ import (
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	threadmediarepoiface "github.com/sunibgram/domain/repository/thread_media"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 // Thread media is immutable for the life of a thread (set at creation, dropped
@@ -40,7 +40,6 @@ func (r *ThreadMediaRepository) SaveAll(media []threadmediamodel.ThreadMedia) er
 	if err := r.writeDB.Create(&media).Error; err != nil {
 		return err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia(uniqueThreadIDs(media))
 	return nil
 }
@@ -54,7 +53,7 @@ func (r *ThreadMediaRepository) FindByThreadID(threadID uint) ([]threadmediamode
 		}
 	}
 	var media []threadmediamodel.ThreadMedia
-	if err := r.readDB.Where("thread_id = ?", threadID).Find(&media).Error; err != nil {
+	if err := r.readDB.Where("thread_id = ?", threadID).Order("media_id").Find(&media).Error; err != nil {
 		return nil, err
 	}
 	if r.cache != nil {
@@ -69,6 +68,8 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 	if len(threadIDs) == 0 {
 		return media, nil
 	}
+	// A page names a post twice when it also shows a reply to it. Its photos must come once.
+	threadIDs = slices.Compact(slices.Sorted(slices.Values(threadIDs)))
 	ctx := context.Background()
 	missing := threadIDs
 	if r.cache != nil {
@@ -77,7 +78,7 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 			keys[i] = threadMediaKey(id)
 		}
 		hits, _ := r.cache.MGet(ctx, keys)
-		missing = missing[:0]
+		missing = nil
 		for _, id := range threadIDs {
 			if raw, ok := hits[threadMediaKey(id)]; ok {
 				var cached []threadmediamodel.ThreadMedia
@@ -94,7 +95,7 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 	}
 
 	var fetched []threadmediamodel.ThreadMedia
-	if err := r.readDB.Where("thread_id IN ?", missing).Find(&fetched).Error; err != nil {
+	if err := r.readDB.Where("thread_id IN ?", missing).Order("media_id").Find(&fetched).Error; err != nil {
 		return nil, err
 	}
 	media = append(media, fetched...)
@@ -121,7 +122,6 @@ func (r *ThreadMediaRepository) DeleteByThreadID(threadID uint) error {
 	if err := r.writeDB.Where("thread_id = ?", threadID).Delete(&threadmediamodel.ThreadMedia{}).Error; err != nil {
 		return err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia([]uint{threadID})
 	return nil
 }
@@ -134,7 +134,6 @@ func (r *ThreadMediaRepository) DeleteByIDs(ids []uint) ([]threadmediamodel.Thre
 	if err := r.writeDB.Where("media_id IN ?", ids).Delete(&threadmediamodel.ThreadMedia{}).Error; err != nil {
 		return nil, err
 	}
-	infrarepoShared.InvalidateExploreCache(context.Background(), r.cache)
 	r.invalidateMedia(uniqueThreadIDs(media))
 	return media, nil
 }

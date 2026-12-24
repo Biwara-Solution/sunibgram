@@ -1,30 +1,35 @@
 import { create } from 'zustand';
+import type { Part } from '@/components/compose/parts';
 import type { ThreadItem } from '@/lib/services/threads';
 
+export interface ComposeTarget {
+  replyTo?: ThreadItem;
+  /** Shown under the words of the new post. */
+  quote?: ThreadItem;
+  community?: { id: number; name: string };
+  event?: { id: string; name: string };
+  /** An old 24-hour post that is posted again. */
+  again?: { part: Part; mentions: Map<string, number> };
+}
+
 interface ComposeStore {
-  open: boolean;
+  /** The window is open while this is set. */
+  target?: ComposeTarget;
   openCompose: () => void;
+  openComposeForCommunity: (id: number, name: string) => void;
+  openComposeForEvent: (id: string, name: string) => void;
+  openReply: (replyTo: ThreadItem) => void;
+  openQuote: (quote: ThreadItem) => void;
+  openAgain: (again: NonNullable<ComposeTarget['again']>) => void;
   closeCompose: () => void;
-  preselectedEventId?: string;
-  preselectedEventTitle?: string;
-  preselectedIsOfficialEvent?: boolean;
-  openComposeForEvent: (id: string, title: string) => void;
-  openOfficialEventPost: (id: string, title: string) => void;
-  replyThread: ThreadItem | null;
-  openReply: (thread: ThreadItem) => void;
-  closeReply: () => void;
 }
 
 export const useComposeStore = create<ComposeStore>((set) => ({
-  open: false,
-  openCompose: () => set({ open: true, preselectedEventId: undefined, preselectedEventTitle: undefined, preselectedIsOfficialEvent: undefined }),
-  closeCompose: () => set({ open: false, preselectedEventId: undefined, preselectedEventTitle: undefined, preselectedIsOfficialEvent: undefined }),
-  preselectedEventId: undefined,
-  preselectedEventTitle: undefined,
-  preselectedIsOfficialEvent: undefined,
-  openComposeForEvent: (id, title) => set({ open: true, preselectedEventId: id, preselectedEventTitle: title, preselectedIsOfficialEvent: false }),
-  openOfficialEventPost: (id, title) => set({ open: true, preselectedEventId: id, preselectedEventTitle: title, preselectedIsOfficialEvent: true }),
-  replyThread: null,
-  openReply: (thread) => set({ replyThread: thread }),
-  closeReply: () => set({ replyThread: null }),
+  openCompose: () => set({ target: {} }),
+  openComposeForCommunity: (id, name) => set({ target: { community: { id, name } } }),
+  openComposeForEvent: (id, name) => set({ target: { event: { id, name } } }),
+  openReply: (replyTo) => set({ target: { replyTo } }),
+  openQuote: (quote) => set({ target: { quote } }),
+  openAgain: (again) => set({ target: { again } }),
+  closeCompose: () => set({ target: undefined }),
 }));

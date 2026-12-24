@@ -47,11 +47,10 @@ func (c *TrendingThreadController) toResponse(result trendingthreadrepoiface.Tre
 			CreatedAt: t.CreatedAt,
 			Score:     t.Score,
 			Author: trendingthreaddto.TrendingThreadAuthor{
-				UserID:    t.AuthorID,
-				Username:  t.Username,
-				Name:      t.Name,
-				Profile:   ctrlshared.BuildMediaURL(t.AvatarObjectName, c.profileService.GetURL),
-				IsPremium: t.IsPremium,
+				UserID:   t.AuthorID,
+				Username: t.Username,
+				Name:     t.Name,
+				Profile:  ctrlshared.BuildMediaURL(t.AvatarObjectName, c.profileService.GetURL),
 			},
 			Detail: trendingthreaddto.TrendingThreadScoreDetail{
 				Received: trendingthreaddto.TrendingThreadReceivedDetail{

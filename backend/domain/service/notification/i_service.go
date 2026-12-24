@@ -1,24 +1,19 @@
 package notificationsvciface
 
-import notificationmodel "github.com/sunibgram/domain/model/notification"
+import (
+	"context"
+	"time"
 
-type CreateNotificationInput struct {
-	Type            string
-	Message         string
-	SenderUserID    uint
-	RecipientUserID uint
-	ReferenceID     *uint
-	Data            any
-}
-
-type NotificationListItem struct {
-	Notification *notificationmodel.Notification
-	Actor        *notificationmodel.NotificationSender
-	Data         any `json:"data,omitempty"`
-}
+	notificationmodel "github.com/sunibgram/domain/model/notification"
+)
 
 type INotificationService interface {
-	SendNotification(input CreateNotificationInput) error
-	GetNotificationsByRecipientUserID(recipientUserID string, limit, offset int) ([]NotificationListItem, error)
-	DeleteNotification(id, requesterID uint, isAdmin bool) error
+	Send(kind string, senderID, referenceID uint, recipientIDs ...uint) error
+	SendAboutEvent(kind, eventID string) error
+	SendPostRemoved(reportID string) error
+	SendEventReminders(ctx context.Context) error
+	List(ctx context.Context, readerID uint, filter, cursor string, newSince time.Time, limit int) (notificationmodel.Page, error)
+	CountNew(ctx context.Context, readerID uint) (int, error)
+	MarkRead(ctx context.Context, readerID uint) error
+	Delete(id, readerID uint) error
 }

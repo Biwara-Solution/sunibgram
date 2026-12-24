@@ -11,8 +11,6 @@ import (
 	usermodel "github.com/sunibgram/domain/model/user"
 	userfacultyrepoiface "github.com/sunibgram/domain/repository/user_faculty"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 )
 
@@ -36,8 +34,6 @@ func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
 	}
 	r.invalidateUser(uf.UserID)
 	r.invalidateProfileMeta(uf.UserID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, uf.UserID)
-	r.invalidateThreadCaches()
 	return nil
 }
 
@@ -99,20 +95,6 @@ func (r *userFacultyRepository) FindByUserIDs(ids []uint) ([]usermodel.UserFacul
 	return rows, nil
 }
 
-func (r *userFacultyRepository) FindByFacultyID(facultyID uint, page, limit int) ([]usermodel.UserFaculty, int64, error) {
-	var rows []usermodel.UserFaculty
-	var total int64
-	r.readDB.Model(&usermodel.UserFaculty{}).Where("faculty_id = ?", facultyID).Count(&total)
-	offset := (page - 1) * limit
-	if err := r.readDB.Preload("User").
-		Where("faculty_id = ?", facultyID).
-		Offset(offset).Limit(limit).
-		Find(&rows).Error; err != nil {
-		return nil, 0, err
-	}
-	return rows, total, nil
-}
-
 func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	result := r.writeDB.Delete(&usermodel.UserFaculty{}, "user_id = ? AND faculty_id = ?", userID, facultyID)
 	if result.RowsAffected == 0 {
@@ -123,8 +105,6 @@ func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	}
 	r.invalidateUser(userID)
 	r.invalidateProfileMeta(userID)
-	notificationrepo.InvalidateNotificationSenderCache(context.Background(), r.cache, userID)
-	r.invalidateThreadCaches()
 	return nil
 }
 
@@ -140,29 +120,4 @@ func (r *userFacultyRepository) invalidateProfileMeta(userID uint) {
 		return
 	}
 	r.cache.Delete(context.Background(), userrepo.ProfileMetaKey(userID))
-}
-
-func (r *userFacultyRepository) invalidateThreadCaches() {
-	if r.cache == nil {
-		return
-	}
-	ctx := context.Background()
-	_ = r.cache.Delete(ctx, "feed:trending:global", "reports:all")
-	_ = r.cache.InvalidateTags(ctx,
-		infrarepoShared.ThreadRootsGlobalTag(),
-		infrarepoShared.ThreadCommunityGlobalTag(),
-		infrarepoShared.ThreadAllCommunitiesGlobalTag(),
-		infrarepoShared.ThreadMyCommunitiesGlobalTag(),
-		infrarepoShared.ThreadFollowingGlobalTag(),
-		infrarepoShared.CommunityThreadsGlobalTag(),
-		infrarepoShared.EventThreadsGlobalTag(),
-	)
-	// thread:userfeed/usermedia:*, feed:foryou:*, reports:id:* still SCAN —
-	// rare faculty assignment path, no global tag for those families.
-	_ = r.cache.DeleteByPatterns(ctx,
-		"thread:userfeed:*",
-		"thread:usermedia:*",
-		"feed:foryou:*",
-		"reports:id:*",
-	)
 }

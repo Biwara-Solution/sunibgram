@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -13,9 +14,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/sunibgram/application/helper"
 	storageuc "github.com/sunibgram/application/usecase/storage"
+	verificationuc "github.com/sunibgram/application/usecase/verification"
 	mediamodel "github.com/sunibgram/domain/model/media"
 	rolemodel "github.com/sunibgram/domain/model/role"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -27,6 +30,8 @@ import (
 	verificationrepoiface "github.com/sunibgram/domain/repository/verification"
 	authsvciface "github.com/sunibgram/domain/service/auth"
 	emailsvciface "github.com/sunibgram/domain/service/email"
+	notificationsvciface "github.com/sunibgram/domain/service/notification"
+	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/ratelimit"
 )
@@ -62,6 +67,10 @@ type AuthService struct {
 	emailService     emailsvciface.IEmailService
 	cache            *cache.Cache
 	refreshLimiter   *ratelimit.RateLimiter
+	loginFailures    *ratelimit.RateLimiter
+	codeFailures     *ratelimit.RateLimiter
+	hub              sockethubsvciface.IHub
+	notification     notificationsvciface.INotificationService
 }
 
 func NewAuthService(
@@ -72,6 +81,8 @@ func NewAuthService(
 	storageUsecase *storageuc.StorageUsecase,
 	emailService emailsvciface.IEmailService,
 	c *cache.Cache,
+	hub sockethubsvciface.IHub,
+	notification notificationsvciface.INotificationService,
 ) authsvciface.IAuthService {
 	return &AuthService{
 		userRepo:         userRepo,
@@ -82,6 +93,10 @@ func NewAuthService(
 		emailService:     emailService,
 		cache:            c,
 		refreshLimiter:   ratelimit.New(c, "auth_refresh", 60, time.Minute),
+		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
+		codeFailures:     ratelimit.New(c, "code_fail", 5, 10*time.Minute),
+		hub:              hub,
+		notification:     notification,
 	}
 }
 
@@ -115,72 +130,73 @@ func (s *AuthService) IsUsernameAvailable(username string) (bool, error) {
 }
 
 // Register creates an account atomically. All fallible external work (image
-// validation + S3 upload) happens before any DB write, and the user, profile,
+// validation + upload) happens before any DB write, and the user, profile,
 // settings, and faculty assignment are persisted in a single transaction
 // (userRepo.RegisterAccount). A failure at any step leaves nothing behind, so a
 // retry with the same email is not blocked by a half-created orphan row.
-func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterInput) error {
+func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterInput) (usermodel.TokenPair, error) {
+	var none usermodel.TokenPair
 	user := input.User
 	profile := input.Profile
 
 	if user.Password != input.ConfirmPassword {
-		return errors.New("password and confirm password do not match")
+		return none, errors.New("password and confirm password do not match")
 	}
 	if err := user.ValidateRegister(); err != nil {
-		return err
+		return none, err
 	}
 	if profile == nil {
-		return errors.New("profile is required")
+		return none, errors.New("profile is required")
 	}
 	if err := profile.ValidateRequiredFields(); err != nil {
-		return err
+		return none, err
 	}
 	if input.FacultyLocationID == nil {
-		return errors.New("faculty location is required")
+		return none, errors.New("faculty location is required")
 	}
 	profile.FacultyLocationID = input.FacultyLocationID
 
-	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(user.Email, verificationcodemodel.VerificationTypeRegister); err != nil {
-		return errors.New("email not verified, please verify your otp first")
+	if err := s.confirmCode(user.Email, input.Code, verificationcodemodel.VerificationTypeRegister); err != nil {
+		return none, err
 	}
 
-	// Fail fast on bad image types before any side effect (S3 upload / DB write).
+	// Fail fast on bad image types before any side effect (upload / DB write).
 	if input.Avatar != nil {
 		if err := mediamodel.ValidateImageExt(input.Avatar.Filename); err != nil {
-			return err
+			return none, err
 		}
 	}
 	if input.Banner != nil {
 		if err := mediamodel.ValidateImageExt(input.Banner.Filename); err != nil {
-			return err
+			return none, err
 		}
 	}
 
 	emailExists, err := s.userRepo.ExistsByEmail(user.Email)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if emailExists {
-		return errors.New("email already registered")
+		return none, errors.New("email already registered")
 	}
 
 	usernameExists, err := s.userRepo.ExistsByUserName(user.UserName)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if usernameExists {
-		return errors.New("username already taken")
+		return none, errors.New("username already taken")
 	}
 
 	defaultRole, err := s.roleRepo.FindByName(rolemodel.DefaultRoleName)
 	if err != nil {
-		return errors.New("default role not found, contact administrator")
+		return none, errors.New("default role not found, contact administrator")
 	}
 	user.RoleID = defaultRole.RoleID
 
 	hashed, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return err
+		return none, err
 	}
 	user.Password = string(hashed)
 
@@ -189,20 +205,20 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 	if input.Avatar != nil {
 		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Avatar, "avatar")
 		if err != nil {
-			return err
+			return none, err
 		}
 		profile.AvatarObjectName = objectName
 	}
 	if input.Banner != nil {
 		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Banner, "banner")
 		if err != nil {
-			return err
+			return none, err
 		}
 		profile.BannerObjectName = objectName
 	}
 	if bio := strings.TrimSpace(input.Bio); bio != "" {
 		if utf8.RuneCountInString(bio) > 500 {
-			return errors.New("bio must be 500 characters or less")
+			return none, errors.New("bio must be 500 characters or less")
 		}
 		profile.Bio = bio
 	}
@@ -216,15 +232,17 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 		if profile.BannerObjectName != "" {
 			_ = s.storageUsecase.Delete(ctx, profile.BannerObjectName)
 		}
-		return err
+		return none, err
 	}
-	return nil
+	// The account exists from here on. Without a session the person logs in by hand.
+	pair, _ := s.openSession(user)
+	return pair, nil
 }
 
 // ChangePassword changes a logged-in user's password after an email OTP of type
 // CHANGE_PASSWORD has been verified server-side. Identity comes from the JWT
 // (userID); email is the account email from claims and must match the account.
-func (s *AuthService) ChangePassword(userID uint, email, newPassword string) error {
+func (s *AuthService) ChangePassword(userID uint, email, newPassword, keepSID string) error {
 	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(email, verificationcodemodel.VerificationTypeChangePassword); err != nil {
 		return errors.New("otp not verified or expired, please verify your otp first")
 	}
@@ -251,13 +269,31 @@ func (s *AuthService) ChangePassword(userID uint, email, newPassword string) err
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeChangePassword)
-	s.revokeAllSessions(context.Background(), userID)
+	s.revokeSessions(context.Background(), userID, keepSID)
 	return nil
 }
 
-func (s *AuthService) ForgotPassword(email, newPassword string) error {
-	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(email, verificationcodemodel.VerificationTypeForgotPassword); err != nil {
+// confirmCode asks for the verified code again. Knowing only the email of someone who
+// just verified theirs is not enough to act in their place.
+func (s *AuthService) confirmCode(email, code string, t verificationcodemodel.VerificationType) error {
+	key := string(t) + ":" + email
+	if err := s.codeFailures.Check(key); err != nil {
+		return err
+	}
+	record, err := s.verificationRepo.FindVerifiedByEmailAndType(email, t)
+	if err != nil {
 		return errors.New("otp not verified or expired, please verify your otp first")
+	}
+	if !verificationuc.VerifyOTPHash(record.Code, code) {
+		s.codeFailures.Fail(key)
+		return errors.New("invalid code")
+	}
+	return nil
+}
+
+func (s *AuthService) ForgotPassword(email, code, newPassword string) error {
+	if err := s.confirmCode(email, code, verificationcodemodel.VerificationTypeForgotPassword); err != nil {
+		return err
 	}
 
 	if err := usermodel.ValidatePassword(newPassword); err != nil {
@@ -279,23 +315,22 @@ func (s *AuthService) ForgotPassword(email, newPassword string) error {
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeForgotPassword)
-	s.revokeAllSessions(context.Background(), user.UserID)
+	s.revokeSessions(context.Background(), user.UserID, "")
 	return nil
 }
 
-func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
+// revokeSessions signs the user out everywhere, but not in the session keepSID.
+func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepSID string) {
 	sids, err := s.cache.SMembers(ctx, userSessionsKey(userID))
 	if err != nil {
 		return
 	}
-	keys := make([]string, len(sids))
-	for i, sid := range sids {
-		keys[i] = sessionKey(sid)
+	sids = slices.DeleteFunc(sids, func(sid string) bool { return sid == keepSID })
+	for _, sid := range sids {
+		_ = s.cache.Delete(ctx, sessionKey(sid))
+		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
-	if len(keys) > 0 {
-		_ = s.cache.Delete(ctx, keys...)
-	}
-	_ = s.cache.Delete(ctx, userSessionsKey(userID))
+	s.hub.EndSessions(sids...)
 }
 
 // Login validates credentials, opens a session, and fires a "new sign-in"
@@ -303,26 +338,54 @@ func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
 // only (no revoke links — those are prefetched by webmail scanners and would kill
 // the fresh session). meta carries the request's User-Agent and IP for the notice.
 // To evict an unrecognized session, the owner resets their password, which calls
-// revokeAllSessions.
+// revokeSessions.
 func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta) (usermodel.TokenPair, error) {
+	// Counted per account and address, so guessing from elsewhere does not lock the owner out.
+	attempt := strings.ToLower(strings.TrimSpace(email)) + ":" + meta.IP
+	if err := s.loginFailures.Check(attempt); err != nil {
+		return usermodel.TokenPair{}, err
+	}
 	user, err := s.userRepo.FindByEmail(email)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		s.loginFailures.Fail(attempt)
+		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
+	}
 	if err != nil {
-		return usermodel.TokenPair{}, errors.New("invalid email or password")
+		return usermodel.TokenPair{}, err
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
-		return usermodel.TokenPair{}, errors.New("invalid email or password")
+		s.loginFailures.Fail(attempt)
+		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
 	}
 
+	leaving := user.DeleteAfter != nil
+	if leaving {
+		kept, err := s.userRepo.KeepAccount(user.UserID)
+		if err != nil {
+			return usermodel.TokenPair{}, err
+		}
+		if !kept {
+			return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
+		}
+	}
+
+	pair, err := s.openSession(user)
+	if err != nil {
+		return usermodel.TokenPair{}, err
+	}
+	pair.Kept = leaving
+	s.sendLoginAlert(user.Email, meta)
+	return pair, nil
+}
+
+func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, error) {
 	sid := uuid.NewString()
 	ctx := context.Background()
 	dur := sessionDuration()
 	if err := s.cache.Set(ctx, sessionKey(sid), user.UserID, dur); err != nil {
-		return usermodel.TokenPair{}, errors.New("failed to create session")
+		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
 	}
 	_ = s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur)
-
-	s.sendLoginAlert(user.Email, meta)
-
 	return generateTokenPair(user, sid)
 }
 
@@ -368,8 +431,13 @@ func (s *AuthService) RefreshToken(ctx context.Context, sid string) (usermodel.T
 	}
 
 	user, err := s.userRepo.FindByID(userID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
+	}
 	if err != nil {
-		return usermodel.TokenPair{}, errors.New("user not found")
+		// Signing out would be wrong here: the account exists, the database did not answer.
+		log.Printf("refresh: %v", err)
+		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
 	}
 
 	dur := sessionDuration()
@@ -396,6 +464,7 @@ func (s *AuthService) Logout(ctx context.Context, sid string) error {
 		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
 	_ = s.cache.Delete(ctx, refreshResultKey(sid))
+	s.hub.EndSessions(sid)
 	return s.cache.Delete(ctx, sessionKey(sid))
 }
 
@@ -423,30 +492,6 @@ func generateTokenPair(user *usermodel.User, sid string) (usermodel.TokenPair, e
 		SID:                  sid,
 		AccessTokenExpiresAt: accessExp,
 	}, nil
-}
-
-func parseToken(tokenStr string, expected tokenKind) (jwt.MapClaims, error) {
-	secret := jwtSecret()
-	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
-		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-			return nil, errors.New("unexpected signing method")
-		}
-		return []byte(secret), nil
-	})
-	if err != nil || !token.Valid {
-		return nil, errors.New("invalid token")
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil, errors.New("invalid claims")
-	}
-
-	if kind, _ := claims["kind"].(string); tokenKind(kind) != expected {
-		return nil, errors.New("wrong token type")
-	}
-
-	return claims, nil
 }
 
 func signToken(claims jwt.MapClaims, secret string) (string, error) {

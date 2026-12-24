@@ -5,6 +5,7 @@ import (
 
 	rolemodel "github.com/sunibgram/domain/model/role"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type RoleRepository struct {
@@ -17,7 +18,7 @@ func NewRoleRepository(writeDB *gorm.DB, readDB *gorm.DB) rolerepoiface.IRoleRep
 }
 
 func (r *RoleRepository) Save(role *rolemodel.Role) error {
-	return r.writeDB.Create(role).Error
+	return infrarepoShared.NameError(r.writeDB.Create(role).Error)
 }
 
 func (r *RoleRepository) FindByID(id uint) (*rolemodel.Role, error) {
@@ -34,14 +35,14 @@ func (r *RoleRepository) FindByName(name string) (*rolemodel.Role, error) {
 
 func (r *RoleRepository) FindAll() ([]rolemodel.Role, error) {
 	var roles []rolemodel.Role
-	err := r.readDB.Find(&roles).Error
+	err := r.readDB.Order("role_id").Find(&roles).Error
 	return roles, err
 }
 
 func (r *RoleRepository) Update(role *rolemodel.Role) error {
-	return r.writeDB.Save(role).Error
+	return infrarepoShared.NameError(r.writeDB.Model(role).Update("name", role.Name).Error)
 }
 
 func (r *RoleRepository) Delete(id uint) error {
-	return r.writeDB.Delete(&rolemodel.Role{}, id).Error
+	return infrarepoShared.NameError(r.writeDB.Delete(&rolemodel.Role{}, id).Error)
 }

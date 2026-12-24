@@ -6,6 +6,7 @@ import (
 
 	communityeventmodel "github.com/sunibgram/domain/model/community_event"
 	communityeventrepoiface "github.com/sunibgram/domain/repository/community_event"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type CommunityEventRepository struct {
@@ -26,14 +27,14 @@ func (r *CommunityEventRepository) Save(event *communityeventmodel.CommunityEven
 func (r *CommunityEventRepository) FindByID(id uint) (*communityeventmodel.CommunityEvent, error) {
 	var event communityeventmodel.CommunityEvent
 	if err := r.readDB.
-		Preload("Creator").
+		Preload("Creator", infrarepoShared.WithoutLeaving).
 		First(&event, "id = ?", id).Error; err != nil {
 		return nil, err
 	}
 	return &event, nil
 }
 
-func (r *CommunityEventRepository) FindVisibleByCommunity(communityID, requesterID uint, isAdmin bool, page, limit int) ([]communityeventmodel.CommunityEvent, int64, error) {
+func (r *CommunityEventRepository) FindVisibleByCommunity(communityID, requesterID uint, isAdmin bool, page, limit int) ([]communityeventmodel.CommunityEvent, error) {
 	q := r.readDB.Model(&communityeventmodel.CommunityEvent{}).
 		Where("community_id = ?", communityID)
 	if !isAdmin {
@@ -43,19 +44,14 @@ func (r *CommunityEventRepository) FindVisibleByCommunity(communityID, requester
 		)
 	}
 
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-
 	var events []communityeventmodel.CommunityEvent
 	err := q.
-		Preload("Creator").
-		Order("start_time DESC").
+		Order(`end_time < now(), CASE WHEN end_time < now()
+			THEN -extract(epoch FROM start_time) ELSE extract(epoch FROM start_time) END, id`).
 		Offset((page - 1) * limit).
 		Limit(limit).
 		Find(&events).Error
-	return events, total, err
+	return events, err
 }
 
 func (r *CommunityEventRepository) Update(event *communityeventmodel.CommunityEvent) error {
@@ -79,20 +75,21 @@ func (r *CommunityEventRepository) Delete(id uint) error {
 
 // ---- Invitees ----
 
-func (r *CommunityEventRepository) ReplaceInvitees(eventID uint, userIDs []uint) error {
-	return r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("community_event_id = ?", eventID).Delete(&communityeventmodel.CommunityEventInvitee{}).Error; err != nil {
+func (r *CommunityEventRepository) ReplaceInvitees(eventID uint, userIDs []uint) ([]uint, error) {
+	var added []uint
+	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		gone := tx.Where("community_event_id = ?", eventID)
+		if len(userIDs) > 0 {
+			gone = gone.Where("user_id NOT IN ?", userIDs)
+		}
+		if err := gone.Delete(&communityeventmodel.CommunityEventInvitee{}).Error; err != nil || len(userIDs) == 0 {
 			return err
 		}
-		if len(userIDs) == 0 {
-			return nil
-		}
-		rows := make([]communityeventmodel.CommunityEventInvitee, 0, len(userIDs))
-		for _, uid := range userIDs {
-			rows = append(rows, communityeventmodel.CommunityEventInvitee{CommunityEventID: eventID, UserID: uid})
-		}
-		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
+		return tx.Raw(`INSERT INTO community_event_invitees (community_event_id, user_id, created_at)
+			SELECT ?, u.user_id, now() FROM users u WHERE u.user_id IN ? AND u.delete_after IS NULL
+			ON CONFLICT DO NOTHING RETURNING user_id`, eventID, userIDs).Scan(&added).Error
 	})
+	return added, err
 }
 
 func (r *CommunityEventRepository) FindInvitees(eventID uint) ([]communityeventmodel.CommunityEventInvitee, error) {
@@ -100,7 +97,7 @@ func (r *CommunityEventRepository) FindInvitees(eventID uint) ([]communityeventm
 	err := r.readDB.
 		Preload("User").
 		Preload("Profile").
-		Where("community_event_id = ?", eventID).
+		Where("community_event_id = ?", eventID).Where(infrarepoShared.NotLeaving("community_event_invitees.user_id")).
 		Order("created_at ASC").
 		Find(&invitees).Error
 	return invitees, err
@@ -133,24 +130,17 @@ func (r *CommunityEventRepository) UpdateComment(comment *communityeventmodel.Co
 		Update("content", comment.Content).Error
 }
 
-func (r *CommunityEventRepository) FindComments(eventID uint, page, limit int) ([]communityeventmodel.CommunityEventComment, int64, error) {
-	q := r.readDB.Model(&communityeventmodel.CommunityEventComment{}).
-		Where("community_event_id = ?", eventID)
-
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-
+func (r *CommunityEventRepository) FindComments(eventID uint, page, limit int) ([]communityeventmodel.CommunityEventComment, error) {
 	var comments []communityeventmodel.CommunityEventComment
-	err := q.
+	err := r.readDB.
 		Preload("User").
 		Preload("Profile").
-		Order("created_at ASC").
+		Where("community_event_id = ?", eventID).Where(infrarepoShared.NotLeaving("community_event_comments.user_id")).
+		Order("created_at DESC, id DESC").
 		Offset((page - 1) * limit).
 		Limit(limit).
 		Find(&comments).Error
-	return comments, total, err
+	return comments, err
 }
 
 func (r *CommunityEventRepository) FindCommentByID(commentID uint) (*communityeventmodel.CommunityEventComment, error) {
@@ -158,6 +148,7 @@ func (r *CommunityEventRepository) FindCommentByID(commentID uint) (*communityev
 	if err := r.readDB.
 		Preload("User").
 		Preload("Profile").
+		Where(infrarepoShared.NotLeaving("community_event_comments.user_id")).
 		First(&comment, "id = ?", commentID).Error; err != nil {
 		return nil, err
 	}

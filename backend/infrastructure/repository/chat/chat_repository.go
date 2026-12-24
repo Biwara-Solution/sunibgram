@@ -6,10 +6,10 @@ import (
 	"gorm.io/gorm"
 
 	chatmodel "github.com/sunibgram/domain/model/chat"
-	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
-	chatreadmodel "github.com/sunibgram/domain/model/chat_read"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
+	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type ChatRepository struct {
@@ -22,9 +22,16 @@ func NewChatRepository(writeDB, readDB *gorm.DB) chatrepoiface.IChatRepository {
 }
 
 func chatSenderColumns(db *gorm.DB) *gorm.DB {
-	return db.Select("user_id, user_name, name, is_premium")
+	return infrarepoShared.WithoutLeaving(db.Select("user_id, user_name, name"))
 }
 
+func withDetails(db *gorm.DB) *gorm.DB {
+	return db.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).
+		Preload("SharedThread", infrarepoShared.NotLeaving("threads.user_id")).
+		Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community")
+}
+
+// Save also moves the room to the top of the list and counts the message as read by its sender.
 func (r *ChatRepository) Save(chat *chatmodel.Chat) error {
 	return r.writeDB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(chat).Error; err != nil {
@@ -35,45 +42,30 @@ func (r *ChatRepository) Save(chat *chatmodel.Chat) error {
 			Update("updated_at", time.Now()).Error; err != nil {
 			return err
 		}
-		return tx.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community").First(chat, chat.ChatID).Error
+		if err := tx.Model(&chatroommembermodel.ChatRoomMember{}).
+			Where("room_id = ? AND user_id = ?", chat.RoomID, chat.SenderID).
+			UpdateColumn("last_read_chat_id", chat.ChatID).Error; err != nil {
+			return err
+		}
+		return withDetails(tx).First(chat, chat.ChatID).Error
 	})
 }
 
-func (r *ChatRepository) FindByRoomID(roomID uint, page, limit int) ([]chatmodel.Chat, int64, error) {
-	var total int64
-	if err := r.readDB.Model(&chatmodel.Chat{}).
-		Where("room_id = ? AND deleted_at IS NULL", roomID).
-		Count(&total).Error; err != nil {
-		return nil, 0, err
+// FindByRoomID keeps deleted messages, so a conversation still makes sense. The service empties them.
+func (r *ChatRepository) FindByRoomID(roomID, before uint, limit int) ([]chatmodel.Chat, error) {
+	q := withDetails(r.readDB).Where("room_id = ?", roomID)
+	if before > 0 {
+		q = q.Where("chat_id < ?", before)
 	}
-
 	var chats []chatmodel.Chat
-	offset := (page - 1) * limit
-	err := r.readDB.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community").
-		Where("room_id = ? AND deleted_at IS NULL", roomID).
-		Order("created_at DESC").
-		Offset(offset).Limit(limit).
-		Find(&chats).Error
-	return chats, total, err
+	err := q.Order("chat_id DESC").Limit(limit).Find(&chats).Error
+	return chats, err
 }
 
 func (r *ChatRepository) FindByID(id uint) (*chatmodel.Chat, error) {
 	var chat chatmodel.Chat
-	err := r.readDB.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community").
-		Where("deleted_at IS NULL").
-		First(&chat, id).Error
+	err := withDetails(r.readDB).Where("deleted_at IS NULL").First(&chat, id).Error
 	return &chat, err
-}
-
-func (r *ChatRepository) FindByIDs(ids []uint) ([]chatmodel.Chat, error) {
-	if len(ids) == 0 {
-		return []chatmodel.Chat{}, nil
-	}
-	var chats []chatmodel.Chat
-	err := r.readDB.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community").
-		Where("chat_id IN ? AND deleted_at IS NULL", ids).
-		Find(&chats).Error
-	return chats, err
 }
 
 func (r *ChatRepository) SoftDelete(id uint) error {
@@ -84,34 +76,7 @@ func (r *ChatRepository) SoftDelete(id uint) error {
 }
 
 func (r *ChatRepository) Delete(id uint) error {
-	return r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("chat_id = ?", id).Delete(&chatmediamodel.ChatMedia{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("chat_id = ?", id).Delete(&chatreadmodel.ChatRead{}).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&chatmodel.Chat{}, "chat_id = ?", id).Error
-	})
-}
-
-func (r *ChatRepository) MarkRoomRead(roomID, userID uint) ([]uint, error) {
-	var ids []uint
-	err := r.writeDB.Raw(
-		`UPDATE chats SET is_read = true
-		 WHERE room_id = ?
-		   AND sender_id != ?
-		   AND is_read = false
-		   AND deleted_at IS NULL
-		   AND EXISTS (
-		     SELECT 1 FROM chat_room_members
-		     WHERE chat_room_members.room_id = chats.room_id
-		       AND chat_room_members.user_id = ?
-		   )
-		 RETURNING chat_id`,
-		roomID, userID, userID,
-	).Scan(&ids).Error
-	return ids, err
+	return r.writeDB.Delete(&chatmodel.Chat{}, "chat_id = ?", id).Error
 }
 
 func (r *ChatRepository) UpdateMessage(chatID uint, message string) error {
@@ -119,19 +84,4 @@ func (r *ChatRepository) UpdateMessage(chatID uint, message string) error {
 	return r.writeDB.Model(&chatmodel.Chat{}).
 		Where("chat_id = ? AND deleted_at IS NULL", chatID).
 		Updates(map[string]any{"message": message, "is_edited": true, "edited_at": &now}).Error
-}
-
-func (r *ChatRepository) UpdateIsRead(chatID uint) error {
-	return r.writeDB.Model(&chatmodel.Chat{}).
-		Where("chat_id = ? AND deleted_at IS NULL", chatID).
-		Update("is_read", true).Error
-}
-
-func (r *ChatRepository) UpdateIsReadBulk(chatIDs []uint) error {
-	if len(chatIDs) == 0 {
-		return nil
-	}
-	return r.writeDB.Model(&chatmodel.Chat{}).
-		Where("chat_id IN ? AND deleted_at IS NULL", chatIDs).
-		Update("is_read", true).Error
 }

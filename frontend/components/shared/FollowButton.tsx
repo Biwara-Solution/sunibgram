@@ -1,53 +1,68 @@
 'use client';
 
 import { useState } from 'react';
+import { Ask } from '@/components/ui/Modal';
+import { useIsRequested } from '@/hooks/useFollowRequests';
 import { useFollowUser } from '@/hooks/useFollowUser';
 
 interface FollowButtonProps {
   userId: number;
+  username: string;
   initialFollowing: boolean;
+  /** Following it is a request, and leaving it means asking again. */
+  isPrivate?: boolean;
+  followsYou?: boolean;
+  className?: string;
 }
 
-export function FollowButton({ userId, initialFollowing }: FollowButtonProps) {
+export function FollowButton({ userId, username, initialFollowing, isPrivate, followsYou, className = 'button is-small' }: FollowButtonProps) {
   const [following, setFollowing] = useState(initialFollowing);
-  const [hovered, setHovered] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const requested = useIsRequested(userId);
   const { follow, unfollow } = useFollowUser(userId);
 
-  function handleClick(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (following) {
-      setFollowing(false);
-      unfollow.mutate(undefined, { onError: () => setFollowing(true) });
-    } else {
-      setFollowing(true);
-      follow.mutate(undefined, { onError: () => setFollowing(false) });
-    }
-  }
-
-  const label = following ? (hovered ? 'Unfollow' : 'Following') : 'Follow';
-
-  const followingStyle: React.CSSProperties = hovered
-    ? { background: 'transparent', color: '#f4212e', border: '1px solid rgba(244, 33, 46, 0.4)' }
-    : { background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)' };
-
-  const notFollowingStyle: React.CSSProperties = {
-    background: 'var(--text)',
-    color: 'var(--bg)',
-    border: '1px solid var(--text)',
+  const start = () => {
+    setFollowing(!isPrivate);
+    follow.mutate(undefined, {
+      onSuccess: (answer) => setFollowing(!answer.requested),
+      onError: () => setFollowing(false),
+    });
+  };
+  const stop = () => {
+    setAsking(false);
+    setFollowing(false);
+    unfollow.mutate(undefined, { onError: () => setFollowing(!requested) });
   };
 
+  const [label, action] = requested
+    ? [isPrivate ? 'Requested. Cancel?' : 'Requested', stop]
+    : following
+      ? ['Following', isPrivate ? () => setAsking(true) : stop]
+      : [isPrivate ? 'Ask to follow' : followsYou ? 'Follow back' : 'Follow', start];
+
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="shrink-0 rounded-full text-[14px] font-bold transition-colors text-center"
-      style={{ padding: '6px 16px', minWidth: 104, ...(following ? followingStyle : notFollowingStyle) }}
-    >
-      {label}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={`${label} ${username}`}
+        className={following || requested ? className.replace(' is-solid', '') : className}
+        onClick={(e) => {
+          e.stopPropagation();
+          action();
+        }}
+      >
+        {label}
+      </button>
+      {asking && (
+        <Ask
+          danger
+          title={`Unfollow ${username}?`}
+          text="Their account is private. You will have to ask to follow them again."
+          ok="Unfollow"
+          onOk={stop}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }

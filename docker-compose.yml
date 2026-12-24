@@ -2,12 +2,14 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: sunibgram_postgres
+    # Memory for data that is read often. On a server give it a quarter of the memory.
+    command: postgres -c shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: sunibgram
     ports:
-      - "5432:5432"
+      - "5440:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,6 +21,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sunibgram_redis
+    # When full, what ends soonest goes first: pages kept for minutes, long before a sign-in.
+    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-ttl
     ports:
       - "6379:6379"
     volumes:
@@ -46,6 +50,19 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8080/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 40s
+    # Old lines go when it is full. The Privacy page says so, because some lines have an IP address.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
 
   # frontend:
   #   build:

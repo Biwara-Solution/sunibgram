@@ -1,12 +1,10 @@
 import type { CSSProperties } from 'react';
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
+import { smallPhoto } from '@/lib/photo';
 
-const SIZE_MAP = {
-  sm: 32,
-  md: 40,
-  lg: 84,
-} as const;
+const SIZE_MAP = { sm: 32, md: 40, lg: 84 } as const;
+// Dark enough for white letters in both themes. The first letter picks the shade, so a person keeps theirs.
+const SHADES = ['#3f4a5a', '#5a4a3f', '#46553f', '#57435a', '#3f5557', '#4d4d56', '#5b4248', '#41506a', '#54513c'];
 
 interface AvatarProps {
   username: string;
@@ -16,33 +14,24 @@ interface AvatarProps {
   style?: CSSProperties;
 }
 
-function resolveSize(size: AvatarProps['size']): number {
-  return typeof size === 'number' ? size : SIZE_MAP[size ?? 'md'];
-}
-
-function SilhouetteFallback() {
-  return (
-    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
-      <circle cx="50" cy="50" r="50" fill="#2e3135" />
-      <circle cx="50" cy="38" r="18" fill="#c8cdd4" />
-      <ellipse cx="50" cy="95" rx="32" ry="26" fill="#c8cdd4" />
-    </svg>
-  );
-}
-
+/** Decorative: the name always stands next to it. */
 export function Avatar({ username, avatarUrl, size = 'md', className, style }: AvatarProps) {
-  const resolvedSize = resolveSize(size);
+  const px = typeof size === 'number' ? size : SIZE_MAP[size];
+  const parts = username.split(/[\s._-]+/).filter(Boolean);
+  const initials = (parts.length > 1 ? parts[0][0] + parts[1][0] : username.slice(0, 1)).toUpperCase();
 
   return (
-    <AvatarRoot
-      className={cn('shrink-0 overflow-hidden rounded-full', className)}
-      style={{ width: resolvedSize, height: resolvedSize, ...style }}
-    >
-      {avatarUrl?.trim() && (
-        <AvatarImage src={avatarUrl} alt={`${username} profile image`} />
-      )}
-      <AvatarFallback className="p-0">
-        <SilhouetteFallback />
+    <AvatarRoot aria-hidden="true" className={className} style={{ width: px, height: px, ...style }}>
+      {avatarUrl?.trim() && <AvatarImage src={smallPhoto(avatarUrl, px)} alt="" width={px} height={px} />}
+      <AvatarFallback
+        style={{
+          background: SHADES[(username.charCodeAt(0) || 0) % SHADES.length],
+          color: '#fff',
+          fontSize: Math.max(11, Math.round(px * 0.36)),
+          fontWeight: 600,
+        }}
+      >
+        {initials}
       </AvatarFallback>
     </AvatarRoot>
   );

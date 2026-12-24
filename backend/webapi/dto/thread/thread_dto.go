@@ -1,6 +1,7 @@
 package threaddto
 
 import (
+	threadmodel "github.com/sunibgram/domain/model/thread"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	threadmediadto "github.com/sunibgram/webapi/dto/thread_media"
 
@@ -11,7 +12,6 @@ type MentionUserResponse struct {
 	UserID      string `json:"user_id"`
 	Username    string `json:"username"`
 	Name        string `json:"name"`
-	IsPremium   bool   `json:"is_premium"`
 	UserProfile string `json:"user_profile"`
 	IsFollowing bool   `json:"is_following"`
 }
@@ -74,7 +74,6 @@ type FeedAuthor struct {
 	ID        uint               `json:"id"`
 	Name      string             `json:"name"`
 	Username  string             `json:"username"`
-	IsPremium bool               `json:"is_premium"`
 	AvatarURL string             `json:"avatar_url,omitempty"`
 	Faculty   *FeedAuthorFaculty `json:"faculty,omitempty"`
 }
@@ -102,6 +101,14 @@ type FeedParentContext struct {
 	Stats           FeedStats                            `json:"stats"`
 	CreatedAt       utils.FormattedTime                  `json:"created_at"`
 	UpdatedAt       utils.FormattedTime                  `json:"updated_at"`
+	Quote           *FeedQuote                           `json:"quote,omitempty"`
+}
+
+// FeedQuote is the post shown under the words of a quote. Without Post it cannot be shown.
+type FeedQuote struct {
+	ID      uint               `json:"id"`
+	Deleted bool               `json:"deleted,omitempty"`
+	Post    *FeedParentContext `json:"post,omitempty"`
 }
 
 type FeedCommunity struct {
@@ -124,6 +131,7 @@ type FeedItemResponse struct {
 	UpdatedAt          utils.FormattedTime                  `json:"updated_at"`
 	TimeAgo            string                               `json:"time_ago"`
 	ActionAt           *utils.FormattedTime                 `json:"action_at,omitempty"`
+	Reason             *threadmodel.FeedReason              `json:"reason,omitempty"`
 	RepostedAt         *utils.FormattedTime                 `json:"reposted_at,omitempty"`
 	RepostedByID       *uint                                `json:"reposted_by_id,omitempty"`
 	RepostedByUsername string                               `json:"reposted_by_username,omitempty"`
@@ -133,27 +141,48 @@ type FeedItemResponse struct {
 	Stats              FeedStats                            `json:"stats"`
 	Media              []threadmediadto.ThreadMediaResponse `json:"media"`
 	Poll               *threadpolldto.PollResponse          `json:"poll,omitempty"`
-	IsLiked            *bool                                `json:"is_liked,omitempty"`
-	IsBookmarked       *bool                                `json:"is_bookmarked,omitempty"`
-	IsReposted         *bool                                `json:"is_reposted,omitempty"`
-	IsPinned           *bool                                `json:"is_pin,omitempty"`
-	PinnedByAdmin      *bool                                `json:"pinned_by_admin,omitempty"`
-	PinnedByEventAdmin *bool                                `json:"pinned_by_event_admin,omitempty"`
+	Quote              *FeedQuote                           `json:"quote,omitempty"`
+	IsLiked            bool                                 `json:"is_liked"`
+	IsBookmarked       bool                                 `json:"is_bookmarked"`
+	IsReposted         bool                                 `json:"is_reposted"`
+	IsPinned           bool                                 `json:"is_pin,omitempty"`
+	IsFollowing        bool                                 `json:"is_following"`
+	CannotReply        bool                                 `json:"cannot_reply,omitempty"`
+	// EndsAt is set while a 24-hour post is up. Its Stats are 0 for everyone but the author.
+	EndsAt *utils.FormattedTime `json:"ends_at,omitempty"`
+	// ArchiveRule is only set in the archive: author, age or day (a 24-hour post).
+	ArchiveRule        *string `json:"archive_rule,omitempty"`
+	PinnedByAdmin      *bool   `json:"pinned_by_admin,omitempty"`
+	PinnedByEventAdmin *bool   `json:"pinned_by_event_admin,omitempty"`
 }
 
+// SeenRequest lists posts that were on screen and for how long.
+type SeenRequest struct {
+	Posts []threadmodel.SeenPost `json:"posts"`
+}
+
+type ArchiveAfterRequest struct {
+	Days int `json:"days"`
+}
+
+// FeedMeta describes one page of a list with page numbers.
 type FeedMeta struct {
 	Total int64 `json:"total"`
 	Page  int   `json:"page"`
 	Limit int   `json:"limit"`
-	// MaxThreadID is the highest feed-eligible thread id at request time. Sent only
-	// on the For You feed's page 1 so the client can freeze a "new posts" watermark
-	// that starts the banner count at 0 on a fresh load. Omitted (0) elsewhere.
-	MaxThreadID uint `json:"max_thread_id,omitempty"`
+}
+
+// PostListMeta says how a list of posts continues. NextCursor is missing on the last page.
+type PostListMeta struct {
+	NextCursor string `json:"next_cursor,omitempty"`
+	// LastID is the newest post when the first For you page was made. The app asks
+	// /threads/feed/new-count what came after it.
+	LastID uint `json:"last_id,omitempty"`
 }
 
 type PaginatedFeedResponse struct {
 	Data []FeedItemResponse `json:"data"`
-	Meta FeedMeta           `json:"meta"`
+	Meta PostListMeta       `json:"meta"`
 }
 
 type MediaOnlyItem struct {
@@ -163,19 +192,5 @@ type MediaOnlyItem struct {
 
 type PaginatedMediaOnlyResponse struct {
 	Data []MediaOnlyItem `json:"data"`
-	Meta FeedMeta        `json:"meta"`
-}
-
-type CommunityThreadFeedItemResponse struct {
-	FeedItemResponse
-}
-
-type PaginatedCommunityThreadResponse struct {
-	Data []CommunityThreadFeedItemResponse `json:"data"`
-	Meta FeedMeta                          `json:"meta"`
-}
-
-type CommunityThreadMediaResponse struct {
-	ThreadID uint                                 `json:"thread_id"`
-	Media    []threadmediadto.ThreadMediaResponse `json:"media"`
+	Meta PostListMeta    `json:"meta"`
 }

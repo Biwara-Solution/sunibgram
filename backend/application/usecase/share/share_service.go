@@ -15,6 +15,7 @@ import (
 	chatsvciface "github.com/sunibgram/domain/service/chat"
 	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 	sharesvciface "github.com/sunibgram/domain/service/share"
+	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 )
 
 type ShareService struct {
@@ -25,6 +26,7 @@ type ShareService struct {
 	chatService    chatsvciface.IChatService
 	roomService    chatroomsvciface.IChatRoomService
 	storageUsecase *storageuc.StorageUsecase
+	hub            sockethubsvciface.IHub
 }
 
 func NewShareService(
@@ -35,6 +37,7 @@ func NewShareService(
 	chatService chatsvciface.IChatService,
 	roomService chatroomsvciface.IChatRoomService,
 	storageUsecase *storageuc.StorageUsecase,
+	hub sockethubsvciface.IHub,
 ) sharesvciface.IShareService {
 	return &ShareService{
 		threadRepo:     threadRepo,
@@ -44,17 +47,16 @@ func NewShareService(
 		chatService:    chatService,
 		roomService:    roomService,
 		storageUsecase: storageUsecase,
+		hub:            hub,
 	}
 }
 
 func (s *ShareService) RecordCopy(ctx context.Context, userID, threadID uint) (int, error) {
-	thread, err := s.threadRepo.FindByID(threadID)
+	thread, err := s.threadRepo.FindVisible(userID, threadID)
 	if err != nil {
-		return 0, errors.New("thread not found")
-	}
-	if err := s.checkBlockedAuthor(userID, thread.UserID); err != nil {
 		return 0, err
 	}
+	threadID = thread.ThreadID
 	if err := s.threadRepo.IncrementShareCount(threadID); err != nil {
 		return 0, err
 	}
@@ -68,13 +70,11 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 	if len(recipientIDs) > 20 {
 		return 0, errors.New("cannot share with more than 20 users at once")
 	}
-	thread, err := s.threadRepo.FindByID(threadID)
+	thread, err := s.threadRepo.FindVisible(senderID, threadID)
 	if err != nil {
-		return 0, errors.New("thread not found")
-	}
-	if err := s.checkBlockedAuthor(senderID, thread.UserID); err != nil {
 		return 0, err
 	}
+	threadID = thread.ThreadID
 
 	var trimmedMessage *string
 	if message != nil {
@@ -119,29 +119,19 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 		if _, err := s.chatService.Send(ctx, room.RoomID, senderID, trimmedMessage, nil, nil, &sharedID); err != nil {
 			continue
 		}
+		// The app loads the message itself, so a post the recipient may not see stays hidden.
+		s.hub.Send([]uint{senderID, recipientID}, "room:changed", map[string]uint{"room_id": room.RoomID})
 		sent++
 	}
 	if sent == 0 {
 		return 0, errors.New("failed to deliver share")
 	}
-	_ = s.threadRepo.IncrementShareCount(threadID)
+	if thread.IsDayPost() && len(dedup) == 1 && dedup[0] == thread.UserID {
+		_ = s.threadRepo.CountMessageReply(threadID)
+	} else {
+		_ = s.threadRepo.IncrementShareCount(threadID)
+	}
 	return sent, nil
-}
-
-// checkBlockedAuthor rejects sharing a thread when the sharer and the thread's
-// author are in a mutual block relationship.
-func (s *ShareService) checkBlockedAuthor(senderID, authorID uint) error {
-	if s.blockRepo == nil || senderID == 0 || senderID == authorID {
-		return nil
-	}
-	blocked, err := s.blockRepo.IsBlocked(senderID, authorID)
-	if err != nil {
-		return err
-	}
-	if blocked {
-		return errors.New("blocked")
-	}
-	return nil
 }
 
 func (s *ShareService) SearchUsers(ctx context.Context, query string, requesterID uint) ([]exploremodel.ExploreUserResult, error) {

@@ -1,106 +1,124 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  deleteThread,
-  updateThread,
-  type ThreadMessageResponse,
-  type ThreadMutationParams,
-  type ThreadResponse,
-} from '@/lib/services/threads';
-import { useAuthStore } from '@/stores/authStore';
-import { removeThreadFromCache } from '@/lib/threadCache';
-import { INACTIVE_COMMUNITY_TOAST, isInactiveCommunityError } from '@/lib/api';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
+import {
+  archiveThread,
+  deleteThread,
+  getThreadFeed,
+  pinThread,
+  updateReplyPermission,
+  updateThread,
+  type ThreadItem,
+  type ThreadMutationParams,
+} from '@/lib/services/threads';
+import { addToCount, patchPost, patchPostsBy, postIdOf, removePost } from '@/lib/threadCache';
+import { useAuthStore } from '@/stores/authStore';
 
-interface UseThreadManagementOptions {
-  onDeleteSuccess?: () => void;
+export function useEditPost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
+
+  return useMutation({
+    mutationFn: async (params: ThreadMutationParams) => {
+      await updateThread(id, params, token!);
+      return getThreadFeed(id, token!);
+    },
+    onSuccess: (saved) =>
+      patchPost(queryClient, id, (item) => ({
+        ...item,
+        content: saved.content,
+        media: saved.media,
+        poll: saved.poll,
+        updated_at: saved.updated_at,
+      })),
+  });
 }
 
-function removeSingleThread(
-  current: ThreadResponse | undefined,
-  threadId: number
-): ThreadResponse | undefined {
-  if (current === undefined || current.thread_id !== threadId) {
-    return current;
-  }
+export function useDeletePost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
 
-  return undefined;
+  return useMutation({
+    mutationFn: () => deleteThread(id, token!),
+    onSuccess: () => {
+      if (post.parent_id) addToCount(queryClient, post.parent_id, 'comments', -1);
+      removePost(queryClient, id);
+    },
+  });
 }
 
-export function useThreadManagement(
-  threadId: number,
-  options: UseThreadManagementOptions = {}
-) {
-  const token = useAuthStore((state) => state.token);
+/** Takes the reader's own post out of every list, for everyone, until they restore it. */
+export function useArchivePost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
+
+  return useMutation({
+    mutationFn: () => archiveThread(id, true, token!),
+    onSuccess: () => {
+      const putBack = removePost(queryClient, id);
+      const reload = () => void queryClient.invalidateQueries({ queryKey: ['archive'] });
+      reload();
+      // The card is gone by then, so this does not use its hooks.
+      const undo = () =>
+        archiveThread(id, false, token!).then(
+          () => {
+            putBack();
+            reload();
+          },
+          () => toast.error("Couldn't restore", { action: { label: 'Try again', onClick: undo } }),
+        );
+      toast('Post archived', { action: { label: 'Undo', onClick: undo } });
+    },
+    onError: (error) => toast.error(errorText(error, "Couldn't archive the post")),
+  });
+}
+
+export function useRestorePost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
   const queryClient = useQueryClient();
 
-  const updateMutation = useMutation<ThreadMessageResponse, Error, ThreadMutationParams>({
-    mutationFn: async (params) => {
-      if (token === null) {
-        throw new Error('Authentication token is required to edit this thread.');
+  return useMutation({
+    mutationFn: () => archiveThread(post.id, false, token!),
+    onSuccess: () => {
+      removePost(queryClient, post.id);
+      // It is back at its old place, which can be on any page of these lists.
+      for (const queryKey of [['threads', 'me'], ['user-media'], ['community'], ['bookmarks'], ['collections'], ['feeds'], ['likes']]) {
+        void queryClient.invalidateQueries({ queryKey });
       }
-
-      return updateThread(threadId, params, token);
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['threads'] }),
-        queryClient.invalidateQueries({ queryKey: ['likes'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread-root'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread-replies'] }),
-      ]);
-    },
-    onError: (err) => {
-      if (isInactiveCommunityError(err)) {
-        toast.error(INACTIVE_COMMUNITY_TOAST);
-        return;
-      }
-      toast.error(err.message || 'Failed to update thread.');
     },
   });
+}
 
-  const deleteMutation = useMutation<ThreadMessageResponse, Error, void>({
-    mutationFn: async () => {
-      if (token === null) {
-        throw new Error('Authentication token is required to delete this thread.');
-      }
+/** Puts the reader's own post on top of their profile, in place of the one that was there. */
+export function usePinPost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
+  const on = !post.is_pin;
 
-      return deleteThread(threadId, token);
+  return useMutation({
+    mutationFn: () => pinThread(id, on, token!),
+    onSuccess: () => {
+      patchPostsBy(queryClient, post.author.id, (item) => ({ ...item, is_pin: on && postIdOf(item) === id }));
+      void queryClient.invalidateQueries({ queryKey: ['threads', 'me'], exact: true });
+      toast(on ? 'Pinned to your profile' : 'Unpinned');
     },
-    onSuccess: async () => {
-      queryClient.setQueriesData({ queryKey: ['threads'] }, (current) => removeThreadFromCache(current, threadId));
-      queryClient.setQueriesData({ queryKey: ['likes'] }, (current) => removeThreadFromCache(current, threadId));
-      queryClient.setQueriesData({ queryKey: ['thread-replies'] }, (current) => removeThreadFromCache(current, threadId));
-      queryClient.setQueriesData<ThreadResponse | undefined>(
-        { queryKey: ['thread'] },
-        (current) => removeSingleThread(current, threadId)
-      );
-      queryClient.setQueriesData({ queryKey: ['event'] }, (current) => removeThreadFromCache(current, threadId));
-
-      options.onDeleteSuccess?.();
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['threads'] }),
-        queryClient.invalidateQueries({ queryKey: ['likes'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread-root'] }),
-        queryClient.invalidateQueries({ queryKey: ['thread-replies'] }),
-        queryClient.invalidateQueries({ queryKey: ['event'], refetchType: 'none' }),
-      ]);
-    },
-    onError: (err) => {
-      if (isInactiveCommunityError(err)) {
-        toast.error(INACTIVE_COMMUNITY_TOAST);
-        return;
-      }
-      toast.error(err.message || 'Failed to delete thread.');
-    },
+    onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
   });
+}
 
-  return {
-    updateMutation,
-    deleteMutation,
-  };
+export function useReplyPermission(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
+
+  return useMutation({
+    mutationFn: (choice: string) => updateReplyPermission(id, choice, token!),
+    onSuccess: (_, choice) => patchPost(queryClient, id, (item) => ({ ...item, reply_permission: choice })),
+  });
 }

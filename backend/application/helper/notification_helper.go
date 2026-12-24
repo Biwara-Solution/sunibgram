@@ -5,9 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
-	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
@@ -22,205 +20,64 @@ func HasTagAllMention(content string) bool {
 	return tagAllPattern.MatchString(content)
 }
 
-func SendCommentNotification(
-	notificationService notificationsvciface.INotificationService,
-	actorUserID uint,
-	parentThreadOwnerUserID uint,
-	threadID uint,
-) {
-	SendInteractionNotification(
-		notificationService,
-		"comment",
-		"commented on your thread",
-		actorUserID,
-		parentThreadOwnerUserID,
-		threadID,
-	)
-}
+// At most this many notices are written at once. The rest wait, so a busy post never takes the
+// database connections the pages need.
+var notices = make(chan struct{}, 8)
 
-func SendInteractionNotification(
-	notificationService notificationsvciface.INotificationService,
-	notificationType string,
-	message string,
-	senderUserID uint,
-	recipientUserID uint,
-	referenceID uint,
-) {
-	if notificationService == nil || senderUserID == recipientUserID {
-		return
-	}
-
-	ref := referenceID
+func inBackground(send func() error) {
 	go func() {
+		notices <- struct{}{}
 		defer func() {
+			<-notices
 			if r := recover(); r != nil {
-				log.Printf("notification helper panic: %v", r)
+				log.Printf("notification panic: %v", r)
 			}
 		}()
-		_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-			Type:            notificationType,
-			Message:         message,
-			SenderUserID:    senderUserID,
-			RecipientUserID: recipientUserID,
-			ReferenceID:     &ref,
-		})
-	}()
-}
-
-// SendCommunityEventInviteNotifications notifies each tagged user that they were
-// added to a community event. Skips the actor and respects block/mute.
-func SendCommunityEventInviteNotifications(
-	notificationService notificationsvciface.INotificationService,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
-	actorUserID uint,
-	eventID uint,
-	recipientUserIDs []uint,
-) {
-	if notificationService == nil || len(recipientUserIDs) == 0 {
-		return
-	}
-	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event invite notification panic: %v", r)
-			}
-		}()
-		seen := make(map[uint]struct{}, len(recipientUserIDs))
-		for _, recipientID := range recipientUserIDs {
-			if recipientID == actorUserID {
-				continue
-			}
-			if _, ok := seen[recipientID]; ok {
-				continue
-			}
-			seen[recipientID] = struct{}{}
-			if blockRepo != nil {
-				if blocked, bErr := blockRepo.IsBlocked(actorUserID, recipientID); bErr == nil && blocked {
-					continue
-				}
-			}
-			if muteRepo != nil {
-				if muted, mErr := muteRepo.IsMuted(recipientID, actorUserID); mErr == nil && muted {
-					continue
-				}
-			}
-			_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-				Type:            "community_event_invite",
-				Message:         "tagged you in a community event",
-				SenderUserID:    actorUserID,
-				RecipientUserID: recipientID,
-				ReferenceID:     &ref,
-			})
+		if err := send(); err != nil {
+			log.Printf("notification not saved: %v", err)
 		}
 	}()
 }
 
-// SendCommunityEventMentionNotifications extracts @username mentions from a
-// community event comment and notifies each mentioned user (type
-// "community_event_mention", reference = event id).
-func SendCommunityEventMentionNotifications(
-	notificationService notificationsvciface.INotificationService,
-	userRepo userrepoiface.IUserRepository,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
-	actorUserID uint,
-	eventID uint,
-	content string,
-) {
-	if notificationService == nil || userRepo == nil {
+// Notify saves a notice after the request was answered.
+func Notify(service notificationsvciface.INotificationService, kind string, senderID, referenceID uint, recipientIDs ...uint) {
+	inBackground(func() error { return service.Send(kind, senderID, referenceID, recipientIDs...) })
+}
+
+// NotifyAboutEvent saves the notices about a campus event after the request was answered.
+func NotifyAboutEvent(service notificationsvciface.INotificationService, kind, eventID string) {
+	inBackground(func() error { return service.SendAboutEvent(kind, eventID) })
+}
+
+// NotifyPostRemoved tells the author of a reported post that it was removed.
+func NotifyPostRemoved(service notificationsvciface.INotificationService, reportID string) {
+	inBackground(func() error { return service.SendPostRemoved(reportID) })
+}
+
+// NotifyMentioned tells everyone whose @username is in the text. The people in told already got a
+// notice about it.
+func NotifyMentioned(service notificationsvciface.INotificationService, users userrepoiface.IUserRepository, kind string, senderID, referenceID uint, content string, told ...uint) {
+	names := extractMentionUsernames(content)
+	if len(names) == 0 {
 		return
 	}
-	usernames := extractMentionUsernames(content)
-	if len(usernames) == 0 {
-		return
-	}
-	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event mention notification panic: %v", r)
-			}
-		}()
-		for _, username := range usernames {
-			user, err := userRepo.FindByUserName(username)
+	inBackground(func() error {
+		var ids []uint
+	names:
+		for _, name := range names {
+			user, err := users.FindByUserName(name)
 			if err != nil {
-				continue
+				continue // nobody has this name
 			}
-			if user.UserID == actorUserID {
-				continue
-			}
-			if blockRepo != nil {
-				if blocked, bErr := blockRepo.IsBlocked(actorUserID, user.UserID); bErr == nil && blocked {
-					continue
+			for _, id := range told {
+				if id == user.UserID {
+					continue names
 				}
 			}
-			if muteRepo != nil {
-				if muted, mErr := muteRepo.IsMuted(user.UserID, actorUserID); mErr == nil && muted {
-					continue
-				}
-			}
-			_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-				Type:            "community_event_mention",
-				Message:         "mentioned you in a community event",
-				SenderUserID:    actorUserID,
-				RecipientUserID: user.UserID,
-				ReferenceID:     &ref,
-			})
+			ids = append(ids, user.UserID)
 		}
-	}()
-}
-
-// SendCommunityEventTagAllNotifications notifies every invitee that they were
-// @all-mentioned in a community event comment. Skips the actor and respects
-// block/mute. Mirrors the mention notification (type "community_event_mention").
-func SendCommunityEventTagAllNotifications(
-	notificationService notificationsvciface.INotificationService,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
-	actorUserID uint,
-	eventID uint,
-	recipientUserIDs []uint,
-) {
-	if notificationService == nil || len(recipientUserIDs) == 0 {
-		return
-	}
-	ref := eventID
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("community event tag-all notification panic: %v", r)
-			}
-		}()
-		seen := make(map[uint]struct{}, len(recipientUserIDs))
-		for _, recipientID := range recipientUserIDs {
-			if recipientID == actorUserID {
-				continue
-			}
-			if _, ok := seen[recipientID]; ok {
-				continue
-			}
-			seen[recipientID] = struct{}{}
-			if blockRepo != nil {
-				if blocked, bErr := blockRepo.IsBlocked(actorUserID, recipientID); bErr == nil && blocked {
-					continue
-				}
-			}
-			if muteRepo != nil {
-				if muted, mErr := muteRepo.IsMuted(recipientID, actorUserID); mErr == nil && muted {
-					continue
-				}
-			}
-			_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-				Type:            "community_event_mention",
-				Message:         "mentioned everyone in a community event",
-				SenderUserID:    actorUserID,
-				RecipientUserID: recipientID,
-				ReferenceID:     &ref,
-			})
-		}
-	}()
+		return service.Send(kind, senderID, referenceID, ids...)
+	})
 }
 
 // extractMentionUsernames returns the de-duplicated lowercase usernames found in
@@ -249,77 +106,4 @@ func extractMentionUsernames(content string) []string {
 		usernames = append(usernames, username)
 	}
 	return usernames
-}
-
-// SendMentionNotifications extracts @username mentions from content and notifies each mentioned user.
-// It skips the actor themselves and deduplicates mentions.
-func SendMentionNotifications(
-	notificationService notificationsvciface.INotificationService,
-	userRepo userrepoiface.IUserRepository,
-	blockRepo userblockrepoiface.IUserBlockRepository,
-	muteRepo notificationusermuterepoiface.INotificationUserMuteRepository,
-	actorUserID uint,
-	threadID uint,
-	content string,
-) {
-	if notificationService == nil || userRepo == nil {
-		return
-	}
-
-	matches := mentionPattern.FindAllStringSubmatch(content, -1)
-	if len(matches) == 0 {
-		return
-	}
-
-	seen := make(map[string]struct{}, len(matches))
-	usernames := make([]string, 0, len(matches))
-	for _, m := range matches {
-		raw := m[1]
-		if raw == "" {
-			raw = m[2]
-		}
-		username := strings.ToLower(raw)
-		if _, ok := seen[username]; ok {
-			continue
-		}
-		seen[username] = struct{}{}
-		usernames = append(usernames, username)
-	}
-
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Printf("mention notification panic: %v", r)
-			}
-		}()
-		ref := threadID
-		for _, username := range usernames {
-			user, err := userRepo.FindByUserName(username)
-			if err != nil {
-				continue
-			}
-			if user.UserID == actorUserID {
-				continue
-			}
-			// Skip mentioning a user in a mutual block relationship with the actor.
-			if blockRepo != nil {
-				if blocked, bErr := blockRepo.IsBlocked(actorUserID, user.UserID); bErr == nil && blocked {
-					continue
-				}
-			}
-			// Skip mentioning a user who has muted the actor (one-way: recipient muted actor).
-			if muteRepo != nil {
-				if muted, mErr := muteRepo.IsMuted(user.UserID, actorUserID); mErr == nil && muted {
-					continue
-				}
-			}
-			_ = notificationService.SendNotification(notificationsvciface.CreateNotificationInput{
-				Type:            "mention",
-				Message:         "mentioned you in a thread",
-				SenderUserID:    actorUserID,
-				RecipientUserID: user.UserID,
-				ReferenceID:     &ref,
-			})
-		}
-	}()
 }

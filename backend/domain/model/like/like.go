@@ -3,7 +3,7 @@ package likemodel
 import "time"
 
 type Like struct {
-	UserID    uint `gorm:"primaryKey;autoIncrement:false;index:idx_likes_user_thread,priority:1"`
-	ThreadID  uint `gorm:"primaryKey;autoIncrement:false;index:idx_likes_user_thread,priority:2"`
+	UserID    uint `gorm:"primaryKey;autoIncrement:false"`
+	ThreadID  uint `gorm:"primaryKey;autoIncrement:false"`
 	CreatedAt time.Time
 }

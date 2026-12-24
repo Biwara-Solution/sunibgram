@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { cursorQuery } from './threads';
 
 export interface ChatSender {
   id: number;
@@ -23,13 +24,13 @@ export interface ChatReplyInfo {
   sender: ChatSender;
   message: string | null;
   gif_url?: string | null;
+  deleted?: boolean;
 }
 
 export interface SharedThreadAuthor {
   user_id: number;
   username: string;
   name: string;
-  is_premium: boolean;
 }
 
 export interface SharedThreadEmbed {
@@ -39,6 +40,7 @@ export interface SharedThreadEmbed {
   community_name?: string | null;
   created_at?: string | null;
   deleted: boolean;
+  is_day_post?: boolean;
 }
 
 export interface ChatMessage {
@@ -51,11 +53,17 @@ export interface ChatMessage {
   shared_thread?: SharedThreadEmbed | null;
   media: ChatMedia[];
   reactions?: ChatReactionSummary[];
-  is_read: boolean;
   is_edited?: boolean;
   edited_at?: string | null;
   deleted_at: string | null;
   created_at: string;
+}
+
+/** A message that the server does not have yet. Its chat_id is below zero. */
+export interface OutgoingMessage extends ChatMessage {
+  files: File[];
+  /** Why it was not sent. */
+  problem?: string;
 }
 
 export interface ChatRoomParticipant {
@@ -69,9 +77,12 @@ export interface ChatRoomParticipant {
 export interface LastMessagePreview {
   chat_id: number;
   sender_id: number;
+  sender_username: string;
   message: string | null;
   gif_url?: string | null;
-  has_media: boolean;
+  /** Of the first file. */
+  media_type?: string;
+  shared_post?: boolean;
   created_at: string;
 }
 
@@ -84,6 +95,9 @@ export interface ChatRoom {
   member_count: number;
   is_muted: boolean;
   unread_count: number;
+  /** May delete the group and remove people. */
+  is_owner: boolean;
+  blocked_by?: 'you' | 'them';
   other_user?: ChatRoomParticipant | null;
   last_message?: LastMessagePreview | null;
   created_at: string;
@@ -100,47 +114,35 @@ export interface GroupMember {
 
 export interface ChatRoomsResponse {
   data: ChatRoom[];
-  meta: { total: number; page: number; limit: number };
+  meta: { next_cursor?: string };
 }
 
 export interface ChatMessagesResponse {
   data: ChatMessage[];
-  meta: { total: number; page: number; limit: number };
+  /** Every member has read the messages up to read_up_to. read_at is when someone else last read. */
+  meta: { read_up_to: number; read_at?: string; next_cursor?: string };
 }
 
-export interface MessageEditedPayload {
-  chat_id: number;
-  room_id: number;
-  sender_id: number;
-  message: string;
-  is_edited: boolean;
+export function getMyRooms(token: string, cursor?: string): Promise<ChatRoomsResponse> {
+  return api.get<ChatRoomsResponse>(`/api/chats/rooms${cursorQuery({ cursor, limit: 30 })}`, token);
 }
 
-export interface MessageDeletedPayload {
-  chat_id: number;
-  room_id: number;
-  sender_id: number;
-  deleted_by: number;
+export interface UnreadRooms {
+  unread: number[];
+  muted: number[];
 }
 
-export interface MessageReadPayload {
-  room_id: number;
-  chat_ids: number[];
-  read_by: number;
+export function getUnreadRooms(token: string): Promise<UnreadRooms> {
+  return api.get<UnreadRooms>('/api/chats/unread', token);
 }
 
-export interface TypingPayload {
-  room_id: number;
-  user_id: number;
+export function getRoom(roomId: number, token: string): Promise<ChatRoom> {
+  return api.get<ChatRoom>(`/api/chats/rooms/${roomId}`, token);
 }
 
-export function getMyRooms(token: string, page = 1, limit = 30): Promise<ChatRoomsResponse> {
-  return api.get<ChatRoomsResponse>(`/api/chats/rooms?page=${page}&limit=${limit}`, token);
-}
-
-export function getMessages(roomId: number, token: string, page = 1, limit = 40): Promise<ChatMessagesResponse> {
+export function getMessages(roomId: number, token: string, cursor?: string): Promise<ChatMessagesResponse> {
   return api.get<ChatMessagesResponse>(
-    `/api/chats/rooms/${roomId}/messages?page=${page}&limit=${limit}`,
+    `/api/chats/rooms/${roomId}/messages${cursorQuery({ cursor, limit: 40 })}`,
     token
   );
 }
@@ -152,13 +154,14 @@ export async function sendMessage(
   token: string,
   gifUrl?: string | null,
   replyToId?: number | null,
-): Promise<void> {
+): Promise<ChatMessage> {
   const form = new FormData();
   if (message) form.append('message', message);
   if (gifUrl) form.append('gif_url', gifUrl);
   if (replyToId) form.append('reply_to_id', String(replyToId));
   files.forEach((f) => form.append('files', f));
-  await api.post<unknown>(`/api/chats/rooms/${roomId}/messages`, form, token);
+  const res = await api.post<{ data: ChatMessage }>(`/api/chats/rooms/${roomId}/messages`, form, token);
+  return res.data;
 }
 
 export function createPrivateRoom(
@@ -207,6 +210,14 @@ export async function addGroupMembers(roomId: number, userIds: number[], token: 
   await api.post<unknown>(`/api/chats/rooms/${roomId}/members`, { user_ids: userIds }, token);
 }
 
+export async function removeGroupMember(roomId: number, userId: number, token: string): Promise<void> {
+  await api.delete<unknown>(`/api/chats/rooms/${roomId}/members/${userId}`, token);
+}
+
+export async function deleteGroup(roomId: number, token: string): Promise<void> {
+  await api.delete<unknown>(`/api/chats/rooms/${roomId}`, token);
+}
+
 export async function toggleMuteRoom(roomId: number, token: string): Promise<{ is_muted: boolean }> {
   return api.post<{ is_muted: boolean }>(`/api/chats/rooms/${roomId}/mute`, {}, token);
 }
@@ -223,12 +234,8 @@ export async function editMessage(chatId: number, message: string, token: string
   await api.patch<unknown>(`/api/chats/messages/${chatId}`, { message }, token);
 }
 
-export async function markMessagesRead(
-  roomId: number,
-  chatIds: number[],
-  token: string
-): Promise<void> {
-  await api.post<unknown>('/api/chats/messages/read', { room_id: roomId, chat_ids: chatIds }, token);
+export async function markRead(roomId: number, chatId: number, token: string): Promise<void> {
+  await api.post<unknown>('/api/chats/messages/read', { room_id: roomId, chat_id: chatId }, token);
 }
 
 export async function addReaction(chatId: number, emoji: string, token: string): Promise<void> {

@@ -23,6 +23,16 @@ const (
 	ReplyPermissionMutual    ReplyPermission = "MUTUAL"
 )
 
+// Why a post is in the archive. See migration 0020.
+const (
+	ArchivedByAuthor = "author"
+	ArchiveNever     = "never"
+	ArchivedAfterDay = "day"
+)
+
+// DayPostLasts is how long a 24-hour post is up.
+const DayPostLasts = 24 * time.Hour
+
 func IsValidReplyPermission(v string) bool {
 	switch ReplyPermission(v) {
 	case ReplyPermissionEveryone, ReplyPermissionFollowing, ReplyPermissionMutual:
@@ -32,28 +42,52 @@ func IsValidReplyPermission(v string) bool {
 }
 
 type Thread struct {
-	ThreadID         uint                      `gorm:"primaryKey;autoIncrement"`
-	UserID           uint                      `gorm:"not null;index;index:idx_thread_user_type,priority:1"`
-	User             usermodel.User            `gorm:"foreignKey:UserID;references:UserID"`
-	CommunityID      *uint                     `gorm:"index;index:idx_thread_feed,priority:2"`
+	ThreadID         uint           `gorm:"primaryKey;autoIncrement"`
+	UserID           uint           `gorm:"not null"`
+	User             usermodel.User `gorm:"foreignKey:UserID;references:UserID"`
+	CommunityID      *uint
 	Community        *communitymodel.Community `gorm:"foreignKey:CommunityID;references:CommunityID"`
-	Type             ThreadType                `gorm:"type:varchar(10);not null;default:'POST';index;index:idx_thread_user_type,priority:2;index:idx_thread_feed,priority:1"`
+	Type             ThreadType                `gorm:"type:varchar(10);not null;default:'POST'"`
 	Content          string                    `gorm:"type:text;not null"`
 	ReplyPermission  ReplyPermission           `gorm:"type:varchar(16);not null;default:'EVERYONE'"`
-	ParentID         *uint                     `gorm:"index"`
-	RootID           *uint                     `gorm:"index"`
-	OriginalThreadID *uint                     `gorm:"index"`
-	OriginalThread   *Thread                   `gorm:"foreignKey:OriginalThreadID;references:ThreadID"`
-	LikeCount        int                       `gorm:"not null;default:0"`
-	RepostCount      int                       `gorm:"not null;default:0"`
-	BookmarkCount    int                       `gorm:"not null;default:0"`
-	CommentCount     int                       `gorm:"not null;default:0"`
-	ShareCount       int                       `gorm:"not null;default:0"`
-	FeedScore        float64                   `gorm:"column:feed_score;default:0"`
-	CreatedAt        time.Time                 `gorm:"index:idx_thread_user_type,priority:3,sort:desc;index:idx_thread_feed,priority:3,sort:desc"`
+	ParentID         *uint
+	RootID           *uint
+	OriginalThreadID *uint
+	OriginalThread   *Thread `gorm:"foreignKey:OriginalThreadID;references:ThreadID"`
+	LikeCount        int     `gorm:"not null;default:0"`
+	RepostCount      int     `gorm:"not null;default:0"`
+	BookmarkCount    int     `gorm:"not null;default:0"`
+	CommentCount     int     `gorm:"not null;default:0"`
+	ShareCount       int     `gorm:"not null;default:0"`
+	FeedScore        float64 `gorm:"column:feed_score;default:0"`
+	ArchivedAt       *time.Time
+	ArchiveRule      *string
+	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	ThreadEvents     []ThreadEvent `gorm:"foreignKey:ThreadID;references:ThreadID"`
 	EventID          *string       `gorm:"-"`
 	EventIDUpdated   bool          `gorm:"-"`
-	IsOfficial       bool          `gorm:"-"`
+}
+
+// IsQuote says that the post shows another one under its own words. That one can be gone.
+func (t *Thread) IsQuote() bool {
+	return t.Type != ThreadTypeRepost && t.OriginalThreadID != nil
+}
+
+func (t *Thread) IsArchived() bool {
+	return t.ArchivedAt != nil && !t.ArchivedAt.After(time.Now())
+}
+
+// IsDayPost says that the post is, or was, up for 24 hours. Only its author sees the numbers, and
+// replies go to the author as a message.
+func (t *Thread) IsDayPost() bool {
+	return t.ArchiveRule != nil && *t.ArchiveRule == ArchivedAfterDay
+}
+
+// Shown is the post itself, or the one a repost shows.
+func (t *Thread) Shown() *Thread {
+	if t.Type == ThreadTypeRepost && t.OriginalThread != nil {
+		return t.OriginalThread
+	}
+	return t
 }

@@ -10,7 +10,6 @@ import (
 	bookmarkmodel "github.com/sunibgram/domain/model/bookmark"
 	hashtagmodel "github.com/sunibgram/domain/model/hashtag"
 	likemodel "github.com/sunibgram/domain/model/like"
-	repostmodel "github.com/sunibgram/domain/model/repost"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
@@ -18,12 +17,12 @@ import (
 )
 
 type demoPost struct {
-	Author      string   // demo username
-	Community   string   // community name, or "" for global feed
-	Content     string
-	Hashtags    []string
-	MediaCount  int      // number of placeholder media items
-	Replies     []demoReply
+	Author     string // demo username
+	Community  string // community name, or "" for global feed
+	Content    string
+	Hashtags   []string
+	MediaCount int // number of placeholder media items
+	Replies    []demoReply
 }
 
 type demoReply struct {
@@ -34,7 +33,7 @@ type demoReply struct {
 var demoPosts = []demoPost{
 	{
 		Author: "Octa.hi", Community: "BNCC",
-		Content: "Reminder: BNCC web dev bootcamp starts this Saturday 9AM at Anggrek. Bring your laptop and a lot of caffeine ☕ #BNCC #webdev",
+		Content:  "Reminder: BNCC web dev bootcamp starts this Saturday 9AM at Anggrek. Bring your laptop and a lot of caffeine ☕ #BNCC #webdev",
 		Hashtags: []string{"BNCC", "webdev"}, MediaCount: 1,
 		Replies: []demoReply{
 			{"devin.hi", "Finally!! been waiting for this 🔥"},
@@ -52,7 +51,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "caesar.hi", Community: "Binus Basketball Club",
-		Content: "Inter-faculty tournament bracket is OUT. We're up against FoE first round. Practice tonight 7PM, no excuses 🏀 #BinusBasketball",
+		Content:  "Inter-faculty tournament bracket is OUT. We're up against FoE first round. Practice tonight 7PM, no excuses 🏀 #BinusBasketball",
 		Hashtags: []string{"BinusBasketball"},
 		Replies: []demoReply{
 			{"eko.hi", "FoE going down 💪"},
@@ -61,7 +60,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "dina.hi", Community: "Klik! Photography Club",
-		Content: "Golden hour at Kemanggisan hits different. This month's theme: 'campus after dark'. Drop your shots below 📷",
+		Content:  "Golden hour at Kemanggisan hits different. This month's theme: 'campus after dark'. Drop your shots below 📷",
 		Hashtags: []string{"photography"}, MediaCount: 2,
 		Replies: []demoReply{
 			{"gilang.hi", "the lighting in the second one is insane"},
@@ -78,7 +77,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "fira.hi", Community: "Binus English Club",
-		Content: "Debate night this Friday! Motion: 'This house would ban group projects.' Pro side already winning in my heart 😌 #debate",
+		Content:  "Debate night this Friday! Motion: 'This house would ban group projects.' Pro side already winning in my heart 😌 #debate",
 		Hashtags: []string{"debate"},
 		Replies: []demoReply{
 			{"bella.hi", "as a serial group-project carrier, I am PRO"},
@@ -86,7 +85,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "eko.hi", Community: "Binus Robotics",
-		Content: "line-follower bot finally took the corner without flying off the table. small wins. competition in 3 weeks 🤖 #robotics",
+		Content:  "line-follower bot finally took the corner without flying off the table. small wins. competition in 3 weeks 🤖 #robotics",
 		Hashtags: []string{"robotics"}, MediaCount: 1,
 		Replies: []demoReply{
 			{"Octa.hi", "the table edge: final boss"},
@@ -95,7 +94,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "hana.hi", Community: "",
-		Content: "redesigned the campus event app mockup in figma. accessibility-first this time. feedback welcome 🙏 #uiux #figma",
+		Content:  "redesigned the campus event app mockup in figma. accessibility-first this time. feedback welcome 🙏 #uiux #figma",
 		Hashtags: []string{"uiux", "figma"}, MediaCount: 1,
 		Replies: []demoReply{
 			{"chermiese", "the spacing is so clean omg"},
@@ -112,7 +111,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "aldi.hi", Community: "Binus Gaming & Esports",
-		Content: "scrims tonight 8PM. need one more for the Valorant roster. immortal+ only (jk, vibes > rank) #esports",
+		Content:  "scrims tonight 8PM. need one more for the Valorant roster. immortal+ only (jk, vibes > rank) #esports",
 		Hashtags: []string{"esports"},
 		Replies: []demoReply{
 			{"eko.hi", "I'm iron but I have heart"},
@@ -121,7 +120,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "chermiese", Community: "Binus Dance Club",
-		Content: "new K-pop cover choreo dropping next week 💃 practice was brutal but worth it. stage performance at campus festival soon!",
+		Content:  "new K-pop cover choreo dropping next week 💃 practice was brutal but worth it. stage performance at campus festival soon!",
 		Hashtags: []string{}, MediaCount: 1,
 		Replies: []demoReply{
 			{"dina.hi", "front row reserved for me"},
@@ -129,7 +128,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "irfan.hi", Community: "HIMTI",
-		Content: "study group for algorithms midterm this weekend. bringing snacks and existential dread. all welcome #HIMTI #algorithms",
+		Content:  "study group for algorithms midterm this weekend. bringing snacks and existential dread. all welcome #HIMTI #algorithms",
 		Hashtags: []string{"HIMTI", "algorithms"},
 		Replies: []demoReply{
 			{"Octa.hi", "the snacks are the only reason I'm coming"},
@@ -138,7 +137,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "gilang.hi", Community: "",
-		Content: "took 400 photos at the music club jam session. 6 are usable. that's photography baby 📸 #music #photography",
+		Content:  "took 400 photos at the music club jam session. 6 are usable. that's photography baby 📸 #music #photography",
 		Hashtags: []string{"music", "photography"}, MediaCount: 2,
 	},
 	{
@@ -174,7 +173,7 @@ var demoPosts = []demoPost{
 	},
 	{
 		Author: "bella.hi", Community: "Teach For Indonesia",
-		Content: "weekend teaching trip to the partner school was so worth it. the kids made us cards 🥺 sign up for next month's batch!",
+		Content:  "weekend teaching trip to the partner school was so worth it. the kids made us cards 🥺 sign up for next month's batch!",
 		Hashtags: []string{}, MediaCount: 1,
 		Replies: []demoReply{
 			{"fira.hi", "this made my whole week"},
@@ -264,10 +263,7 @@ func seedDevThreads(db *gorm.DB, users map[string]usermodel.User, communities ma
 		for _, tag := range p.Hashtags {
 			ht := resolveDevHashtag(db, hashtagCache, tag)
 			link := hashtagmodel.ThreadHashtag{ThreadID: post.ThreadID, HashtagID: ht.ID, CreatedAt: createdAt}
-			if err := db.Create(&link).Error; err == nil {
-				db.Model(&hashtagmodel.Hashtag{}).Where("id = ?", ht.ID).
-					Update("thread_count", gorm.Expr("thread_count + 1"))
-			}
+			db.Create(&link)
 		}
 
 		// Replies (REPLY threads chained to the post).
@@ -391,8 +387,6 @@ func seedDevReposts(db *gorm.DB, users map[string]usermodel.User, postIDs []uint
 		if err := db.Create(&repost).Error; err == nil {
 			db.Model(&threadmodel.Thread{}).Where("thread_id = ?", orig).
 				Update("repost_count", gorm.Expr("repost_count + 1"))
-			// Track the repost row so un-repost logic stays consistent.
-			db.Create(&repostmodel.Repost{UserID: author.UserID, ThreadID: orig, CreatedAt: repost.CreatedAt})
 		}
 	}
 }

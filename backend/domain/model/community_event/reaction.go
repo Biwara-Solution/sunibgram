@@ -11,7 +11,7 @@ import (
 // composite PK (CommunityEventID, UserID) enforces ONE reaction per user — a
 // re-pick UPDATEs the emoji rather than inserting a second row.
 type CommunityEventReaction struct {
-	CommunityEventID uint   `gorm:"primaryKey;autoIncrement:false;index"`
+	CommunityEventID uint   `gorm:"primaryKey;autoIncrement:false"`
 	UserID           uint   `gorm:"primaryKey;autoIncrement:false"`
 	Emoji            string `gorm:"type:varchar(32);not null"`
 	CreatedAt        time.Time

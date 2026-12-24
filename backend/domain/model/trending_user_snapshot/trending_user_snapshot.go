@@ -4,8 +4,8 @@ import "time"
 
 type TrendingUserSnapshot struct {
 	SnapshotID    uint      `gorm:"primaryKey;autoIncrement"`
-	WeekStartDate time.Time `gorm:"type:date;not null;uniqueIndex:idx_snapshot_week_user,priority:1;index:idx_snapshot_week"`
-	UserID        uint      `gorm:"not null;uniqueIndex:idx_snapshot_week_user,priority:2;index:idx_snapshot_user_week"`
+	WeekStartDate time.Time `gorm:"type:date;not null"`
+	UserID        uint      `gorm:"not null"`
 	Rank          int       `gorm:"not null"`
 	Score         float64   `gorm:"not null"`
 	LikesIn       int       `gorm:"not null;default:0"`

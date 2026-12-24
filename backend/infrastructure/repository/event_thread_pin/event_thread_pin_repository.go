@@ -10,7 +10,6 @@ import (
 	eventthreadpinmodel "github.com/sunibgram/domain/model/event_thread_pin"
 	eventthreadpinrepoiface "github.com/sunibgram/domain/repository/event_thread_pin"
 	"github.com/sunibgram/infrastructure/cache"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type EventThreadPinRepository struct {
@@ -85,5 +84,4 @@ func (r *EventThreadPinRepository) invalidate(eventID string) {
 	}
 	ctx := context.Background()
 	_ = r.cache.Delete(ctx, eventThreadPinKey(eventID))
-	_ = r.cache.InvalidateTag(ctx, infrarepoShared.EventThreadsByEventTag(eventID))
 }

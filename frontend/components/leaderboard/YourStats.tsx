@@ -16,9 +16,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useMeasuredSize } from '@/hooks/useMeasuredSize';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2 } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
-import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { useMyTrendingCurrent } from '@/hooks/useMyTrendingCurrent';
 import { useMyTrendingHistory } from '@/hooks/useMyTrendingHistory';
 import { SnapshotModal } from './SnapshotModal';
@@ -101,14 +100,14 @@ function HoverWrap({
         transition: 'background 0.15s ease, border-color 0.15s ease, transform 0.15s ease',
         background: bare
           ? hover
-            ? 'var(--bg-subtle)'
+            ? 'var(--raise)'
             : 'transparent'
           : hover
-            ? 'var(--bg-hover)'
-            : 'var(--bg-card)',
+            ? 'var(--hover)'
+            : 'var(--raise)',
         borderWidth: bare ? 0 : 1,
         borderStyle: bare ? 'none' : 'solid',
-        borderColor: bare ? 'transparent' : hover ? 'var(--text-tertiary)' : 'var(--border)',
+        borderColor: bare ? 'transparent' : hover ? 'var(--ter)' : 'var(--line)',
         ...style,
       }}
     >
@@ -124,11 +123,11 @@ function StatCell({ label, value }: { label: string; value: number }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        background: hover ? 'var(--bg-hover)' : 'var(--bg-subtle)',
+        background: hover ? 'var(--hover)' : 'var(--raise)',
         borderWidth: 1,
         borderStyle: 'solid',
-        borderColor: hover ? 'var(--text-tertiary)' : 'var(--border)',
-        borderRadius: 10,
+        borderColor: hover ? 'var(--ter)' : 'var(--line)',
+        borderRadius: 8,
         padding: '10px 12px',
         display: 'flex',
         flexDirection: 'column',
@@ -141,7 +140,7 @@ function StatCell({ label, value }: { label: string; value: number }) {
       <span
         style={{
           fontSize: 11,
-          color: 'var(--text-tertiary)',
+          color: 'var(--ter)',
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
         }}
@@ -174,7 +173,7 @@ function ModeButton({
         padding: '8px 12px',
         borderRadius: 8,
         border: 'none',
-        background: active ? 'var(--text)' : hover ? 'var(--bg-hover)' : 'transparent',
+        background: active ? 'var(--text)' : hover ? 'var(--hover)' : 'transparent',
         color: active ? 'var(--bg)' : 'var(--text)',
         fontSize: 12,
         fontWeight: 700,
@@ -190,9 +189,9 @@ function ModeButton({
 
 function selectStyle(): CSSProperties {
   return {
-    background: 'var(--bg-subtle)',
+    background: 'var(--raise)',
     color: 'var(--text)',
-    border: '1px solid var(--border)',
+    border: '1px solid var(--line)',
     borderRadius: 8,
     padding: '6px 10px',
     fontSize: 12,
@@ -204,9 +203,9 @@ function selectStyle(): CSSProperties {
 
 function inputStyle(): CSSProperties {
   return {
-    background: 'var(--bg-subtle)',
+    background: 'var(--raise)',
     color: 'var(--text)',
-    border: '1px solid var(--border)',
+    border: '1px solid var(--line)',
     borderRadius: 8,
     padding: '6px 10px',
     fontSize: 12,
@@ -381,7 +380,7 @@ export function YourStats() {
         }}
       >
         {isLoading && !current ? (
-          <div style={{ color: 'var(--text-tertiary)', fontSize: 14 }}>Loading your stats…</div>
+          <div style={{ color: 'var(--ter)', fontSize: 14 }}>Loading your stats…</div>
         ) : current ? (
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
@@ -404,9 +403,8 @@ export function YourStats() {
                   >
                     {current.name || current.username}
                   </span>
-                  {current.isPremium && <VerifiedBadge size={15} />}
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+                <div style={{ fontSize: 13, color: 'var(--ter)' }}>
                   @{current.username}
                 </div>
                 <span
@@ -414,7 +412,7 @@ export function YourStats() {
                     display: 'inline-block',
                     marginTop: 6,
                     padding: '2px 10px',
-                    borderRadius: 9999,
+                    borderRadius: 8,
                     background: 'var(--text)',
                     color: 'var(--bg)',
                     fontSize: 11,
@@ -440,7 +438,7 @@ export function YourStats() {
                 <span
                   style={{
                     fontSize: 11,
-                    color: 'var(--text-tertiary)',
+                    color: 'var(--ter)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
                   }}
@@ -466,7 +464,7 @@ export function YourStats() {
                 style={{
                   fontSize: 12,
                   fontWeight: 600,
-                  color: 'var(--text-secondary)',
+                  color: 'var(--sec)',
                   marginBottom: 8,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
@@ -488,7 +486,7 @@ export function YourStats() {
                 style={{
                   fontSize: 12,
                   fontWeight: 600,
-                  color: 'var(--text-secondary)',
+                  color: 'var(--sec)',
                   marginBottom: 8,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
@@ -505,7 +503,7 @@ export function YourStats() {
             </div>
           </>
         ) : (
-          <div style={{ color: 'var(--text-tertiary)', fontSize: 14 }}>
+          <div style={{ color: 'var(--ter)', fontSize: 14 }}>
             No activity yet this week. Post or engage to start ranking.
           </div>
         )}
@@ -531,7 +529,7 @@ export function YourStats() {
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: 'var(--text-secondary)',
+              color: 'var(--sec)',
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
             }}
@@ -543,7 +541,7 @@ export function YourStats() {
                   marginLeft: 10,
                   fontSize: 11,
                   fontWeight: 500,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--ter)',
                   textTransform: 'none',
                   letterSpacing: 0,
                 }}
@@ -562,8 +560,8 @@ export function YourStats() {
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border)',
+              background: 'var(--raise)',
+              border: '1px solid var(--line)',
               borderRadius: 8,
               cursor: 'pointer',
               color: 'var(--text)',
@@ -571,7 +569,7 @@ export function YourStats() {
               fontWeight: 600,
             }}
           >
-            <Maximize2 size={14} strokeWidth={2} />
+            <Maximize2 size={14} />
             Expand
           </button>
         </div>
@@ -580,9 +578,9 @@ export function YourStats() {
           style={{
             display: 'flex',
             gap: 4,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
+            background: 'var(--raise)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
             padding: 3,
             marginBottom: 12,
           }}
@@ -664,6 +662,7 @@ export function YourStats() {
 
         {rangeState.mode === 'range' && (
           <RangeInput
+            key={`${rangeState.start ?? result?.startDate}_${rangeState.end ?? result?.endDate}`}
             initialStart={rangeState.start ?? result?.startDate ?? ''}
             initialEnd={rangeState.end ?? result?.endDate ?? ''}
             onApply={(s, e) => {
@@ -678,7 +677,7 @@ export function YourStats() {
             style={{
               padding: '32px 8px',
               textAlign: 'center',
-              color: 'var(--text-tertiary)',
+              color: 'var(--ter)',
               fontSize: 13,
             }}
           >
@@ -691,26 +690,26 @@ export function YourStats() {
           >
             {chartW > 0 && chartH > 0 && (
             <LineChart width={chartW} height={chartH} data={chartData} margin={{ top: 12, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                 <XAxis
                   dataKey="weekLabel"
-                  stroke="var(--text-tertiary)"
+                  stroke="var(--ter)"
                   fontSize={11}
                   tickLine={false}
                   interval="preserveStartEnd"
                   minTickGap={24}
                 />
                 <YAxis
-                  stroke="var(--text-tertiary)"
+                  stroke="var(--ter)"
                   fontSize={11}
                   tickLine={false}
                   width={32}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 10,
+                    background: 'var(--raise)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 8,
                     fontSize: 12,
                   }}
                   labelStyle={{ color: 'var(--text)' }}
@@ -786,10 +785,10 @@ function StatBlock({ children }: { children: ReactNode }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        background: hover ? 'var(--bg-hover)' : 'var(--bg-subtle)',
+        background: hover ? 'var(--hover)' : 'var(--raise)',
         borderWidth: 1,
         borderStyle: 'solid',
-        borderColor: hover ? 'var(--text-tertiary)' : 'var(--border)',
+        borderColor: hover ? 'var(--ter)' : 'var(--line)',
         borderRadius: 12,
         transition: 'background 0.15s ease, border-color 0.15s ease',
       }}
@@ -811,11 +810,6 @@ function RangeInput({
   const [start, setStart] = useState(initialStart);
   const [end, setEnd] = useState(initialEnd);
 
-  useEffect(() => {
-    setStart(initialStart);
-    setEnd(initialEnd);
-  }, [initialStart, initialEnd]);
-
   const valid = start && end && start <= end;
   const [hover, setHover] = useState(false);
 
@@ -835,7 +829,7 @@ function RangeInput({
         onChange={(e) => setStart(e.target.value)}
         style={inputStyle()}
       />
-      <span style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>→</span>
+      <span style={{ color: 'var(--ter)', fontSize: 12 }}>→</span>
       <input
         type="date"
         value={end}
@@ -851,13 +845,13 @@ function RangeInput({
         style={{
           padding: '6px 14px',
           borderRadius: 8,
-          border: '1px solid var(--border)',
+          border: '1px solid var(--line)',
           background: !valid
-            ? 'var(--bg-subtle)'
+            ? 'var(--raise)'
             : hover
-              ? 'var(--text-secondary)'
+              ? 'var(--sec)'
               : 'var(--text)',
-          color: !valid ? 'var(--text-tertiary)' : 'var(--bg)',
+          color: !valid ? 'var(--ter)' : 'var(--bg)',
           fontSize: 12,
           fontWeight: 700,
           cursor: valid ? 'pointer' : 'not-allowed',

@@ -8,7 +8,6 @@ import (
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
 	chatmediarepoiface "github.com/sunibgram/domain/repository/chat_media"
 	chatreactionrepoiface "github.com/sunibgram/domain/repository/chat_reaction"
-	chatreadrepoiface "github.com/sunibgram/domain/repository/chat_read"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communityactionconfirmationrepoiface "github.com/sunibgram/domain/repository/community_action_confirmation"
@@ -21,7 +20,6 @@ import (
 	eventrepoiface "github.com/sunibgram/domain/repository/event"
 	eventactionconfirmationrepoiface "github.com/sunibgram/domain/repository/event_action_confirmation"
 	eventparticipantrepoiface "github.com/sunibgram/domain/repository/event_participant"
-	eventpinrepoiface "github.com/sunibgram/domain/repository/event_pin"
 	eventreviewrepoiface "github.com/sunibgram/domain/repository/event_review"
 	eventthreadpinrepoiface "github.com/sunibgram/domain/repository/event_thread_pin"
 	explorerepoiface "github.com/sunibgram/domain/repository/explore"
@@ -30,21 +28,21 @@ import (
 	feedbackrepoiface "github.com/sunibgram/domain/repository/feedback"
 	feedbackmediarepoiface "github.com/sunibgram/domain/repository/feedback_media"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
-	foxsessionrepoiface "github.com/sunibgram/domain/repository/fox_session"
 	hashtagrepoiface "github.com/sunibgram/domain/repository/hashtag"
+	insightrepoiface "github.com/sunibgram/domain/repository/insight"
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	notificationrepoiface "github.com/sunibgram/domain/repository/notification"
 	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
-	orderrepoiface "github.com/sunibgram/domain/repository/order"
-	premiumsubscriptionrepoiface "github.com/sunibgram/domain/repository/premium_subscription"
+	overviewrepoiface "github.com/sunibgram/domain/repository/overview"
+	ownfeedrepoiface "github.com/sunibgram/domain/repository/own_feed"
 	profilefieldchangerepoiface "github.com/sunibgram/domain/repository/profile_field_change"
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
+	schemarepoiface "github.com/sunibgram/domain/repository/schema"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	threadmediarepoiface "github.com/sunibgram/domain/repository/thread_media"
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
 	threadpollrepoiface "github.com/sunibgram/domain/repository/thread_poll"
-	threadsummaryrepoiface "github.com/sunibgram/domain/repository/thread_summary"
 	trendreportrepoiface "github.com/sunibgram/domain/repository/trend_report"
 	trendingthreadrepoiface "github.com/sunibgram/domain/repository/trending_thread"
 	trendinguserrepoiface "github.com/sunibgram/domain/repository/trending_user"
@@ -64,7 +62,6 @@ import (
 	chatrepo "github.com/sunibgram/infrastructure/repository/chat"
 	chatmediarepo "github.com/sunibgram/infrastructure/repository/chat_media"
 	chatreactionrepo "github.com/sunibgram/infrastructure/repository/chat_reaction"
-	chatreadrepo "github.com/sunibgram/infrastructure/repository/chat_read"
 	chatroomrepo "github.com/sunibgram/infrastructure/repository/chat_room"
 	communityrepo "github.com/sunibgram/infrastructure/repository/community"
 	communityactionconfirmationrepo "github.com/sunibgram/infrastructure/repository/community_action_confirmation"
@@ -77,7 +74,6 @@ import (
 	eventrepo "github.com/sunibgram/infrastructure/repository/event"
 	eventactionconfirmationrepo "github.com/sunibgram/infrastructure/repository/event_action_confirmation"
 	eventparticipantrepo "github.com/sunibgram/infrastructure/repository/event_participant"
-	eventpinrepo "github.com/sunibgram/infrastructure/repository/event_pin"
 	eventreviewrepo "github.com/sunibgram/infrastructure/repository/event_review"
 	eventthreadpinrepo "github.com/sunibgram/infrastructure/repository/event_thread_pin"
 	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
@@ -86,21 +82,21 @@ import (
 	feedbackrepo "github.com/sunibgram/infrastructure/repository/feedback"
 	feedbackmediarepo "github.com/sunibgram/infrastructure/repository/feedback_media"
 	followrepo "github.com/sunibgram/infrastructure/repository/follow"
-	foxsessionrepo "github.com/sunibgram/infrastructure/repository/fox_session"
 	hashtagrepo "github.com/sunibgram/infrastructure/repository/hashtag"
+	insightrepo "github.com/sunibgram/infrastructure/repository/insight"
 	likerepo "github.com/sunibgram/infrastructure/repository/like"
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	notificationusermuterepo "github.com/sunibgram/infrastructure/repository/notification_user_mute"
-	orderrepo "github.com/sunibgram/infrastructure/repository/order"
-	premiumsubscriptionrepo "github.com/sunibgram/infrastructure/repository/premium_subscription"
+	overviewrepo "github.com/sunibgram/infrastructure/repository/overview"
+	ownfeedrepo "github.com/sunibgram/infrastructure/repository/own_feed"
 	profilefieldchangerepo "github.com/sunibgram/infrastructure/repository/profile_field_change"
 	reportrepo "github.com/sunibgram/infrastructure/repository/report"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
+	schemarepo "github.com/sunibgram/infrastructure/repository/schema"
 	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 	threadmediarepo "github.com/sunibgram/infrastructure/repository/thread_media"
 	threadpinrepo "github.com/sunibgram/infrastructure/repository/thread_pin"
 	threadpollrepo "github.com/sunibgram/infrastructure/repository/thread_poll"
-	threadsummaryrepo "github.com/sunibgram/infrastructure/repository/thread_summary"
 	trendreportrepo "github.com/sunibgram/infrastructure/repository/trend_report"
 	trendingthreadrepo "github.com/sunibgram/infrastructure/repository/trending_thread"
 	trendinguserrepo "github.com/sunibgram/infrastructure/repository/trending_user"
@@ -117,6 +113,7 @@ import (
 type Repositories struct {
 	Cache                       cacherepoiface.ICacheRepository
 	Role                        rolerepoiface.IRoleRepository
+	Schema                      schemarepoiface.ISchemaRepository
 	User                        userrepoiface.IUserRepository
 	UserSettings                usersettingsrepoiface.IUserSettingsRepository
 	UserProfile                 userprofilerepoiface.IUserProfileRepository
@@ -126,7 +123,6 @@ type Repositories struct {
 	UserBlock                   userblockrepoiface.IUserBlockRepository
 	NotificationUserMute        notificationusermuterepoiface.INotificationUserMuteRepository
 	Thread                      threadrepoiface.IThreadRepository
-	ThreadPatchCount            func(uint, string, int)
 	Event                       eventrepoiface.IEventRepository
 	EventReview                 eventreviewrepoiface.IEventReviewRepository
 	Hashtag                     hashtagrepoiface.IHashtagRepository
@@ -135,10 +131,13 @@ type Repositories struct {
 	Like                        likerepoiface.ILikeRepository
 	Bookmark                    bookmarkrepoiface.IBookmarkRepository
 	BookmarkCollection          bookmarkcollectionrepoiface.IBookmarkCollectionRepository
+	OwnFeed                     ownfeedrepoiface.IOwnFeedRepository
+	Insight                     insightrepoiface.IInsightRepository
 	ThreadPin                   threadpinrepoiface.IThreadPinRepository
 	Category                    categoryrepoiface.ICategoryRepository
 	Violation                   violationrepoiface.IViolationRepository
 	Report                      reportrepoiface.IReportRepository
+	Overview                    overviewrepoiface.IOverviewRepository
 	Community                   communityrepoiface.ICommunityRepository
 	CommunityActionConfirmation communityactionconfirmationrepoiface.ICommunityActionConfirmationRepository
 	CommunityEvent              communityeventrepoiface.ICommunityEventRepository
@@ -147,7 +146,6 @@ type Repositories struct {
 	CommunityRule               communityrulerepoiface.ICommunityRuleRepository
 	CommunityThreadPin          communitythreadpinrepoiface.ICommunityThreadPinRepository
 	CommunityPin                communitypinrepoiface.ICommunityPinRepository
-	EventPin                    eventpinrepoiface.IEventPinRepository
 	EventParticipant            eventparticipantrepoiface.IEventParticipantRepository
 	EventActionConfirmation     eventactionconfirmationrepoiface.IEventActionConfirmationRepository
 	Faculty                     facultyrepoiface.IFacultyRepository
@@ -155,17 +153,12 @@ type Repositories struct {
 	Feedback                    feedbackrepoiface.IFeedbackRepository
 	FeedbackMedia               feedbackmediarepoiface.IFeedbackMediaRepository
 	UserFaculty                 userfacultyrepoiface.IUserFacultyRepository
-	Order                       orderrepoiface.IOrderRepository
-	PremiumSubscription         premiumsubscriptionrepoiface.IPremiumSubscriptionRepository
 	ChatRoom                    chatroomrepoiface.IChatRoomRepository
 	Chat                        chatrepoiface.IChatRepository
 	ChatMedia                   chatmediarepoiface.IChatMediaRepository
-	ChatRead                    chatreadrepoiface.IChatReadRepository
 	ChatReaction                chatreactionrepoiface.IChatReactionRepository
 	Notification                notificationrepoiface.INotificationRepository
 	ThreadPoll                  threadpollrepoiface.IThreadPollRepository
-	ThreadSummary               threadsummaryrepoiface.IThreadSummaryRepository
-	FoxSession                  foxsessionrepoiface.IFoxSessionRepository
 	EventThreadPin              eventthreadpinrepoiface.IEventThreadPinRepository
 	TrendingUser                trendinguserrepoiface.ITrendingUserRepository
 	TrendingUserSnapshot        trendingusersnapshotrepoiface.ITrendingUserSnapshotRepository
@@ -175,10 +168,11 @@ type Repositories struct {
 
 func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 	w, r := db.Write, db.Read
-	threadRepo, patchCount := threadrepo.NewThreadRepository(w, r, c)
+	threadRepo := threadrepo.NewThreadRepository(w, r, c)
 	return &Repositories{
 		Cache:                       cacherepo.NewCacheRepository(c),
 		Role:                        rolerepo.NewRoleRepository(w, r),
+		Schema:                      schemarepo.NewSchemaRepository(w, r),
 		User:                        userrepo.NewUserRepository(w, r, c),
 		UserSettings:                usersettingsrepo.NewUserSettingsRepository(w, r, c),
 		UserProfile:                 userprofilerepo.NewUserProfileRepository(w, r, c),
@@ -188,19 +182,21 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		UserBlock:                   userblockrepo.NewUserBlockRepository(w, r, c),
 		NotificationUserMute:        notificationusermuterepo.NewNotificationUserMuteRepository(w, r, c),
 		Thread:                      threadRepo,
-		ThreadPatchCount:            patchCount,
 		Event:                       eventrepo.NewEventRepository(w, r, c),
-		EventReview:                 eventreviewrepo.NewEventReviewRepository(w, r),
-		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r),
+		EventReview:                 eventreviewrepo.NewEventReviewRepository(r),
+		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r, c),
 		Explore:                     explorerepo.NewExploreRepository(r, c),
 		ThreadMedia:                 threadmediarepo.NewThreadMediaRepository(w, r, c),
-		Like:                        likerepo.NewLikeRepository(w, r, c, patchCount),
-		Bookmark:                    bookmarkrepo.NewBookmarkRepository(w, r, c, patchCount),
+		Like:                        likerepo.NewLikeRepository(w, r, c),
+		Bookmark:                    bookmarkrepo.NewBookmarkRepository(w, r, c),
 		BookmarkCollection:          bookmarkcollectionrepo.NewBookmarkCollectionRepository(w, r),
-		ThreadPin:                   threadpinrepo.NewThreadPinRepository(w, r, c),
+		OwnFeed:                     ownfeedrepo.NewOwnFeedRepository(w, r),
+		Insight:                     insightrepo.NewInsightRepository(r),
+		ThreadPin:                   threadpinrepo.NewThreadPinRepository(w, r),
 		Category:                    categoryrepo.NewCategoryRepository(w, r, c),
 		Violation:                   violationrepo.NewViolationRepository(w, r),
 		Report:                      reportrepo.NewReportRepository(w, r),
+		Overview:                    overviewrepo.NewOverviewRepository(r),
 		Community:                   communityrepo.NewCommunityRepository(w, r, c),
 		CommunityActionConfirmation: communityactionconfirmationrepo.NewCommunityActionConfirmationRepository(w, r),
 		CommunityEvent:              communityeventrepo.NewCommunityEventRepository(w, r),
@@ -209,25 +205,19 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		CommunityRule:               communityrulerepo.NewCommunityRuleRepository(w, r),
 		CommunityThreadPin:          communitythreadpinrepo.NewCommunityThreadPinRepository(w, r),
 		CommunityPin:                communitypinrepo.NewCommunityPinRepository(w, r, c),
-		EventPin:                    eventpinrepo.NewEventPinRepository(w, r, c),
-		EventParticipant:            eventparticipantrepo.NewEventParticipantRepository(w, r, c),
+		EventParticipant:            eventparticipantrepo.NewEventParticipantRepository(w),
 		EventActionConfirmation:     eventactionconfirmationrepo.NewEventActionConfirmationRepository(w, r),
 		Faculty:                     facultyrepo.NewFacultyRepository(w, r, c),
 		FacultyLocation:             facultylocationrepo.NewFacultyLocationRepository(w, r, c),
-		Feedback:                    feedbackrepo.NewFeedbackRepository(w, r, c),
+		Feedback:                    feedbackrepo.NewFeedbackRepository(w, r),
 		FeedbackMedia:               feedbackmediarepo.NewFeedbackMediaRepository(w, r),
 		UserFaculty:                 userfacultyrepo.NewUserFacultyRepository(w, r, c),
-		Order:                       orderrepo.NewOrderRepository(w, r),
-		PremiumSubscription:         premiumsubscriptionrepo.NewPremiumSubscriptionRepository(w, r),
 		ChatRoom:                    chatroomrepo.NewChatRoomRepository(w, r, c),
 		Chat:                        chatrepo.NewChatRepository(w, r),
 		ChatMedia:                   chatmediarepo.NewChatMediaRepository(w, r),
-		ChatRead:                    chatreadrepo.NewChatReadRepository(w, r),
 		ChatReaction:                chatreactionrepo.NewChatReactionRepository(w, r),
-		Notification:                notificationrepo.NewNotificationRepository(w, r, c),
+		Notification:                notificationrepo.NewNotificationRepository(w, r),
 		ThreadPoll:                  threadpollrepo.NewThreadPollRepository(w, r, c),
-		ThreadSummary:               threadsummaryrepo.NewThreadSummaryRepository(w, r),
-		FoxSession:                  foxsessionrepo.NewFoxSessionRepository(w, r, c),
 		EventThreadPin:              eventthreadpinrepo.NewEventThreadPinRepository(w, r, c),
 		TrendingUser:                trendinguserrepo.NewTrendingUserRepository(r, c),
 		TrendingUserSnapshot:        trendingusersnapshotrepo.NewTrendingUserSnapshotRepository(w, r, c),

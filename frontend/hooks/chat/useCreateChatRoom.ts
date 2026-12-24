@@ -7,8 +7,11 @@ import {
   updateGroupRoom,
   addGroupMembers,
   leaveGroup,
+  removeGroupMember,
+  deleteGroup,
 } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
+import { setRoomUnread, updateRooms } from './chatCache';
 
 export function useCreatePrivateRoom() {
   const token = useAuthStore((s) => s.token);
@@ -73,14 +76,27 @@ export function useAddGroupMembers(roomId: number) {
   });
 }
 
-export function useLeaveGroup(roomId: number) {
+export function useRemoveGroupMember(roomId: number) {
   const token = useAuthStore((s) => s.token);
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => leaveGroup(roomId, token!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+    mutationFn: (userId: number) => removeGroupMember(roomId, userId, token!),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] }),
+  });
+}
+
+/** Leaves the group, or deletes it for everyone. onDone also runs when the live event closed the window first. */
+export function useEndGroup(roomId: number, onDone: (how: 'leave' | 'delete') => void) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (how: 'leave' | 'delete') => (how === 'leave' ? leaveGroup : deleteGroup)(roomId, token!),
+    onSuccess: (_, how) => {
+      updateRooms(queryClient, (rooms) => rooms.filter((r) => r.room_id !== roomId));
+      setRoomUnread(queryClient, roomId, false);
+      onDone(how);
     },
   });
 }
