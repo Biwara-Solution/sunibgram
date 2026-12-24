@@ -34,7 +34,7 @@ function AccountForm({ profile }: { profile: UserProfile }) {
     resetOptions: { keepDirtyValues: true },
   });
   const { dirtyFields, errors, isDirty } = form.formState;
-  const free = useUsernameFree(useWatch({ control: form.control, name: 'username' }), profile.username);
+  const free = useUsernameFree(useWatch({ control: form.control, name: 'username' }), profile.username).data;
 
   const submit = (values: NameValues) =>
     save.mutate(

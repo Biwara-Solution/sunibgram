@@ -1,11 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Avatar } from '@/components/shared/Avatar';
 import { FieldHint, hintProps } from '@/components/shared/FieldProblem';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { useFacultyLocations } from '@/hooks/useFacultyLocations';
@@ -13,19 +12,13 @@ import { useUpdateProfile } from '@/hooks/useUpdateProfile';
 import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
 import type { UserProfile } from '@/lib/services/profile';
-import { ImageCropModal } from './ImageCropModal';
 import { lockedUntil, NameFields, nameRules, useUsernameFree, type NameValues } from './NameFields';
-
-function isOldEnough(day?: string): boolean {
-  if (!day) return true;
-  const limit = new Date();
-  limit.setFullYear(limit.getFullYear() - 17);
-  return new Date(day) <= limit;
-}
+import { PhotoField, type PickedPhoto } from './PhotoField';
+import { bioRule, birthdayRule } from './rules';
 
 const fields = z.object({
-  bio: z.string().trim().max(160, 'Bio can have 160 characters at most.'),
-  birthdayDate: z.string().refine(isOldEnough, 'You must be at least 17 years old.'),
+  bio: bioRule,
+  birthdayDate: birthdayRule,
   facultyLocationId: z.string(),
 });
 
@@ -33,9 +26,7 @@ type Values = NameValues & z.infer<typeof fields>;
 
 export function EditProfile({ profile, onClose }: { profile: UserProfile; onClose: () => void }) {
   const save = useUpdateProfile();
-  const file = useRef<HTMLInputElement>(null);
-  const [photo, setPhoto] = useState<{ file: File; url: string } | 'removed'>();
-  const [crop, setCrop] = useState<{ src: string; name: string }>();
+  const [photo, setPhoto] = useState<PickedPhoto | 'removed'>();
   const [leaving, setLeaving] = useState(false);
   const { data: campuses = [] } = useFacultyLocations();
 
@@ -59,7 +50,7 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
     formState: { errors, dirtyFields, isDirty },
   } = form;
   const [username, bio] = useWatch({ control, name: ['username', 'bio'] });
-  const free = useUsernameFree(username, profile.username);
+  const free = useUsernameFree(username, profile.username).data;
   const campusLock = lockedUntil(profile.faculty_location_change_available_at);
   const url = photo === 'removed' ? null : photo?.url ?? profile.avatar;
   const changed = isDirty || !!photo;
@@ -67,9 +58,6 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
   useEffect(() => {
     if (photo && photo !== 'removed') return () => URL.revokeObjectURL(photo.url);
   }, [photo]);
-  useEffect(() => {
-    if (crop) return () => URL.revokeObjectURL(crop.src);
-  }, [crop]);
 
   const close = () => (changed && !save.isPending ? setLeaving(true) : onClose());
 
@@ -124,28 +112,12 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
       }
     >
       <form id="edit-profile" className="edit-profile" noValidate onSubmit={handleSubmit(submit)}>
-        <div className="edit-photo">
-          <Avatar username={profile.username} avatarUrl={url} size={64} />
-          <button type="button" className="button is-small" onClick={() => file.current?.click()}>
-            {url ? 'Change photo' : 'Add a photo'}
-          </button>
-          {url && (
-            <button type="button" className="button is-small is-plain" onClick={() => setPhoto(profile.avatar ? 'removed' : undefined)}>
-              Remove
-            </button>
-          )}
-          <input
-            ref={file}
-            type="file"
-            hidden
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              const picked = e.target.files?.[0];
-              e.target.value = '';
-              if (picked) setCrop({ src: URL.createObjectURL(picked), name: picked.name });
-            }}
-          />
-        </div>
+        <PhotoField
+          username={profile.username}
+          url={url}
+          onPick={setPhoto}
+          onRemove={() => setPhoto(profile.avatar ? 'removed' : undefined)}
+        />
 
         <FormProvider {...form}>
           <NameFields profile={profile} />
@@ -187,18 +159,6 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
           </label>
         )}
       </form>
-      {crop && (
-        <ImageCropModal
-          imageSrc={crop.src}
-          filename={crop.name}
-          aspect={1}
-          onComplete={(cropped, preview) => {
-            setPhoto({ file: cropped, url: preview });
-            setCrop(undefined);
-          }}
-          onClose={() => setCrop(undefined)}
-        />
-      )}
       {leaving && (
         <Ask
           danger

@@ -6,7 +6,6 @@ import {
   getSuggestedPeople,
   getSuggestedPeoplePreview,
   getOnboardingPeople,
-  getPeople,
 } from '@/lib/services/explore';
 
 export function useSuggestedPeople(limit = 10) {
@@ -31,6 +30,8 @@ export function useOnboardingPeople(q: string) {
       return getOnboardingPeople(token, q);
     },
     enabled: token !== null,
+    // Rows stay where they are while someone follows people.
+    staleTime: Infinity,
   });
 }
 
@@ -44,17 +45,5 @@ export function useSuggestedPeoplePreview() {
     },
     enabled: token !== null,
     staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function useExplorePeople(q: string) {
-  const token = useAuthStore((s) => s.token);
-  return useQuery({
-    queryKey: ['explore', 'people', q],
-    queryFn: () => {
-      if (!token) throw new Error('Not authenticated');
-      return getPeople(q, token);
-    },
-    enabled: token !== null && q.trim().length > 0,
   });
 }

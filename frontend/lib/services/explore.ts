@@ -89,10 +89,6 @@ export async function searchPeople(q: string, params: CursorParams, token: strin
   return { ...raw, data: raw.data.map(mapPerson) };
 }
 
-export async function getPeople(q: string, token: string): Promise<ExplorePerson[]> {
-  return (await searchPeople(q, {}, token)).data;
-}
-
 export function findCommunities(filters: CommunityFilters, params: CursorParams, token: string): Promise<FoundPage<FoundCommunity>> {
   return api.get<FoundPage<FoundCommunity>>(`/api/explore/communities${cursorQuery(params, { ...filters })}`, token);
 }

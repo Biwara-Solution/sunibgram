@@ -1,12 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { Composer } from '@/components/compose/Composer';
-import { AboutIntroModal } from '@/components/onboarding/AboutIntroModal';
-import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
-import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
+import { FindPeople } from '@/components/onboarding/FindPeople';
 import { useLiveEvents } from '@/hooks/useLiveEvents';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { BottomBar } from './BottomBar';
@@ -26,15 +24,10 @@ function LiveEvents() {
   return null;
 }
 
-/** For a new account: follow a few people, then a short introduction. Closing that ends it for good. */
-function OnboardingGate() {
+/** A new account follows a few people before the app opens. */
+function FirstTime({ children }: { children: ReactNode }) {
   const { data: profile } = useMyProfile();
-  const complete = useCompleteOnboarding();
-  const [followed, setFollowed] = useState(false);
-
-  if (profile?.onboarding_completed !== false) return null;
-  if (!followed) return <OnboardingModal open onFollowStepDone={() => setFollowed(true)} />;
-  return <AboutIntroModal open onClose={() => complete.mutate()} />;
+  return profile?.onboarding_completed === false ? <FindPeople /> : children;
 }
 
 export function MainWrapper({ children }: { children: ReactNode }) {
@@ -45,21 +38,22 @@ export function MainWrapper({ children }: { children: ReactNode }) {
   return (
     <AuthGuard>
       <LiveEvents />
-      <OnboardingGate />
-      <Composer />
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <div className="shell">
-        <Sidebar />
-        <div className="shell-main">
-          <main id="main" className={`app-main${wide ? ' is-wide' : ''}`}>
-            {children}
-          </main>
-          {!wide && <RightPanel />}
+      <FirstTime>
+        <Composer />
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <div className="shell">
+          <Sidebar />
+          <div className="shell-main">
+            <main id="main" className={`app-main${wide ? ' is-wide' : ''}`}>
+              {children}
+            </main>
+            {!wide && <RightPanel />}
+          </div>
         </div>
-      </div>
-      <BottomBar />
+        <BottomBar />
+      </FirstTime>
     </AuthGuard>
   );
 }

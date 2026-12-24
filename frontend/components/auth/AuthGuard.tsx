@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { Logo } from '@/components/ui/Logo';
 import { useAuthStore } from '@/stores/authStore';
 import { renewSession } from '@/lib/auth/session';
 
@@ -50,32 +51,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   if (!initialized || !isAuthenticated) {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          background: 'var(--bg)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: '50%',
-            border: '2px solid var(--line)',
-            borderTopColor: 'var(--link)',
-            animation: 'spin 0.7s linear infinite',
-          }}
-        />
-        {offline && (
-          <p role="status" style={{ marginTop: 16, fontSize: 15, color: 'var(--sec)' }}>
-            Couldn&apos;t connect. Trying again.
-          </p>
-        )}
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <div className="app-start">
+        <Logo size={48} />
+        <p role="status">{offline ? "Couldn't connect. Trying again." : <span className="sr-only">Loading</span>}</p>
       </div>
     );
   }

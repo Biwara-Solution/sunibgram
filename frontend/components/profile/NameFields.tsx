@@ -7,24 +7,18 @@ import { checkUsernameAvailable } from '@/lib/services/auth';
 import type { UserProfile } from '@/lib/services/profile';
 import { parseTime } from '@/lib/utils';
 import { FieldHint, hintProps } from '@/components/shared/FieldProblem';
+import { nameRule, usernameRule } from './rules';
 
 export interface NameValues {
   name: string;
   username: string;
 }
 
-const newUsername = z
-  .string()
-  .trim()
-  .min(3, 'Username must be at least 3 characters.')
-  .max(30, 'Username can have 30 characters at most.')
-  .regex(/^\w+$/, 'Only letters, numbers and underscores.');
-
 export const nameRules = (profile: UserProfile) =>
   z.object({
-    name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(50, 'Name can have 50 characters at most.'),
+    name: nameRule,
     // Some older usernames have a dot in them. Those may stay.
-    username: z.literal(profile.username).or(newUsername),
+    username: z.literal(profile.username).or(usernameRule),
   });
 
 /** The day a locked field opens again, or nothing when it can change now. */
@@ -34,7 +28,7 @@ export function lockedUntil(time?: string | null): string | undefined {
   return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** False when someone else has it, undefined while that is not known. */
+/** `data` is false when someone else has it, undefined while that is not known. */
 export function useUsernameFree(username: string, current: string) {
   const wants = username.trim();
   return useQuery({
@@ -45,10 +39,10 @@ export function useUsernameFree(username: string, current: string) {
       signal.throwIfAborted();
       return (await checkUsernameAvailable(wants)).available;
     },
-    enabled: wants !== current && newUsername.safeParse(wants).success,
+    enabled: wants !== current && usernameRule.safeParse(wants).success,
     retry: false,
     staleTime: 30_000,
-  }).data;
+  });
 }
 
 /** Display name and username, inside a FormProvider. */
@@ -58,7 +52,7 @@ export function NameFields({ profile }: { profile: UserProfile }) {
     control,
     formState: { errors },
   } = useFormContext<NameValues>();
-  const free = useUsernameFree(useWatch({ control, name: 'username' }), profile.username);
+  const free = useUsernameFree(useWatch({ control, name: 'username' }), profile.username).data;
   const nameLock = lockedUntil(profile.name_change_available_at);
   const usernameLock = lockedUntil(profile.username_change_available_at);
 

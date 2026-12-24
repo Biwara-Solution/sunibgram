@@ -45,6 +45,7 @@ export function useFollowUser(userId: number) {
   const isRequested = () => !!queryClient.getQueryData<number[]>(requestedKey)?.includes(userId);
 
   const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['onboarding', 'status'] });
     void queryClient.invalidateQueries({ queryKey: ['profile', userId] });
     // An open list keeps its rows, so a wrong tap can be taken back.
     void queryClient.invalidateQueries({ queryKey: ['followers', userId], refetchType: 'none' });
