@@ -65,7 +65,7 @@ const TEXTS: Record<string, string> = {
 };
 
 /** A short reason for a failed action. */
-export function errorText(error: unknown, fallback = 'Something went wrong. Try again.'): string {
+export function errorText(error: unknown, fallback = 'That did not work. Try again.'): string {
   if (!(error instanceof ApiError)) return fallback;
   if (error.status === 0) return navigator.onLine ? 'No connection.' : 'You are offline.';
   if (error.status === 429) return 'Too many tries. Wait a minute.';

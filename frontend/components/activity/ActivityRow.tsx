@@ -23,6 +23,7 @@ import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useAccountAction } from '@/hooks/useAccountAction';
 import { useActivityActions, useLikeNotices } from '@/hooks/useActivity';
 import { clock, dayMonth } from '@/lib/eventTime';
+import { decodeMentionsForEditing } from '@/lib/mentions';
 import type { ActivityItem, ActivityType } from '@/lib/services/notifications';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
 import { offWhile } from '@/lib/offWhile';
@@ -65,6 +66,7 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
   const event = item.event_id ? `/events/${item.event_id}` : type.startsWith('community_event') ? `/community-events/${id}` : undefined;
   const isOnCampus = !!item.event_id;
   const isRemoved = type === 'post_removed';
+  const text = decodeMentionsForEditing(item.text ?? '').text;
   // Nobody did these: the row starts with an icon instead of a photo and a name.
   const isFromApp = isOnCampus || isRemoved;
 
@@ -89,10 +91,10 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
           <time>{shortTimeAgo(timeAgo(item.created_at))}</time>
           {item.is_new && <b> New</b>}
         </p>
-        {isRemoved && <span className="truncate">{item.text || 'Photo or video'}</span>}
+        {isRemoved && <span className="truncate">{text || 'Photo or video'}</span>}
         {isPost && (
           <Link href={`/thread/${id}`} className="activity-open truncate">
-            {item.text || (item.has_media ? 'Photo or video' : 'See post')}
+            {text || (item.has_media ? 'Photo or video' : 'See post')}
           </Link>
         )}
       </div>

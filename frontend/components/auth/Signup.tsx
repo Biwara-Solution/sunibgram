@@ -86,7 +86,7 @@ export function Signup() {
   const asked = Number(useSearchParams().get('step')) || 1;
   // A reload loses the password, so it starts at the first step again.
   const [reached, setReached] = useState(1);
-  const step = Math.min(asked, reached);
+  const step = Math.min(Math.max(Math.trunc(asked), 1), reached);
   const [photo, setPhoto] = useState<PickedPhoto>();
   /** The server takes a code once, so remember for which email it was sent and accepted. */
   const [code, setCode] = useState<{ email: string; accepted: boolean }>();

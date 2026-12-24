@@ -241,7 +241,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
       {create.isError ? (
         <p role="alert" className="compose-failed">
           <AlertTriangle size={18} />
-          {isRest ? 'Only a part was sent.' : 'Not sent.'} {errorText(create.error, 'Something went wrong.')}
+          {isRest ? 'Only a part was sent.' : 'Not sent.'} {errorText(create.error, 'Try again.')}
         </p>
       ) : replyTo || isRest ? null : day ? (
         <p className="compose-note">Moves to your archive tomorrow</p>

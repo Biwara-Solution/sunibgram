@@ -1,4 +1,4 @@
-import { compressImage } from '@/lib/compressImage';
+import { compressImage, UNREADABLE } from '@/lib/compressImage';
 import { THREAD_CONTENT_MAX } from '@/lib/services/threads';
 
 export const MAX_FILES = 4;
@@ -69,12 +69,18 @@ export const canSend = (part: Part) =>
 export async function prepareFiles(files: File[], maxMb = POST_MB): Promise<Attachment[]> {
   return Promise.all(
     files.map(async (original) => {
-      const file = await compressImage(original).catch(() => original);
+      let unreadable = false;
+      const file = await compressImage(original).catch((error: Error) => {
+        unreadable = error.message === UNREADABLE;
+        return original;
+      });
       const problem = !FILE_TYPES.test(file.name)
         ? 'This kind of file does not work here.'
         : file.size > maxMb * 1024 * 1024
           ? `Too big. The limit is ${maxMb} MB.`
-          : undefined;
+          : unreadable
+            ? UNREADABLE
+            : undefined;
       return { id: newId(), file, url: URL.createObjectURL(file), isVideo: file.type.startsWith('video/'), problem };
     }),
   );

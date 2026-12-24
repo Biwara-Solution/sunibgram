@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Attachments } from '@/components/compose/Attachments';
 import { MAX_FILES, prepareFiles, type Attachment } from '@/components/compose/parts';
 import { Page } from '@/components/layout/Page';
@@ -34,6 +35,7 @@ export default function FeedbackPage() {
   const addFiles = async (chosen: File[]) => {
     setPreparing(true);
     const ready = await prepareFiles(chosen, MAX_MB).finally(() => setPreparing(false));
+    if (files.length + ready.length > MAX_FILES) toast(`Up to ${MAX_FILES} pictures.`);
     setFiles((now) => [...now, ...ready].slice(0, MAX_FILES));
   };
 

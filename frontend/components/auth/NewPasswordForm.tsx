@@ -52,6 +52,7 @@ export function NewPasswordForm({ email, type, save, onSaved }: NewPasswordFormP
     mutationFn: () => sendVerification(email, type),
     onSuccess: () => {
       accepted.current = false;
+      change.reset();
       resetField('code');
       setFocus('code');
       toast('Code sent');

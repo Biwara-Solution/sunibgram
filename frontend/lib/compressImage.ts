@@ -17,6 +17,8 @@ const DEFAULTS = {
   quality: 0.85,
 };
 
+export const UNREADABLE = 'This picture cannot be opened.';
+
 /**
  * Compress an image file using canvas, reducing dimensions and/or quality
  * until the output is under maxSizeBytes. Non-image files are returned as-is.
@@ -93,7 +95,7 @@ export async function compressImage(
 
     img.onerror = () => {
       URL.revokeObjectURL(src);
-      resolve(file); // fall back to original on load failure
+      reject(new Error(UNREADABLE));
     };
 
     img.src = src;
