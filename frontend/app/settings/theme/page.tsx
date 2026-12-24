@@ -1,10 +1,8 @@
 'use client';
 
-import { toast } from 'sonner';
 import { Page } from '@/components/layout/Page';
 import { Loaded } from '@/components/settings/Loaded';
 import { useUpdateUserTheme, useUserSettings } from '@/hooks/useUserSettings';
-import { errorText } from '@/lib/errorText';
 import type { UserTheme } from '@/lib/services/userSettings';
 
 const THEMES: { value: UserTheme; label: string; text?: string }[] = [
@@ -16,16 +14,7 @@ const THEMES: { value: UserTheme; label: string; text?: string }[] = [
 export default function ThemePage() {
   const settings = useUserSettings();
   const { mutate } = useUpdateUserTheme();
-  const choose = (user_theme: UserTheme) =>
-    mutate(
-      { user_theme },
-      {
-        onError: (error) =>
-          toast.error(errorText(error, 'Not saved.'), {
-            action: { label: 'Save again', onClick: () => choose(user_theme) },
-          }),
-      },
-    );
+  const choose = (user_theme: UserTheme) => mutate({ user_theme });
 
   return (
     <Page title="Theme" back="/settings">

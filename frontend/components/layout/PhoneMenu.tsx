@@ -81,6 +81,12 @@ export function PhoneMenu() {
               onChange={(dark) => updateTheme.mutate({ user_theme: dark ? 'black' : 'white' })}
             />
           </div>
+          {/* The message of the hook lies behind this drawer. */}
+          {updateTheme.isError && (
+            <p role="alert" className="error-text" style={{ padding: '0 10px' }}>
+              Couldn&apos;t save the theme. Try again.
+            </p>
+          )}
         </div>
       </dialog>
     </>

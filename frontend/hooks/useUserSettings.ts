@@ -1,6 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import {
   getMyUserSettings,
   updateMyUserSettings,
@@ -68,10 +70,11 @@ export function useUpdateUserTheme() {
       }
       return { previous };
     },
-    onError: (_err, _params, ctx) => {
+    onError: (error, _params, ctx) => {
       if (ctx?.previous) {
         queryClient.setQueryData(['user-settings', 'me'], ctx.previous);
       }
+      toast.error(errorText(error, "Couldn't save the theme. Try again."));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['user-settings', 'me'] });
