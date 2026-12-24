@@ -2,8 +2,12 @@ package ctrlshared
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"runtime/debug"
 	"strconv"
+	"sync"
+	"sync/atomic"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -157,10 +161,14 @@ func (p Posts) Items(threads []threadmodel.Thread, parents []*threadmodel.Thread
 	if viewerID != 0 {
 		fb.ViewerID = &viewerID
 	}
-	media := p.mediaByThread(ids)
-	fb.LoadAvatarsForUserIDs(authorIDs)
-	fb.LoadViewerFlagsForThreads(context.Background(), threads)
-	fb.LoadPollsForThreadIDs(ids)
+	var media map[uint][]threadmediamodel.ThreadMedia
+	// Each fills other fields of fb.
+	together(
+		func() { media = p.mediaByThread(ids) },
+		func() { fb.LoadAvatarsForUserIDs(authorIDs) },
+		func() { fb.LoadViewerFlagsForThreads(context.Background(), threads) },
+		func() { fb.LoadPollsForThreadIDs(ids) },
+	)
 
 	quoteOf := func(t *threadmodel.Thread) *threaddto.FeedQuote {
 		if !t.IsQuote() {
@@ -185,6 +193,28 @@ func (p Posts) Items(threads []threadmodel.Thread, parents []*threadmodel.Thread
 		}
 	}
 	return data
+}
+
+// together runs all at once and waits. A panic goes on in the caller, where the request catches it.
+func together(all ...func()) {
+	var wait sync.WaitGroup
+	var broken atomic.Value
+	for _, f := range all {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			defer func() {
+				if p := recover(); p != nil {
+					broken.Store(fmt.Sprintf("%v\n%s", p, debug.Stack()))
+				}
+			}()
+			f()
+		}()
+	}
+	wait.Wait()
+	if p := broken.Load(); p != nil {
+		panic(p)
+	}
 }
 
 // quotedBy loads what the posts on a page quote, as this viewer may see it.
