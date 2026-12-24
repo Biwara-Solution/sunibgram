@@ -80,8 +80,20 @@ export function activityFromTop(queryClient: QueryClient) {
   }
 }
 
-/** Something new came in. A reader who scrolled down keeps their place and sees the number. */
+let waiting = false;
+
+/** Something new came in. Ten likes in the same second are read once. */
 export function activityChanged(queryClient: QueryClient) {
+  if (waiting) return;
+  waiting = true;
+  setTimeout(() => {
+    waiting = false;
+    readActivity(queryClient);
+  }, 1000);
+}
+
+/** A reader who scrolled down keeps their place and sees the number. */
+function readActivity(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: countKey });
   const isAtTop = window.scrollY < 100 && (document.querySelector('.board-scroll:has(.activity-age)')?.scrollTop ?? 0) < 100;
   if (isAtTop && document.visibilityState === 'visible') activityFromTop(queryClient);

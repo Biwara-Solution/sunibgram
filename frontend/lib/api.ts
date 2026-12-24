@@ -16,7 +16,9 @@ async function send(url: string, options: RequestInit, token?: string): Promise<
     headers.set('Content-Type', 'application/json');
   }
   try {
-    return await fetch(url, { ...options, headers });
+    // Without a limit a lost connection keeps a message "sending", and the next ones wait behind it.
+    const signal = AbortSignal.timeout(options.body instanceof FormData ? 5 * 60_000 : 30_000);
+    return await fetch(url, { signal, ...options, headers });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiError("Couldn't connect. Check your internet.", 0);
