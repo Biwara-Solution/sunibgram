@@ -100,8 +100,8 @@ PK `profile_id`. 1:1 with users (unique user_id).
 | user_id | uint | unique, FK → users.user_id |
 | gender | varchar(30) | nullable; CHECK in (male, female, other, prefer_not_to_say) |
 | birthday_date | date | nullable |
-| avatar_object_name | string | default '' (S3) |
-| banner_object_name | string | default '' (S3) |
+| avatar_object_name | string | default '' (COS) |
+| banner_object_name | string | default '' (COS) |
 | bio | text | default '' |
 | faculty_location_id | uint | nullable, FK → faculty_locations.id |
 | created_at / updated_at | time | |
@@ -188,7 +188,7 @@ PK `media_id`. Max 4 per thread.
 |--------|------|-----|
 | media_id | uint | PK |
 | thread_id | uint | FK → threads.thread_id |
-| object_name | string | S3 |
+| object_name | string | COS |
 | created_at | time | |
 
 ### thread_polls
@@ -211,7 +211,7 @@ PK `option_id`. FK poll_id → thread_polls (CASCADE).
 | option_id | uint | PK |
 | poll_id | uint | FK → thread_polls.poll_id |
 | label | varchar(25) | not null |
-| object_name | varchar(500) | nullable (S3) |
+| object_name | varchar(500) | nullable (COS) |
 | position | int16 | not null |
 | vote_count | int | default 0 |
 | created_at | time | |
@@ -282,7 +282,7 @@ PK `id` (varchar(36) UUID). Created by users; approval workflow.
 | type | varchar(20) | official / unofficial |
 | status | varchar(20) | pending / approved / rejected |
 | start_time / end_time | time | not null, indexed |
-| banner_object_name / attachment_object_name | varchar(500) | nullable (S3) |
+| banner_object_name / attachment_object_name | varchar(500) | nullable (COS) |
 | docs | jsonb | default '[]' (array of EventDoc) |
 | participant_count / thread_count / like_count / repost_count / share_count | int | counters |
 | week_* counters | int | weekly |
@@ -360,7 +360,7 @@ PK `community_id`. Created/admin'd by a user.
 | description | text | nullable |
 | category_id | uuid | nullable, FK → categories.id (SET NULL) |
 | visibility | varchar(10) | PUBLIC / PRIVATE |
-| banner_object_name | varchar(500) | nullable (S3) |
+| banner_object_name | varchar(500) | nullable (COS) |
 | member_count | int | default 1 |
 | created_at / updated_at | time | |
 
@@ -430,7 +430,7 @@ PK `id`. Belongs to a community; created by an admin.
 | description | text | nullable |
 | location | varchar(255) | nullable |
 | start_time / end_time | time | not null, indexed |
-| banner_object_name | varchar(500) | nullable (S3) |
+| banner_object_name | varchar(500) | nullable (COS) |
 | pinned_comment_id | uint | nullable → community_event_comments.id |
 | comment_count | int | default 0 |
 | created_at / updated_at | time | |
@@ -471,7 +471,7 @@ PK `room_id`. DM (private) or group.
 | room_id | uint | PK |
 | name | varchar(100) | nullable (NULL for DM) |
 | description | text | nullable |
-| avatar_url | varchar(500) | nullable (S3) |
+| avatar_url | varchar(500) | nullable (COS) |
 | type | varchar(10) | private / group |
 | member_count | int | default 0 |
 | encrypted_key | text | nullable |
@@ -512,7 +512,7 @@ PK `media_id`. FK chat_id → chats (CASCADE). Max 4 per message.
 |--------|------|-------------|
 | media_id | uint | PK |
 | chat_id | uint | FK → chats.chat_id |
-| object_name | string | S3 (private) |
+| object_name | string | COS (private) |
 | media_type | varchar(50) | image/* video/* audio/* |
 | file_size | int64 | nullable |
 | created_at | time | |
@@ -700,7 +700,7 @@ PK `media_id`. FK feedback_id → feedbacks. Max 4.
 |--------|------|-----|
 | media_id | uint | PK |
 | feedback_id | uuid | FK → feedbacks.id |
-| object_name | string | S3 |
+| object_name | string | COS |
 | created_at | time | |
 
 ---

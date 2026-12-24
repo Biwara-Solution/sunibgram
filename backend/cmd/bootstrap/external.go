@@ -24,7 +24,7 @@ type External struct {
 
 func NewExternal(ctx context.Context, c *cache.Cache) *External {
 	return &External{
-		Storage:   storageuc.NewStorageUsecase(storage.NewS3Client()),
+		Storage:   storageuc.NewStorageUsecase(storage.NewCOSClient()),
 		Email:     emailuc.NewEmailService(infraemail.NewSMTPClient(), c),
 		SocketHub: infrasocket.NewHub(ctx, c),
 	}

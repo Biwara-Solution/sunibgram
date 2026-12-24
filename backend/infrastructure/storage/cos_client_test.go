@@ -18,22 +18,20 @@ type file struct{ *bytes.Reader }
 
 func (file) Close() error { return nil }
 
-func TestStorageOutsideAmazon(t *testing.T) {
-	t.Setenv("AWS_ACCESS_KEY_ID", "test")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "test")
-	t.Setenv("AWS_PROFILE", "")
-	t.Setenv("S3_REGION", "ap-jakarta")
-	t.Setenv("S3_BUCKET_MEDIA", "media-1")
-	t.Setenv("S3_BUCKET_PRIVATE", "private-1")
-	t.Setenv("S3_CDN_BASE_URL", "https://media.example.com")
-	t.Setenv("S3_ENDPOINT", "https://cos.ap-jakarta.myqcloud.com")
+func TestStorageOnTencent(t *testing.T) {
+	t.Setenv("COS_SECRET_ID", "our-id")
+	t.Setenv("COS_SECRET_KEY", "test")
+	t.Setenv("COS_REGION", "ap-jakarta")
+	t.Setenv("COS_BUCKET_MEDIA", "media-1")
+	t.Setenv("COS_BUCKET_PRIVATE", "private-1")
+	t.Setenv("COS_CDN_BASE_URL", "https://media.example.com")
 
-	st := NewS3Client().(*S3Storage)
+	st := NewCOSClient().(*COSStorage)
 	url, err := st.GeneratePresignedURL(context.Background(), "chat/a.jpg", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(url, "https://private-1.cos.ap-jakarta.myqcloud.com/chat/a.jpg?") || strings.Contains(strings.ToLower(url), "checksum") {
+	if !strings.HasPrefix(url, "https://private-1.cos.ap-jakarta.myqcloud.com/chat/a.jpg?") || !strings.Contains(url, "our-id") || strings.Contains(strings.ToLower(url), "checksum") {
 		t.Errorf("link = %s", url)
 	}
 
@@ -56,15 +54,25 @@ func TestStorageOutsideAmazon(t *testing.T) {
 	}
 	for name := range got.Header {
 		if strings.Contains(strings.ToLower(name), "checksum") {
-			t.Errorf("a storage outside Amazon refuses the header %s", name)
+			t.Errorf("Tencent refuses the header %s", name)
 		}
 	}
 }
 
-func TestStorageOnAmazon(t *testing.T) {
-	var o s3.Options
-	withEndpoint("")(&o)
-	if o.BaseEndpoint != nil || o.RequestChecksumCalculation != 0 {
-		t.Errorf("options changed without S3_ENDPOINT: %v %v", o.BaseEndpoint, o.RequestChecksumCalculation)
+func TestStorageNeedsEverySetting(t *testing.T) {
+	names := []string{"COS_REGION", "COS_BUCKET_MEDIA", "COS_BUCKET_PRIVATE", "COS_CDN_BASE_URL", "COS_SECRET_ID", "COS_SECRET_KEY"}
+	for _, missing := range names {
+		for _, name := range names {
+			t.Setenv(name, "x")
+		}
+		t.Setenv(missing, " ")
+		func() {
+			defer func() {
+				if said := recover(); said != missing+" not set" {
+					t.Errorf("without %s: %v", missing, said)
+				}
+			}()
+			NewCOSClient()
+		}()
 	}
 }

@@ -130,7 +130,7 @@ func (s *AuthService) IsUsernameAvailable(username string) (bool, error) {
 }
 
 // Register creates an account atomically. All fallible external work (image
-// validation + S3 upload) happens before any DB write, and the user, profile,
+// validation + upload) happens before any DB write, and the user, profile,
 // settings, and faculty assignment are persisted in a single transaction
 // (userRepo.RegisterAccount). A failure at any step leaves nothing behind, so a
 // retry with the same email is not blocked by a half-created orphan row.
@@ -160,7 +160,7 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 		return none, err
 	}
 
-	// Fail fast on bad image types before any side effect (S3 upload / DB write).
+	// Fail fast on bad image types before any side effect (upload / DB write).
 	if input.Avatar != nil {
 		if err := mediamodel.ValidateImageExt(input.Avatar.Filename); err != nil {
 			return none, err

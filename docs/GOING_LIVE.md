@@ -16,7 +16,7 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `CORS_ALLOW_ORIGINS` | The address of the site, for example `https://sunibgram.com`. Not `*` |
 | `TRUSTED_PROXIES` | The addresses of the load balancer or web server in front. Without it everybody shares one address, and one person who types a wrong password can slow down the rest |
 | `SMTP_*` | The email account that sends the codes |
-| `S3_*`, `AWS_*` | See step 3 |
+| `COS_*` | See step 3 |
 
 `POSTGRES_SHARED_BUFFERS` is read by `docker-compose.yml`, not by the backend. Put it in a file `.env` next to it, or in the settings of your database service: a quarter of the memory of the server, for example `2GB` of 8 GB.
 
@@ -37,16 +37,15 @@ Do this in the Tencent Cloud console, region Jakarta (`ap-jakarta`).
 5. **Settings of the backend:**
 
 ```env
-S3_ENDPOINT=https://cos.ap-jakarta.myqcloud.com
-S3_REGION=ap-jakarta
-S3_BUCKET_MEDIA=<name>-<APPID>
-S3_BUCKET_PRIVATE=<name>-<APPID>
-S3_CDN_BASE_URL=https://media.sunibgram.com
-AWS_ACCESS_KEY_ID=<SecretId of the sub-account>
-AWS_SECRET_ACCESS_KEY=<SecretKey of the sub-account>
+COS_REGION=ap-jakarta
+COS_BUCKET_MEDIA=<name>-<APPID>
+COS_BUCKET_PRIVATE=<name>-<APPID>
+COS_CDN_BASE_URL=https://media.sunibgram.com
+COS_SECRET_ID=<SecretId of the sub-account>
+COS_SECRET_KEY=<SecretKey of the sub-account>
 ```
 
-Leave `AWS_PROFILE` out. Leave `S3_ENDPOINT` out to use Amazon S3.
+The server does not start when one of these is missing.
 
 6. **Try it:** change your photo, send a photo in a message, download it, and delete it again.
 

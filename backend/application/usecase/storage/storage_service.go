@@ -16,7 +16,7 @@ import (
 	storagesvciface "github.com/sunibgram/domain/service/storage"
 )
 
-// Two-bucket S3 model. Bucket name = "media" (public) or "private"
+// Two-bucket model. Bucket name = "media" (public) or "private"
 // (presigned). Object key = "<prefix>/<uuid>.<ext>". Both bucket+prefix are
 // derived from upload type; bucket no longer leaks into the DB.
 type bucketPrefix struct {
@@ -51,7 +51,7 @@ func NewStorageUsecase(storage storagesvciface.IStorageService) *StorageUsecase 
 }
 
 // ResolveBucketAndPrefix returns the logical bucket name ("media" or "private")
-// and the S3 key prefix for the given upload type.
+// and the key prefix for the given upload type.
 func (s *StorageUsecase) ResolveBucketAndPrefix(uploadType string) (string, string, error) {
 	bp, ok := bucketPrefixMap[strings.ToLower(uploadType)]
 	if !ok {

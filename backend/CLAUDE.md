@@ -98,10 +98,10 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **File upload** — endpoints accepting files use `ctx.FormValue` + `ctx.FormFile` (multipart). No-file endpoints use `ctx.BodyParser` (JSON).
 
-**Storage** — two buckets, `media` (public) and `private` (signed links only), on Tencent COS or Amazon S3. The table is under "Storage Buckets". Only `infrastructure/storage/s3_client.go` knows about buckets: it reads the bucket from the start of the key (`chat/*` and `document-event/*` are private). The storage interface takes only `objectName` (`"avatar/<uuid>.jpg"`).
-- `S3_ENDPOINT` set means a storage that speaks S3 but is not Amazon. It then gets no checksums, because Tencent refuses the ones the SDK adds.
-- The key comes from the default chain of the SDK: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, or a role on Amazon.
-- `GetURL` gives `<S3_CDN_BASE_URL>/<object>`, `GeneratePresignedURL` a link that ends.
+**Storage** — two buckets, `media` (public) and `private` (signed links only), on Tencent COS. The table is under "Storage Buckets". Only `infrastructure/storage/cos_client.go` knows about buckets: it reads the bucket from the start of the key (`chat/*` and `document-event/*` are private). The storage interface takes only `objectName` (`"avatar/<uuid>.jpg"`).
+- COS speaks the S3 protocol, so the Go library for S3 is used, without the checksums it adds: Tencent refuses those.
+- The server does not start when one of the six `COS_*` settings is missing.
+- `GetURL` gives `<COS_CDN_BASE_URL>/<object>`, `GeneratePresignedURL` a link that ends.
 
 **Smaller photos** — `application/usecase/storage/small_copies.go` stores narrower JPEG copies next to a photo when it is uploaded. The name says which exist (`post/<uuid>-w320-640.jpg`), so no column is needed. Deleting a photo deletes its copies. The frontend picks one with `lib/photo.ts`. Chat photos have none.
 
@@ -208,8 +208,8 @@ How to make them is in [docs/GOING_LIVE.md](../docs/GOING_LIVE.md). `bucketPrefi
 
 | Bucket | Env Var | Access |
 |---|---|---|
-| media | `S3_BUCKET_MEDIA` | Public, at `S3_CDN_BASE_URL` |
-| private | `S3_BUCKET_PRIVATE` | Signed links only |
+| media | `COS_BUCKET_MEDIA` | Public, at `COS_CDN_BASE_URL` |
+| private | `COS_BUCKET_PRIVATE` | Signed links only |
 
 | Upload Type | Key Prefix | Target Bucket |
 |---|---|---|
