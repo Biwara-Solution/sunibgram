@@ -1,208 +1,142 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquareText } from '@/components/ui/icons';
-import { useAuthStore } from '@/stores/authStore';
-import { AdminPage } from '@/components/admin/AdminPage';
-import { Pager } from '@/components/admin/Pager';
-import { DetailModal, DetailRow } from '@/components/admin/DetailModal';
-import { AdminFeedbackCard, formatRelativeTime } from '@/components/admin/AdminFeedbackCard';
-import { AdminFeedbackTypeBadge } from '@/components/admin/FeedbackBadges';
-import { Avatar } from '@/components/shared/Avatar';
-import { ImageZoomLightbox } from '@/components/shared/ImageZoomLightbox';
-import { listFeedback, updateFeedbackStatus } from '@/lib/services/admin/feedback';
-import type { Feedback } from '@/lib/services/admin/types';
+import { toast } from 'sonner';
+import { List } from '@/components/admin/List';
+import { Card, exactTime, FEEDBACK_STATUS, Head, Label, Sheet, statusTexts } from '@/components/admin/parts';
+import { ChevronDown } from '@/components/ui/icons';
+import { Menu, MenuItem } from '@/components/ui/Menu';
+import { DialogShell } from '@/components/ui/Modal';
+import { PhotoStage } from '@/components/ui/PhotoStage';
+import { useAdminAction, useAdminList } from '@/hooks/useAdmin';
+import { errorText } from '@/lib/errorText';
+import { getFeedback, setFeedbackStatus, type Feedback, type FeedbackStatus } from '@/lib/services/admin';
+import { timeAgo } from '@/lib/utils';
 
-const STATUS_OPTIONS = ['open', 'planned', 'in_progress', 'resolved', 'rejected'];
+const KIND = { bug: 'Bug', feature_request: 'Idea' };
 
-export default function AdminFeedbackPage() {
-  const token = useAuthStore((s) => s.token);
-  const qc = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState('');
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Feedback | null>(null);
-  const [lightbox, setLightbox] = useState<{ images: string[]; index: number; title: string } | null>(null);
-
-  const q = useQuery({
-    queryKey: ['admin', 'feedback', statusFilter, page],
-    queryFn: () => listFeedback(token!, { status: statusFilter || undefined, page, limit: 20 }),
-    enabled: !!token,
-  });
-
-  const statusMut = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => updateFeedbackStatus(token!, id, status),
-    onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: ['admin', 'feedback'] });
-      setSelected((cur) => (cur && cur.id === vars.id ? { ...cur, status: vars.status } : cur));
-    },
-  });
-
-  const total = q.data?.meta?.total ?? 0;
-  const limit = q.data?.meta?.limit ?? 20;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const rows = q.data?.data ?? [];
-
-  function openImage(images: string[], index: number, title: string) {
-    setLightbox({ images, index, title });
-  }
-
+function FeedbackSheet({ item, onClose }: { item: Feedback; onClose: () => void }) {
+  const [photo, setPhoto] = useState<number>();
+  const change = useAdminAction((status: FeedbackStatus, token) => setFeedbackStatus(item.id, status, token), { quiet: true });
+  const images = item.images ?? [];
   return (
-    <AdminPage
-      icon={MessageSquareText}
-      title="Feedback"
-      description="User-submitted feedback and bug reports."
-      actions={
-        <select
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          className="admin-select admin-select-pill"
-        >
-          <option value="">All statuses</option>
-          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+    <Sheet
+      title={item.type === 'bug' ? 'Bug' : 'Idea'}
+      text="Opened from the list"
+      onClose={onClose}
+      footer={
+        <>
+          {change.isError && (
+            <p role="alert" className="error-text">
+              {errorText(change.error, "Couldn't save. Try again.")}
+            </p>
+          )}
+          <Menu
+            label="Status"
+            width={200}
+            trigger={(props) => (
+              <button {...props} className="button" disabled={change.isPending}>
+                Change status
+                <ChevronDown size={16} />
+              </button>
+            )}
+          >
+            {(Object.keys(FEEDBACK_STATUS) as FeedbackStatus[]).map((status) => (
+              <MenuItem
+                key={status}
+                checked={item.status === status}
+                onSelect={() =>
+                  change.mutate(status, {
+                    onSuccess: () => {
+                      onClose();
+                      toast(`Status is now ${FEEDBACK_STATUS[status].text}`);
+                    },
+                  })
+                }
+              >
+                {FEEDBACK_STATUS[status].text}
+              </MenuItem>
+            ))}
+          </Menu>
+        </>
       }
     >
-      {q.isLoading ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              style={{ padding: 16, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--raise)', display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div className="admin-skeleton" style={{ width: 32, height: 32, borderRadius: '50%' }} />
-                <div className="admin-skeleton" style={{ height: 12, width: '40%', borderRadius: 4 }} />
-              </div>
-              <div className="admin-skeleton" style={{ height: 14, width: '70%', borderRadius: 4 }} />
-              <div className="admin-skeleton" style={{ height: 10, width: '100%', borderRadius: 4 }} />
-              <div className="admin-skeleton" style={{ height: 10, width: '85%', borderRadius: 4 }} />
-            </div>
-          ))}
-        </div>
-      ) : q.isError ? (
-        <div style={{ padding: 40, color: 'var(--danger)' }}>{(q.error as Error).message}</div>
-      ) : rows.length === 0 ? (
-        <div
-          style={{
-            padding: '48px 24px',
-            textAlign: 'center',
-            color: 'var(--ter)',
-            border: '1px dashed var(--line)',
-            borderRadius: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <MessageSquareText size={28} />
-          <span style={{ fontSize: 14 }}>No feedback{statusFilter ? ` with status "${statusFilter}"` : ''}</span>
-        </div>
-      ) : (
-        <>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-              gap: 14,
-            }}
-          >
-            {rows.map((f) => (
-              <AdminFeedbackCard
-                key={f.id}
-                feedback={f}
-                onOpen={() => setSelected(f)}
-                onImageClick={(images, index) => openImage(images, index, 'Feedback')}
-              />
+      <Card title="Message">
+        <p className="adm-quote">{item.body}</p>
+        {images.length > 0 && (
+          <div className="adm-photos">
+            {images.map((url, i) => (
+              <button key={url} type="button" aria-label={`Open picture ${i + 1} of ${images.length}`} onClick={() => setPhoto(i)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="" width={120} height={120} loading="lazy" />
+              </button>
             ))}
           </div>
-          <Pager page={page} totalPages={totalPages} total={total} onChange={setPage} />
-        </>
-      )}
-
-      <DetailModal
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title="Feedback"
-        hero={
-          selected && (selected.images?.length ?? 0) > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {selected.images!.map((src, idx) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={src}
-                  src={src}
-                  alt="Feedback attachment"
-                  loading="lazy"
-                  onClick={() => openImage(selected.images!, idx, 'Feedback')}
-                  style={{
-                    width: 96,
-                    height: 96,
-                    objectFit: 'cover',
-                    borderRadius: 8,
-                    border: '1px solid var(--line)',
-                    display: 'block',
-                    cursor: 'zoom-in',
-                  }}
-                />
-              ))}
-            </div>
-          ) : undefined
-        }
-      >
-        {selected && (
-          <>
-            <DetailRow label="Type">
-              <AdminFeedbackTypeBadge type={selected.type} />
-            </DetailRow>
-            <DetailRow label="Status">
-              <select
-                value={selected.status}
-                onChange={(e) => statusMut.mutate({ id: selected.id, status: e.target.value })}
-                className="admin-select admin-select-sm"
-              >
-                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </DetailRow>
-            <DetailRow label="Author">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <Avatar
-                  username={selected.author?.name ?? selected.author?.username ?? '?'}
-                  avatarUrl={selected.author?.user_avatar}
-                  size={28}
-                />
-                <span>
-                  {selected.author?.name ?? selected.author?.username ?? 'Unknown'}
-                  {selected.author?.username && (
-                    <span style={{ color: 'var(--ter)' }}> @{selected.author.username}</span>
-                  )}
-                </span>
-              </span>
-            </DetailRow>
-            <DetailRow label="Created">
-              {selected.created_at
-                ? `${new Date(selected.created_at).toLocaleString()} (${formatRelativeTime(selected.created_at)})`
-                : '—'}
-            </DetailRow>
-            <DetailRow label="Body">
-              <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55 }}>
-                {selected.body}
-              </span>
-            </DetailRow>
-          </>
         )}
-      </DetailModal>
-
-      {lightbox && (
-        <ImageZoomLightbox
-          images={lightbox.images}
-          index={lightbox.index}
-          title={lightbox.title}
-          onClose={() => setLightbox(null)}
-          onNavigate={(index) => setLightbox((cur) => (cur ? { ...cur, index } : cur))}
-        />
+      </Card>
+      <Card
+        title="Details"
+        facts={[
+          [
+            'From',
+            <Link key="from" href={`/profile/${item.author.user_id}`} className="adm-open">
+              {item.author.username}
+            </Link>,
+          ],
+          ['Sent', exactTime(item.created_at)],
+          ['Status', FEEDBACK_STATUS[item.status].text],
+        ]}
+      />
+      {photo !== undefined && (
+        <DialogShell label="Picture" className="viewer" onClose={() => setPhoto(undefined)}>
+          <PhotoStage
+            photos={images.map((url) => ({ url, alt: `Picture from ${item.author.username}` }))}
+            start={photo}
+            onClose={() => setPhoto(undefined)}
+          />
+        </DialogShell>
       )}
-    </AdminPage>
+    </Sheet>
+  );
+}
+
+export default function AdminFeedbackPage() {
+  const list = useAdminList('feedback', getFeedback);
+  const [open, setOpen] = useState<Feedback>();
+
+  return (
+    <>
+      <Head title="Feedback" />
+      <List
+        list={list}
+        name={['message', 'messages']}
+        search="Search feedback"
+        filter={{ label: 'Status', options: statusTexts(FEEDBACK_STATUS) }}
+        rowKey={(f) => f.id}
+        empty="What students send from Settings shows here."
+        columns={[
+          {
+            title: 'Message',
+            width: 42,
+            cell: (f) => (
+              <>
+                <button type="button" className="adm-open is-cut" onClick={() => setOpen(f)}>
+                  {f.body.trim().split('\n')[0]}
+                </button>
+                <small className="is-phone">
+                  {KIND[f.type]}, {f.author.username}
+                </small>
+              </>
+            ),
+          },
+          { title: 'Kind', width: 12, wide: true, cell: (f) => KIND[f.type] },
+          { title: 'From', width: 14, wide: true, cell: (f) => f.author.username },
+          { title: 'When', width: 14, wide: true, cell: (f) => <time title={exactTime(f.created_at)}>{timeAgo(f.created_at)}</time> },
+          { title: 'Status', width: 18, cell: (f) => <Label {...FEEDBACK_STATUS[f.status]} /> },
+        ]}
+      />
+      {open && <FeedbackSheet item={open} onClose={() => setOpen(undefined)} />}
+    </>
   );
 }

@@ -34,6 +34,9 @@ const TEXTS: Record<string, string> = {
   'image must be jpg, jpeg, png, or webp': 'Only JPG, PNG and WebP pictures work here.',
   'group is full': 'A group can have 100 people.',
   'post is empty': 'Write something first.',
+  'name is already used': 'This name is already used.',
+  'report was already answered': 'Another admin already closed this report.',
+  'event is not waiting for this answer any more': 'Another admin already answered.',
 };
 
 /** A short reason for a failed action. */

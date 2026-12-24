@@ -1,6 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { useState, type CSSProperties } from 'react';
 import { Toaster } from 'sonner';
 import { ThemeSync } from '@/components/ThemeSync';
@@ -14,6 +15,26 @@ const TOAST_LOOK = {
   '--border-radius': '12px',
   fontFamily: 'inherit',
 } as CSSProperties;
+
+/** In the admin a message is one more box at the bottom right. */
+const ADMIN_TOAST_LOOK = {
+  ...TOAST_LOOK,
+  '--normal-bg': 'var(--raise)',
+  '--normal-text': 'var(--text)',
+  '--normal-border': 'var(--line)',
+  '--border-radius': '6px',
+} as CSSProperties;
+
+function Toasts() {
+  const isAdmin = usePathname().startsWith('/admin');
+  return (
+    <Toaster
+      position={isAdmin ? 'bottom-right' : 'bottom-center'}
+      duration={isAdmin ? 5000 : undefined}
+      style={isAdmin ? ADMIN_TOAST_LOOK : TOAST_LOOK}
+    />
+  );
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -33,7 +54,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
       {children}
-      <Toaster position="bottom-center" style={TOAST_LOOK} />
+      <Toasts />
     </QueryClientProvider>
   );
 }

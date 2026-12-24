@@ -13,7 +13,7 @@ import { Sidebar } from './Sidebar';
 
 const WITHOUT_FRAME = ['/login', '/signup', '/forgot-password', '/about'];
 /** These pages need the space of the right column themselves. */
-const WIDE = ['/bookmarks', '/settings', '/messages', '/admin'];
+const WIDE = ['/bookmarks', '/settings', '/messages'];
 
 const isUnder = (pathname: string, paths: string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -33,6 +33,8 @@ function FirstTime({ children }: { children: ReactNode }) {
 export function MainWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (isUnder(pathname, WITHOUT_FRAME)) return <>{children}</>;
+  // The admin brings its own frame.
+  if (isUnder(pathname, ['/admin'])) return <AuthGuard>{children}</AuthGuard>;
 
   const wide = isUnder(pathname, WIDE);
   return (
