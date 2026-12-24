@@ -49,6 +49,11 @@ func TestInvitedPeopleAndLists(t *testing.T) {
 		t.Error("the person who was taken off the list is still invited")
 	}
 
+	run("INSERT INTO community_bans (community_id, user_id, banned_by) VALUES (1, 4, 1)")
+	if guests, err := repo.FindInvitees(ids["soon"]); err != nil || len(guests) != 1 || guests[0].UserID != 3 {
+		t.Errorf("a banned person is still on the guest list: %+v (%v)", guests, err)
+	}
+
 	titles := func(viewer uint, isAdmin bool) (out []string) {
 		t.Helper()
 		events, err := repo.FindVisibleByCommunity(1, viewer, isAdmin, 1, 20)

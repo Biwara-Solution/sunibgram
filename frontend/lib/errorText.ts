@@ -59,6 +59,8 @@ const TEXTS: Record<string, string> = {
   'post is empty': 'Write something first.',
   'name is already used': 'This name is already used.',
   'report was already answered': 'Another admin already closed this report.',
+  'the organiser changed this event, open it again': 'The organiser changed this event. Open it again.',
+  'this person already has an open report about the same thing': 'This person already has an open report about the same thing.',
   'event is not waiting for this answer any more': 'Another admin already answered.',
 };
 

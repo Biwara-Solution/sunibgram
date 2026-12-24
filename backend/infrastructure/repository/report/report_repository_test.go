@@ -3,6 +3,7 @@ package reportrepo_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -88,6 +89,11 @@ func TestReports(t *testing.T) {
 	if err := service.SetStatus(aboutPost, 1, reportmodel.ReportStatusResolved); err == nil {
 		t.Error("a closed report was answered again")
 	}
+	must(service.Create(4, nil, id(20), spam.ID, "a new one"))
+	if err := service.SetStatus(aboutPost, 1, reportmodel.ReportStatusPending); err == nil || !strings.Contains(err.Error(), "already has an open report") {
+		t.Errorf("opened again beside a newer one: %v", err)
+	}
+	must(db.Exec("DELETE FROM reports WHERE explanation = 'a new one'").Error)
 	if err := service.RemovePost(context.Background(), aboutPost, 1); err == nil {
 		t.Error("a closed report removed the post")
 	}

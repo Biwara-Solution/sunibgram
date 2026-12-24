@@ -107,6 +107,7 @@ func (r *CommunityEventRepository) FindInvitees(eventID uint) ([]communityeventm
 		Preload("User").
 		Preload("Profile").
 		Where("community_event_id = ?", eventID).Where(infrarepoShared.NotLeaving("community_event_invitees.user_id")).
+		Where(stillWelcome).
 		Order("created_at ASC").
 		Find(&invitees).Error
 	return invitees, err

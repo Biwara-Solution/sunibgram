@@ -2,6 +2,7 @@ package reportrepo
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -108,5 +109,8 @@ func (r *reportRepository) SetStatus(ids []uuid.UUID, adminID uint, status strin
 		q = q.Where("status = 'pending'")
 	}
 	result := q.Updates(changes)
+	if result.Error != nil && strings.Contains(result.Error.Error(), "SQLSTATE 23505") {
+		return 0, errors.New("this person already has an open report about the same thing")
+	}
 	return result.RowsAffected, result.Error
 }
