@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
+import { refuseForeign } from '@/lib/auth/ownRequest';
 
 const SID_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -13,10 +14,13 @@ interface SetSessionBody {
   sid?: unknown;
 }
 
-export async function POST(request: Request) {
-  const body = (await request.json()) as SetSessionBody;
+export async function POST(request: NextRequest) {
+  const refused = refuseForeign(request);
+  if (refused) return refused;
 
-  if (typeof body.sid !== 'string' || body.sid.length === 0) {
+  const body = (await request.json().catch(() => null)) as SetSessionBody | null;
+
+  if (typeof body?.sid !== 'string' || body.sid.length === 0) {
     return NextResponse.json({ message: 'Missing sid' }, { status: 400 });
   }
 

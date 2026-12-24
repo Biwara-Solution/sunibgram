@@ -15,7 +15,7 @@ export function useLogout() {
     const { token, logout } = useAuthStore.getState();
     // Leaving must work without internet too, so a failed request does not stop it.
     if (token && !isEnded) await logoutRequest(token).catch(() => {});
-    await fetch('/auth/clear-session', { method: 'POST' }).catch(() => {});
+    await fetch('/auth/clear-session', { method: 'POST', headers: { 'Content-Type': 'application/json' } }).catch(() => {});
     logout();
     queryClient.clear();
     useChatStore.setState({ outgoing: [], typingByRoom: {} });
