@@ -12,6 +12,8 @@ use crate::{
 pub mod activity;
 pub mod app;
 pub mod auth;
+pub mod communities;
+pub mod community_events;
 pub mod core;
 pub mod people;
 pub mod posts;
@@ -23,6 +25,8 @@ pub fn routes(app: &App) -> Router<App> {
     let inside = Router::new()
         .merge(activity::routes())
         .merge(auth::routes())
+        .merge(communities::routes(app))
+        .merge(community_events::routes())
         .merge(people::routes())
         .merge(posts::routes(app))
         .layer(from_fn_with_state(app.clone(), signed_in));
