@@ -10,6 +10,7 @@ use crate::{
 };
 
 pub mod activity;
+pub mod admin;
 pub mod app;
 pub mod auth;
 pub mod communities;
@@ -18,8 +19,14 @@ pub mod core;
 pub mod events;
 pub mod explore;
 pub mod messages;
+pub mod collections;
+pub mod core;
+pub mod feedback;
+pub mod feeds;
+pub mod insights;
 pub mod people;
 pub mod posts;
+pub mod reports;
 pub mod seed;
 pub mod serve;
 
@@ -27,16 +34,22 @@ pub mod serve;
 pub fn routes(app: &App) -> Router<App> {
     let inside = Router::new()
         .merge(activity::routes())
+        .merge(admin::routes(app))
         .merge(auth::routes())
         .merge(communities::routes(app))
         .merge(community_events::routes())
         .merge(events::routes(app))
         .merge(explore::routes())
         .merge(messages::routes(app))
+        .merge(collections::routes())
+        .merge(feedback::routes(app))
+        .merge(feeds::routes())
+        .merge(insights::routes())
         .merge(people::routes())
         .merge(posts::routes(app))
+        .merge(reports::routes(app))
         .layer(from_fn_with_state(app.clone(), signed_in));
-    inside.merge(auth::open_routes(app))
+    inside.merge(auth::open_routes(app)).merge(admin::open_routes())
 }
 
 const MINUTE: Duration = Duration::from_secs(60);
