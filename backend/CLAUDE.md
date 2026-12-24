@@ -84,6 +84,19 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Fill, not Set** — a copy of the database is written with `cache.Fill` or `FillMany` and dropped with `Forget` or `InvalidateTag`. `Forget` leaves a mark for five seconds, so a read that began before the change cannot put the old value back. `Set` and `Delete` are for what exists only in Redis. Names of entries that several packages use are in `domain/repository/cache`.
 
+**What is cached** — the main families. The rest is next to its repository.
+
+| Keys | Lives | Owner |
+|---|---|---|
+| `thread:id:<id>`, `thread:media:<id>:list` | 5 minutes, 24 hours | `repository/thread`, `thread_media` |
+| `feed:foryou:<uid>:<visit>` | 30 minutes | `repository/thread/for_you.go` |
+| `user:id:<uid>`, `profile:user:<uid>`, `user:<uid>:avatar`, `user:meta:<uid>`, `userfaculty:user:<uid>` | 5 minutes to 24 hours | names in `domain/repository/cache` |
+| `user:following:*`, `user:stat:<uid>` | 5 minutes | `repository/follow` |
+| `chat:room:<id>`, `chat:member:<room>:<uid>` | 5 minutes | `repository/chat_room` |
+| `faculty:*`, categories | 24 hours | `repository/faculty`, `category` |
+| `explore:*` | 1 minute | `repository/explore` |
+| `session:*`, `ratelimit:*`, `once:*`, `email:*` | their own time, exist only in Redis (sessions are also in the database) | `repository/session`, `ratelimit`, `middleware`, `usecase/email` |
+
 **Tag invariant** — every Set of a key that should be tag-invalidatable must register under the tag. Half-migration = permanent stale (until cache TTL). Migrate one entity surface at a time: change all Set sites first, then switch invalidate path.
 
 **Posts in the cache** — `thread:id:<id>` (`infrarepoShared.PostKey`) is the only entry that holds a post. Lists hold ids or are not cached at all, so any change to a post deletes that one key with `ForgetPosts`, and every list shows the new version. A cached post never holds the post it reposts. What the viewer did (liked, saved, reposted, pinned) is never cached: `ViewerFlags` reads it for a whole page in one query.
@@ -108,6 +121,12 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 **Smaller photos** — `application/usecase/storage/small_copies.go` stores narrower JPEG copies next to a photo when it is uploaded. The name says which exist (`post/<uuid>-w320-640.jpg`), so no column is needed. Deleting a photo deletes its copies. The frontend picks one with `lib/photo.ts`. Chat photos have none.
 
 **Auth** — JWT middleware at `webapi/middleware/auth_middleware.go`. Claims: `utils.Get(ctx)` from `webapi/utils/ctrl_helpers.go` → `Claims{UserID, Username, Email, RoleID, RoleName, SID}`.
+
+**Closed accounts** — an admin closes an account with a reason (`POST /api/admin/users/:id/close`, `/reopen`). It sets `closed_at` and a `delete_after` far away, so everything that hides a leaving person hides this one too. They get the reason by email and cannot log in, register again or reopen it. The job never deletes them.
+
+**New posts** — every post, reply, quote and community post goes through `ThreadService.Create` with a `NewPost`, and both controllers call `threadctrl.CreatePost`. Put a new rule there.
+
+**Errors** — the app looks up an error by its exact sentence in `frontend/lib/errorText.ts`. When you change one, change it there too: a test checks that each sentence still exists.
 
 **Deleted accounts** — `DELETE /api/auth/account` with the password sets `users.delete_after` to 30 days later and signs the person out everywhere. A login before that day clears it. `scheduler.DeletedAccounts` then deletes the files, and after them the account.
 - Until then the account looks deleted to everyone. Every query that shows people, or something they made, needs `infrarepoShared.NotLeaving(column)`, or `delete_after IS NULL` where `users` is joined already. `ApplyThreadVisibility`, `ApplyBlockFilterOnColumn`, `FindByID`, `FindByIDs` and `FindByUserName` have it. `TestLeavingHidesThePersonEverywhere` goes through the lists: add a new one there.
@@ -179,7 +198,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Activity** — send a notice with `helper.Notify` (or `NotifyMentioned`) after the change was saved; it runs in the background, and blocks, mutes and "likes off" are applied when it is written. A new kind needs a constant in `domain/model/notification`, a rule in `itemsSQL` (when is this row still true?) and its words in `frontend/components/activity/ActivityRow.tsx`. All likes of a post are one row, and so are its reposts. Rows that were undone (unlike, unfollow, answered request, deleted post) are left out when the list is read, so nothing has to be withdrawn.
 
-**Timed jobs** — add a `Job` in `infrastructure/scheduler/jobs.go` and list it in `StartJobs` (`cmd/bootstrap/database.go`). One server runs it once per period; a run that failed or was missed is done within a minute of the next chance, so a job must be safe to repeat. Never start your own ticker. Do not put business logic there.
+**Timed jobs** — add a `Job` in `infrastructure/scheduler/jobs.go` and list it in `StartJobs` (`cmd/bootstrap/database.go`). One server runs it once per period; a run that failed or was missed is done within a minute of the next chance, so a job must be safe to repeat. Never start your own ticker. A counter that many people change at once does not belong in a request: views go to `new_views`, and a job adds them up every minute. Do not put business logic there.
 
 **Running it** — `/health` answers 503 when the database is gone (without Redis the app still works). Once a minute the log shows requests, speed, cache and connections; queries over 300 ms are logged too. On a stop signal the server closes live connections, finishes requests and the emails being sent.
 
@@ -232,7 +251,7 @@ How to make them is in [docs/GOING_LIVE.md](../docs/GOING_LIVE.md). `bucketPrefi
 1. Business logic → Domain model methods, never Application
 2. WebAPI imports Domain interfaces only, never Infrastructure
 3. Domain imports standard lib only — zero external packages
-4. Application knows Domain interfaces only, never concrete Infrastructure structs
+4. Application knows Domain interfaces only, never concrete Infrastructure structs. Rules 2 and 4 have a few old exceptions (rate limits, sessions, the email client). `TestLayersOnlyUseTheDomain` lists them and refuses new ones. Use cases that store files still take `*storageuc.StorageUsecase`
 5. DTOs in `webapi/dto/<m>/` only — never in Domain or Application
 6. New feature → its own per-module subdir in EVERY layer above. Never add files directly to a layer's root dir (except `cmd/` and `webapi/router/router.go`)
 7. Cross-cutting code goes in `_shared/` subdirs: `infrastructure/repository/_shared/` (`infrarepoShared`), `webapi/controller/_shared/` (`ctrlshared`), `webapi/dto/_shared/` (`utils`)

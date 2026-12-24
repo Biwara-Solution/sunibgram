@@ -45,6 +45,8 @@ cd frontend
 npm run dev      # dev server
 npm run build    # production build
 npm run lint     # eslint
+npm test         # small helpers
+npm run size     # after a build: fails when a page loads too much code
 ```
 
 **Build backend binary:**
@@ -64,10 +66,12 @@ cd backend && go test ./...
 
 ---
 
-**Tests that need a database** are skipped without it. Use an empty database and a separate Redis, because the tests clear both:
+**Tests that need a database** are skipped without it. Use an empty database and a separate Redis, because the tests clear both. A Redis that holds other data is refused, and two runs on the same database wait for each other:
 ```bash
 TEST_DATABASE_URL=postgres://... TEST_REDIS_ADDR=127.0.0.1:... go test -p 1 ./...
 ```
+GitHub runs all checks for every push (`.github/workflows/checks.yml`).
+
 `./...` skips folders whose name starts with `_`, so a test for `_shared` code lives next to it in the parent folder (`webapi/controller/errors_test.go`).
 
 ---
