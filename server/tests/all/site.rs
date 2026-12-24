@@ -85,6 +85,11 @@ impl Answer {
 
 impl Site {
     pub async fn new(db: PgPool) -> Self {
+        Self::with(db, |_| {}).await
+    }
+
+    /// The same with other settings.
+    pub async fn with(db: PgPool, change: impl FnOnce(&mut Config)) -> Self {
         // Live events of all tests pass through one Redis, so no two tests have a person with the same id.
         static PEOPLE: AtomicI64 = AtomicI64::new(1);
         let first = PEOPLE.fetch_add(1, Ordering::Relaxed) * 1_000_000;
@@ -94,7 +99,8 @@ impl Site {
             .unwrap();
         let redis = Number::take().await;
         let stored = Stored::default();
-        let config = config(redis.address(), storage(stored.clone()).await);
+        let mut config = config(redis.address(), storage(stored.clone()).await);
+        change(&mut config);
         let cache = Cache::connect(&config).unwrap();
         let app = App::new(Parts {
             files: Files::new(&config.storage),
@@ -109,6 +115,19 @@ impl Site {
             cache,
         });
         Self { router: router(&app), app, stored, _redis: redis }
+    }
+
+    /// The emails that wait, oldest first: codes, then the others, then those to try again later.
+    pub async fn emails(&self) -> Vec<Value> {
+        let client = redis::Client::open(format!("redis://{}", self.app.config.redis_addr)).unwrap();
+        let mut redis = client.get_multiplexed_async_connection().await.unwrap();
+        let mut emails = Vec::new();
+        for list in ["email:codes", "email:queue", "email:later"] {
+            let waiting: Vec<String> =
+                redis::cmd("LRANGE").arg(list).arg(0).arg(-1).query_async(&mut redis).await.unwrap();
+            emails.extend(waiting.iter().map(|email| serde_json::from_str::<Value>(email).unwrap()));
+        }
+        emails
     }
 
     pub fn db(&self) -> &PgPool {
