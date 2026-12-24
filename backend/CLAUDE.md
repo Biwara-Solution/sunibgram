@@ -76,11 +76,13 @@ If the new entity's GORM relations create an import cycle with another entity (m
 
 | Tier | When | API |
 |---|---|---|
-| Direct delete | Key is deterministic (one cached value per `entity:id`) | `cache.Delete(ctx, key1, key2...)` |
+| Direct delete | Key is deterministic (one cached value per `entity:id`) | `cache.Forget(ctx, key1, key2...)` |
 | Reverse-index tag | Many parametric keys share an entity (pagination, query variants) | `cache.RegisterCacheKey(ctx, tag, key)` on Set + `cache.InvalidateTag(ctx, tag)` on mutation |
 | Pattern SCAN (batched) | Global low-cardinality families with no registry, or legacy paths | `cache.DeleteByPatterns(ctx, patterns...)` |
 
-Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builders live in `infrastructure/repository/_shared/tag_keys.go` (package `infrarepoShared`) — never inline `"tag:..."` strings. Tag set TTL = 48h (`cache.TagTTL`); any cached value with longer TTL must register under a different mechanism.
+Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builders live in `infrastructure/repository/_shared/tag_keys.go` (package `infrarepoShared`) — never inline `"tag:..."` strings. Tag set TTL = 48h (`cache.TagTTL`); any cached value with longer TTL must register under a different mechanism. A set drops the keys that already ended.
+
+**Fill, not Set** — a copy of the database is written with `cache.Fill` or `FillMany` and dropped with `Forget` or `InvalidateTag`. `Forget` leaves a mark for five seconds, so a read that began before the change cannot put the old value back. `Set` and `Delete` are for what exists only in Redis. Names of entries that several packages use are in `domain/repository/cache`.
 
 **Tag invariant** — every Set of a key that should be tag-invalidatable must register under the tag. Half-migration = permanent stale (until cache TTL). Migrate one entity surface at a time: change all Set sites first, then switch invalidate path.
 

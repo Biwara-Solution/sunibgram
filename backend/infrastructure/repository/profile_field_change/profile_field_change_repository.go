@@ -46,7 +46,7 @@ func (r *ProfileFieldChangeRepository) Record(userID uint, field profilefieldcha
 		return err
 	}
 	if r.cache != nil {
-		r.cache.Delete(context.Background(), latestKey(userID), historyKey(userID, field))
+		r.cache.Forget(context.Background(), latestKey(userID), historyKey(userID, field))
 	}
 	return nil
 }
@@ -68,7 +68,7 @@ func (r *ProfileFieldChangeRepository) HistoryByUserField(userID uint, field pro
 		return nil, err
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, key, rows, cache.DefaultTTL)
+		r.cache.Fill(ctx, key, rows, cache.DefaultTTL)
 	}
 	return rows, nil
 }
@@ -97,7 +97,7 @@ func (r *ProfileFieldChangeRepository) LatestByUser(userID uint) (map[profilefie
 		result[row.Field] = row.ChangedAt
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, latestKey(userID), result, cache.DefaultTTL)
+		r.cache.Fill(ctx, latestKey(userID), result, cache.DefaultTTL)
 	}
 	return result, nil
 }

@@ -3,7 +3,6 @@ package utils
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log"
 	"time"
 
@@ -42,10 +41,6 @@ type FeedBuilder struct {
 	pollsLoaded   bool
 	pollsByThread map[uint]*threadpollmodel.ThreadPoll
 	pollUserVotes map[uint]uint
-}
-
-func avatarCacheKey(userID uint) string {
-	return fmt.Sprintf("user:%d:avatar", userID)
 }
 
 func (fb FeedBuilder) ToMediaResponses(media []threadmediamodel.ThreadMedia) []threadmediadto.ThreadMediaResponse {
@@ -127,7 +122,7 @@ func (fb *FeedBuilder) resolveAvatars(ctx context.Context, cacheRepo cacherepoif
 			continue
 		}
 		pending = append(pending, id)
-		pendingKeys = append(pendingKeys, avatarCacheKey(id))
+		pendingKeys = append(pendingKeys, cacherepoiface.AvatarKey(id))
 	}
 	if len(pending) > 0 {
 		hits, err := cacheRepo.MGet(ctx, pendingKeys)
@@ -169,17 +164,17 @@ func (fb *FeedBuilder) resolveAvatars(ctx context.Context, cacheRepo cacherepoif
 		}
 		fb.avatarCache[p.UserID] = avatarURL
 		if cacheRepo != nil {
-			writes[avatarCacheKey(p.UserID)] = avatarURL
+			writes[cacherepoiface.AvatarKey(p.UserID)] = avatarURL
 		}
 	}
 	for id := range missed {
 		fb.avatarCache[id] = ""
 		if cacheRepo != nil {
-			writes[avatarCacheKey(id)] = ""
+			writes[cacherepoiface.AvatarKey(id)] = ""
 		}
 	}
 	if cacheRepo != nil && len(writes) > 0 {
-		_ = cacheRepo.MSet(ctx, writes, avatarCacheTTL)
+		_ = cacheRepo.FillMany(ctx, writes, avatarCacheTTL)
 	}
 }
 
@@ -215,12 +210,6 @@ type profileMetaCacheEntry struct {
 	HasFaculty  bool   `json:"has_faculty"`
 }
 
-// ProfileMetaCacheKey is the Redis key for cached faculty per user.
-// Exported so repository invalidation paths can target it.
-func ProfileMetaCacheKey(userID uint) string {
-	return fmt.Sprintf("user:meta:%d", userID)
-}
-
 func (fb *FeedBuilder) loadProfileMetaFromCache(userIDs []uint) (missing []uint) {
 	if fb.Cache == nil {
 		missing = make([]uint, 0, len(userIDs))
@@ -240,7 +229,7 @@ func (fb *FeedBuilder) loadProfileMetaFromCache(userIDs []uint) (missing []uint)
 			continue
 		}
 		pending = append(pending, id)
-		pendingKeys = append(pendingKeys, ProfileMetaCacheKey(id))
+		pendingKeys = append(pendingKeys, cacherepoiface.FacultyNameKey(id))
 	}
 	if len(pending) == 0 {
 		return nil
@@ -285,9 +274,9 @@ func (fb *FeedBuilder) writeProfileMetaToCache(userIDs []uint) {
 			entry.FacultyID = f.FacultyID
 			entry.FacultyName = f.FacultyName
 		}
-		entries[ProfileMetaCacheKey(id)] = entry
+		entries[cacherepoiface.FacultyNameKey(id)] = entry
 	}
-	_ = fb.Cache.MSet(ctx, entries, profileMetaTTL)
+	_ = fb.Cache.FillMany(ctx, entries, profileMetaTTL)
 }
 
 // AuthorField builds a FeedAuthor from a User.

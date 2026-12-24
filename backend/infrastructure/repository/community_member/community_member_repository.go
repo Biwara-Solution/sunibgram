@@ -53,18 +53,6 @@ func (r *communityMemberRepository) Save(member *communitymembermodel.CommunityM
 	return nil
 }
 
-func (r *communityMemberRepository) SaveWithTx(tx *gorm.DB, member *communitymembermodel.CommunityMember) error {
-	member.JoinedAt = time.Now()
-	if member.IsAdmin() {
-		member.AdminSince = &member.JoinedAt
-	}
-	if err := tx.Create(member).Error; err != nil {
-		return err
-	}
-	r.forget(member.CommunityID, member.UserID)
-	return nil
-}
-
 func (r *communityMemberRepository) FindMember(communityID, userID uint) (*communitymembermodel.CommunityMember, error) {
 	var member communitymembermodel.CommunityMember
 	if err := r.readDB.Where("community_id = ? AND user_id = ?", communityID, userID).First(&member).Error; err != nil {
@@ -264,6 +252,6 @@ func (r *communityMemberRepository) forget(communityID, userID uint) {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, communityrepo.CommunityIDKey(communityID))
+	_ = r.cache.Forget(ctx, communityrepo.CommunityIDKey(communityID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }

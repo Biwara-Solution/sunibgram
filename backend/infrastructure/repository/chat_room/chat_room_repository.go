@@ -42,7 +42,7 @@ func (r *ChatRoomRepository) FindByID(id uint) (*chatroommodel.ChatRoom, error) 
 
 	err := r.readDB.First(&room, id).Error
 	if err == nil {
-		_ = r.cache.Set(ctx, key, room, cache.DefaultTTL)
+		_ = r.cache.Fill(ctx, key, room, cache.DefaultTTL)
 	}
 	return &room, err
 }
@@ -262,7 +262,7 @@ func (r *ChatRoomRepository) IsMember(roomID, userID uint) bool {
 		return false
 	}
 	isMember := count > 0
-	_ = r.cache.Set(ctx, key, isMember, cache.DefaultTTL)
+	_ = r.cache.Fill(ctx, key, isMember, cache.DefaultTTL)
 	return isMember
 }
 
@@ -305,7 +305,7 @@ func (r *ChatRoomRepository) AddMembersBulk(roomID uint, userIDs []uint) error {
 	if err != nil {
 		return err
 	}
-	_ = r.cache.Delete(context.Background(), keys...)
+	_ = r.cache.Forget(context.Background(), keys...)
 	return nil
 }
 
@@ -316,7 +316,7 @@ func (r *ChatRoomRepository) UpdateEncryptedKey(roomID uint, encryptedKey string
 	if err != nil {
 		return err
 	}
-	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
+	_ = r.cache.Forget(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
 	return nil
 }
 
@@ -331,7 +331,7 @@ func (r *ChatRoomRepository) RemoveMember(roomID, userID uint) error {
 	}); err != nil {
 		return err
 	}
-	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:member:%d:%d", roomID, userID), fmt.Sprintf("chat:room:%d", roomID))
+	_ = r.cache.Forget(context.Background(), fmt.Sprintf("chat:member:%d:%d", roomID, userID), fmt.Sprintf("chat:room:%d", roomID))
 	return nil
 }
 
@@ -349,7 +349,7 @@ func (r *ChatRoomRepository) UpdateGroup(roomID uint, name string, description *
 	if err != nil {
 		return err
 	}
-	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
+	_ = r.cache.Forget(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
 	return nil
 }
 
@@ -368,7 +368,7 @@ func (r *ChatRoomRepository) DeleteGroup(roomID uint) error {
 	for _, userID := range userIDs {
 		keys = append(keys, fmt.Sprintf("chat:member:%d:%d", roomID, userID))
 	}
-	_ = r.cache.Delete(context.Background(), keys...) // the group is gone either way
+	_ = r.cache.Forget(context.Background(), keys...) // the group is gone either way
 	return nil
 }
 

@@ -56,12 +56,12 @@ func (r *categoryRepository) FindAll() ([]categorymodel.Category, error) {
 		return nil, err
 	}
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, categoryAllKey(), categories, categoryTTL)
+		_ = r.cache.Fill(ctx, categoryAllKey(), categories, categoryTTL)
 		entries := make(map[string]any, len(categories))
 		for _, category := range categories {
 			entries[categoryIDKey(category.ID)] = category
 		}
-		_ = r.cache.MSet(ctx, entries, categoryTTL)
+		_ = r.cache.FillMany(ctx, entries, categoryTTL)
 	}
 	return categories, nil
 }
@@ -135,7 +135,7 @@ func (r *categoryRepository) invalidateCategoryList() {
 	if r.cache == nil {
 		return
 	}
-	_ = r.cache.Delete(context.Background(), categoryAllKey())
+	_ = r.cache.Forget(context.Background(), categoryAllKey())
 }
 
 func (r *categoryRepository) invalidateCategoryUpdate(id uuid.UUID) {
@@ -143,7 +143,7 @@ func (r *categoryRepository) invalidateCategoryUpdate(id uuid.UUID) {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, categoryAllKey(), categoryIDKey(id))
+	_ = r.cache.Forget(ctx, categoryAllKey(), categoryIDKey(id))
 	_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityIDGlobalTag())
 	infrarepoShared.InvalidateExploreCache(ctx, r.cache)
 }

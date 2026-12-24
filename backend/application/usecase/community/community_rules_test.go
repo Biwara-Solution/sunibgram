@@ -58,7 +58,7 @@ func TestWhoMayDoWhatInACommunity(t *testing.T) {
 	id := club.CommunityID
 	_, _, err = service.Create(ctx, 2, "chess club", "", nil, &category, public, nil)
 	refused("the same name in small letters", err)
-	refused("the same name past the first check", groups.SaveWithTx(db, &communitymodel.Community{UserID: 2, Name: "CHESS CLUB", Visibility: public}))
+	refused("the same name past the first check", groups.Create(&communitymodel.Community{UserID: 2, Name: "CHESS CLUB", Visibility: public}, nil))
 	must(db.Exec("INSERT INTO community_members (community_id, user_id, role, joined_at) VALUES (?, 2, 'MEMBER', now())", id).Error)
 
 	update := func(actor uint, to communitymodel.CommunityVisibility, confirm bool) error {

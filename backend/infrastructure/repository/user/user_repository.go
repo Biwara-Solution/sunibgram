@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	"github.com/sunibgram/infrastructure/cache"
 
 	"gorm.io/gorm"
@@ -28,10 +29,6 @@ type UserRepository struct {
 	ttl     time.Duration
 }
 
-func userKey(userID uint) string {
-	return fmt.Sprintf("user:id:%d", userID)
-}
-
 func onboardingKey(userID uint) string {
 	return fmt.Sprintf("user:onboarding:%d", userID)
 }
@@ -49,7 +46,7 @@ func NewUserRepository(writeDB *gorm.DB, readDB *gorm.DB, c ...*cache.Cache) use
 func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 	ctx := context.Background()
 	var user usermodel.User
-	key := userKey(id)
+	key := cacherepoiface.UserKey(id)
 	if r.cache != nil {
 		if err := r.cache.Get(ctx, key, &user); err == nil {
 			return &user, nil
@@ -59,7 +56,7 @@ func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 		return nil, err
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, key, user, r.ttl)
+		r.cache.Fill(ctx, key, user, r.ttl)
 	}
 	return &user, nil
 }
@@ -116,7 +113,7 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 
 	ctx := context.Background()
 	if r.cache != nil {
-		_ = r.cache.Delete(ctx,
+		_ = r.cache.Forget(ctx,
 			fmt.Sprintf("user:exists:email:%s", user.Email),
 			usernameKey(user.UserName),
 		)
@@ -255,17 +252,11 @@ func (r *UserRepository) CompleteOnboarding(userID uint) error {
 	return nil
 }
 
-// ProfileMetaKey is the Redis key for the FeedBuilder-level profile meta cache.
-// Kept in sync with webapiutils.ProfileMetaCacheKey to avoid a cross-package import cycle.
-func ProfileMetaKey(userID uint) string {
-	return fmt.Sprintf("user:meta:%d", userID)
-}
-
 func (r *UserRepository) invalidateProfileMeta(userID uint) {
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(context.Background(), ProfileMetaKey(userID))
+	r.cache.Forget(context.Background(), cacherepoiface.FacultyNameKey(userID))
 }
 
 func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
@@ -342,5 +333,5 @@ func (r *UserRepository) invalidateUser(userID uint) {
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(context.Background(), userKey(userID))
+	r.cache.Forget(context.Background(), cacherepoiface.UserKey(userID))
 }

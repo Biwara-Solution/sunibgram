@@ -54,7 +54,7 @@ func (r *UserSettingsRepository) IsUserPrivate(ctx context.Context, userID uint)
 		Where("user_id = ?", userID).
 		Scan(&setting).Error
 	if err == nil && r.cache != nil {
-		r.cache.Set(ctx, userPrivacyKey(userID), setting.IsPrivate, r.ttl)
+		r.cache.Fill(ctx, userPrivacyKey(userID), setting.IsPrivate, r.ttl)
 	}
 	return setting.IsPrivate, err
 }
@@ -96,5 +96,5 @@ func (r *UserSettingsRepository) invalidatePrivacy(ctx context.Context, userID u
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(ctx, userPrivacyKey(userID))
+	r.cache.Forget(ctx, userPrivacyKey(userID))
 }

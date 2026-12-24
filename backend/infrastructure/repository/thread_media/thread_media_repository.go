@@ -58,7 +58,7 @@ func (r *ThreadMediaRepository) FindByThreadID(threadID uint) ([]threadmediamode
 	}
 	if r.cache != nil {
 		// Cache even an empty slice so threads without media aren't re-queried.
-		_ = r.cache.Set(ctx, threadMediaKey(threadID), media, threadMediaTTL)
+		_ = r.cache.Fill(ctx, threadMediaKey(threadID), media, threadMediaTTL)
 	}
 	return media, nil
 }
@@ -113,7 +113,7 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 		for id, list := range byThread {
 			entries[threadMediaKey(id)] = list
 		}
-		_ = r.cache.MSet(ctx, entries, threadMediaTTL)
+		_ = r.cache.FillMany(ctx, entries, threadMediaTTL)
 	}
 	return media, nil
 }
@@ -139,7 +139,7 @@ func (r *ThreadMediaRepository) invalidateMedia(threadIDs []uint) {
 	for i, id := range threadIDs {
 		keys[i] = threadMediaKey(id)
 	}
-	_ = r.cache.Delete(context.Background(), keys...)
+	_ = r.cache.Forget(context.Background(), keys...)
 }
 
 func uniqueThreadIDs(media []threadmediamodel.ThreadMedia) []uint {

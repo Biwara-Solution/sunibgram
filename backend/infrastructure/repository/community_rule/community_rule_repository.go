@@ -34,22 +34,3 @@ func (r *communityRuleRepository) ListByIDsAndCommunity(communityID uint, ids []
 	}
 	return rules, nil
 }
-
-func (r *communityRuleRepository) BulkCreateWithTx(tx *gorm.DB, rules []communityrulemodel.CommunityRule) error {
-	if len(rules) == 0 {
-		return nil
-	}
-	return tx.Create(&rules).Error
-}
-
-func (r *communityRuleRepository) DeleteByCommunityNotInWithTx(tx *gorm.DB, communityID uint, keepIDs []uint) error {
-	q := tx.Where("community_id = ?", communityID)
-	if len(keepIDs) > 0 {
-		q = q.Where("id NOT IN ?", keepIDs)
-	}
-	return q.Delete(&communityrulemodel.CommunityRule{}).Error
-}
-
-func (r *communityRuleRepository) UpdateOrderWithTx(tx *gorm.DB, ruleID uint, orderNum int) error {
-	return tx.Model(&communityrulemodel.CommunityRule{}).Where("id = ?", ruleID).Update("order_num", orderNum).Error
-}

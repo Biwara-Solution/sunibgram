@@ -106,12 +106,12 @@ func (r *followRepository) follow(followerID, followingID uint, mustHaveAsked bo
 		return err
 	}
 
-	r.cache.Delete(context.Background(), userStatKey(followerID), userStatKey(followingID))
+	r.cache.Forget(context.Background(), userStatKey(followerID), userStatKey(followingID))
 	r.invalidateFollowLists(followerID, followingID)
 	ctx := context.Background()
-	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
-	r.cache.Delete(ctx, userFollowingKey(followerID))
-	r.cache.Delete(ctx, userFollowingSetKey(followerID))
+	r.cache.Forget(ctx, followExistsKey(followerID, followingID))
+	r.cache.Forget(ctx, userFollowingKey(followerID))
+	r.cache.Forget(ctx, userFollowingSetKey(followerID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, followerID)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
@@ -141,12 +141,12 @@ func (r *followRepository) Unfollow(followerID, followingID uint) error {
 		return err
 	}
 
-	r.cache.Delete(context.Background(), userStatKey(followerID), userStatKey(followingID))
+	r.cache.Forget(context.Background(), userStatKey(followerID), userStatKey(followingID))
 	r.invalidateFollowLists(followerID, followingID)
 	ctx := context.Background()
-	r.cache.Delete(ctx, followExistsKey(followerID, followingID))
-	r.cache.Delete(ctx, userFollowingKey(followerID))
-	r.cache.Delete(ctx, userFollowingSetKey(followerID))
+	r.cache.Forget(ctx, followExistsKey(followerID, followingID))
+	r.cache.Forget(ctx, userFollowingKey(followerID))
+	r.cache.Forget(ctx, userFollowingSetKey(followerID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, followerID)
 	_ = r.cache.InvalidateTags(ctx,
 		infrarepoShared.FollowViewerTag(followerID),
@@ -193,7 +193,7 @@ func (r *followRepository) Exists(followerID, followingID uint) (bool, error) {
 		Scan(&exists).Error; err != nil {
 		return false, err
 	}
-	r.cache.Set(ctx, key, exists, r.ttl)
+	r.cache.Fill(ctx, key, exists, r.ttl)
 	return exists, nil
 }
 
@@ -230,7 +230,7 @@ func (r *followRepository) GetFollowingSet(ctx context.Context, followerID uint,
 		return nil, err
 	}
 
-	if r.cache != nil {
+	if r.cache != nil && !r.cache.JustChanged(ctx, setKey) {
 		members := make([]string, len(followingIDs))
 		for i, id := range followingIDs {
 			members[i] = fmt.Sprintf("%d", id)
@@ -338,7 +338,7 @@ func (r *followRepository) SearchMutualFollowIDs(ctx context.Context, viewerID u
 	}
 
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, key, ids, mutualSearchTTL)
+		_ = r.cache.Fill(ctx, key, ids, mutualSearchTTL)
 		_ = r.cache.RegisterCacheKey(ctx, infrarepoShared.FollowViewerTag(viewerID), key)
 	}
 	return ids, nil
@@ -396,7 +396,7 @@ func (r *followRepository) IsMutualFollow(ctx context.Context, viewerID, targetI
 	mutual := count == 2
 
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, key, mutual, mutualPairTTL)
+		_ = r.cache.Fill(ctx, key, mutual, mutualPairTTL)
 		_ = r.cache.RegisterCacheKeyMany(ctx, []string{
 			infrarepoShared.FollowViewerTag(viewerID),
 			infrarepoShared.FollowViewerTag(targetID),
@@ -427,7 +427,7 @@ func (r *followRepository) GetStat(userID uint) (*userstatmodel.UserStat, error)
 		if err := r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).FirstOrCreate(&stat, userstatmodel.UserStat{UserID: userID}).Error; err != nil {
 			return nil, err
 		}
-		r.cache.Set(ctx, key, stat, r.ttl)
+		r.cache.Fill(ctx, key, stat, r.ttl)
 	}
 	return &stat, nil
 }
@@ -461,7 +461,7 @@ func (r *followRepository) GetFollowing(userID uint, page, limit int) ([]usermod
 			return nil, 0, err
 		}
 		result = cached{Users: users, Total: total}
-		if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
+		if err := r.cache.Fill(ctx, key, result, r.ttl); err == nil {
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.FollowListUserTag(userID, "following"), key)
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.FollowListGlobalTag(), key)
 		}
@@ -498,7 +498,7 @@ func (r *followRepository) GetFollowers(userID uint, page, limit int) ([]usermod
 			return nil, 0, err
 		}
 		result = cached{Users: users, Total: total}
-		if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
+		if err := r.cache.Fill(ctx, key, result, r.ttl); err == nil {
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.FollowListUserTag(userID, "followers"), key)
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.FollowListGlobalTag(), key)
 		}

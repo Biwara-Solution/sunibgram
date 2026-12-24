@@ -2,11 +2,11 @@ package userprofilerepo
 
 import (
 	"context"
-	"fmt"
 
 	"gorm.io/gorm"
 
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
+	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
@@ -26,10 +26,6 @@ func NewUserProfileRepository(writeDB *gorm.DB, readDB *gorm.DB, c ...*cache.Cac
 	return &UserProfileRepository{writeDB: writeDB, readDB: readDB, cache: redisCache}
 }
 
-func userProfileKey(userID uint) string {
-	return fmt.Sprintf("profile:user:%d", userID)
-}
-
 func (r *UserProfileRepository) Update(userID uint, fields map[string]any) error {
 	if err := r.writeDB.Model(&userprofilemodel.UserProfile{}).Where("user_id = ?", userID).Updates(fields).Error; err != nil {
 		return err
@@ -41,7 +37,7 @@ func (r *UserProfileRepository) Update(userID uint, fields map[string]any) error
 
 func (r *UserProfileRepository) FindByUserID(userID uint) (*userprofilemodel.UserProfile, error) {
 	ctx := context.Background()
-	key := userProfileKey(userID)
+	key := cacherepoiface.ProfileKey(userID)
 	var profile userprofilemodel.UserProfile
 	if r.cache != nil {
 		if err := r.cache.Get(ctx, key, &profile); err == nil {
@@ -52,7 +48,7 @@ func (r *UserProfileRepository) FindByUserID(userID uint) (*userprofilemodel.Use
 		return nil, err
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, key, profile, cache.DefaultTTL)
+		r.cache.Fill(ctx, key, profile, cache.DefaultTTL)
 	}
 	return &profile, nil
 }
@@ -81,5 +77,5 @@ func (r *UserProfileRepository) invalidateUser(userID uint) {
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(context.Background(), userProfileKey(userID))
+	r.cache.Forget(context.Background(), cacherepoiface.ProfileKey(userID))
 }

@@ -71,7 +71,7 @@ func (r *EventThreadPinRepository) FindByEventID(eventID string) (*eventthreadpi
 	err := r.readDB.Where("event_id = ?", eventID).First(&pin).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		if r.cache != nil {
-			r.cache.Set(ctx, eventThreadPinKey(eventID), eventthreadpinmodel.EventThreadPin{EventID: eventID}, cache.DefaultTTL)
+			r.cache.Fill(ctx, eventThreadPinKey(eventID), eventthreadpinmodel.EventThreadPin{EventID: eventID}, cache.DefaultTTL)
 		}
 		return nil, nil
 	}
@@ -79,7 +79,7 @@ func (r *EventThreadPinRepository) FindByEventID(eventID string) (*eventthreadpi
 		return nil, err
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, eventThreadPinKey(eventID), pin, cache.DefaultTTL)
+		r.cache.Fill(ctx, eventThreadPinKey(eventID), pin, cache.DefaultTTL)
 	}
 	return &pin, nil
 }
@@ -89,5 +89,5 @@ func (r *EventThreadPinRepository) invalidate(eventID string) {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, eventThreadPinKey(eventID))
+	_ = r.cache.Forget(ctx, eventThreadPinKey(eventID))
 }

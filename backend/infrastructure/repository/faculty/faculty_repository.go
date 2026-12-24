@@ -71,7 +71,7 @@ func (r *facultyRepository) FindAll(page, limit int) ([]facultymodel.Faculty, in
 		// FacultyTTL == 24h equals TagTTL exactly. Tag set must outlive any
 		// cached value registered under it, so refresh tag TTL on Set instead
 		// of relying on stale members.
-		if err := r.cache.Set(ctx, key, cachedFaculties{Faculties: faculties, Total: total}, cache.FacultyTTL); err == nil {
+		if err := r.cache.Fill(ctx, key, cachedFaculties{Faculties: faculties, Total: total}, cache.FacultyTTL); err == nil {
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.FacultyListTag(), key)
 		}
 	}
@@ -91,7 +91,7 @@ func (r *facultyRepository) FindByID(id uint) (*facultymodel.Faculty, error) {
 		return nil, err
 	}
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, key, faculty, cache.FacultyTTL)
+		_ = r.cache.Fill(ctx, key, faculty, cache.FacultyTTL)
 	}
 	return &faculty, nil
 }
@@ -150,7 +150,7 @@ func (r *facultyRepository) invalidateFacultyUpdate(id uint) {
 		return
 	}
 	ctx := context.Background()
-	_ = r.cache.Delete(ctx, facultyIDKey(id))
+	_ = r.cache.Forget(ctx, facultyIDKey(id))
 	_ = r.cache.InvalidateTag(ctx, infrarepoShared.FacultyListTag())
 	// profile:user:*, userfaculty:user:*, user:meta:*
 	// still SCAN — admin op, no global tag for those families.

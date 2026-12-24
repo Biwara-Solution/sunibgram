@@ -135,6 +135,58 @@ func (c *Cache) Delete(ctx context.Context, keys ...string) error {
 }
 
 // Publish sends a value to every server that listens to the channel.
+// A read that began before a change can end after it, and would then keep the old value until the
+// entry ends. So Forget leaves a mark for a moment, and Fill does not write while it is there.
+const justChanged = 5 * time.Second
+
+func changedKey(key string) string { return "changed:" + key }
+
+var fill = redis.NewScript(`
+	if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+	redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+	return 1`)
+
+// Fill keeps a copy of what was read from the database. Use Set for what exists only here.
+func (c *Cache) Fill(ctx context.Context, key string, value any, ttl time.Duration) error {
+	return c.FillMany(ctx, map[string]any{key: value}, ttl)
+}
+
+func (c *Cache) FillMany(ctx context.Context, entries map[string]any, ttl time.Duration) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	pipe := c.client.Pipeline()
+	for key, value := range entries {
+		b, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		fill.Eval(ctx, pipe, []string{key, changedKey(key)}, b, ttl.Milliseconds())
+	}
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+// Forget drops copies after the database changed.
+func (c *Cache) Forget(ctx context.Context, keys ...string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	pipe := c.client.TxPipeline()
+	for _, key := range keys {
+		pipe.Set(ctx, changedKey(key), 1, justChanged)
+	}
+	pipe.Del(ctx, keys...)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+// JustChanged is for copies that are not written with Fill.
+func (c *Cache) JustChanged(ctx context.Context, key string) bool {
+	changed, _ := c.Exists(ctx, changedKey(key))
+	return changed
+}
+
 func (c *Cache) Publish(ctx context.Context, channel string, value any) error {
 	b, err := json.Marshal(value)
 	if err != nil {
@@ -254,14 +306,6 @@ func (c *Cache) DeleteByPatterns(ctx context.Context, patterns ...string) error 
 	return firstErr
 }
 
-func (c *Cache) SAdd(ctx context.Context, key string, member string, ttl time.Duration) error {
-	pipe := c.client.TxPipeline()
-	pipe.SAdd(ctx, key, member)
-	pipe.Expire(ctx, key, ttl)
-	_, err := pipe.Exec(ctx)
-	return err
-}
-
 // SAddMany adds multiple members atomically and refreshes the TTL.
 func (c *Cache) SAddMany(ctx context.Context, key string, members []string, ttl time.Duration) error {
 	if len(members) == 0 {
@@ -324,11 +368,6 @@ func (c *Cache) MSet(ctx context.Context, entries map[string]any, ttl time.Durat
 	return err
 }
 
-// SIsMember reports whether a single member exists in the set.
-func (c *Cache) SIsMember(ctx context.Context, key, member string) (bool, error) {
-	return c.client.SIsMember(ctx, key, member).Result()
-}
-
 // SMIsMember reports membership for many members in a single call. Returns booleans in the same order.
 func (c *Cache) SMIsMember(ctx context.Context, key string, members []string) ([]bool, error) {
 	if len(members) == 0 {
@@ -352,74 +391,6 @@ func (c *Cache) Exists(ctx context.Context, key string) (bool, error) {
 
 func (c *Cache) Miss(err error) bool {
 	return err == redis.Nil
-}
-
-// Incr atomically increments a counter with no expiry. Returns post-increment
-// count. Use when counter must persist until explicitly deleted.
-func (c *Cache) Incr(ctx context.Context, key string) (int64, error) {
-	return c.client.Incr(ctx, key).Result()
-}
-
-// GetCounter reads an integer counter set by Incr/IncrWithWindow. Returns
-// (0, nil) when the key is absent so callers can treat a missing version key
-// as version 0 without special-casing redis.Nil. Other errors propagate.
-func (c *Cache) GetCounter(ctx context.Context, key string) (int64, error) {
-	raw, err := c.client.Get(ctx, key).Result()
-	if err == redis.Nil {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return parseInt64(raw)
-}
-
-// ZSetMember pairs a sorted-set member with its score for ZAddReplace /
-// ZRevRangeWithScores. Member is the application-level identifier (typically
-// a stringified ID); Score is the float64 priority Redis sorts by.
-type ZSetMember struct {
-	Member string
-	Score  float64
-}
-
-// ZAddReplace atomically replaces a sorted set's contents with the given
-// members under one key and applies the TTL. Existing entries are dropped so
-// callers can treat the call as a snapshot write. Single MULTI/EXEC pipeline.
-func (c *Cache) ZAddReplace(ctx context.Context, key string, members []ZSetMember, ttl time.Duration) error {
-	pipe := c.client.TxPipeline()
-	pipe.Del(ctx, key)
-	if len(members) > 0 {
-		zMembers := make([]redis.Z, len(members))
-		for i, m := range members {
-			zMembers[i] = redis.Z{Score: m.Score, Member: m.Member}
-		}
-		pipe.ZAdd(ctx, key, zMembers...)
-	}
-	if ttl > 0 {
-		pipe.Expire(ctx, key, ttl)
-	}
-	_, err := pipe.Exec(ctx)
-	return err
-}
-
-// ZRevRangeWithScores returns members of a sorted set in score-descending
-// order from rank `start` to `stop` inclusive (Redis ZREVRANGE semantics).
-// Empty key returns (nil, nil), not an error, so callers can treat absence
-// the same as an empty set.
-func (c *Cache) ZRevRangeWithScores(ctx context.Context, key string, start, stop int64) ([]ZSetMember, error) {
-	z, err := c.client.ZRevRangeWithScores(ctx, key, start, stop).Result()
-	if err == redis.Nil {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := make([]ZSetMember, len(z))
-	for i, x := range z {
-		m, _ := x.Member.(string)
-		out[i] = ZSetMember{Member: m, Score: x.Score}
-	}
-	return out, nil
 }
 
 // IncrWithWindow atomically increments a counter and ensures it expires after
@@ -505,52 +476,44 @@ func parseInt64(s string) (int64, error) {
 // bumped to 48h to keep a margin of safety.
 const TagTTL = 48 * time.Hour
 
-// RegisterCacheKey adds a cache key to a tag set. Tag sets are used by
-// InvalidateTag for O(set size) invalidation instead of O(keyspace) SCAN.
-//
-// Convention: tag string starts with "tag:" — see tag_keys.go in the
-// infrastructure/repository package for the canonical builders.
-//
-// Side effects: SADD member + refresh TTL on the tag set. Safe to call
-// repeatedly for the same (tag, key) pair.
+// tagSet is a sorted set: every key with the time at which it ends by itself.
+func tagSet(tag string) string { return "keys:" + tag }
+
+// Keys that already ended leave the set here, or the set of a busy tag would only grow.
+var registerKey = redis.NewScript(`
+	local ttl = redis.call('PTTL', KEYS[2])
+	if ttl < 0 then ttl = tonumber(ARGV[2]) end
+	redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1])
+	redis.call('ZADD', KEYS[1], ARGV[1] + ttl, KEYS[2])
+	return redis.call('PEXPIRE', KEYS[1], ARGV[2])`)
+
+// RegisterCacheKey adds a key to a tag, after the key was set. See tag_keys.go in
+// infrastructure/repository/_shared for the names.
 func (c *Cache) RegisterCacheKey(ctx context.Context, tag, cacheKey string) error {
-	return c.SAdd(ctx, tag, cacheKey, TagTTL)
+	return registerKey.Run(ctx, c.client, []string{tagSet(tag), cacheKey}, time.Now().UnixMilli(), TagTTL.Milliseconds()).Err()
 }
 
-// RegisterCacheKeyMany registers a cache key under multiple tags in one shot.
-// Each tag receives the same key as a member; useful when one cached value
-// must be invalidatable by several entity tags (e.g. user feed keyed by
-// (user, requester) — register under both).
+// RegisterCacheKeyMany adds one key to several tags.
 func (c *Cache) RegisterCacheKeyMany(ctx context.Context, tags []string, cacheKey string) error {
 	for _, tag := range tags {
-		if tag == "" {
-			continue
-		}
-		if err := c.SAdd(ctx, tag, cacheKey, TagTTL); err != nil {
+		if err := c.RegisterCacheKey(ctx, tag, cacheKey); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// InvalidateTag drops every cache key registered under the tag, then drops
-// the tag set itself. O(members), not O(keyspace) — the win over SCAN.
-//
-// Pipelined DEL: all members deleted in one round-trip. Returns first error;
-// keys not deleted on error remain reachable via SMEMBERS, so re-invalidation
-// is idempotent.
+// InvalidateTag forgets every key of the tag. It reads the keys of the tag, not all keys.
 func (c *Cache) InvalidateTag(ctx context.Context, tag string) error {
-	members, err := c.client.SMembers(ctx, tag).Result()
+	members, err := c.client.ZRange(ctx, tagSet(tag), 0, -1).Result()
 	if err != nil {
-		return fmt.Errorf("cache smembers %q: %w", tag, err)
+		return fmt.Errorf("cache tag %q: %w", tag, err)
 	}
-	if len(members) > 0 {
-		if err := c.client.Del(ctx, members...).Err(); err != nil {
-			return fmt.Errorf("cache del tag %q: %w", tag, err)
-		}
+	if err := c.Forget(ctx, members...); err != nil {
+		return fmt.Errorf("cache tag %q: %w", tag, err)
 	}
-	if err := c.client.Del(ctx, tag).Err(); err != nil {
-		return fmt.Errorf("cache del tag set %q: %w", tag, err)
+	if err := c.client.Del(ctx, tagSet(tag)).Err(); err != nil {
+		return fmt.Errorf("cache tag %q: %w", tag, err)
 	}
 	return nil
 }

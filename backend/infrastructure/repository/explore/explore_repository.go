@@ -145,7 +145,7 @@ func (r *exploreRepository) FindCommunities(ctx context.Context, filter explorem
 	).Scan(&communities).Error; err != nil {
 		return nil, err
 	}
-	if err := r.cache.Set(ctx, key, communities, r.ttl); err == nil {
+	if err := r.cache.Fill(ctx, key, communities, r.ttl); err == nil {
 		r.registerKey(ctx, requesterID, key)
 	}
 	return communities, nil
@@ -311,7 +311,7 @@ func (r *exploreRepository) cacheSuggestions(ctx context.Context, requesterID ui
 	if r.cache == nil {
 		return
 	}
-	if err := r.cache.Set(ctx, key, users, r.ttl); err == nil {
+	if err := r.cache.Fill(ctx, key, users, r.ttl); err == nil {
 		r.registerKey(ctx, requesterID, key)
 	}
 }

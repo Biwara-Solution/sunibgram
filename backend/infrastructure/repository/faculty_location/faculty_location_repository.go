@@ -51,7 +51,7 @@ func (r *facultyLocationRepository) FindAll(includeAll bool) ([]facultylocationm
 		return nil, err
 	}
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, key, locations, cache.DefaultTTL)
+		_ = r.cache.Fill(ctx, key, locations, cache.DefaultTTL)
 	}
 	return locations, nil
 }

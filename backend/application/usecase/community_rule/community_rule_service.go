@@ -51,18 +51,6 @@ func DedupeRuleIDs(ids []uint) []uint {
 	return out
 }
 
-func BuildCommunityRules(communityID uint, texts []string) []communityrulemodel.CommunityRule {
-	rules := make([]communityrulemodel.CommunityRule, len(texts))
-	for i, t := range texts {
-		rules[i] = communityrulemodel.CommunityRule{
-			CommunityID: communityID,
-			OrderNum:    i + 1,
-			Text:        t,
-		}
-	}
-	return rules
-}
-
 func SanitizeCommunityRules(raw []string) ([]string, error) {
 	cleaned := make([]string, 0, len(raw))
 	for _, r := range raw {

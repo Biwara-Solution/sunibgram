@@ -22,69 +22,14 @@ func (r *CacheRepository) ClearAll() error {
 	return r.cache.ClearExcept(context.Background(), "session:", "refresh:", "ratelimit:", "email:")
 }
 
-func (r *CacheRepository) Get(ctx context.Context, key string, dest any) error {
-	return r.cache.Get(ctx, key, dest)
-}
-
-func (r *CacheRepository) Set(ctx context.Context, key string, value any, ttl time.Duration) error {
-	return r.cache.Set(ctx, key, value, ttl)
-}
-
-func (r *CacheRepository) SetNX(ctx context.Context, key string, value any, ttl time.Duration) (bool, error) {
-	return r.cache.SetNX(ctx, key, value, ttl)
-}
-
 func (r *CacheRepository) MGet(ctx context.Context, keys []string) (map[string][]byte, error) {
 	return r.cache.MGet(ctx, keys)
 }
 
-func (r *CacheRepository) MSet(ctx context.Context, entries map[string]any, ttl time.Duration) error {
-	return r.cache.MSet(ctx, entries, ttl)
+func (r *CacheRepository) FillMany(ctx context.Context, entries map[string]any, ttl time.Duration) error {
+	return r.cache.FillMany(ctx, entries, ttl)
 }
 
-func (r *CacheRepository) Delete(ctx context.Context, keys ...string) error {
-	return r.cache.Delete(ctx, keys...)
-}
-
-func (r *CacheRepository) DeleteByPattern(ctx context.Context, pattern string) error {
-	return r.cache.DeleteByPattern(ctx, pattern)
-}
-
-func (r *CacheRepository) DeleteByPatterns(ctx context.Context, patterns ...string) error {
-	return r.cache.DeleteByPatterns(ctx, patterns...)
-}
-
-func (r *CacheRepository) IncrWithWindow(ctx context.Context, key string, window time.Duration) (int64, error) {
-	count, _, err := r.cache.IncrWithWindow(ctx, key, window)
-	return count, err
-}
-
-func (r *CacheRepository) Incr(ctx context.Context, key string) (int64, error) {
-	return r.cache.Incr(ctx, key)
-}
-
-func (r *CacheRepository) IncrByWithWindow(ctx context.Context, key string, n int64, window time.Duration) (int64, error) {
-	count, _, err := r.cache.IncrByWithWindow(ctx, key, n, window)
-	return count, err
-}
-
-func (r *CacheRepository) GetCounter(ctx context.Context, key string) (int64, error) {
-	count, _, err := r.cache.CounterTTL(ctx, key)
-	return count, err
-}
-
-func (r *CacheRepository) RegisterCacheKey(ctx context.Context, tag, cacheKey string) error {
-	return r.cache.RegisterCacheKey(ctx, tag, cacheKey)
-}
-
-func (r *CacheRepository) RegisterCacheKeyMany(ctx context.Context, tags []string, cacheKey string) error {
-	return r.cache.RegisterCacheKeyMany(ctx, tags, cacheKey)
-}
-
-func (r *CacheRepository) InvalidateTag(ctx context.Context, tag string) error {
-	return r.cache.InvalidateTag(ctx, tag)
-}
-
-func (r *CacheRepository) InvalidateTags(ctx context.Context, tags ...string) error {
-	return r.cache.InvalidateTags(ctx, tags...)
+func (r *CacheRepository) Forget(ctx context.Context, keys ...string) error {
+	return r.cache.Forget(ctx, keys...)
 }

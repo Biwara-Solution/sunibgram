@@ -72,7 +72,7 @@ func (r *userBlockRepository) Unblock(blockerID, blockedID uint) error {
 
 func (r *userBlockRepository) invalidate(blockerID, blockedID uint) {
 	ctx := context.Background()
-	r.cache.Delete(ctx, blockExistsKey(blockerID, blockedID))
+	r.cache.Forget(ctx, blockExistsKey(blockerID, blockedID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, blockerID, blockedID)
 }
 
@@ -91,7 +91,7 @@ func (r *userBlockRepository) IsBlocked(viewerID, targetID uint) (bool, error) {
 		Scan(&exists).Error; err != nil {
 		return false, err
 	}
-	r.cache.Set(ctx, key, exists, r.ttl)
+	r.cache.Fill(ctx, key, exists, r.ttl)
 	return exists, nil
 }
 

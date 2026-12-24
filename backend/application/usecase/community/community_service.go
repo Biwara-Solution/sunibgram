@@ -106,30 +106,17 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 		community.BannerObjectName = objName
 	}
 
-	var savedRules []communityrulemodel.CommunityRule
-	if err := s.communityRepo.Transaction(func(tx *gorm.DB) error {
-		if err := s.communityRepo.SaveWithTx(tx, community); err != nil {
-			return err
-		}
-
-		member := &communitymembermodel.CommunityMember{
-			CommunityID: community.CommunityID,
-			UserID:      userID,
-			Role:        communitymembermodel.CommunityMemberRoleAdmin,
-		}
-		if err := s.memberRepo.SaveWithTx(tx, member); err != nil {
-			return err
-		}
-
-		savedRules = communityruleuc.BuildCommunityRules(community.CommunityID, cleanedRules)
-		return s.ruleRepo.BulkCreateWithTx(tx, savedRules)
-	}); err != nil {
+	if err := s.communityRepo.Create(community, cleanedRules); err != nil {
 		if community.BannerObjectName != "" {
 			_ = s.storageUsecase.Delete(ctx, community.BannerObjectName)
 		}
 		return nil, nil, err
 	}
 
+	savedRules, err := s.ruleRepo.ListByCommunity(community.CommunityID)
+	if err != nil {
+		return nil, nil, err
+	}
 	s.hydrateCommunityCategory(community)
 	return community, savedRules, nil
 }
@@ -197,44 +184,16 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 		}
 	}
 
-	var savedRules []communityrulemodel.CommunityRule
-	if err := s.communityRepo.Transaction(func(tx *gorm.DB) error {
-		if err := s.communityRepo.UpdateWithTx(tx, community); err != nil {
-			return err
+	if err := s.communityRepo.Update(community, dedupedKeepIDs, cleanedNewRules); err != nil {
+		if banner != nil && !clearBanner {
+			_ = s.storageUsecase.Delete(ctx, community.BannerObjectName)
 		}
-		if err := s.ruleRepo.DeleteByCommunityNotInWithTx(tx, community.CommunityID, dedupedKeepIDs); err != nil {
-			return err
-		}
-		// Two-phase reorder: shift kept rules to negative temp order to avoid unique idx conflict.
-		for i, ruleID := range dedupedKeepIDs {
-			if err := s.ruleRepo.UpdateOrderWithTx(tx, ruleID, -(i + 1)); err != nil {
-				return err
-			}
-		}
-		for i, ruleID := range dedupedKeepIDs {
-			if err := s.ruleRepo.UpdateOrderWithTx(tx, ruleID, i+1); err != nil {
-				return err
-			}
-		}
-		newRuleRecords := make([]communityrulemodel.CommunityRule, len(cleanedNewRules))
-		for i, text := range cleanedNewRules {
-			newRuleRecords[i] = communityrulemodel.CommunityRule{
-				CommunityID: community.CommunityID,
-				OrderNum:    len(dedupedKeepIDs) + i + 1,
-				Text:        text,
-			}
-		}
-		return s.ruleRepo.BulkCreateWithTx(tx, newRuleRecords)
-	}); err != nil {
 		return nil, nil, err
 	}
-	s.communityRepo.Forget(community.CommunityID)
-	final, err := s.ruleRepo.ListByCommunity(community.CommunityID)
+	savedRules, err := s.ruleRepo.ListByCommunity(community.CommunityID)
 	if err != nil {
 		return nil, nil, err
 	}
-	savedRules = final
-
 	s.hydrateCommunityCategory(community)
 	return community, savedRules, nil
 }

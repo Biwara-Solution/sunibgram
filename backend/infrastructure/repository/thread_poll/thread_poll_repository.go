@@ -61,7 +61,7 @@ func (r *ThreadPollRepository) FindByThreadID(threadID uint) (*threadpollmodel.T
 		return nil, err
 	}
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, pollThreadKey(threadID), poll, pollBodyTTL)
+		_ = r.cache.Fill(ctx, pollThreadKey(threadID), poll, pollBodyTTL)
 	}
 	return &poll, nil
 }
@@ -121,7 +121,7 @@ func (r *ThreadPollRepository) FindByThreadIDs(threadIDs []uint) (map[uint]*thre
 		entries[pollThreadKey(p.ThreadID)] = *p
 	}
 	if r.cache != nil {
-		_ = r.cache.MSet(ctx, entries, pollBodyTTL)
+		_ = r.cache.FillMany(ctx, entries, pollBodyTTL)
 	}
 	return result, nil
 }
@@ -174,7 +174,7 @@ func (r *ThreadPollRepository) FindUserVotes(userID uint, pollIDs []uint) (map[u
 		for _, pid := range missing {
 			entries[PollUserVoteKey(pid, userID)] = hit[pid] // 0 if no vote — cache miss-marker
 		}
-		if err := r.cache.MSet(ctx, entries, pollVoteTTL); err == nil {
+		if err := r.cache.FillMany(ctx, entries, pollVoteTTL); err == nil {
 			// Tag registry has no batch API; register per-key so invalidation works.
 			for _, pid := range missing {
 				r.cache.RegisterCacheKey(ctx, infrarepoShared.PollUserVotesTag(pid), PollUserVoteKey(pid, userID))
@@ -240,10 +240,10 @@ func (r *ThreadPollRepository) CastVote(pollID, threadID, optionID, userID uint)
 	if r.cache != nil {
 		ctx := context.Background()
 		if threadID != 0 {
-			_ = r.cache.Delete(ctx, pollThreadKey(threadID))
+			_ = r.cache.Forget(ctx, pollThreadKey(threadID))
 		}
 		key := PollUserVoteKey(pollID, userID)
-		if err := r.cache.Set(ctx, key, optionID, pollVoteTTL); err == nil {
+		if err := r.cache.Fill(ctx, key, optionID, pollVoteTTL); err == nil {
 			r.cache.RegisterCacheKey(ctx, infrarepoShared.PollUserVotesTag(pollID), key)
 		}
 	}

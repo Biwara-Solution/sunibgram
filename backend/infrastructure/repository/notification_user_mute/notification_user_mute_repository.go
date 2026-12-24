@@ -62,7 +62,7 @@ func (r *notificationUserMuteRepository) Unmute(userID, mutedUserID uint) error 
 
 func (r *notificationUserMuteRepository) invalidate(userID, mutedUserID uint) {
 	ctx := context.Background()
-	r.cache.Delete(ctx, muteExistsKey(userID, mutedUserID))
+	r.cache.Forget(ctx, muteExistsKey(userID, mutedUserID))
 	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }
 
@@ -80,7 +80,7 @@ func (r *notificationUserMuteRepository) IsMuted(userID, mutedUserID uint) (bool
 		Scan(&exists).Error; err != nil {
 		return false, err
 	}
-	r.cache.Set(ctx, key, exists, r.ttl)
+	r.cache.Fill(ctx, key, exists, r.ttl)
 	return exists, nil
 }
 

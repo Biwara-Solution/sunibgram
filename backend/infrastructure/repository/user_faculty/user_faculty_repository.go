@@ -4,14 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"gorm.io/gorm"
 
 	usermodel "github.com/sunibgram/domain/model/user"
+	cacherepoiface "github.com/sunibgram/domain/repository/cache"
 	userfacultyrepoiface "github.com/sunibgram/domain/repository/user_faculty"
 	"github.com/sunibgram/infrastructure/cache"
-	userrepo "github.com/sunibgram/infrastructure/repository/user"
 )
 
 type userFacultyRepository struct {
@@ -22,10 +21,6 @@ type userFacultyRepository struct {
 
 func NewUserFacultyRepository(writeDB, readDB *gorm.DB, c *cache.Cache) userfacultyrepoiface.IUserFacultyRepository {
 	return &userFacultyRepository{writeDB: writeDB, readDB: readDB, cache: c}
-}
-
-func userFacultyKey(userID uint) string {
-	return fmt.Sprintf("userfaculty:user:%d", userID)
 }
 
 // Save takes the place of the faculty the person had.
@@ -45,7 +40,7 @@ func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
 
 func (r *userFacultyRepository) FindByUserID(userID uint) (*usermodel.UserFaculty, error) {
 	ctx := context.Background()
-	key := userFacultyKey(userID)
+	key := cacherepoiface.FacultyKey(userID)
 	var uf usermodel.UserFaculty
 	if err := r.cache.Get(ctx, key, &uf); err == nil {
 		return &uf, nil
@@ -53,7 +48,7 @@ func (r *userFacultyRepository) FindByUserID(userID uint) (*usermodel.UserFacult
 	if err := r.readDB.Preload("Faculty").Where("user_id = ?", userID).First(&uf).Error; err != nil {
 		return nil, err
 	}
-	r.cache.Set(ctx, key, uf, cache.FacultyTTL)
+	r.cache.Fill(ctx, key, uf, cache.FacultyTTL)
 	return &uf, nil
 }
 
@@ -67,11 +62,11 @@ func (r *userFacultyRepository) FindByUserIDs(ids []uint) ([]usermodel.UserFacul
 	if r.cache != nil {
 		keys := make([]string, len(ids))
 		for i, id := range ids {
-			keys[i] = userFacultyKey(id)
+			keys[i] = cacherepoiface.FacultyKey(id)
 		}
 		hits, _ := r.cache.MGet(ctx, keys)
 		for _, id := range ids {
-			if raw, ok := hits[userFacultyKey(id)]; ok {
+			if raw, ok := hits[cacherepoiface.FacultyKey(id)]; ok {
 				var uf usermodel.UserFaculty
 				if json.Unmarshal(raw, &uf) == nil {
 					rows = append(rows, uf)
@@ -93,9 +88,9 @@ func (r *userFacultyRepository) FindByUserIDs(ids []uint) ([]usermodel.UserFacul
 	if r.cache != nil {
 		entries := make(map[string]any, len(fetched))
 		for i := range fetched {
-			entries[userFacultyKey(fetched[i].UserID)] = fetched[i]
+			entries[cacherepoiface.FacultyKey(fetched[i].UserID)] = fetched[i]
 		}
-		_ = r.cache.MSet(ctx, entries, cache.FacultyTTL)
+		_ = r.cache.FillMany(ctx, entries, cache.FacultyTTL)
 	}
 	rows = append(rows, fetched...)
 	return rows, nil
@@ -118,12 +113,12 @@ func (r *userFacultyRepository) invalidateUser(userID uint) {
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(context.Background(), userFacultyKey(userID))
+	r.cache.Forget(context.Background(), cacherepoiface.FacultyKey(userID))
 }
 
 func (r *userFacultyRepository) invalidateProfileMeta(userID uint) {
 	if r.cache == nil {
 		return
 	}
-	r.cache.Delete(context.Background(), userrepo.ProfileMetaKey(userID))
+	r.cache.Forget(context.Background(), cacherepoiface.FacultyNameKey(userID))
 }

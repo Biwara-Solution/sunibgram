@@ -30,10 +30,6 @@ import (
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 )
 
-func userAvatarCacheKey(userID uint) string {
-	return fmt.Sprintf("user:%d:avatar", userID)
-}
-
 type UserProfileService struct {
 	userRepo            userrepoiface.IUserRepository
 	followRepo          followrepoiface.IFollowRepository
@@ -260,11 +256,11 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 	if s.cacheRepo == nil {
 		return
 	}
-	_ = s.cacheRepo.Delete(ctx,
-		userAvatarCacheKey(userID),
-		fmt.Sprintf("user:id:%d", userID),
-		fmt.Sprintf("profile:user:%d", userID),
-		fmt.Sprintf("userfaculty:user:%d", userID),
+	_ = s.cacheRepo.Forget(ctx,
+		cacherepoiface.AvatarKey(userID),
+		cacherepoiface.UserKey(userID),
+		cacherepoiface.ProfileKey(userID),
+		cacherepoiface.FacultyKey(userID),
 	)
 }
 
