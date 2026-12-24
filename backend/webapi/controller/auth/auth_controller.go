@@ -204,7 +204,25 @@ func (c *AuthController) Login(ctx *fiber.Ctx) error {
 		Message:     "login successful",
 		AccessToken: pair.AccessToken,
 		SID:         pair.SID,
+		Kept:        pair.Kept,
 	})
+}
+
+// DeleteAccount hides the account now. A job deletes it later.
+func (c *AuthController) DeleteAccount(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	var req authdto.DeleteAccountRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	at, err := c.authService.RequestDeletion(ctx.Context(), claims.Email, req.Password)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "account deletion started", "delete_after": at})
 }
 
 func (c *AuthController) Refresh(ctx *fiber.Ctx) error {

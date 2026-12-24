@@ -37,7 +37,7 @@ func TestChangePasswordKeepsThisDevice(t *testing.T) {
 		_ = c.SAdd(ctx, "user_sessions:1", sid, time.Minute)
 	}
 	h := &hub{}
-	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, verificationrepo.NewVerificationRepository(db, db), nil, nil, nil, c, h)
+	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, verificationrepo.NewVerificationRepository(db, db), nil, nil, nil, c, h, nil)
 
 	if err := auth.ChangePassword(1, "u1@test", "Newpassword1", "phone"); err != nil {
 		t.Fatal(err)

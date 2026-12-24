@@ -73,7 +73,7 @@ func (r *communityRequestRepository) FindPending(ctx context.Context, communityI
 			COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`
 		FROM community_requests q JOIN users ON users.user_id = q.user_id
 		LEFT JOIN user_profiles p ON p.user_id = q.user_id
-		WHERE q.community_id = ? AND q.status = 'PENDING'
+		WHERE q.community_id = ? AND q.status = 'PENDING' AND users.delete_after IS NULL
 		ORDER BY q.created_at DESC, q.user_id LIMIT ?`, communityID, pendingMax).Scan(&requests).Error
 	return requests, err
 }

@@ -152,3 +152,15 @@ func (s *EmailService) SendChangePasswordOTP(to, code string) error {
 		</div>`, code)
 	return s.QueueMail(context.Background(), to, subject, body)
 }
+
+func (s *EmailService) SendAccountDeletion(to string, at time.Time) error {
+	day := at.In(time.FixedZone("WIB", 7*60*60)).Format("2 January 2006")
+	body := fmt.Sprintf(`
+		<div style="font-family:sans-serif;max-width:480px;margin:auto">
+			<h2>Your account will be deleted</h2>
+			<p>Nobody can see your Sunibgram account now. On <strong>%s</strong> we delete it for good, with your posts, messages and photos.</p>
+			<p>Do you want to keep it? Log in before that day.</p>
+			<p style="color:#888;font-size:12px;margin-top:16px">Was this not you? Reset your password, then log in.</p>
+		</div>`, day)
+	return s.QueueMail(context.Background(), to, "Your Sunibgram account will be deleted", body)
+}

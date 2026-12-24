@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
+	authsvciface "github.com/sunibgram/domain/service/auth"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 )
@@ -44,6 +45,12 @@ func SeenPosts(db *gorm.DB) Job {
 			}
 		}
 	}}
+}
+
+// DeletedAccounts deletes accounts 30 days after their owner asked, as the Privacy page promises. It
+// looks every hour, so a file that could not be deleted is tried again soon.
+func DeletedAccounts(svc authsvciface.IAuthService) Job {
+	return Job{Name: "delete accounts", Period: Every(time.Hour), Run: svc.DeleteDueAccounts}
 }
 
 func VerificationCodes(svc verificationsvciface.IVerificationService) Job {

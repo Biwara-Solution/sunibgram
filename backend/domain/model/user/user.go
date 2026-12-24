@@ -49,6 +49,7 @@ type TokenPair struct {
 	AccessToken          string
 	SID                  string
 	AccessTokenExpiresAt time.Time
+	Kept                 bool // the account was about to be deleted, and this login kept it
 }
 
 type User struct {
@@ -70,6 +71,8 @@ type User struct {
 	// registration. Required true to register; serialized so the FindByID Redis
 	// cache round-trip preserves it.
 	TermsAccepted bool           `gorm:"not null;default:false" json:"terms_accepted"`
+	// DeleteAfter is set while the account waits to be deleted. Until then nobody finds it.
+	DeleteAfter   *time.Time     `json:"-"`
 	Role          rolemodel.Role `gorm:"foreignKey:RoleID;references:RoleID"`
 	UserFaculty   *UserFaculty   `gorm:"foreignKey:UserID;references:UserID;<-:false"`
 	CreatedAt     time.Time

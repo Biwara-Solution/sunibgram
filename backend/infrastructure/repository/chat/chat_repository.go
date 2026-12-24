@@ -9,6 +9,7 @@ import (
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type ChatRepository struct {
@@ -21,11 +22,12 @@ func NewChatRepository(writeDB, readDB *gorm.DB) chatrepoiface.IChatRepository {
 }
 
 func chatSenderColumns(db *gorm.DB) *gorm.DB {
-	return db.Select("user_id, user_name, name")
+	return infrarepoShared.WithoutLeaving(db.Select("user_id, user_name, name"))
 }
 
 func withDetails(db *gorm.DB) *gorm.DB {
 	return db.Preload("Sender", chatSenderColumns).Preload("ReplyTo.Sender", chatSenderColumns).
+		Preload("SharedThread", infrarepoShared.NotLeaving("threads.user_id")).
 		Preload("SharedThread.User", chatSenderColumns).Preload("SharedThread.Community")
 }
 

@@ -26,10 +26,12 @@ func NewNotificationRepository(writeDB, readDB *gorm.DB) notificationrepoiface.I
 	return &notificationRepository{writeDB: writeDB, readDB: readDB}
 }
 
-// wantsSQL is false when the reader muted the other person, or one of the two blocked the other.
+// wantsSQL is false when the reader muted the other person, when one of the two blocked the other, or
+// when the other person is leaving.
 func wantsSQL(reader, other string) string {
 	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = %[1]s AND m.muted_user_id = %[2]s)
-		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = %[1]s AND b.blocked_id = %[2]s) OR (b.blocker_id = %[2]s AND b.blocked_id = %[1]s))`, reader, other)
+		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = %[1]s AND b.blocked_id = %[2]s) OR (b.blocker_id = %[2]s AND b.blocked_id = %[1]s))
+		AND %[3]s`, reader, other, infrarepoShared.NotLeaving(other))
 }
 
 func (r *notificationRepository) Save(kind string, senderID, referenceID uint, recipientIDs []uint) ([]uint, error) {
@@ -156,8 +158,8 @@ func (r *notificationRepository) List(ctx context.Context, readerID uint, types 
 	}
 	err := r.items(ctx, readerID, `n.id, n.type, n.reference_id, n.created_at,
 		n.created_at > @since AS is_new,
-		actor.user_id AS actor_id, actor.user_name AS actor_name,
-		(SELECT p.avatar_object_name FROM user_profiles p WHERE p.user_id = actor.user_id LIMIT 1) AS actor_avatar,
+		actor.user_id AS actor_id, CASE WHEN actor.delete_after IS NULL THEN actor.user_name ELSE '' END AS actor_name,
+		(SELECT p.avatar_object_name FROM user_profiles p WHERE p.user_id = actor.user_id AND actor.delete_after IS NULL LIMIT 1) AS actor_avatar,
 		EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = actor.user_id AND s.is_private) AS actor_private,
 		EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = actor.user_id OFFSET 0) AS is_following,
 		GREATEST(0, CASE n.type

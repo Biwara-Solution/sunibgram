@@ -51,10 +51,10 @@ func (r *ownFeedRepository) Delete(feedID uint) error {
 	return r.writeDB.Delete(&ownfeedmodel.Feed{}, feedID).Error
 }
 
-// notBlocked needs @v. Neither of the two blocked the other.
+// notBlocked needs @v. Neither of the two blocked the other, and the person is not leaving.
 func notBlocked(person string) string {
 	return `NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = @v AND b.blocked_id = ` + person + `
-		OR b.blocker_id = ` + person + ` AND b.blocked_id = @v)`
+		OR b.blocker_id = ` + person + ` AND b.blocked_id = @v) AND ` + infrarepoShared.NotLeaving(person)
 }
 
 // open selects the feeds that the viewer may open.

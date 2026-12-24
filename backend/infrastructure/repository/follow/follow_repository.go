@@ -360,7 +360,7 @@ func (r *followRepository) HydrateCompareUsers(ctx context.Context, ids []uint) 
 			TRUE AS is_following
 		`).
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
-		Where("users.user_id IN ?", ids).
+		Where("users.user_id IN ? AND users.delete_after IS NULL", ids).
 		Order("users.user_name ASC").
 		Scan(&rows).Error; err != nil {
 		return nil, err
@@ -442,7 +442,7 @@ func (r *followRepository) GetFollowing(userID uint, page, limit int) ([]usermod
 	if err := r.cache.Get(ctx, key, &result); err != nil {
 		var total int64
 		if err := r.readDB.Model(&userrelationshipmodel.UserRelationship{}).
-			Where("follower_id = ?", userID).
+			Where("follower_id = ?", userID).Where(infrarepoShared.NotLeaving("following_id")).
 			Count(&total).Error; err != nil {
 			return nil, 0, err
 		}
@@ -451,7 +451,7 @@ func (r *followRepository) GetFollowing(userID uint, page, limit int) ([]usermod
 		offset := (page - 1) * limit
 		if err := r.readDB.Model(&usermodel.User{}).
 			Joins("JOIN user_relationships ON user_relationships.following_id = users.user_id").
-			Where("user_relationships.follower_id = ?", userID).
+			Where("user_relationships.follower_id = ? AND users.delete_after IS NULL", userID).
 			Preload("Role").
 			Order("user_relationships.created_at DESC").
 			Offset(offset).Limit(limit).
@@ -479,7 +479,7 @@ func (r *followRepository) GetFollowers(userID uint, page, limit int) ([]usermod
 	if err := r.cache.Get(ctx, key, &result); err != nil {
 		var total int64
 		if err := r.readDB.Model(&userrelationshipmodel.UserRelationship{}).
-			Where("following_id = ?", userID).
+			Where("following_id = ?", userID).Where(infrarepoShared.NotLeaving("follower_id")).
 			Count(&total).Error; err != nil {
 			return nil, 0, err
 		}
@@ -488,7 +488,7 @@ func (r *followRepository) GetFollowers(userID uint, page, limit int) ([]usermod
 		offset := (page - 1) * limit
 		if err := r.readDB.Model(&usermodel.User{}).
 			Joins("JOIN user_relationships ON user_relationships.follower_id = users.user_id").
-			Where("user_relationships.following_id = ?", userID).
+			Where("user_relationships.following_id = ? AND users.delete_after IS NULL", userID).
 			Preload("Role").
 			Order("user_relationships.created_at DESC").
 			Offset(offset).Limit(limit).

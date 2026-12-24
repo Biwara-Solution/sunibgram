@@ -138,7 +138,7 @@ SELECT u.user_id,
     COALESCE(up.avatar_object_name, '') AS avatar_object_name
 FROM users u
 LEFT JOIN user_profiles up ON up.user_id = u.user_id
-WHERE u.user_id IN ?
+WHERE u.user_id IN ? AND u.delete_after IS NULL
 `
 
 // fetchBlockedSet returns the set of user ids in a mutual block relationship

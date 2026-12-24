@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 // A private account shows only to its followers, and to the author, who got a notice about it.
@@ -20,6 +21,7 @@ var reactionsSQL = `
 		OR EXISTS (SELECT 1 FROM threads t WHERE t.thread_id = @id AND t.user_id = @v)
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b
 			WHERE (b.blocker_id = @v AND b.blocked_id = who.user_id) OR (b.blocker_id = who.user_id AND b.blocked_id = @v))
+		AND ` + infrarepoShared.NotLeaving("who.user_id") + `
 	GROUP BY who.user_id
 	ORDER BY max(who.created_at) DESC, who.user_id DESC
 	LIMIT @limit OFFSET @offset`

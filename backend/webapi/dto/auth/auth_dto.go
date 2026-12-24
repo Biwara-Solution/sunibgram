@@ -32,6 +32,11 @@ type LoginResponse struct {
 	Message     string `json:"message"`
 	AccessToken string `json:"access_token"`
 	SID         string `json:"sid"`
+	Kept        bool   `json:"kept,omitempty"` // this login stopped the deletion of the account
+}
+
+type DeleteAccountRequest struct {
+	Password string `json:"password"`
 }
 
 type RefreshRequest struct {

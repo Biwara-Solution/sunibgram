@@ -38,6 +38,7 @@ func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Ser
 		scheduler.ArchiveOldPosts(repos.Thread),
 		scheduler.EventReminders(svcs.Notification),
 		scheduler.SeenPosts(db.Write),
+		scheduler.DeletedAccounts(svcs.Auth),
 		scheduler.VerificationCodes(svcs.Verification),
 		scheduler.Leaderboard(repos.TrendingUser, repos.TrendingUserSnapshot),
 	)

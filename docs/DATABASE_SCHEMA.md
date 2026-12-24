@@ -43,6 +43,7 @@ PK `user_id`. The central entity — almost everything FKs back to it.
 | role_id | uint | FK → roles.role_id (default 1) |
 | onboarding_completed | bool | default false |
 | terms_accepted | bool | default false |
+| delete_after | time | nullable. Set while the account is hidden and waits to be deleted |
 | created_at / updated_at | time | |
 
 **Relations:** FK role_id → roles. 1:1 user_stats, user_profiles, user_settings. M:N user_faculties.
@@ -321,7 +322,7 @@ PK `id` (UUID). Admin moderation of events.
 |--------|------|-------------|
 | id | uuid | PK |
 | event_id | varchar(36) | FK → events.id (CASCADE) |
-| admin_id | uint | FK → users.user_id |
+| admin_id | uint | nullable, FK → users.user_id (SET NULL) |
 | action | varchar(20) | approve / reject |
 | note | text | nullable |
 | created_at | timestamptz | |

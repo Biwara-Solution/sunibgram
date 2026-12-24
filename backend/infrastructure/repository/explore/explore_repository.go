@@ -71,6 +71,7 @@ const peopleSQL = `WITH found AS (
 		AND users.role_id NOT IN (SELECT role_id FROM roles WHERE name = 'admin')
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b
 			WHERE (b.blocker_id = @v AND b.blocked_id = users.user_id) OR (b.blocker_id = users.user_id AND b.blocked_id = @v))
+		AND users.delete_after IS NULL
 	ORDER BY is_exact DESC, is_following DESC, is_start DESC, followers DESC, user_id
 	LIMIT @limit OFFSET @offset
 )

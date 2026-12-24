@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"mime/multipart"
+	"time"
 
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
@@ -48,4 +49,9 @@ type IAuthService interface {
 	// ChangePassword signs out every other device. The one with session keepSID stays.
 	ChangePassword(userID uint, email, newPassword, keepSID string) error
 	ForgotPassword(email, code, newPassword string) error
+	// RequestDeletion hides the account at once and signs it out everywhere. It says when the account
+	// is deleted for good. Until then a login keeps it.
+	RequestDeletion(ctx context.Context, email, password string) (time.Time, error)
+	// DeleteDueAccounts deletes the accounts whose time has passed, with their files.
+	DeleteDueAccounts(ctx context.Context) error
 }

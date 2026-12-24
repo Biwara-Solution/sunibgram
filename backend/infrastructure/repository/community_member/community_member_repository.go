@@ -74,7 +74,7 @@ func (r *communityMemberRepository) FindMember(communityID, userID uint) (*commu
 }
 
 func (r *communityMemberRepository) FindPeople(ctx context.Context, communityID, viewerID uint, role communitymembermodel.CommunityMemberRole, query string, withBlocked bool, page, limit int) ([]communitymembermodel.Person, error) {
-	where := "m.community_id = @community"
+	where := "m.community_id = @community AND users.delete_after IS NULL"
 	if role != "" {
 		where += " AND m.role = @role"
 	}
@@ -202,11 +202,11 @@ func (r *communityMemberRepository) FindBanned(ctx context.Context, communityID 
 	people := []communitymembermodel.BannedPerson{}
 	err := r.readDB.WithContext(ctx).Raw(`SELECT users.user_id, users.user_name AS username, b.reason, b.created_at,
 			COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`,
-			COALESCE(b.banned_by, 0) AS banned_by, COALESCE(admin.user_name, '') AS banned_name
+			COALESCE(b.banned_by, 0) AS banned_by, COALESCE(CASE WHEN admin.delete_after IS NULL THEN admin.user_name END, '') AS banned_name
 		FROM community_bans b JOIN users ON users.user_id = b.user_id
 		LEFT JOIN users admin ON admin.user_id = b.banned_by
 		LEFT JOIN user_profiles p ON p.user_id = b.user_id
-		WHERE b.community_id = ?
+		WHERE b.community_id = ? AND users.delete_after IS NULL
 		ORDER BY b.created_at DESC, b.user_id LIMIT ? OFFSET ?`, communityID, limit, (page-1)*limit).Scan(&people).Error
 	return people, err
 }
@@ -230,8 +230,8 @@ func (r *communityMemberRepository) UpdateRole(communityID, userID uint, role co
 	})
 }
 
-// keepAnAdmin stops the only admin from going. It locks the community, so two admins who go at the
-// same moment are checked one after the other.
+// keepAnAdmin stops the only admin from going. Someone who is deleting their account does not count.
+// It locks the community, so two admins who go at the same moment are checked one after the other.
 func keepAnAdmin(tx *gorm.DB, communityID, userID uint) error {
 	if err := lockCommunity(tx, communityID); err != nil {
 		return err
@@ -239,7 +239,7 @@ func keepAnAdmin(tx *gorm.DB, communityID, userID uint) error {
 	var admins []uint
 	if err := tx.Model(&communitymembermodel.CommunityMember{}).
 		Where("community_id = ? AND role = ?", communityID, communitymembermodel.CommunityMemberRoleAdmin).
-		Limit(2).Pluck("user_id", &admins).Error; err != nil {
+		Where(infrarepoShared.NotLeaving("community_members.user_id")).Limit(2).Pluck("user_id", &admins).Error; err != nil {
 		return err
 	}
 	if len(admins) == 1 && admins[0] == userID {

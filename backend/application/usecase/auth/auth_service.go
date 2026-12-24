@@ -30,6 +30,7 @@ import (
 	verificationrepoiface "github.com/sunibgram/domain/repository/verification"
 	authsvciface "github.com/sunibgram/domain/service/auth"
 	emailsvciface "github.com/sunibgram/domain/service/email"
+	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/ratelimit"
@@ -69,6 +70,7 @@ type AuthService struct {
 	loginFailures    *ratelimit.RateLimiter
 	codeFailures     *ratelimit.RateLimiter
 	hub              sockethubsvciface.IHub
+	notification     notificationsvciface.INotificationService
 }
 
 func NewAuthService(
@@ -80,6 +82,7 @@ func NewAuthService(
 	emailService emailsvciface.IEmailService,
 	c *cache.Cache,
 	hub sockethubsvciface.IHub,
+	notification notificationsvciface.INotificationService,
 ) authsvciface.IAuthService {
 	return &AuthService{
 		userRepo:         userRepo,
@@ -93,6 +96,7 @@ func NewAuthService(
 		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
 		codeFailures:     ratelimit.New(c, "code_fail", 5, 10*time.Minute),
 		hub:              hub,
+		notification:     notification,
 	}
 }
 
@@ -354,10 +358,22 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
 	}
 
+	leaving := user.DeleteAfter != nil
+	if leaving {
+		kept, err := s.userRepo.KeepAccount(user.UserID)
+		if err != nil {
+			return usermodel.TokenPair{}, err
+		}
+		if !kept {
+			return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
+		}
+	}
+
 	pair, err := s.openSession(user)
 	if err != nil {
 		return usermodel.TokenPair{}, err
 	}
+	pair.Kept = leaving
 	s.sendLoginAlert(user.Email, meta)
 	return pair, nil
 }

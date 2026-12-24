@@ -42,7 +42,7 @@ func preloadPost(db *gorm.DB) *gorm.DB {
 		Preload("ThreadEvents.Event")
 }
 
-// ApplyBlockFilterOnColumn hides people the viewer blocked, muted or is blocked by, for
+// ApplyBlockFilterOnColumn hides people the viewer blocked, muted or is blocked by, and those who leave, for
 // queries about users. Queries about posts use ApplyThreadVisibility.
 func ApplyBlockFilterOnColumn(db *gorm.DB, userColumn string, requesterID uint) *gorm.DB {
 	return db.Where(userColumn+` NOT IN (
@@ -50,5 +50,6 @@ func ApplyBlockFilterOnColumn(db *gorm.DB, userColumn string, requesterID uint) 
 		UNION
 		SELECT blocker_id FROM user_blocks WHERE blocked_id = ?)`, requesterID, requesterID).
 		Where(userColumn+` NOT IN (
-		SELECT muted_user_id FROM notification_user_mutes WHERE user_id = ?)`, requesterID)
+		SELECT muted_user_id FROM notification_user_mutes WHERE user_id = ?)`, requesterID).
+		Where(infrarepoShared.NotLeaving(userColumn))
 }

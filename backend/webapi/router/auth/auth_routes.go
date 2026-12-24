@@ -20,6 +20,7 @@ func RegisterAuthRoutes(api fiber.Router, ctrl *authctrl.AuthController, authMW 
 	auth.Post("/refresh", ctrl.Refresh)
 	auth.Post("/logout", authMW, ctrl.Logout)
 	auth.Put("/change-password", authMW, ctrl.ChangePassword)
+	auth.Delete("/account", authMW, ctrl.DeleteAccount)
 	auth.Post("/forgot-password", authIPRateLimit, ctrl.ForgotPassword)
 	auth.Get("/username-available", authIPRateLimit, ctrl.CheckUsername)
 }

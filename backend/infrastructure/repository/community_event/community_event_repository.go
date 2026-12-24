@@ -6,6 +6,7 @@ import (
 
 	communityeventmodel "github.com/sunibgram/domain/model/community_event"
 	communityeventrepoiface "github.com/sunibgram/domain/repository/community_event"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type CommunityEventRepository struct {
@@ -26,7 +27,7 @@ func (r *CommunityEventRepository) Save(event *communityeventmodel.CommunityEven
 func (r *CommunityEventRepository) FindByID(id uint) (*communityeventmodel.CommunityEvent, error) {
 	var event communityeventmodel.CommunityEvent
 	if err := r.readDB.
-		Preload("Creator").
+		Preload("Creator", infrarepoShared.WithoutLeaving).
 		First(&event, "id = ?", id).Error; err != nil {
 		return nil, err
 	}
@@ -85,7 +86,7 @@ func (r *CommunityEventRepository) ReplaceInvitees(eventID uint, userIDs []uint)
 			return err
 		}
 		return tx.Raw(`INSERT INTO community_event_invitees (community_event_id, user_id, created_at)
-			SELECT ?, u.user_id, now() FROM users u WHERE u.user_id IN ?
+			SELECT ?, u.user_id, now() FROM users u WHERE u.user_id IN ? AND u.delete_after IS NULL
 			ON CONFLICT DO NOTHING RETURNING user_id`, eventID, userIDs).Scan(&added).Error
 	})
 	return added, err
@@ -96,7 +97,7 @@ func (r *CommunityEventRepository) FindInvitees(eventID uint) ([]communityeventm
 	err := r.readDB.
 		Preload("User").
 		Preload("Profile").
-		Where("community_event_id = ?", eventID).
+		Where("community_event_id = ?", eventID).Where(infrarepoShared.NotLeaving("community_event_invitees.user_id")).
 		Order("created_at ASC").
 		Find(&invitees).Error
 	return invitees, err
@@ -134,7 +135,7 @@ func (r *CommunityEventRepository) FindComments(eventID uint, page, limit int) (
 	err := r.readDB.
 		Preload("User").
 		Preload("Profile").
-		Where("community_event_id = ?", eventID).
+		Where("community_event_id = ?", eventID).Where(infrarepoShared.NotLeaving("community_event_comments.user_id")).
 		Order("created_at DESC, id DESC").
 		Offset((page - 1) * limit).
 		Limit(limit).
@@ -147,6 +148,7 @@ func (r *CommunityEventRepository) FindCommentByID(commentID uint) (*communityev
 	if err := r.readDB.
 		Preload("User").
 		Preload("Profile").
+		Where(infrarepoShared.NotLeaving("community_event_comments.user_id")).
 		First(&comment, "id = ?", commentID).Error; err != nil {
 		return nil, err
 	}

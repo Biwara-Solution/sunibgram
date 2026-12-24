@@ -16,7 +16,7 @@ Strict Clean Architecture, feature-modular. Every layer (`domain/`, `application
 | Application (usecase) | `application/usecase/<m>/` | `<m>uc` | Implements `IXxxService`; orchestration only |
 | Application (helper) | `application/helper/` | `helper` | Cross-cutting: pagination, hashtag extraction, media upload, chat crypto, notification helper |
 | Infrastructure (repo impl) | `infrastructure/repository/<m>/` | `<m>repo` | Implements `IXxxRepository`; GORM + Redis |
-| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `post_cache.go`, `interaction_query.go` (`InteractionRepo`), `cursor.go`, `people_columns.go`, `name_errors.go`, `explore_cache_invalidation.go` |
+| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `post_cache.go`, `interaction_query.go` (`InteractionRepo`), `cursor.go`, `people_columns.go`, `leaving.go`, `name_errors.go`, `explore_cache_invalidation.go` |
 | Infrastructure (others) | `infrastructure/{cache,storage,socket,scheduler,email,ratelimit,config,migration,seeder}/` | one package per subdir | Cross-cutting infra |
 | WebAPI (controller) | `webapi/controller/<m>/` | `<m>ctrl` | Fiber handlers → parse request → call service → DTO |
 | WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `ParseCursor`, `HandleServiceError`, `FormText` (text from a form, with one kind of line break), `Posts` (the only builder of post responses) |
@@ -105,7 +105,13 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Smaller photos** — `application/usecase/storage/small_copies.go` stores narrower JPEG copies next to a photo when it is uploaded. The name says which exist (`post/<uuid>-w320-640.jpg`), so no column is needed. Deleting a photo deletes its copies. The frontend picks one with `lib/photo.ts`. Chat photos have none.
 
-**Auth** — JWT middleware at `webapi/middleware/auth.go`. Claims: `utils.Get(ctx)` from `webapi/utils/ctrl_helpers.go` → `Claims{UserID, Username, Email, RoleID, RoleName, SID}`.
+**Auth** — JWT middleware at `webapi/middleware/auth_middleware.go`. Claims: `utils.Get(ctx)` from `webapi/utils/ctrl_helpers.go` → `Claims{UserID, Username, Email, RoleID, RoleName, SID}`.
+
+**Deleted accounts** — `DELETE /api/auth/account` with the password sets `users.delete_after` to 30 days later and signs the person out everywhere. A login before that day clears it. `scheduler.DeletedAccounts` then deletes the files, and after them the account.
+- Until then the account looks deleted to everyone. Every query that shows people, or something they made, needs `infrarepoShared.NotLeaving(column)`, or `delete_after IS NULL` where `users` is joined already. `ApplyThreadVisibility`, `ApplyBlockFilterOnColumn`, `FindByID`, `FindByIDs` and `FindByUserName` have it. `TestLeavingHidesThePersonEverywhere` goes through the lists: add a new one there.
+- An empty name in a chat, an event or a notice means a deleted account. The app shows "Deleted account".
+- At once: a community without another admin gets its longest member as admin, and open events that people joined are cancelled.
+- A new table with something counted needs a line in `deleteAccountSQL`, and a new file column one in `StoredFiles` (`infrastructure/repository/user/account_deletion.go`).
 
 **Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
 - Recent lists continue after the last post seen, so new posts never shift or repeat rows.
@@ -165,7 +171,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Counters** — save or delete the record and change its number in one transaction, and only when a row was really added or removed (`InteractionRepo.Add/Remove`, `addToFollowCounts`, `addToMemberCount`). Then drop the cached copy (`ForgetPosts` for a post).
 
-**Search cache** — search pages are kept per person for a minute. After a follow, block, mute, join or join request call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes use it.
+**Search cache** — search pages are kept per person for a minute. After a follow, block, mute, join or join request call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes and deleted accounts use it.
 
 **Live events** — `hub.Send(userIDs, event, payload)` in `infrastructure/socket/hub.go` reaches people on every server through one Redis channel. Always address people, never rooms: read the members with `MemberIDs`, so someone who left gets nothing. A connection that falls 64 events behind is closed, and the app connects again and loads what it missed. Signing out closes the connection (`EndSessions`). `webapi/socket/socket.go` accepts only typing events from the app. In the frontend there is one connection, opened by `hooks/useLiveEvents.ts`; add new events there.
 

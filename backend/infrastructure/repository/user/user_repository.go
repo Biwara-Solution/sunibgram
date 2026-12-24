@@ -44,6 +44,8 @@ func NewUserRepository(writeDB *gorm.DB, readDB *gorm.DB, c ...*cache.Cache) use
 	return &UserRepository{writeDB: writeDB, readDB: readDB, cache: redisCache, ttl: cache.DefaultTTL}
 }
 
+// FindByID does not find someone who asked to delete their account. Neither do FindByIDs and
+// FindByUserName. FindByEmail does, because signing in keeps the account.
 func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 	ctx := context.Background()
 	var user usermodel.User
@@ -53,7 +55,7 @@ func (r *UserRepository) FindByID(id uint) (*usermodel.User, error) {
 			return &user, nil
 		}
 	}
-	if err := r.readDB.Preload("Role").First(&user, id).Error; err != nil {
+	if err := r.readDB.Preload("Role").Where("delete_after IS NULL").First(&user, id).Error; err != nil {
 		return nil, err
 	}
 	if r.cache != nil {
@@ -67,7 +69,7 @@ func (r *UserRepository) FindByIDs(ids []uint) ([]usermodel.User, error) {
 		return []usermodel.User{}, nil
 	}
 	var users []usermodel.User
-	err := r.readDB.Preload("Role").Where("user_id IN ?", ids).Find(&users).Error
+	err := r.readDB.Preload("Role").Where("user_id IN ? AND delete_after IS NULL", ids).Find(&users).Error
 	return users, err
 }
 
@@ -130,7 +132,7 @@ func (r *UserRepository) FindByEmail(email string) (*usermodel.User, error) {
 
 func (r *UserRepository) FindByUserName(username string) (*usermodel.User, error) {
 	var user usermodel.User
-	err := r.readDB.Preload("Role").Where("user_name = ?", username).First(&user).Error
+	err := r.readDB.Preload("Role").Where("user_name = ? AND delete_after IS NULL", username).First(&user).Error
 	return &user, err
 }
 
@@ -223,7 +225,7 @@ func (r *UserRepository) CountFollowablePeers(excludeUserID uint) (int64, error)
 		Table("users").
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Where("roles.name <> ?", "admin").
-		Where("users.user_id <> ?", excludeUserID).
+		Where("users.user_id <> ? AND users.delete_after IS NULL", excludeUserID).
 		Count(&total).Error
 	if err != nil {
 		return 0, err
@@ -263,7 +265,7 @@ func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
 }
 
 func (r *UserRepository) FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error) {
-	q := r.readDB.Model(&usermodel.User{})
+	q := r.readDB.Model(&usermodel.User{}).Where("delete_after IS NULL")
 	if role != "" {
 		q = q.Where("role_id = (SELECT role_id FROM roles WHERE name = ?)", role)
 	}
@@ -303,7 +305,7 @@ func (r *UserRepository) SearchForShare(ctx context.Context, query string, exclu
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Where("roles.name <> ?", "admin").
-		Where("users.user_id <> ?", excludeUserID).
+		Where("users.user_id <> ? AND users.delete_after IS NULL", excludeUserID).
 		Where(`users.user_id NOT IN (
 			SELECT blocked_id FROM user_blocks WHERE blocker_id = ?
 			UNION

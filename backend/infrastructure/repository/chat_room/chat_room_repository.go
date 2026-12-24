@@ -16,6 +16,7 @@ import (
 	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
 	"github.com/sunibgram/infrastructure/cache"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 type ChatRoomRepository struct {
@@ -48,16 +49,18 @@ func (r *ChatRoomRepository) FindByID(id uint) (*chatroommodel.ChatRoom, error) 
 }
 
 // ownerSQL finds who may delete the group r and remove people: whoever has been in it the longest.
-// That is the person who started it, until they leave.
-const ownerSQL = `(SELECT o.user_id FROM chat_room_members o WHERE o.room_id = r.room_id
+// That is the person who started it, until they leave or delete their account.
+var ownerSQL = `(SELECT o.user_id FROM chat_room_members o WHERE o.room_id = r.room_id AND ` + infrarepoShared.NotLeaving("o.user_id") + `
 	ORDER BY o.joined_at NULLS FIRST, o.user_id LIMIT 1)`
 
-// roomForUserSQL reads one page of rooms first, then looks up the rest for those rooms only.
-const roomForUserSQL = `
+// roomForUserSQL reads one page of rooms first, then looks up the rest for those rooms only. A private
+// room whose other person deleted their account stays, without a name, and nothing can be sent.
+var roomForUserSQL = `
 	WITH page AS (
 		SELECT r.*, m.is_muted, m.last_read_chat_id, other.user_id AS other_id,
 			r.type = 'group' AND m.user_id = ` + ownerSQL + ` AS is_owner,
-			CASE WHEN other.user_id IS NULL THEN ''
+			CASE WHEN r.type = 'group' THEN ''
+				WHEN other.user_id IS NULL OR NOT ` + infrarepoShared.NotLeaving("other.user_id") + ` THEN 'them'
 				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = @user AND blocked_id = other.user_id) THEN 'you'
 				WHEN EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = other.user_id AND blocked_id = @user) THEN 'them'
 				ELSE '' END AS blocked_by
@@ -78,12 +81,13 @@ const roomForUserSQL = `
 		last.shared AS last_shared, last.user_name AS last_username,
 		unread.total AS unread
 	FROM page
-	LEFT JOIN users u ON u.user_id = page.other_id
+	LEFT JOIN users u ON u.user_id = page.other_id AND u.delete_after IS NULL
 	LEFT JOIN user_profiles up ON up.user_id = page.other_id
 	LEFT JOIN user_faculties uf ON uf.user_id = page.other_id
 	LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
 	LEFT JOIN LATERAL (
-		SELECT c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at, s.user_name,
+		SELECT c.chat_id, c.sender_id, c.message, c.gif_url, c.created_at,
+			CASE WHEN s.delete_after IS NULL THEN s.user_name ELSE '' END AS user_name,
 			c.shared_thread_id IS NOT NULL AS shared,
 			(SELECT cm.media_type FROM chat_media cm WHERE cm.chat_id = c.chat_id ORDER BY cm.media_id LIMIT 1) AS media_type
 		FROM chats c JOIN users s ON s.user_id = c.sender_id WHERE c.room_id = page.room_id AND c.deleted_at IS NULL
@@ -127,7 +131,7 @@ func (r *ChatRoomRepository) roomsForUser(userID uint, where string, limit int, 
 	rooms := make([]chatroomrepoiface.RoomForUser, len(rows))
 	for i, row := range rows {
 		rooms[i] = chatroomrepoiface.RoomForUser{Room: row.ChatRoom, IsMuted: row.IsMuted, UnreadCount: row.Unread, IsOwner: row.IsOwner, BlockedBy: row.BlockedBy}
-		if row.OtherID != nil {
+		if row.OtherID != nil && row.OtherUsername != "" {
 			rooms[i].OtherUser = &chatroomrepoiface.ChatRoomMemberInfo{
 				UserID: *row.OtherID, Username: row.OtherUsername, Name: row.OtherName,
 				FacultyName: row.OtherFaculty, AvatarObjectName: row.OtherAvatar,
@@ -205,14 +209,15 @@ func (r *ChatRoomRepository) FindPrivateRoom(userA, userB uint) (*chatroommodel.
 	return &room, err
 }
 
+// IsPrivateRoomBlocked is also true when the other person deleted their account.
 func (r *ChatRoomRepository) IsPrivateRoomBlocked(roomID, userID uint) (bool, error) {
 	var blocked bool
 	err := r.readDB.Raw(`SELECT EXISTS (
-		SELECT 1 FROM chat_rooms r
-		JOIN chat_room_members o ON o.room_id = r.room_id AND o.user_id <> @user
-		JOIN user_blocks b ON (b.blocker_id = @user AND b.blocked_id = o.user_id)
-			OR (b.blocker_id = o.user_id AND b.blocked_id = @user)
-		WHERE r.room_id = @room AND r.type = 'private')`,
+		SELECT 1 FROM chat_rooms r WHERE r.room_id = @room AND r.type = 'private' AND NOT EXISTS (
+			SELECT 1 FROM chat_room_members o WHERE o.room_id = r.room_id AND o.user_id <> @user
+				AND `+infrarepoShared.NotLeaving("o.user_id")+`
+				AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = @user AND b.blocked_id = o.user_id)
+					OR (b.blocker_id = o.user_id AND b.blocked_id = @user))))`,
 		sql.Named("room", roomID), sql.Named("user", userID)).Scan(&blocked).Error
 	return blocked, err
 }
@@ -231,6 +236,7 @@ func (r *ChatRoomRepository) ReadUpTo(roomID, viewerID uint) (uint, *time.Time, 
 		ReadAt *time.Time
 	}
 	err := r.writeDB.Model(&chatroommembermodel.ChatRoomMember{}).Where("room_id = ?", roomID).
+		Where(infrarepoShared.NotLeaving("chat_room_members.user_id")).
 		Select("COALESCE(min(last_read_chat_id), 0) AS chat_id, max(last_read_at) FILTER (WHERE user_id <> ?) AS read_at", viewerID).
 		Scan(&read).Error
 	return read.ChatID, read.ReadAt, err
@@ -381,7 +387,7 @@ func (r *ChatRoomRepository) FindMembers(roomID, viewerID uint) ([]chatroomrepoi
 		LEFT JOIN user_profiles up ON up.user_id = u.user_id
 		LEFT JOIN user_faculties uf ON uf.user_id = u.user_id
 		LEFT JOIN faculties f ON f.faculty_id = uf.faculty_id
-		WHERE crm.room_id = @room AND NOT EXISTS (
+		WHERE crm.room_id = @room AND u.delete_after IS NULL AND NOT EXISTS (
 			SELECT 1 FROM user_blocks b
 			WHERE (b.blocker_id = @viewer AND b.blocked_id = u.user_id)
 			   OR (b.blocker_id = u.user_id AND b.blocked_id = @viewer))

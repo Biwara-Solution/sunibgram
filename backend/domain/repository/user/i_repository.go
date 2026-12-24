@@ -2,6 +2,7 @@ package userrepoiface
 
 import (
 	"context"
+	"time"
 
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -32,5 +33,16 @@ type IUserRepository interface {
 	// CountFollowablePeers counts non-admin users excluding the given user — the
 	// pool of people a first-time user can follow to clear the onboarding gate.
 	CountFollowablePeers(excludeUserID uint) (int64, error)
+	// StartDeletion hides the account until it is deleted at the given time. Communities without another
+	// admin get one, and events that other people joined are cancelled. It returns the ids of those events.
+	StartDeletion(userID uint, at time.Time) (cancelled []string, err error)
+	// KeepAccount takes the deletion back. It reports false when the time has passed.
+	KeepAccount(userID uint) (bool, error)
+	// DueForDeletion lists accounts whose time has passed.
+	DueForDeletion(ctx context.Context) ([]uint, error)
+	// StoredFiles names every file that DeleteAccount leaves without an owner.
+	StoredFiles(ctx context.Context, userID uint) ([]string, error)
+	// DeleteAccount deletes a due account with everything it has, and corrects the numbers of others.
+	DeleteAccount(ctx context.Context, userID uint) error
 	SearchForShare(ctx context.Context, query string, excludeUserID uint) ([]exploremodel.ExploreUserResult, error)
 }

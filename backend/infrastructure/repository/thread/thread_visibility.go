@@ -8,16 +8,18 @@ import (
 	"gorm.io/gorm"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 // authorVisibleSQL decides whether viewer @v may see what the person in alias T did: private
-// account, block, mute.
-const authorVisibleSQL = `(T.user_id = @v OR (
+// account, block, mute, account about to be deleted.
+var authorVisibleSQL = `(T.user_id = @v OR (
 		(NOT EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = T.user_id AND s.is_private)
 			OR EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = T.user_id))
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = @v AND b.blocked_id = T.user_id)
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = T.user_id AND b.blocked_id = @v)
-		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)))`
+		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)
+		AND ` + infrarepoShared.NotLeaving("T.user_id") + `))`
 
 // notArchivedSQL also hides the replies: a conversation leaves and comes back as a whole. The author
 // reads an archived post only through ListFilter.Archived.
@@ -29,7 +31,7 @@ const notBannedSQL = `(T.user_id = @v OR NOT EXISTS (
 	SELECT 1 FROM community_bans ban WHERE ban.community_id = T.community_id AND ban.user_id = @v))`
 
 // postVisibleSQL adds the community the post in alias T belongs to.
-const postVisibleSQL = `(
+var postVisibleSQL = `(
 	` + authorVisibleSQL + `
 	AND ` + notArchivedSQL + `
 	AND (T.community_id IS NULL
@@ -110,7 +112,7 @@ func (r *threadCached) WhyHidden(viewerID, threadID uint) (*threadmodel.HiddenEr
 		LEFT JOIN communities c ON c.community_id = t.community_id
 		WHERE opened.thread_id = @id AND (t.user_id <> @v OR t.archived_at <= now() AND t.archive_rule = 'day') AND NOT EXISTS (
 			SELECT 1 FROM user_blocks b
-			WHERE (b.blocker_id = @v AND b.blocked_id = t.user_id) OR (b.blocker_id = t.user_id AND b.blocked_id = @v))`,
+			WHERE (b.blocker_id = @v AND b.blocked_id = t.user_id) OR (b.blocker_id = t.user_id AND b.blocked_id = @v)) AND `+infrarepoShared.NotLeaving("t.user_id"),
 		sql.Named("v", viewerID), sql.Named("id", threadID)).Scan(&why).Error
 	if err != nil || why.Reason == "" {
 		return nil, err

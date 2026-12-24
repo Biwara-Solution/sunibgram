@@ -177,7 +177,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 
 	return &Services{
 		Cache:                       cacheuc.NewCacheService(repos.Cache),
-		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c, ext.SocketHub),
+		Auth:                        authuc.NewAuthService(repos.User, repos.Role, repos.Verification, repos.UserSettings, ext.Storage, ext.Email, c, ext.SocketHub, notification),
 		Role:                        roleuc.NewRoleService(repos.Role),
 		Schema:                      schemauc.NewSchemaService(repos.Schema),
 		User:                        useruc.NewUserService(repos.User, repos.Follow, repos.UserProfile),

@@ -22,7 +22,7 @@ func TestDatabaseOutageSignsNobodyOut(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, nil, nil, nil, nil, c, &hub{})
+	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, nil, nil, nil, nil, c, &hub{}, nil)
 
 	if _, err := auth.RefreshToken(ctx, "gone"); !errors.Is(err, authsvciface.ErrSessionRevoked) {
 		t.Errorf("deleted account: got %v", err)
@@ -34,7 +34,7 @@ func TestDatabaseOutageSignsNobodyOut(t *testing.T) {
 	closed, stop := context.WithCancel(ctx)
 	stop()
 	down := db.WithContext(closed)
-	auth = authuc.NewAuthService(userrepo.NewUserRepository(down, down, c), nil, nil, nil, nil, nil, c, &hub{})
+	auth = authuc.NewAuthService(userrepo.NewUserRepository(down, down, c), nil, nil, nil, nil, nil, c, &hub{}, nil)
 	if _, err := auth.RefreshToken(ctx, "s1"); !errors.Is(err, authsvciface.ErrSessionTransient) {
 		t.Errorf("refresh without a database: got %v", err)
 	}

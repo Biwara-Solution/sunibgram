@@ -48,15 +48,17 @@ func (r *eventRepository) items(ctx context.Context, viewerID uint) *gorm.DB {
 	return r.readDB.WithContext(ctx).Model(&threadmodel.Event{}).
 		Joins("JOIN users organiser ON organiser.user_id = events.user_id").
 		Joins("LEFT JOIN event_participants mine ON mine.event_id = events.id AND mine.user_id = ?", viewerID).
-		Select(`events.*, organiser.user_name AS organiser_name, mine.user_id IS NOT NULL AS is_joined,
+		Select(`events.*, CASE WHEN organiser.delete_after IS NULL THEN organiser.user_name ELSE '' END AS organiser_name, mine.user_id IS NOT NULL AS is_joined,
 			CASE WHEN events.user_id = ? AND events.status IN ('revision', 'declined') THEN (
 				SELECT v.note FROM event_reviews v WHERE v.event_id = events.id ORDER BY v.created_at DESC LIMIT 1) END AS review_note`, viewerID)
 }
 
+// notBlocked also hides the events of someone who leaves, but not the word that one is cancelled.
 func notBlocked(q *gorm.DB, viewerID uint) *gorm.DB {
 	return q.Where(`NOT EXISTS (SELECT 1 FROM user_blocks b
 		WHERE (b.blocker_id = @v AND b.blocked_id = events.user_id) OR (b.blocker_id = events.user_id AND b.blocked_id = @v))`,
-		map[string]any{"v": viewerID})
+		map[string]any{"v": viewerID}).
+		Where("(organiser.delete_after IS NULL OR events.status = 'cancelled')")
 }
 
 func (r *eventRepository) Find(ctx context.Context, id string, viewerID uint, isAdmin bool) (*threadmodel.EventItem, error) {

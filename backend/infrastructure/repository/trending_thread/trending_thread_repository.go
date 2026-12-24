@@ -160,7 +160,7 @@ SELECT t.thread_id,
 FROM threads t
 JOIN users u ON u.user_id = t.user_id
 LEFT JOIN user_profiles up ON up.user_id = t.user_id
-WHERE t.thread_id IN ?
+WHERE t.thread_id IN ? AND u.delete_after IS NULL
 `
 
 func (r *trendingThreadRepository) GetTopWeekly(ctx context.Context, viewerID uint, limit int) (trendingthreadrepoiface.TrendingThreadsResult, error) {
