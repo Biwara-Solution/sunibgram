@@ -127,7 +127,7 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seenI
   return (
     <>
       {!online && (
-        <p role="status" className="list-note">
+        <p role="status" className="offline-note">
           You are offline. Showing posts from{' '}
           {new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.
         </p>
