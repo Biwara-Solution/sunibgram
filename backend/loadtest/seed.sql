@@ -50,5 +50,10 @@ INSERT INTO user_stats (user_id, follower_count, following_count)
 SELECT 1000 + i, (SELECT count(*) FROM user_relationships WHERE following_id = 1000 + i), (SELECT count(*) FROM user_relationships WHERE follower_id = 1000 + i)
 FROM generate_series(1, 10000) i;
 UPDATE communities c SET member_count = (SELECT count(*) FROM community_members m WHERE m.community_id = c.community_id);
+
+-- The sessions that students.js uses.
+INSERT INTO sessions (id, user_id, valid_until)
+SELECT 'load-' || user_id, user_id, now() + interval '1 day' FROM users WHERE user_id > 1000;
+
 COMMIT;
 VACUUM ANALYZE;
