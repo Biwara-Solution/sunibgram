@@ -9,7 +9,7 @@ Sunibgram — university-exclusive social media platform. Binus University stude
 **Monorepo:**
 - `backend/`: Go/Fiber REST API (port 8080) → see [backend/CLAUDE.md](backend/CLAUDE.md)
 - `frontend/`: Next.js app (port 3000) → see [frontend/CLAUDE.md](frontend/CLAUDE.md)
-- `docker-compose.yml`: Postgres 16, Redis 7, app container. Photos and documents are in S3 with CloudFront in front, not in a container.
+- `docker-compose.yml`: Postgres 16, Redis 7, app container. Photos and documents are in Tencent COS or Amazon S3, not in a container. Going live: [docs/GOING_LIVE.md](docs/GOING_LIVE.md).
 
 **Any change to a screen, text or scroll list must follow [DESIGN.md](DESIGN.md).** Read it first.
 
@@ -84,6 +84,8 @@ There is no example file. The backend reads `backend/.env` (`backend/.env.docker
 | `JWT_SECRET`, `OTP_HMAC_SECRET`, `CHAT_MASTER_KEY` | Secrets. Messages cannot be read again when `CHAT_MASTER_KEY` changes |
 | `JWT_ACCESS_TOKEN_DURATION`, `JWT_SESSION_DURATION` | Optional |
 | `S3_REGION`, `S3_BUCKET_MEDIA`, `S3_BUCKET_PRIVATE`, `S3_CDN_BASE_URL` | Photos and documents |
+| `S3_ENDPOINT` | Only for storage that is not Amazon: `https://cos.ap-jakarta.myqcloud.com` for Tencent COS |
+| `POSTGRES_SHARED_BUFFERS` | Read by `docker-compose.yml`, not by the backend. 512MB when empty |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start |
 | `CORS_ALLOW_ORIGINS`, `TRUSTED_PROXIES` | Address of the site, and of the load balancer in front |

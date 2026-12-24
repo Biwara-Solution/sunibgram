@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: sunibgram_postgres
     # Memory for data that is read often. On a server give it a quarter of the memory.
-    command: postgres -c shared_buffers=512MB
+    command: postgres -c shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

@@ -1,0 +1,59 @@
+# Going live
+
+Everything the live site needs, in order. Values with a secret are typed on the server, never in this repository: it is public, and so are its old commits.
+
+## 1. Server settings (`backend/.env.docker` on the server)
+
+| Setting | Live value |
+|---|---|
+| `DB_*` | A new, empty database. One from before the redesign is refused at the start |
+| `DB_PASSWORD` | New. `docker-compose.yml` has `postgres` as the password and opens the ports 5440 and 6379, which is only for your own computer |
+| `DB_MAX_CONNS` | Connections of one backend server, 40 when empty. All servers together stay below the limit of Postgres, which is 100 when nobody changed it |
+| `JWT_SECRET`, `OTP_HMAC_SECRET` | New and random: `openssl rand -base64 48` |
+| `CHAT_MASTER_KEY` | New: `openssl rand -base64 32`. Keep a copy in a safe place. Without it no message can ever be read again |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start. Use a password that was never used before: an old one is in the public commits |
+| `SEED_DEV` | `false`, or leave it out. `true` fills the site with demo people |
+| `CORS_ALLOW_ORIGINS` | The address of the site, for example `https://sunibgram.com`. Not `*` |
+| `TRUSTED_PROXIES` | The addresses of the load balancer or web server in front. Without it everybody shares one address, and one person who types a wrong password can slow down the rest |
+| `SMTP_*` | The email account that sends the codes |
+| `S3_*`, `AWS_*` | See step 3 |
+
+`POSTGRES_SHARED_BUFFERS` is read by `docker-compose.yml`, not by the backend. Put it in a file `.env` next to it, or in the settings of your database service: a quarter of the memory of the server, for example `2GB` of 8 GB.
+
+## 2. Website settings (when it is built)
+
+`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. The first three are fixed at the build, so a change needs a new build.
+
+`.github/workflows/deploy.yml` still sends every push to `main` to the old Amazon server. Change it, or turn it off, before the first push to `main`.
+
+## 3. Photos and files on Tencent Cloud (COS)
+
+Do this in the Tencent Cloud console, region Jakarta (`ap-jakarta`).
+
+1. **Two buckets.** One for photos: public read, private write. One for messages and event documents: private read and write. Tencent adds your account number to the name: `<name>-<APPID>`.
+2. **A key that can only do this.** Make a sub-account with programming access only, no console. Allow `name/cos:PutObject`, `name/cos:GetObject` and `name/cos:DeleteObject`, for these two buckets only: `qcs::cos:ap-jakarta:uid/<APPID>:<bucket>/*`.
+3. **Your own domain for the photo bucket**, for example `media.sunibgram.com`, with a certificate. On its default address Tencent downloads a photo in place of showing it, for buckets made after 1 January 2024.
+4. **CORS rule on the photo bucket.** Origin: the address of the site. Methods: GET, HEAD. Allowed headers: `*`. Exposed headers: `ETag`, `Content-Length`, `Content-Type`. Max age: 3600. Return `Vary: Origin`: on. "Post again" and "Download photo" need it. Add the same rule to the private bucket for photos in messages.
+5. **Settings of the backend:**
+
+```env
+S3_ENDPOINT=https://cos.ap-jakarta.myqcloud.com
+S3_REGION=ap-jakarta
+S3_BUCKET_MEDIA=<name>-<APPID>
+S3_BUCKET_PRIVATE=<name>-<APPID>
+S3_CDN_BASE_URL=https://media.sunibgram.com
+AWS_ACCESS_KEY_ID=<SecretId of the sub-account>
+AWS_SECRET_ACCESS_KEY=<SecretKey of the sub-account>
+```
+
+Leave `AWS_PROFILE` out. Leave `S3_ENDPOINT` out to use Amazon S3.
+
+6. **Try it:** change your photo, send a photo in a message, download it, and delete it again.
+
+## 4. Before the first student
+
+- Old keys of OpenAI, DeepSeek and Midtrans are cancelled at those companies.
+- The site is registered with Komdigi as an electronic system operator (PSE).
+- Somebody with legal knowledge has read the Terms and the Privacy page.
+- `/health` answers `200`, an email code arrives, and the log shows the real address of a visitor, not the one of the load balancer.
+- The database is copied every day, and you have restored one copy to see that it works.
