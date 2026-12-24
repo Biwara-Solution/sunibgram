@@ -30,6 +30,11 @@ func FeedScores(db *gorm.DB) Job {
 	}}
 }
 
+// Views adds up who saw what since the last minute.
+func Views(threads threadrepoiface.IThreadRepository) Job {
+	return Job{Name: "count views", Period: Every(time.Minute), Run: threads.CountViews}
+}
+
 // ArchiveOldPosts archives posts by the age their authors chose in Settings.
 func ArchiveOldPosts(threads threadrepoiface.IThreadRepository) Job {
 	return Job{Name: "archive old posts", Period: Every(time.Hour), Run: func(ctx context.Context) error {

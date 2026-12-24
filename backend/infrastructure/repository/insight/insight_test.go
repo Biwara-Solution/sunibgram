@@ -42,6 +42,7 @@ func TestInsights(t *testing.T) {
 			seen = append(seen, threadmodel.SeenPost{ID: id, Seconds: 3, From: from})
 		}
 		must(threads.MarkSeen(ctx, viewer, seen))
+		must(threads.CountViews(ctx))
 	}
 	see(2, threadmodel.PlaceForYou, 1, 2)
 	see(2, threadmodel.PlaceProfile, 1) // The second time does not count.

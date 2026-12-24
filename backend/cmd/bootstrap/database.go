@@ -34,6 +34,7 @@ func NewCache(db *Database) *cache.Cache {
 func Jobs(db *Database, repos *Repositories, svcs *Services, ext *External) []scheduler.Job {
 	return []scheduler.Job{
 		scheduler.FeedScores(db.Write),
+		scheduler.Views(repos.Thread),
 		scheduler.ArchiveOldPosts(repos.Thread),
 		scheduler.EventReminders(svcs.Notification),
 		scheduler.SeenPosts(db.Write),

@@ -11,57 +11,58 @@ import (
 )
 
 // MarkSeen saves which posts were on screen and for how long. A repost counts as the post behind
-// it. The author's own look does not count.
+// it. The author's own look does not count. CountViews adds the first views to the counters later.
 func (r *threadCached) MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error {
 	posts, err := json.Marshal(seen)
 	if err != nil {
 		return err
 	}
 	return r.db.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// Everybody sees the same new posts, so their rows are free again as soon as possible: this
-		// does not wait for the disk. A crash can lose the views of the last moment.
+		// Does not wait for the disk. A crash can lose the views of the last moment.
 		if err := tx.Exec("SET LOCAL synchronous_commit = off").Error; err != nil {
 			return err
 		}
-		var firstTime []uint
-		if err := tx.Raw(`
-			WITH saved AS (
-				INSERT INTO post_seen (user_id, thread_id, seconds)
-				SELECT @v, p.thread_id, LEAST(600, sum(i.seconds))
-				FROM json_to_recordset(CAST(@posts AS json)) AS i(id bigint, seconds integer)
+		return tx.Exec(`
+			WITH looked AS (
+				SELECT p.thread_id, sum(i.seconds) AS seconds, min(i."from") AS place
+				FROM json_to_recordset(CAST(@posts AS json)) AS i(id bigint, seconds integer, "from" text)
 				JOIN threads t ON t.thread_id = i.id
 				JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
 				WHERE p.user_id <> @v
-				GROUP BY p.thread_id ORDER BY p.thread_id
+				GROUP BY p.thread_id
+			), saved AS (
+				INSERT INTO post_seen (user_id, thread_id, seconds)
+				SELECT @v, thread_id, LEAST(600, seconds) FROM looked ORDER BY thread_id
 				ON CONFLICT (user_id, thread_id) DO UPDATE SET
 					times = LEAST(post_seen.times + 1, 100),
 					seconds = LEAST(post_seen.seconds + excluded.seconds, 3600),
 					seen_at = now()
 				RETURNING thread_id, times
 			)
-			SELECT thread_id FROM saved WHERE times = 1`,
-			sql.Named("v", viewerID), sql.Named("posts", string(posts))).Scan(&firstTime).Error; err != nil {
-			return err
-		}
-		if len(firstTime) == 0 {
-			return nil
-		}
-		// Locked in one order, so two students who saw the same posts never wait for each other.
-		return tx.Exec(`
-			WITH counted AS (
-				UPDATE threads SET view_count = view_count + 1 WHERE thread_id IN (
-					SELECT thread_id FROM threads WHERE thread_id IN @first ORDER BY thread_id FOR NO KEY UPDATE)
-			)
-			INSERT INTO post_views (thread_id, day, place, author_id, views)
-			SELECT p.thread_id, CAST(now() AT TIME ZONE 'Asia/Jakarta' AS date), min(i."from"), p.user_id, 1
-			FROM json_to_recordset(CAST(@posts AS json)) AS i(id bigint, "from" text)
-			JOIN threads t ON t.thread_id = i.id
-			JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
-			WHERE p.thread_id IN @first
-			GROUP BY p.thread_id ORDER BY p.thread_id
-			ON CONFLICT (thread_id, day, place) DO UPDATE SET views = post_views.views + 1`,
-			sql.Named("posts", string(posts)), sql.Named("first", firstTime)).Error
+			INSERT INTO new_views (thread_id, day, place)
+			SELECT thread_id, CAST(now() AT TIME ZONE 'Asia/Jakarta' AS date), place
+			FROM saved JOIN looked USING (thread_id) WHERE times = 1`,
+			sql.Named("v", viewerID), sql.Named("posts", string(posts))).Error
 	})
+}
+
+// CountViews adds the new views to the counters of the posts and to the days in Insights.
+func (r *threadCached) CountViews(ctx context.Context) error {
+	return r.db.writeDB.WithContext(ctx).Exec(`
+		WITH taken AS (
+			DELETE FROM new_views RETURNING thread_id, day, place
+		), posts AS (
+			SELECT t.thread_id, t.user_id FROM threads t
+			WHERE t.thread_id IN (SELECT thread_id FROM taken) ORDER BY t.thread_id FOR NO KEY UPDATE
+		), counted AS (
+			UPDATE threads t SET view_count = t.view_count + n.views
+			FROM (SELECT thread_id, count(*) AS views FROM taken JOIN posts USING (thread_id) GROUP BY thread_id) n
+			WHERE t.thread_id = n.thread_id
+		)
+		INSERT INTO post_views (thread_id, day, place, author_id, views)
+		SELECT thread_id, day, place, user_id, count(*) FROM taken JOIN posts USING (thread_id)
+		GROUP BY thread_id, day, place, user_id
+		ON CONFLICT (thread_id, day, place) DO UPDATE SET views = post_views.views + excluded.views`).Error
 }
 
 // MarkVisit keeps what the person did in their row of post_seen. A row of someone who only opened

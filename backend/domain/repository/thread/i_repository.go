@@ -44,6 +44,8 @@ type IThreadRepository interface {
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
 	LastID(ctx context.Context) (uint, error)
 	MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error
+	// CountViews adds what MarkSeen saved to the counters. Only one may run at a time, as a job.
+	CountViews(ctx context.Context) error
 	// MarkVisit counts once per person that they opened the author's profile from a post, or followed
 	// the author from it.
 	MarkVisit(ctx context.Context, viewerID, threadID uint, followed bool) error

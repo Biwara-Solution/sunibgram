@@ -88,6 +88,8 @@ func TestForYouReasonsAndRecords(t *testing.T) {
 	}
 	wg.Wait()
 	must(t, repo.MarkSeen(ctx, me, []threadmodel.SeenPost{{ID: repost, Seconds: 4}, {ID: stranger, Seconds: 4}}))
+	must(t, repo.CountViews(ctx))
+	must(t, repo.CountViews(ctx)) // Nothing is counted twice.
 	if views(stranger) != 6 || views(followed) != 5 || views(repost) != 0 {
 		t.Errorf("views: stranger %d, followed %d, repost %d; want 6, 5, 0", views(stranger), views(followed), views(repost))
 	}
