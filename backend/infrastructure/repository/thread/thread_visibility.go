@@ -19,9 +19,15 @@ const authorVisibleSQL = `(T.user_id = @v OR (
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = T.user_id AND b.blocked_id = @v)
 		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)))`
 
+// notArchivedSQL also hides the replies: a conversation leaves and comes back as a whole. The author
+// reads an archived post only through ListFilter.Archived.
+const notArchivedSQL = `(T.archived_at IS NULL OR T.archived_at > now())
+	AND (T.root_id IS NULL OR NOT EXISTS (SELECT 1 FROM threads first WHERE first.thread_id = T.root_id AND first.archived_at <= now()))`
+
 // postVisibleSQL adds the community the post in alias T belongs to.
 const postVisibleSQL = `(
 	` + authorVisibleSQL + `
+	AND ` + notArchivedSQL + `
 	AND (T.community_id IS NULL
 		OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = T.community_id AND c.visibility = 'PUBLIC')
 		OR EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = T.community_id AND cm.user_id = @v)))`

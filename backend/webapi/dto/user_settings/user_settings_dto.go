@@ -5,6 +5,8 @@ type UserSettingsResponse struct {
 	IsPrivate   bool   `json:"is_private"`
 	UserTheme   string `json:"user_theme"`
 	LikeNotices bool   `json:"like_notices"`
+	// ArchiveAfterDays is 0 when old posts stay.
+	ArchiveAfterDays int `json:"archive_after_days"`
 }
 
 type UpdateUserSettingsRequest struct {

@@ -3244,6 +3244,30 @@ html:has(.message-field) [data-sonner-toaster] {
   gap: 10px;
   padding: 20px;
 }
+/* Archive */
+.archive-note {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 20px;
+}
+.archive-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.archive-row > div:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.archive-row p {
+  color: var(--ter);
+  font-size: 13.5px;
+}
 /* Settings */
 .settings-list h3 {
   padding: 20px 20px 4px;

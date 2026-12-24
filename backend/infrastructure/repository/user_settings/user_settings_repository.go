@@ -139,6 +139,11 @@ func (r *UserSettingsRepository) SetLikeNotices(ctx context.Context, userID uint
 		ON CONFLICT (user_id) DO UPDATE SET like_notices = EXCLUDED.like_notices`, userID, on).Error
 }
 
+func (r *UserSettingsRepository) SetArchiveAfter(ctx context.Context, userID uint, days int) error {
+	return r.writeDB.WithContext(ctx).Exec(`INSERT INTO user_settings (user_id, archive_after_days) VALUES (?, ?)
+		ON CONFLICT (user_id) DO UPDATE SET archive_after_days = EXCLUDED.archive_after_days`, userID, days).Error
+}
+
 func (r *UserSettingsRepository) invalidatePrivacy(ctx context.Context, userID uint) {
 	if r.cache == nil {
 		return

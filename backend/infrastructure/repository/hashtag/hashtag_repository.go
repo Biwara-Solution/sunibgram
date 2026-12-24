@@ -87,6 +87,7 @@ const topicsSQL = `WITH posts AS (
 	WHERE t.created_at > now() - make_interval(days => @days)
 		AND (t.community_id IS NULL OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = t.community_id AND c.visibility = 'PUBLIC'))
 		AND NOT EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = t.user_id AND s.is_private)
+		AND NOT EXISTS (SELECT 1 FROM threads first WHERE first.thread_id = COALESCE(t.root_id, t.thread_id) AND first.archived_at <= now())
 ), topics AS (
 	SELECT hashtag_id, count(*) AS posts FROM posts GROUP BY hashtag_id
 	HAVING count(DISTINCT user_id) > 1 ORDER BY posts DESC, hashtag_id LIMIT @max

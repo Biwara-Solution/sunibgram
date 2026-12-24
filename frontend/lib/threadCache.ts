@@ -46,13 +46,21 @@ function walk(value: unknown, change: Change): unknown {
   return next ?? value;
 }
 
-function changePosts(queryClient: QueryClient, change: Change, filters?: QueryFilters) {
+/** The answer puts every changed list back, except a list that changed again since. */
+function changePosts(queryClient: QueryClient, change: Change, filters?: QueryFilters): () => void {
+  const undo: (() => void)[] = [];
   for (const query of queryClient.getQueryCache().findAll(filters)) {
     const next = walk(query.state.data, change);
     if (next === query.state.data || next === REMOVED) continue;
+    const { data: before, dataUpdatedAt: updatedAt } = query.state;
     // Keep the old time: the rest of the list did not get newer.
-    queryClient.setQueryData(query.queryKey, next, { updatedAt: query.state.dataUpdatedAt });
+    const after = queryClient.setQueryData(query.queryKey, next, { updatedAt });
+    undo.push(() => {
+      if (query.state.data === after) queryClient.setQueryData(query.queryKey, before, { updatedAt });
+      else void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+    });
   }
+  return () => undo.forEach((putBack) => putBack());
 }
 
 export function patchPost(queryClient: QueryClient, id: number, change: (post: ThreadItem) => ThreadItem) {
@@ -70,9 +78,9 @@ export function addToCount(queryClient: QueryClient, id: number, count: keyof Fe
   }));
 }
 
-/** Takes a post and its reposts out of every list. */
-export function removePost(queryClient: QueryClient, id: number) {
-  changePosts(queryClient, (post) => (postIdOf(post) === id ? null : post));
+/** Takes a post and its reposts out of every list. The answer puts them back. */
+export function removePost(queryClient: QueryClient, id: number): () => void {
+  return changePosts(queryClient, (post) => (postIdOf(post) === id ? null : post));
 }
 
 /** Out of the lists of the community. Everywhere else the post stays, without the community. */

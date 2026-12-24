@@ -41,6 +41,10 @@ func (s *ThreadService) List(ctx context.Context, viewerID uint, filter threadmo
 	return s.threadRepo.List(ctx, viewerID, filter, cursor, helper.NormalizeLimit(limit, 20))
 }
 
+func (s *ThreadService) Archived(ctx context.Context, userID uint, query, cursor string, limit int) (*threadmodel.Page, error) {
+	return s.threadRepo.List(ctx, userID, threadmodel.ListFilter{Archived: true, Query: query}, cursor, helper.NormalizeLimit(limit, 20))
+}
+
 func (s *ThreadService) ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error) {
 	return s.threadRepo.ForYou(ctx, viewerID, cursor, helper.NormalizeLimit(limit, 20))
 }

@@ -122,6 +122,7 @@ thread_received AS (
         GROUP BY parent_id
     ) cm ON cm.thread_id = t.thread_id
     WHERE t.type = 'POST'
+      AND (t.archived_at IS NULL OR t.archived_at > now())
       AND (t.community_id IS NULL OR c.visibility = 'PUBLIC')
       AND COALESCE(us.is_private, false) = false
       AND (l.cnt IS NOT NULL OR b.cnt IS NOT NULL OR rp.cnt IS NOT NULL OR cm.cnt IS NOT NULL)

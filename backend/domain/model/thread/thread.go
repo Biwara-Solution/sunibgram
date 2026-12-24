@@ -23,6 +23,12 @@ const (
 	ReplyPermissionMutual    ReplyPermission = "MUTUAL"
 )
 
+// Why a post is in the archive. See migration 0020.
+const (
+	ArchivedByAuthor = "author"
+	ArchiveNever     = "never"
+)
+
 func IsValidReplyPermission(v string) bool {
 	switch ReplyPermission(v) {
 	case ReplyPermissionEveryone, ReplyPermissionFollowing, ReplyPermissionMutual:
@@ -50,6 +56,8 @@ type Thread struct {
 	CommentCount     int     `gorm:"not null;default:0"`
 	ShareCount       int     `gorm:"not null;default:0"`
 	FeedScore        float64 `gorm:"column:feed_score;default:0"`
+	ArchivedAt       *time.Time
+	ArchiveRule      *string
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	ThreadEvents     []ThreadEvent `gorm:"foreignKey:ThreadID;references:ThreadID"`
@@ -60,6 +68,10 @@ type Thread struct {
 // IsQuote says that the post shows another one under its own words. That one can be gone.
 func (t *Thread) IsQuote() bool {
 	return t.Type != ThreadTypeRepost && t.OriginalThreadID != nil
+}
+
+func (t *Thread) IsArchived() bool {
+	return t.ArchivedAt != nil && !t.ArchivedAt.After(time.Now())
 }
 
 // Shown is the post itself, or the one a repost shows.

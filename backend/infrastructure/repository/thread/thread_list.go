@@ -113,7 +113,10 @@ func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.Li
 		q = q.Where("("+at+".created_at, "+at+".thread_id) < (?, ?)", after, id)
 	}
 	var rows []listRow
-	q = onlyVisible(q, viewerID).
+	if !f.Archived {
+		q = onlyVisible(q, viewerID)
+	}
+	q = q.
 		Select("threads.thread_id, threads.parent_id, threads.original_thread_id, " + at + ".created_at AS at").
 		Order(at + ".created_at DESC, " + at + ".thread_id DESC").
 		Limit(limit + 1)
@@ -165,6 +168,9 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	}
 	if f.AuthorID != 0 {
 		q = q.Where("threads.user_id = ?", f.AuthorID)
+	}
+	if f.Archived {
+		q = q.Where("threads.user_id = ? AND threads.type = 'POST' AND threads.archived_at <= now()", viewerID)
 	}
 	if f.Author != "" {
 		q = q.Where("threads.user_id IN (SELECT user_id FROM users WHERE user_name ILIKE ?)", infrarepoShared.EscapeLike(f.Author))

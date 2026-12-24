@@ -8,6 +8,8 @@ export interface UserSettings {
   user_theme: UserTheme;
   /** Likes show in Activity. */
   like_notices: boolean;
+  /** The age at which posts go to the archive by themselves. 0 is off. */
+  archive_after_days: number;
 }
 
 export interface MessageResponse {

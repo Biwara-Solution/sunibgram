@@ -198,6 +198,8 @@ export interface FeedItemResponse {
   cannot_reply?: boolean;
   /** Only in the app: the reader hid the post, or muted or blocked its author. */
   folded?: 'hide' | 'mute' | 'block';
+  /** Only in the archive: who put the post there. "day" is a post that was up for 24 hours. */
+  archive_rule?: 'author' | 'age' | 'day';
   pinned_by_admin?: boolean;
   /** Only on the first post of an event. */
   pinned_by_event_admin?: boolean;
@@ -453,6 +455,25 @@ export function unrepostThread(id: number | string, token: string): Promise<Thre
 
 export function pinThread(id: number, on: boolean, token: string): Promise<ThreadMessageResponse> {
   return on ? api.post(`/api/threads/${id}/pin`, undefined, token) : api.delete(`/api/threads/${id}/unpin`, token);
+}
+
+export function archiveThread(id: number, on: boolean, token: string): Promise<void> {
+  const path = `/api/threads/${id}/archive`;
+  return on ? api.post(path, undefined, token) : api.delete(path, token);
+}
+
+export function getArchive(q: string, params: CursorParams, token: string): Promise<ThreadListResponse> {
+  return api.get(`/api/threads/archive${cursorQuery(params, { q })}`, token);
+}
+
+/** How many posts would leave now if posts older than this were archived. */
+export function countOldPosts(days: number, token: string): Promise<{ count: number }> {
+  return api.get(`/api/threads/archive/old?days=${days}`, token);
+}
+
+/** Archives posts by themselves from this age, beginning now. 0 turns it off. */
+export function setArchiveAfter(days: number, token: string): Promise<void> {
+  return api.put('/api/threads/archive/after', { days }, token);
 }
 
 export function getLikes(params: CursorParams = {}, token: string): Promise<ThreadListResponse> {

@@ -26,6 +26,7 @@ type ListFilter struct {
 	MyCommunities bool
 	LikedByViewer bool
 	SavedByViewer bool
+	Archived      bool // the viewer's own archive, which no other list shows
 	CollectionID  uint
 	HasMedia      bool
 	Wanted        bool // without posts marked Not interested or seen three times

@@ -14,6 +14,7 @@ import (
 	communitymodel "github.com/sunibgram/domain/model/community"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 )
 
 func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
@@ -98,6 +99,11 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 				}
 			}
 			communityID = parent.CommunityID
+		}
+		if visible, err := s.threadRepo.CanSee(userID, parent.ThreadID); err != nil {
+			return nil, err
+		} else if !visible {
+			return nil, errors.New("parent thread not found")
 		}
 	}
 
@@ -213,14 +219,60 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 }
 
 func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
+	if _, err := s.findOwn(id, userID); err != nil {
+		return err
+	}
+	return s.threadRepo.Delete(id)
+}
+
+func (s *ThreadService) findOwn(id, userID uint) (*threadmodel.Thread, error) {
 	thread, err := s.threadRepo.FindByID(id)
 	if err != nil {
-		return errors.New("thread not found")
+		return nil, errors.New("thread not found")
 	}
 	if thread.UserID != userID {
-		return errors.New("forbidden")
+		return nil, errors.New("forbidden")
 	}
-	return s.threadRepo.Delete(thread.ThreadID)
+	return thread, nil
+}
+
+func (s *ThreadService) Archive(id, userID uint) error {
+	thread, err := s.findOwn(id, userID)
+	if err != nil {
+		return err
+	}
+	if thread.Type != threadmodel.ThreadTypePost {
+		return errors.New("only your own posts can be archived")
+	}
+	if thread.IsArchived() {
+		return nil
+	}
+	return s.threadRepo.Archive(id)
+}
+
+func (s *ThreadService) Restore(id, userID uint) error {
+	thread, err := s.findOwn(id, userID)
+	if err != nil || !thread.IsArchived() {
+		return err
+	}
+	return s.threadRepo.Restore(id)
+}
+
+func (s *ThreadService) CountOld(ctx context.Context, userID uint, days int) (int64, error) {
+	if err := usersettingsmodel.ValidateArchiveAfter(days); err != nil {
+		return 0, err
+	}
+	return s.threadRepo.CountOld(ctx, userID, days)
+}
+
+func (s *ThreadService) ArchiveAfter(ctx context.Context, userID uint, days int) error {
+	if err := usersettingsmodel.ValidateArchiveAfter(days); err != nil {
+		return err
+	}
+	if err := s.settingsRepo.SetArchiveAfter(ctx, userID, days); err != nil || days == 0 {
+		return err
+	}
+	return s.threadRepo.ArchiveOld(ctx, userID)
 }
 
 // RemoveFromCommunity takes a post out of the community and leaves it on the profile of its author.

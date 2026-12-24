@@ -36,6 +36,8 @@ func (c *UserSettingsController) GetUserSettingByUserID(ctx *fiber.Ctx) error {
 		IsPrivate:   setting.IsPrivate,
 		UserTheme:   string(setting.UserTheme),
 		LikeNotices: setting.LikeNotices,
+
+		ArchiveAfterDays: setting.ArchiveAfterDays,
 	})
 }
 func (c *UserSettingsController) UpdateUserSetting(ctx *fiber.Ctx) error {

@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Ban, Eye, EyeOff, Flag, Link2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
+import { Archive, Ban, Eye, EyeOff, Flag, Link2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { isDeletedWithCommunity, usePinCommunityPost, useRemoveCommunityPost } from '@/hooks/useCommunityMutations';
 import { usePinEventPost } from '@/hooks/useEvents';
 import type { FoldKind } from '@/hooks/usePostModeration';
 import { useCopyLink } from '@/hooks/useShareThread';
-import { useDeletePost, usePinPost } from '@/hooks/useThreadManagement';
+import { useArchivePost, useDeletePost, usePinPost } from '@/hooks/useThreadManagement';
 import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
@@ -58,6 +58,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
   const isAdmin = !!communityAdmin && !!post.community;
   const isLost = isDeletedWithCommunity(post, kind);
   const pin = usePinPost(post);
+  const archive = useArchivePost(post);
   const pinInCommunity = usePinCommunityPost(post);
   const pinInEvent = usePinEventPost(post);
   const takeOut = useRemoveCommunityPost(post, kind);
@@ -95,6 +96,11 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
         {mine && !post.parent_id && (
           <MenuItem icon={post.is_pin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pin.mutate()}>
             {post.is_pin ? 'Unpin from profile' : 'Pin to profile'}
+          </MenuItem>
+        )}
+        {mine && !post.parent_id && (
+          <MenuItem icon={<Archive size={19} />} onSelect={() => archive.mutate(undefined, { onSuccess: onDeleted })}>
+            Archive
           </MenuItem>
         )}
         {mine && !post.parent_id && !post.community && (

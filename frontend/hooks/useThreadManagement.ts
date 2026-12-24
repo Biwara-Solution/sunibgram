@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { errorText } from '@/lib/errorText';
 import {
+  archiveThread,
   deleteThread,
   getThreadFeed,
   pinThread,
@@ -46,6 +47,49 @@ export function useDeletePost(post: ThreadItem) {
     onSuccess: () => {
       if (post.parent_id) addToCount(queryClient, post.parent_id, 'comments', -1);
       removePost(queryClient, id);
+    },
+  });
+}
+
+/** Takes the reader's own post out of every list, for everyone, until they restore it. */
+export function useArchivePost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const id = postIdOf(post);
+
+  return useMutation({
+    mutationFn: () => archiveThread(id, true, token!),
+    onSuccess: () => {
+      const putBack = removePost(queryClient, id);
+      const reload = () => void queryClient.invalidateQueries({ queryKey: ['archive'] });
+      reload();
+      // The card is gone by then, so this does not use its hooks.
+      const undo = () =>
+        archiveThread(id, false, token!).then(
+          () => {
+            putBack();
+            reload();
+          },
+          () => toast.error("Couldn't restore", { action: { label: 'Try again', onClick: undo } }),
+        );
+      toast('Post archived', { action: { label: 'Undo', onClick: undo } });
+    },
+    onError: (error) => toast.error(errorText(error, "Couldn't archive the post")),
+  });
+}
+
+export function useRestorePost(post: ThreadItem) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => archiveThread(post.id, false, token!),
+    onSuccess: () => {
+      removePost(queryClient, post.id);
+      // It is back at its old place, which can be on any page of these lists.
+      for (const queryKey of [['threads', 'me'], ['user-media'], ['community'], ['bookmarks'], ['collections'], ['likes']]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
   });
 }

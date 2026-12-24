@@ -23,10 +23,20 @@ type UserSettings struct {
 	UserTheme UserTheme      `gorm:"type:varchar(20);not null;default:'system'"`
 	// LikeNotices is off when likes must not show in Activity.
 	LikeNotices bool `gorm:"not null;default:true"`
+	// ArchiveAfterDays is the age at which posts go to the archive by themselves. 0 is off.
+	ArchiveAfterDays int `gorm:"not null;default:0"`
 }
 
 func (UserSettings) TableName() string {
 	return "user_settings"
+}
+
+func ValidateArchiveAfter(days int) error {
+	switch days {
+	case 0, 30, 90, 365:
+		return nil
+	}
+	return errors.New("days must be one of: 0, 30, 90, 365")
 }
 
 // ParseUserTheme normalizes raw input (lowercase, trimmed) to a UserTheme.

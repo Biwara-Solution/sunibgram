@@ -148,13 +148,19 @@ type FeedItemResponse struct {
 	IsPinned           bool                                 `json:"is_pin,omitempty"`
 	IsFollowing        bool                                 `json:"is_following"`
 	CannotReply        bool                                 `json:"cannot_reply,omitempty"`
-	PinnedByAdmin      *bool                                `json:"pinned_by_admin,omitempty"`
-	PinnedByEventAdmin *bool                                `json:"pinned_by_event_admin,omitempty"`
+	// ArchiveRule is only set in the archive: author, age or day (a 24-hour post).
+	ArchiveRule        *string `json:"archive_rule,omitempty"`
+	PinnedByAdmin      *bool   `json:"pinned_by_admin,omitempty"`
+	PinnedByEventAdmin *bool   `json:"pinned_by_event_admin,omitempty"`
 }
 
 // SeenRequest lists posts that were on screen and for how long.
 type SeenRequest struct {
 	Posts []threadmodel.SeenPost `json:"posts"`
+}
+
+type ArchiveAfterRequest struct {
+	Days int `json:"days"`
 }
 
 // FeedMeta describes one page of a list with page numbers.

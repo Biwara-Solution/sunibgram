@@ -13,5 +13,6 @@ type IUserSettingsRepository interface {
 	UpdateUserSetting(ctx context.Context, setting *usersettingsmodel.UserSettings) error
 	UpdateUserTheme(ctx context.Context, setting *usersettingsmodel.UserSettings) error
 	SetLikeNotices(ctx context.Context, userID uint, on bool) error
+	SetArchiveAfter(ctx context.Context, userID uint, days int) error
 	Create(ctx context.Context, setting *usersettingsmodel.UserSettings) error
 }

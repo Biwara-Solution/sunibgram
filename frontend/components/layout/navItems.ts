@@ -25,6 +25,7 @@ export const FEEDS = [
   { href: '/faculty', label: 'My faculty' },
   { href: SAVED.href, label: SAVED.label },
   { href: LIKED.href, label: LIKED.label },
+  { href: '/settings/archive', label: 'Archive' },
 ];
 
 /** `/profile` is the reader's own page, so someone else's profile does not mark it. */

@@ -64,7 +64,7 @@ var historySQL = func() string {
 var forYouPoolSQL = func() string {
 	// Who may see a post is checked once, after gathering. Seven copies of those rules cost the
 	// database more time to plan than to run.
-	always := ` AND threads.created_at > @since AND ` + wantedSQL
+	always := ` AND threads.created_at > @since AND (threads.archived_at IS NULL OR threads.archived_at > now()) AND ` + wantedSQL
 	source := func(popular bool, from, where, order string, limit int) string {
 		return fmt.Sprintf(`(SELECT threads.thread_id, %t AS popular FROM %s WHERE %s%s ORDER BY %s LIMIT %d)`, popular, from, where, always, order, limit)
 	}

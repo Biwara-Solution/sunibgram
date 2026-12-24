@@ -68,7 +68,7 @@ function OpenPost({ id }: { id: number }) {
 
   if (isGone) {
     return (
-      <Empty title="This post is gone" text="It was deleted, or the link is wrong.">
+      <Empty title="This post is gone" text="It was deleted or hidden by its author, or the link is wrong.">
         <Link href="/" className="button is-solid">
           Back to Home
         </Link>

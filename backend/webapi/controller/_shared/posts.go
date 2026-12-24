@@ -69,6 +69,11 @@ func (p Posts) SendNew(ctx *fiber.Ctx, viewerID, threadID uint) error {
 
 func (p Posts) Page(page *threadmodel.Page, viewerID uint) threaddto.PaginatedFeedResponse {
 	data := p.Items(page.Threads, page.Parents, viewerID)
+	for i := range page.Threads {
+		if page.Threads[i].IsArchived() {
+			data[i].ArchiveRule = page.Threads[i].ArchiveRule
+		}
+	}
 	for i := range page.ActionAt {
 		at := dtoutils.Wrap(page.ActionAt[i])
 		data[i].ActionAt = &at

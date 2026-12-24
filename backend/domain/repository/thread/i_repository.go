@@ -14,6 +14,12 @@ type IThreadRepository interface {
 	// LeaveCommunity takes a post, its replies and its reposts out of their community.
 	LeaveCommunity(id uint) error
 	IncrementShareCount(threadID uint) error
+	Archive(threadID uint) error
+	Restore(threadID uint) error
+	// CountOld counts the posts that ArchiveOld would archive after this number of days.
+	CountOld(ctx context.Context, userID uint, days int) (int64, error)
+	// ArchiveOld archives posts by the age their author chose. A user of 0 means everyone.
+	ArchiveOld(ctx context.Context, userID uint) error
 
 	// These two do not check who may see the post.
 	FindByID(id uint) (*threadmodel.Thread, error)

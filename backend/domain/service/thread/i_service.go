@@ -14,6 +14,12 @@ type IThreadService interface {
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)
 	Delete(ctx context.Context, id, userID uint) error
+	Archive(id, userID uint) error
+	Restore(id, userID uint) error
+	Archived(ctx context.Context, userID uint, query, cursor string, limit int) (*threadmodel.Page, error)
+	CountOld(ctx context.Context, userID uint, days int) (int64, error)
+	// ArchiveAfter archives the user's posts by themselves from this age, beginning now. 0 turns it off.
+	ArchiveAfter(ctx context.Context, userID uint, days int) error
 	RemoveFromCommunity(ctx context.Context, communityID, adminID, threadID uint) error
 	Repost(ctx context.Context, userID, threadID uint) error
 	Unrepost(ctx context.Context, userID, threadID uint) error

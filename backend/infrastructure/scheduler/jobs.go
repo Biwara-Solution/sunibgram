@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 )
@@ -17,6 +18,13 @@ func FeedScores(db *gorm.DB) Job {
 	return Job{Name: "feed scores", Period: Every(time.Minute), Run: func(ctx context.Context) error {
 		return db.WithContext(ctx).Exec(`UPDATE threads SET feed_score = ` + score + `
 			WHERE created_at > now() - interval '7 days' AND feed_score IS DISTINCT FROM ` + score).Error
+	}}
+}
+
+// ArchiveOldPosts archives posts by the age their authors chose in Settings.
+func ArchiveOldPosts(threads threadrepoiface.IThreadRepository) Job {
+	return Job{Name: "archive old posts", Period: Every(time.Hour), Run: func(ctx context.Context) error {
+		return threads.ArchiveOld(ctx, 0)
 	}}
 }
 

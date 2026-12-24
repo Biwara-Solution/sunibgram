@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { TwoPane } from '@/components/layout/Page';
 import { LogoutAsk } from '@/components/settings/LogoutAsk';
-import { Ban, ChevronRight, Eye, Lock, Moon, Shield, SquarePen, User } from '@/components/ui/icons';
+import { Archive, Ban, ChevronRight, Eye, Lock, Moon, Shield, SquarePen, User } from '@/components/ui/icons';
 
 const GROUPS = [
   {
@@ -13,6 +13,7 @@ const GROUPS = [
     links: [
       { href: '/settings/account', label: 'Account', icon: User },
       { href: '/settings/password', label: 'Password', icon: Lock },
+      { href: '/settings/archive', label: 'Archive', icon: Archive },
     ],
   },
   {
