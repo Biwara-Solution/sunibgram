@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: sunibgram_postgres
+    restart: unless-stopped
     # Memory for data that is read often. On a server give it a quarter of the memory.
     command: postgres -c shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
     environment:
@@ -21,6 +22,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: sunibgram_redis
+    restart: unless-stopped
     # When full, what ends soonest goes first: pages kept for minutes, long before a sign-in.
     command: redis-server --maxmemory 512mb --maxmemory-policy volatile-ttl
     ports:
@@ -38,6 +40,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: sunibgram_app
+    restart: unless-stopped
     env_file:
       - ./backend/.env.docker
     ports:
