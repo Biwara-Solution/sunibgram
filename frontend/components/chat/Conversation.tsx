@@ -226,13 +226,13 @@ function Talk({ roomId, room }: { roomId: number; room?: ChatRoom }) {
   const stopWorking = useCallback(() => setWorking(undefined), []);
 
   /** Everyone has one reaction for a message. The same one again takes it back. */
-  const react = (message: ChatMessage, emoji: string) => {
+  const react = useCallback((message: ChatMessage, emoji: string) => {
     const chatId = message.chat_id;
     const old = message.reactions?.find((r) => r.user_ids.includes(myId))?.emoji;
     if (old === emoji) removeReaction({ chatId, emoji });
     else if (old) swapReaction({ chatId, oldEmoji: old, newEmoji: emoji });
     else addReaction({ chatId, emoji });
-  };
+  }, [myId, removeReaction, swapReaction, addReaction]);
 
   const sendDraft = ({ text, files = [], gif }: { text?: string; files?: Attachment[]; gif?: string }) => {
     const quoted = working?.on === 'reply' ? working.message : undefined;

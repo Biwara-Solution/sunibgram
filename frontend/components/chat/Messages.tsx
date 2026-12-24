@@ -27,13 +27,6 @@ interface MessagesProps {
   onDiscard: (message: OutgoingMessage) => void;
 }
 
-function whoReacted(ids: number[], myId: number, names: Map<number, string>): string {
-  const others = ids.filter((id) => id !== myId).map((id) => names.get(id) ?? 'Someone who left');
-  const [first, ...rest] = ids.includes(myId) ? ['You', ...others] : others;
-  if (rest.length === 0) return first;
-  return rest.length === 1 ? `${first} and ${rest[0]}` : `${first} and ${rest.length} others`;
-}
-
 /** "Read 14:30" for two people. In a group it only says when everyone has read it. */
 function readText(message: ChatMessage, isGroup: boolean, readUpTo: number, readAt?: string): string {
   if (message.chat_id > readUpTo) return 'Sent';
@@ -96,9 +89,14 @@ export function Messages({
   const all: (ChatMessage | OutgoingMessage)[] = [...outgoing, ...saved].reverse();
   const myNewest = outgoing.length > 0 ? undefined : saved.find((m) => m.sender.id === myId && !m.deleted_at)?.chat_id;
 
-  const under = (m: ChatMessage | OutgoingMessage): ReactNode => {
-    if ('files' in m) {
-      return m.problem ? (
+  // Text, so a message that did not change does not draw again.
+  const statusOf = (m: ChatMessage) => {
+    if (m.deleted_at) return undefined;
+    const read = m.chat_id === myNewest && readText(m, isGroup, readUpTo, readAt);
+    return (m.is_edited ? (read ? `Edited, ${read.toLowerCase()}` : 'Edited') : read) || undefined;
+  };
+  const sending = (m: OutgoingMessage): ReactNode =>
+      m.problem ? (
         <p role="alert" className="message-status">
           <b>{m.problem}</b>
           <button type="button" onClick={() => onSendAgain(m)}>
@@ -111,36 +109,6 @@ export function Messages({
       ) : (
         <p className="message-status">Sending</p>
       );
-    }
-    if (m.deleted_at) return null;
-    const read = m.chat_id === myNewest && readText(m, isGroup, readUpTo, readAt);
-    const status = m.is_edited ? (read ? `Edited, ${read.toLowerCase()}` : 'Edited') : read;
-    return (
-      <>
-        {!!m.reactions?.length && (
-          <p className="message-reactions">
-            {m.reactions.map(({ emoji, user_ids }) => {
-              const on = user_ids.includes(myId);
-              const who = whoReacted(user_ids, myId, names);
-              return (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={closed}
-                  title={on ? 'Take your reaction back' : 'React the same'}
-                  onClick={() => onReact(m, emoji)}
-                >
-                  {emoji} {who}
-                </button>
-              );
-            })}
-          </p>
-        )}
-        {status && <p className="message-status">{status}</p>}
-      </>
-    );
-  };
 
   return (
     // Turned around, the box starts at the newest message and stays put when older ones load above.
@@ -176,9 +144,13 @@ export function Messages({
                 named={isGroup && !mine && first}
                 canJump={!!m.reply_to && loaded.has(m.reply_to.chat_id)}
                 closed={closed}
+                myId={myId}
+                names={names}
+                status={'files' in m ? undefined : statusOf(m)}
                 onAction={onAction}
+                onReact={onReact}
               >
-                {under(m)}
+                {'files' in m ? sending(m) : null}
               </Message>
             </Fragment>
           );

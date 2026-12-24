@@ -53,6 +53,13 @@ function Photos({ urls, sender }: { urls: string[]; sender: string }) {
   );
 }
 
+function whoReacted(ids: number[], myId: number, names: Map<number, string>): string {
+  const others = ids.filter((id) => id !== myId).map((id) => names.get(id) ?? 'Someone who left');
+  const [first, ...rest] = ids.includes(myId) ? ['You', ...others] : others;
+  if (rest.length === 0) return first;
+  return rest.length === 1 ? `${first} and ${rest[0]}` : `${first} and ${rest.length} others`;
+}
+
 interface MessageProps {
   message: ChatMessage;
   mine: boolean;
@@ -64,14 +71,19 @@ interface MessageProps {
   canJump: boolean;
   /** Nobody can write here, for example after a block. */
   closed: boolean;
-  /** Reactions and whether it was read. */
+  myId: number;
+  names: Map<number, string>;
+  /** Whether it was edited and read. */
+  status?: string;
+  /** Under a message that is on its way. */
   children?: ReactNode;
   onAction: (action: MessageAction, message: ChatMessage) => void;
+  onReact: (message: ChatMessage, emoji: string) => void;
 }
 
 /** One message with its menu. On a phone the menu opens when the message is held. */
 export const Message = memo(function Message({
-  message, mine, first, named, canJump, closed, children, onAction,
+  message, mine, first, named, canJump, closed, myId, names, status, children, onAction, onReact,
 }: MessageProps) {
   const row = useRef<HTMLDivElement>(null);
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -193,6 +205,27 @@ export const Message = memo(function Message({
           </Menu>
         )}
       </div>
+      {!deleted && !!message.reactions?.length && (
+        <p className="message-reactions">
+          {message.reactions.map(({ emoji, user_ids }) => {
+            const on = user_ids.includes(myId);
+            const who = whoReacted(user_ids, myId, names);
+            return (
+              <button
+                key={emoji}
+                type="button"
+                aria-pressed={on}
+                disabled={closed}
+                title={on ? 'Take your reaction back' : 'React the same'}
+                onClick={() => onReact(message, emoji)}
+              >
+                {emoji} {who}
+              </button>
+            );
+          })}
+        </p>
+      )}
+      {status && <p className="message-status">{status}</p>}
       {children}
     </div>
   );
