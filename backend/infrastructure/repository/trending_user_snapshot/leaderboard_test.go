@@ -6,7 +6,6 @@ import (
 	"time"
 
 	trendingusersnapshotmodel "github.com/sunibgram/domain/model/trending_user_snapshot"
-	trendingthreadrepo "github.com/sunibgram/infrastructure/repository/trending_thread"
 	trendinguserrepo "github.com/sunibgram/infrastructure/repository/trending_user"
 	trendingusersnapshotrepo "github.com/sunibgram/infrastructure/repository/trending_user_snapshot"
 	"github.com/sunibgram/infrastructure/testdb"
@@ -36,9 +35,6 @@ func TestLeaderboard(t *testing.T) {
 	page, err := trendinguserrepo.NewTrendingUserRepository(db, c).GetWeeklyTrending(ctx, 1, 1, 5)
 	if err != nil || page.Total != 2 || len(page.Users) != 2 {
 		t.Errorf("weekly page: %+v %v", page, err)
-	}
-	if _, err := trendingthreadrepo.NewTrendingThreadRepository(db, c).GetTopWeekly(ctx, 1, 5); err != nil {
-		t.Error(err)
 	}
 
 	rows := make([]trendingusersnapshotmodel.TrendingUserSnapshot, people)

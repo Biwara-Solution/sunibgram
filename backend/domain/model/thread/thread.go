@@ -66,7 +66,6 @@ type Thread struct {
 	UpdatedAt        time.Time
 	ThreadEvents     []ThreadEvent `gorm:"foreignKey:ThreadID;references:ThreadID"`
 	EventID          *string       `gorm:"-"`
-	EventIDUpdated   bool          `gorm:"-"`
 }
 
 // IsQuote says that the post shows another one under its own words. That one can be gone.

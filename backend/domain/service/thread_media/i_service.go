@@ -14,6 +14,5 @@ type IThreadMediaService interface {
 	GetByThreadID(threadID uint) ([]threadmediamodel.ThreadMedia, error)
 	GetByThreadIDs(threadIDs []uint) ([]threadmediamodel.ThreadMedia, error)
 	UpdateGranular(ctx context.Context, threadID, userID uint, keepIDs []uint, files []*multipart.FileHeader) error
-	Delete(ctx context.Context, threadID, userID uint, mediaIDs []uint) error
 	GetURL(objectName string) string
 }

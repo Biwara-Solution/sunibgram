@@ -17,7 +17,6 @@ import (
 	communityrequestctrl "github.com/sunibgram/webapi/controller/community_request"
 	communityrulectrl "github.com/sunibgram/webapi/controller/community_rule"
 	communitythreadpinctrl "github.com/sunibgram/webapi/controller/community_thread_pin"
-	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
@@ -42,7 +41,6 @@ import (
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
-	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
 	userctrl "github.com/sunibgram/webapi/controller/user"
 	userblockctrl "github.com/sunibgram/webapi/controller/user_block"
@@ -58,7 +56,6 @@ import (
 	chatroute "github.com/sunibgram/webapi/router/chat"
 	communityroute "github.com/sunibgram/webapi/router/community"
 	communityeventroute "github.com/sunibgram/webapi/router/community_event"
-	emailroute "github.com/sunibgram/webapi/router/email"
 	eventroute "github.com/sunibgram/webapi/router/event"
 	exploreroute "github.com/sunibgram/webapi/router/explore"
 	facultyroute "github.com/sunibgram/webapi/router/faculty"
@@ -73,7 +70,6 @@ import (
 	threadroute "github.com/sunibgram/webapi/router/thread"
 	threadpollroute "github.com/sunibgram/webapi/router/thread_poll"
 	trendreportroute "github.com/sunibgram/webapi/router/trend_report"
-	trendingthreadroute "github.com/sunibgram/webapi/router/trending_thread"
 	trendinguserroute "github.com/sunibgram/webapi/router/trending_user"
 	userroute "github.com/sunibgram/webapi/router/user"
 	userprofileroute "github.com/sunibgram/webapi/router/user_profile"
@@ -101,7 +97,6 @@ func Register(
 	insightCtrl *insightctrl.InsightController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	emailCtrl *emailctrl.EmailController,
 	verificationCtrl *verificationctrl.VerificationController,
 	followCtrl *followctrl.FollowController,
 	userBlockCtrl *userblockctrl.UserBlockController,
@@ -128,7 +123,6 @@ func Register(
 	notificationCtrl *notificationctrl.NotificationController,
 	threadPollCtrl *threadpollctrl.ThreadPollController,
 	trendingUserCtrl *trendinguserctrl.TrendingUserController,
-	trendingThreadCtrl *trendingthreadctrl.TrendingThreadController,
 	trendReportCtrl *trendreportctrl.TrendReportController,
 	schemaCtrl *schemactrl.SchemaController,
 	overviewCtrl *overviewctrl.OverviewController,
@@ -149,9 +143,8 @@ func Register(
 	ownfeedroute.RegisterOwnFeedRoutes(api, ownFeedCtrl, auth)
 	insightroute.RegisterInsightRoutes(api, insightCtrl, auth)
 	eventroute.RegisterEventRoutes(api, eventCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
-	emailroute.RegisterEmailRoutes(api, emailCtrl, auth)
 	userroute.RegisterUserRoutes(api, followCtrl, exploreCtrl, userBlockCtrl, muteCtrl, userCtrl, auth)
-	adminroute.RegisterAdminRoutes(api, roleCtrl, userCtrl, cacheCtrl, schemaCtrl, overviewCtrl, categoryCtrl, facultyCtrl)
+	adminroute.RegisterAdminRoutes(api, authCtrl, roleCtrl, userCtrl, cacheCtrl, schemaCtrl, overviewCtrl, categoryCtrl, facultyCtrl)
 	communityroute.RegisterCommunityRoutes(api, communityCtrl, communityMemberCtrl, communityRequestCtrl, communityThreadCtrl, communityRuleCtrl, communityThreadPinCtrl, communityPinCtrl, auth, once)
 	communityeventroute.RegisterCommunityEventRoutes(api, communityEventCtrl, auth)
 	categoryroute.RegisterCategoryRoutes(api, categoryCtrl)
@@ -165,6 +158,5 @@ func Register(
 	notificationroute.RegisterNotificationRoutes(api, notificationCtrl, auth)
 	threadpollroute.RegisterThreadPollRoutes(api, threadPollCtrl, auth)
 	trendinguserroute.RegisterTrendingUserRoutes(api, trendingUserCtrl, auth)
-	trendingthreadroute.RegisterTrendingThreadRoutes(api, trendingThreadCtrl, auth)
 	trendreportroute.RegisterTrendReportRoutes(api, trendReportCtrl, auth)
 }

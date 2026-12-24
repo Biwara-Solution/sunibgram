@@ -16,7 +16,6 @@ import (
 	communityrequestctrl "github.com/sunibgram/webapi/controller/community_request"
 	communityrulectrl "github.com/sunibgram/webapi/controller/community_rule"
 	communitythreadpinctrl "github.com/sunibgram/webapi/controller/community_thread_pin"
-	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
@@ -41,7 +40,6 @@ import (
 	threadpinctrl "github.com/sunibgram/webapi/controller/thread_pin"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	trendreportctrl "github.com/sunibgram/webapi/controller/trend_report"
-	trendingthreadctrl "github.com/sunibgram/webapi/controller/trending_thread"
 	trendinguserctrl "github.com/sunibgram/webapi/controller/trending_user"
 	userctrl "github.com/sunibgram/webapi/controller/user"
 	userblockctrl "github.com/sunibgram/webapi/controller/user_block"
@@ -59,7 +57,6 @@ type Controllers struct {
 	User                 *userctrl.UserController
 	UserSettings         *usersettingsctrl.UserSettingsController
 	UserProfile          *userprofilectrl.UserProfileController
-	Email                *emailctrl.EmailController
 	Verification         *verificationctrl.VerificationController
 	Follow               *followctrl.FollowController
 	UserBlock            *userblockctrl.UserBlockController
@@ -98,7 +95,6 @@ type Controllers struct {
 	Notification         *notificationctrl.NotificationController
 	ThreadPoll           *threadpollctrl.ThreadPollController
 	TrendingUser         *trendinguserctrl.TrendingUserController
-	TrendingThread       *trendingthreadctrl.TrendingThreadController
 	TrendReport          *trendreportctrl.TrendReportController
 }
 
@@ -112,7 +108,6 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		User:                 userctrl.NewUserController(svcs.User, svcs.UserProfile),
 		UserSettings:         usersettingsctrl.NewUserSettingsController(svcs.UserSettings),
 		UserProfile:          userprofilectrl.NewUserProfileController(svcs.UserProfile, svcs.Faculty, ext.SocketHub, svcs.ChatRoom),
-		Email:                emailctrl.NewEmailController(ext.Email),
 		Verification:         verificationctrl.NewVerificationController(svcs.Verification),
 		Follow:               followctrl.NewFollowController(svcs.Follow, svcs.UserProfile),
 		UserBlock:            userblockctrl.NewUserBlockController(svcs.UserBlock, svcs.UserProfile),
@@ -151,7 +146,6 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Notification:         notificationctrl.NewNotificationController(svcs.Notification),
 		ThreadPoll:           threadpollctrl.NewThreadPollController(svcs.ThreadPoll),
 		TrendingUser:         trendinguserctrl.NewTrendingUserController(svcs.TrendingUser, svcs.UserProfile),
-		TrendingThread:       trendingthreadctrl.NewTrendingThreadController(svcs.TrendingThread, svcs.UserProfile),
 		TrendReport:          trendreportctrl.NewTrendReportController(svcs.TrendReport),
 	}
 }

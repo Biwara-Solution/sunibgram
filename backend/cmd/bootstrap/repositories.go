@@ -45,7 +45,6 @@ import (
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
 	threadpollrepoiface "github.com/sunibgram/domain/repository/thread_poll"
 	trendreportrepoiface "github.com/sunibgram/domain/repository/trend_report"
-	trendingthreadrepoiface "github.com/sunibgram/domain/repository/trending_thread"
 	trendinguserrepoiface "github.com/sunibgram/domain/repository/trending_user"
 	trendingusersnapshotrepoiface "github.com/sunibgram/domain/repository/trending_user_snapshot"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
@@ -100,7 +99,6 @@ import (
 	threadpinrepo "github.com/sunibgram/infrastructure/repository/thread_pin"
 	threadpollrepo "github.com/sunibgram/infrastructure/repository/thread_poll"
 	trendreportrepo "github.com/sunibgram/infrastructure/repository/trend_report"
-	trendingthreadrepo "github.com/sunibgram/infrastructure/repository/trending_thread"
 	trendinguserrepo "github.com/sunibgram/infrastructure/repository/trending_user"
 	trendingusersnapshotrepo "github.com/sunibgram/infrastructure/repository/trending_user_snapshot"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
@@ -165,7 +163,6 @@ type Repositories struct {
 	TrendingUser                trendinguserrepoiface.ITrendingUserRepository
 	Session                     sessionrepoiface.ISessionRepository
 	TrendingUserSnapshot        trendingusersnapshotrepoiface.ITrendingUserSnapshotRepository
-	TrendingThread              trendingthreadrepoiface.ITrendingThreadRepository
 	TrendReport                 trendreportrepoiface.ITrendReportRepository
 }
 
@@ -225,7 +222,6 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		TrendingUser:                trendinguserrepo.NewTrendingUserRepository(r, c),
 		Session:                     sessionrepo.NewSessionRepository(w, c),
 		TrendingUserSnapshot:        trendingusersnapshotrepo.NewTrendingUserSnapshotRepository(w, r, c),
-		TrendingThread:              trendingthreadrepo.NewTrendingThreadRepository(r, c),
 		TrendReport:                 trendreportrepo.NewTrendReportRepository(w, r),
 	}
 }

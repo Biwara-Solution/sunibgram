@@ -188,38 +188,6 @@ func (s *ThreadMediaService) GetByThreadIDs(threadIDs []uint) ([]threadmediamode
 	return s.mediaRepo.FindByThreadIDs(threadIDs)
 }
 
-func (s *ThreadMediaService) Delete(ctx context.Context, threadID, userID uint, mediaIDs []uint) error {
-	thread, err := s.threadRepo.FindByID(threadID)
-	if err != nil {
-		return errors.New("thread not found")
-	}
-	if thread.UserID != userID {
-		return errors.New("forbidden")
-	}
-
-	// Verify every requested ID exists and belongs to this thread.
-	existing, err := s.mediaRepo.FindByThreadID(threadID)
-	if err != nil {
-		return err
-	}
-	existingSet := make(map[uint]struct{}, len(existing))
-	for _, m := range existing {
-		existingSet[m.MediaID] = struct{}{}
-	}
-	for _, id := range mediaIDs {
-		if _, ok := existingSet[id]; !ok {
-			return errors.New("media not found")
-		}
-	}
-
-	deleted, err := s.mediaRepo.DeleteByIDs(mediaIDs)
-	if err != nil {
-		return err
-	}
-	s.deleteFiles(ctx, deleted)
-	return nil
-}
-
 func (s *ThreadMediaService) GetURL(objectName string) string {
 	return s.storage.GetURL(objectName)
 }

@@ -87,21 +87,8 @@ func (r *threadCached) forgetPointedAt(thread *threadmodel.Thread) {
 }
 
 func (r *threadCached) Update(thread *threadmodel.Thread) error {
-	if thread.EventIDUpdated {
-		if err := r.validateThreadEventExists(thread.EventID); err != nil {
-			return err
-		}
-	}
-	if err := r.db.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&threadmodel.Thread{}).Where("thread_id = ?", thread.ThreadID).
-			UpdateColumns(map[string]any{
-				"content":    thread.Content,
-				"updated_at": gorm.Expr("NOW()"),
-			}).Error; err != nil || !thread.EventIDUpdated {
-			return err
-		}
-		return syncThreadEvent(tx, thread.ThreadID, thread.EventID)
-	}); err != nil {
+	if err := r.db.writeDB.Model(&threadmodel.Thread{}).Where("thread_id = ?", thread.ThreadID).
+		UpdateColumns(map[string]any{"content": thread.Content, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 		return err
 	}
 	r.forget(thread.ThreadID)
