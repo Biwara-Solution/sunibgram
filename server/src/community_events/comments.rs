@@ -170,14 +170,7 @@ async fn add(
     // "@all" from an admin tells everyone who is invited.
     if access.admin && text::mentions(content).iter().any(|name| name == "all") {
         let invited = sqlx::query_scalar!(
-            "SELECT i.user_id FROM community_event_invitees i
-            JOIN community_events e ON e.id = i.community_event_id
-            JOIN communities c ON c.community_id = e.community_id
-            WHERE i.community_event_id = $1
-                AND NOT EXISTS (SELECT 1 FROM community_bans b
-                    WHERE b.community_id = e.community_id AND b.user_id = i.user_id)
-                AND (c.visibility = 'PUBLIC' OR EXISTS (SELECT 1 FROM community_members m
-                    WHERE m.community_id = e.community_id AND m.user_id = i.user_id))",
+            r#"SELECT user_id AS "user_id!" FROM community_event_guests WHERE community_event_id = $1"#,
             event
         )
         .fetch_all(&app.write)

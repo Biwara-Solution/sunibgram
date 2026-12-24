@@ -159,8 +159,17 @@ impl Notice {
             Notice::About { kind, sender, reference, to } => save_about(app, *kind, *sender, *reference, to).await,
             Notice::Mentioned { kind, sender, reference, names, told } => {
                 let mut to = sqlx::query_scalar!(
-                    "SELECT user_id FROM users WHERE lower(user_name) = ANY($1) AND delete_after IS NULL",
-                    names
+                    "SELECT u.user_id FROM users u WHERE lower(u.user_name) = ANY($1) AND u.delete_after IS NULL
+                        -- Only the admins and the guests of a community event know about it.
+                        AND ($2 <> 'community_event_mention'
+                            OR EXISTS (SELECT 1 FROM community_event_guests g
+                                WHERE g.community_event_id = $3 AND g.user_id = u.user_id)
+                            OR EXISTS (SELECT 1 FROM community_events e
+                                JOIN community_members m ON m.community_id = e.community_id AND m.role = 'ADMIN'
+                                WHERE e.id = $3 AND m.user_id = u.user_id))",
+                    names,
+                    kind.name(),
+                    *reference
                 )
                 .fetch_all(&app.write)
                 .await?;

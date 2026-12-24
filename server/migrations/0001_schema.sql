@@ -240,6 +240,7 @@ CREATE TABLE community_requests (
     PRIMARY KEY (community_id, user_id)
 );
 CREATE INDEX idx_community_requests_user ON community_requests (user_id);
+CREATE INDEX idx_community_requests_open ON community_requests (community_id, created_at DESC) WHERE status = 'PENDING';
 COMMENT ON TABLE community_requests IS 'Requests to join a private community.';
 
 CREATE TABLE community_rules (
@@ -317,6 +318,17 @@ CREATE TABLE community_event_invitees (
 );
 CREATE INDEX idx_community_event_invitees_user ON community_event_invitees (user_id);
 COMMENT ON TABLE community_event_invitees IS 'People invited to an event of a community.';
+
+CREATE VIEW community_event_guests AS
+    SELECT i.community_event_id, i.user_id, i.created_at
+    FROM community_event_invitees i
+    JOIN community_events e ON e.id = i.community_event_id
+    JOIN communities c ON c.community_id = e.community_id
+    WHERE NOT EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = c.community_id AND b.user_id = i.user_id)
+        AND (c.visibility = 'PUBLIC' OR EXISTS (
+            SELECT 1 FROM community_members m WHERE m.community_id = c.community_id AND m.user_id = i.user_id));
+COMMENT ON VIEW community_event_guests IS
+    'Invited people who may still see the event. Being banned ends an invitation, and so does leaving a private community.';
 
 CREATE TABLE community_event_reactions (
     community_event_id bigint NOT NULL REFERENCES community_events ON DELETE CASCADE,

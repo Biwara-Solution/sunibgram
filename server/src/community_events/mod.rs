@@ -63,8 +63,7 @@ async fn only_admins(app: &App, community: i64, me: i64, message: &str) -> Resul
 struct Access {
     community_id: i64,
     admin: bool,
-    /// An admin of the community, or invited. An invitation ends when the person is banned, or is no longer
-    /// a member of a private community.
+    /// An admin of the community, or a guest.
     sees: bool,
 }
 
@@ -73,20 +72,16 @@ async fn access(app: &App, event: i64, me: i64) -> Result<Access> {
         r#"SELECT e.community_id,
             EXISTS (SELECT 1 FROM community_members m
                 WHERE m.community_id = e.community_id AND m.user_id = $2 AND m.role = 'ADMIN') AS "admin!",
-            EXISTS (SELECT 1 FROM community_event_invitees i WHERE i.community_event_id = e.id AND i.user_id = $2)
-                AND NOT EXISTS (SELECT 1 FROM community_bans b
-                    WHERE b.community_id = e.community_id AND b.user_id = $2)
-                AND (c.visibility = 'PUBLIC' OR EXISTS (SELECT 1 FROM community_members m
-                    WHERE m.community_id = e.community_id AND m.user_id = $2)) AS "invited!"
-        FROM community_events e JOIN communities c ON c.community_id = e.community_id
-        WHERE e.id = $1"#,
+            EXISTS (SELECT 1 FROM community_event_guests g
+                WHERE g.community_event_id = e.id AND g.user_id = $2) AS "guest!"
+        FROM community_events e WHERE e.id = $1"#,
         event,
         me
     )
     .fetch_optional(&app.read)
     .await?
     .ok_or_else(event_not_found)?;
-    Ok(Access { community_id: found.community_id, admin: found.admin, sees: found.admin || found.invited })
+    Ok(Access { community_id: found.community_id, admin: found.admin, sees: found.admin || found.guest })
 }
 
 // Reading the form ------------------------------------------------------------------------------
@@ -280,18 +275,14 @@ async fn update(State(app): State<App>, me: Me, Path(id): Path<i64>, form: Form)
         }
         let mut added = Vec::new();
         if let Some(invited) = &fields.invited {
-            sqlx::query!(
-                "DELETE FROM community_event_invitees WHERE community_event_id = $1 AND user_id <> ALL($2)",
-                id,
-                invited
-            )
-            .execute(&mut *change)
-            .await?;
             // Nobody keeps a notice about an invitation that was taken back.
             sqlx::query!(
-                "DELETE FROM notifications
-                WHERE type = $1 AND reference_id = $2 AND recipient_user_id <> ALL($3)",
-                Kind::CommunityEventInvite.name(),
+                "WITH gone AS (
+                    DELETE FROM community_event_invitees WHERE community_event_id = $1 AND user_id <> ALL($2)
+                    RETURNING user_id
+                )
+                DELETE FROM notifications n USING gone
+                WHERE n.recipient_user_id = gone.user_id AND n.type = 'community_event_invite' AND n.reference_id = $1",
                 id,
                 invited
             )
@@ -384,16 +375,9 @@ async fn detail(app: &App, me: i64, id: i64) -> Result<Event> {
     .await?
     .ok_or_else(event_not_found)?;
     let invited = sqlx::query_scalar!(
-        "SELECT i.user_id FROM community_event_invitees i
-        JOIN users u ON u.user_id = i.user_id AND u.delete_after IS NULL
-        JOIN community_events e ON e.id = i.community_event_id
-        JOIN communities c ON c.community_id = e.community_id
-        WHERE i.community_event_id = $1
-            AND NOT EXISTS (SELECT 1 FROM community_bans b
-                WHERE b.community_id = e.community_id AND b.user_id = i.user_id)
-            AND (c.visibility = 'PUBLIC' OR EXISTS (SELECT 1 FROM community_members m
-                WHERE m.community_id = e.community_id AND m.user_id = i.user_id))
-        ORDER BY i.created_at, i.user_id LIMIT 200",
+        r#"SELECT g.user_id AS "user_id!" FROM community_event_guests g
+        JOIN users u ON u.user_id = g.user_id AND u.delete_after IS NULL
+        WHERE g.community_event_id = $1 ORDER BY g.created_at, g.user_id LIMIT 200"#,
         id
     )
     .fetch_all(&app.read)
