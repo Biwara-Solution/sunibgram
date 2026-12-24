@@ -1,113 +1,72 @@
 import type { Metadata } from 'next';
-import { AboutFeaturePage } from '@/components/about/AboutFeaturePage';
-import {
-  AlgoDemoInterestScore,
-  AlgoDemoReactionWeights,
-  AlgoDemoTimeDecay,
-  AlgoDemoFreshSlots,
-  AlgoDemoReshuffle,
-  AlgoDemoAuthorCap,
-  AlgoDemoNewPostsBanner,
-} from '@/components/about/demos/AlgorithmDemos';
 
 export const metadata: Metadata = {
-  title: 'How your feed works — Sunibgram',
-  description:
-    'A plain-language look at how the Sunibgram For You feed decides what to show you and in what order — interest scores, freshness, reaction weights, and the fairness limits that keep it varied.',
+  title: 'How the feed works',
+  description: 'What For you looks at, in which order, and how you can correct it.',
 };
 
-export default function AlgorithmAboutPage() {
+// The order follows the numbers in for_you_rank.go. Change this page when they change.
+const ACTIONS = [
+  ['A reply from you', 'Counts most. Talk is the point of the app.'],
+  ['You sharing it', 'Sending a post to a friend says a lot.'],
+  ['You following them', 'You want more from this person.'],
+  ['You saving it', 'You want it again later.'],
+  ['Opening their profile', 'Then liking something there.'],
+  ['Time you stay', 'Only while the post is on your screen.'],
+  ['A like', 'Counts a little. Likes are easy.'],
+  ['You scrolling past', 'Counts against the post.'],
+  ['Not interested', 'Counts against it a lot.'],
+  ['Block, mute or report', 'Counts against it most.'],
+];
+
+export default function FeedPage() {
   return (
-    <AboutFeaturePage
-      eyebrow="Transparency · For You"
-      title="How your feed decides what to show."
-      description="Your home feed isn’t random. For You blends posts from people you follow, the communities you’ve joined, and what’s buzzing across campus — then orders them by a quiet interest score. Here’s exactly how that works, in plain terms."
-      sections={[
-        {
-          id: 'interest-score',
-          title: 'What goes into For You',
-          description:
-            'Every post is given a quiet interest score. Three things shape it: how people are reacting to it, how fresh it is, and who posted it — your own posts, people you follow, your communities, and campus-wide trending posts, all blended together.',
-          bullets: [
-            'Reactions — likes, comments, reposts, bookmarks, and shares',
-            'Freshness — newer posts get a boost',
-            'Source — followed people, your communities, and trending posts',
-          ],
-          demo: <AlgoDemoInterestScore />,
-        },
-        {
-          id: 'reaction-weights',
-          title: 'Not all reactions count the same',
-          description:
-            'A like is great, but some reactions say more about how much a post resonated. Reposting, bookmarking, or commenting takes more effort — so those count for more than a plain like. Replies show up too, but are nudged down a little against original posts.',
-          bullets: [
-            'Reposts count the most',
-            'Bookmarks and comments count a lot',
-            'Shares count a bit more than a like; a like is the baseline',
-          ],
-          demo: <AlgoDemoReactionWeights />,
-        },
-        {
-          id: 'time-decay',
-          title: 'Newer posts rise, older ones fade',
-          description:
-            'Sunibgram is about what’s happening now. A post is strongest right after it’s posted, then gently fades over the next several hours. A buzzing post can hold near the top for a while, but a quiet older post slips down to make room for fresher ones.',
-          bullets: [
-            'Strongest the moment it’s posted, fading over the hours that follow',
-            'Lots of reactions can keep a post up longer',
-            'Posts older than about a week leave For You entirely',
-          ],
-          demo: <AlgoDemoTimeDecay />,
-        },
-        {
-          id: 'fresh-slots',
-          title: 'Fresh from the last few minutes',
-          description:
-            'Brand-new posts — from roughly the last 15 minutes — get a reserved spot near the top, newest first, even before they’ve collected reactions. That way you don’t miss something that just dropped.',
-          bullets: [
-            'A reserved spot for just-posted threads, newest first',
-            'Shown before they’ve had time to gather reactions',
-            'Only a couple appear at once so they don’t crowd everything out',
-          ],
-          demo: <AlgoDemoFreshSlots />,
-        },
-        {
-          id: 'reshuffle',
-          title: 'You won’t see the exact same feed twice',
-          description:
-            'When several posts are about equally interesting, Sunibgram gently shuffles them so the feed feels fresh each time you open it — instead of the identical order over and over. Posts stay in roughly the right place by interest; the shuffle just adds variety among similar ones.',
-          bullets: [
-            'Similar-interest posts are gently shuffled, not pinned',
-            'Order varies between visits, ranking stays intact',
-            'Refresh the feed to reshuffle and pull in the latest reactions',
-          ],
-          demo: <AlgoDemoReshuffle />,
-        },
-        {
-          id: 'fairness',
-          title: 'Fair to everyone',
-          description:
-            'No single account can take over your feed. Even if someone posts a lot, only a handful of their posts can appear near the top, with a limit on how many show up overall. This keeps your feed varied and gives more voices a chance to be seen.',
-          bullets: [
-            'A cap on how many posts one account places near the top',
-            'A limit on how many of their posts show up overall',
-            'More voices get a chance to surface',
-          ],
-          demo: <AlgoDemoAuthorCap />,
-        },
-        {
-          id: 'new-posts-banner',
-          title: 'The “New posts” banner',
-          description:
-            'While you’re scrolling, Sunibgram quietly checks for new posts every few minutes. When some arrive, a small “N new posts” banner appears at the top. Tap it and the new posts slide in on top — your current spot stays put and nothing reshuffles underneath you.',
-          bullets: [
-            'A quiet check for new posts every few minutes',
-            'A small banner appears when fresh posts are waiting',
-            'Tap to slide them in on top — your place is never lost',
-          ],
-          demo: <AlgoDemoNewPostsBanner />,
-        },
-      ]}
-    />
+    <main className="prose about-feed">
+      <h1>How the feed works</h1>
+      <p>
+        For you guesses which posts you would answer, share or save, and puts those first. Following does not guess. It shows
+        the people you follow, newest first.
+      </p>
+
+      <h2>What the guess is made of</h2>
+      <p>
+        Who you talk to, what topics you like, what your communities and faculty post, and how other people reacted. We add up
+        the chance of each action below.
+      </p>
+      <dl className="about-list is-small">
+        {ACTIONS.map(([name, text]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2>Newer posts go first when it is close</h2>
+      <p>
+        A post loses half of its strength after 12 hours. A good post from this morning can still beat a dull one from now.
+      </p>
+
+      <h2>Nobody fills your screen</h2>
+      <p>
+        After a post, the same person has to wait for three others. One place near the top is kept for a new post that few
+        people have seen, so a first post gets a chance.
+      </p>
+
+      <h2>You will not see it again and again</h2>
+      <p>
+        Each time a post passes your screen it drops. After three times it goes to the end of For you. We keep what you saw for
+        30 days, then delete it.
+      </p>
+
+      <h2>You can correct it</h2>
+      <p>
+        Open the menu on any post and choose Not interested. That post goes away, and you get fewer like it. You can undo it
+        right after.
+      </p>
+
+      <h2>What it does not use</h2>
+      <p>Your messages are never read for this. There is no AI model in the feed. It is a formula, and these are its parts.</p>
+    </main>
   );
 }

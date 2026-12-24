@@ -1,19 +1,17 @@
 export type NewsItem = {
   slug: string;
-  category: string;
   title: string;
   lede: string;
-  /** ISO date — used for sorting and rendering. */
+  /** ISO date, for sorting and showing. */
   date: string;
 };
 
 export const NEWS_ITEMS: NewsItem[] = [
   {
     slug: 'sunibgram-enters-beta',
-    category: 'Announcement',
-    title: 'Sunibgram enters open beta for Binusian.',
+    title: 'Sunibgram is open to every BINUS student',
     lede:
-      'The verified campus social network is now open to anyone with a @binus.ac.id email. Here is what is live, what is still cooking, and how to join.',
+      'The beta starts today. This is what works, what comes later, and how to join.',
     date: '2026-06-03',
   },
 ];
