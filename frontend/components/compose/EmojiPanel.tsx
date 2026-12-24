@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { EmojiStyle, Theme } from 'emoji-picker-react';
+// Types only: a value import would put the whole picker into the first load of every page.
+import type { EmojiStyle, Theme } from 'emoji-picker-react';
 import { useState } from 'react';
 import { GifPicker, hasGifs } from '@/components/chat/GifPicker';
 
@@ -38,8 +39,8 @@ export function EmojiPanel({ onEmoji, onGif }: EmojiPanelProps) {
           height={320}
           lazyLoadEmojis
           // The device's own emoji. The other styles load a picture from another company for each one.
-          emojiStyle={EmojiStyle.NATIVE}
-          theme={document.documentElement.dataset.theme === 'white' ? Theme.LIGHT : Theme.DARK}
+          emojiStyle={'native' as EmojiStyle}
+          theme={(document.documentElement.dataset.theme === 'white' ? 'light' : 'dark') as Theme}
           previewConfig={{ showPreview: false }}
           onEmojiClick={({ emoji }) => onEmoji(emoji)}
         />
