@@ -12,5 +12,4 @@ type IUserService interface {
 	CountActivity(userID uint) (posts, reports int, err error)
 	GetByID(id uint) (*usermodel.User, error)
 	GetProfile(userID uint) (*usermodel.User, *userstatmodel.UserStat, *userprofilemodel.UserProfile, error)
-	CountUsersByRole(roleName string) (int64, error)
 }

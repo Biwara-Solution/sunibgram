@@ -12,7 +12,6 @@ import (
 
 func RegisterUserRoutes(api fiber.Router, followCtrl *followctrl.FollowController, exploreCtrl *explorectrl.ExploreController, blockCtrl *userblockctrl.UserBlockController, muteCtrl *notificationusermutectrl.NotificationUserMuteController, userCtrl *userctrl.UserController, auth fiber.Handler) {
 	users := api.Group("/users")
-	users.Get("/count", userCtrl.CountRegularUsers) // public — no auth
 	users.Get("/suggestions/faculty", auth, exploreCtrl.GetFacultySuggestions)
 	users.Get("/suggestions/mutual", auth, exploreCtrl.GetMutualSuggestions)
 	users.Get("/suggested/preview", auth, exploreCtrl.GetSuggestedPeoplePreview)
