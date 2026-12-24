@@ -17,11 +17,6 @@ import (
 const DefaultTTL = 5 * time.Minute
 const FacultyTTL = 24 * time.Hour
 
-// FacultyLocationTTL caches the near-static campus reference list. It changes
-// only via an admin entity mutation, so it can live far longer than DefaultTTL;
-// the repo direct-deletes both list keys on any such mutation.
-const FacultyLocationTTL = 720 * time.Hour
-
 // OnboardingTTL caches the terminal "onboarding done" fact. Immutable once set,
 // so it can live far longer than DefaultTTL — keeps the first-login gate check
 // off the DB on the hot path.
@@ -78,6 +73,11 @@ func (c *Cache) Ping(ctx context.Context) error {
 	return c.client.Ping(ctx).Err()
 }
 
+// Extend moves the end of a key. It says false when the key is gone, and does not make it again.
+func (c *Cache) Extend(ctx context.Context, key string, ttl time.Duration) (bool, error) {
+	return c.client.Expire(ctx, key, ttl).Result()
+}
+
 // SetNX sets the key only if it does not already exist, with the given TTL.
 // Returns true if the key was created (caller holds the lock), false if it
 // already existed. Used for webhook idempotency and similar one-shot guards.
@@ -97,8 +97,8 @@ func (c *Cache) RPush(ctx context.Context, key string, value any) error {
 	return c.client.RPush(ctx, key, b).Err()
 }
 
-func (c *Cache) BLPop(ctx context.Context, key string, timeout time.Duration) (string, error) {
-	values, err := c.client.BLPop(ctx, timeout, key).Result()
+func (c *Cache) BLPop(ctx context.Context, timeout time.Duration, keys ...string) (string, error) {
+	values, err := c.client.BLPop(ctx, timeout, keys...).Result()
 	if err != nil {
 		return "", err
 	}

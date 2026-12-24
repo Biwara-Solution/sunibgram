@@ -2,14 +2,19 @@ package email
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"os"
 	"strings"
 	"sync"
 	"time"
 )
+
+// ErrNoSuchPerson means that sending again will not help. Every other error can pass.
+var ErrNoSuchPerson = errors.New("the mail server refuses this address")
 
 type SMTPClient struct {
 	host     string
@@ -124,6 +129,11 @@ func (c *SMTPClient) SendMail(to, subject, body string) error {
 	}
 	if err := client.Rcpt(to); err != nil {
 		client.Close()
+		// 5.4.5 is the sending limit of Google: that says nothing about this person.
+		var reply *textproto.Error
+		if errors.As(err, &reply) && reply.Code >= 500 && !strings.Contains(reply.Msg, "5.4.5") {
+			return fmt.Errorf("%w: %w", ErrNoSuchPerson, err)
+		}
 		return fmt.Errorf("smtp rcpt to: %w", err)
 	}
 	w, err := client.Data()

@@ -51,7 +51,7 @@ func (r *facultyLocationRepository) FindAll(includeAll bool) ([]facultylocationm
 		return nil, err
 	}
 	if r.cache != nil {
-		_ = r.cache.Set(ctx, key, locations, cache.FacultyLocationTTL)
+		_ = r.cache.Set(ctx, key, locations, cache.DefaultTTL)
 	}
 	return locations, nil
 }
@@ -77,13 +77,4 @@ func (r *facultyLocationRepository) Exists(id uint) (bool, error) {
 	err := r.readDB.Model(&facultylocationmodel.FacultyLocation{}).
 		Where("id = ?", id).Count(&count).Error
 	return count > 0, err
-}
-
-// InvalidateFacultyLocations drops both cached list keys. Called from an admin
-// mutate path when/if faculty-location entities are edited.
-func (r *facultyLocationRepository) InvalidateFacultyLocations(ctx context.Context) {
-	if r.cache == nil {
-		return
-	}
-	_ = r.cache.Delete(ctx, facultyLocationsSelectableKey, facultyLocationsAudienceKey)
 }

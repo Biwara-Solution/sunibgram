@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"html"
 	"log"
-	"net/textproto"
 	"time"
 
 	emailsvciface "github.com/sunibgram/domain/service/email"
@@ -16,8 +15,13 @@ import (
 )
 
 const (
+	// Codes go first: people wait for them, and they stop working after ten minutes.
+	codeQueueKey  = "email:codes"
 	emailQueueKey = "email:queue"
-	emailMaxTries = 5
+	codeLife      = 10 * time.Minute
+	// About ten minutes in all.
+	emailMaxTries = 24
+	emailMaxPause = 30 * time.Second
 )
 
 // loginLogoSVG is the Sunibgram bolt mark (from frontend/components/ui/Logo.tsx)
@@ -30,6 +34,8 @@ type emailJob struct {
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
 	Tries   int    `json:"tries,omitempty"`
+	// Until is when the email is of no use any more.
+	Until time.Time `json:"until,omitzero"`
 }
 
 type EmailService struct {
@@ -49,10 +55,15 @@ func (s *EmailService) QueueMail(ctx context.Context, to, subject, body string) 
 	return s.cache.RPush(ctx, emailQueueKey, emailJob{To: to, Subject: subject, Body: body})
 }
 
+func (s *EmailService) queueCode(to, subject, body string) error {
+	return s.cache.RPush(context.Background(), codeQueueKey, emailJob{To: to, Subject: subject, Body: body, Until: time.Now().Add(codeLife)})
+}
+
+// StartWorker sends emails until ctx ends.
 func (s *EmailService) StartWorker(ctx context.Context) {
 	for ctx.Err() == nil {
 		// A short wait, not cancelled half way: an email taken from the queue would be lost.
-		payload, err := s.cache.BLPop(context.WithoutCancel(ctx), emailQueueKey, 2*time.Second)
+		payload, err := s.cache.BLPop(context.WithoutCancel(ctx), 2*time.Second, codeQueueKey, emailQueueKey)
 		if err != nil {
 			if s.cache.Miss(err) {
 				continue
@@ -67,20 +78,27 @@ func (s *EmailService) StartWorker(ctx context.Context) {
 			log.Printf("email worker decode error: %v", err)
 			continue
 		}
+		if !job.Until.IsZero() && time.Now().After(job.Until) {
+			log.Printf("email not sent in time: %q", job.Subject)
+			continue
+		}
 		if err := s.SendMail(job.To, job.Subject, job.Body); err != nil {
 			job.Tries++
 			log.Printf("email worker send error try=%d: %v", job.Tries, err)
-			var reply *textproto.Error
-			refused := errors.As(err, &reply) && reply.Code >= 500
-			if refused || job.Tries >= emailMaxTries {
+			if errors.Is(err, email.ErrNoSuchPerson) || job.Tries >= emailMaxTries {
+				log.Printf("email given up: %q", job.Subject)
 				continue
 			}
-			// Back in the queue after a pause that doubles: 2, 4, 8, 16 seconds.
+			// Back in the queue after a pause that doubles: 2, 4, 8, 16, then 30 seconds.
 			select {
 			case <-ctx.Done():
-			case <-time.After(time.Second << job.Tries):
+			case <-time.After(min(time.Second<<job.Tries, emailMaxPause)):
 			}
-			if err := s.cache.RPush(context.WithoutCancel(ctx), emailQueueKey, job); err != nil {
+			queue := emailQueueKey
+			if !job.Until.IsZero() {
+				queue = codeQueueKey
+			}
+			if err := s.cache.RPush(context.WithoutCancel(ctx), queue, job); err != nil {
 				log.Printf("email worker requeue error: %v", err)
 			}
 		}
@@ -96,7 +114,7 @@ func (s *EmailService) SendWelcomeOTP(to, code string) error {
 			<div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#f4f4f4;text-align:center;border-radius:8px">%s</div>
 			<p style="color:#888;font-size:12px;margin-top:16px">If you didn't create an account, you can safely ignore this email.</p>
 		</div>`, code)
-	return s.QueueMail(context.Background(), to, subject, body)
+	return s.queueCode(to, subject, body)
 }
 
 // SendLoginAlert notifies the account owner that a new sign-in just happened.
@@ -138,7 +156,7 @@ func (s *EmailService) SendPasswordResetOTP(to, code string) error {
 			<div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#f4f4f4;text-align:center;border-radius:8px">%s</div>
 			<p style="color:#888;font-size:12px;margin-top:16px">If you didn't request a password reset, you can safely ignore this email.</p>
 		</div>`, code)
-	return s.QueueMail(context.Background(), to, subject, body)
+	return s.queueCode(to, subject, body)
 }
 
 func (s *EmailService) SendChangePasswordOTP(to, code string) error {
@@ -150,7 +168,7 @@ func (s *EmailService) SendChangePasswordOTP(to, code string) error {
 			<div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#f4f4f4;text-align:center;border-radius:8px">%s</div>
 			<p style="color:#888;font-size:12px;margin-top:16px">If you didn't request a password change, please secure your account immediately.</p>
 		</div>`, code)
-	return s.QueueMail(context.Background(), to, subject, body)
+	return s.queueCode(to, subject, body)
 }
 
 func (s *EmailService) SendAccountDeletion(to string, at time.Time) error {
