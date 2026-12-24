@@ -18,8 +18,8 @@ import { PostHead, PostPhoto, PostText } from './PostParts';
 import { PostPoll } from './PostPoll';
 
 // Few readers open these, so the feed does not wait for their code.
-const PhotoViewer = dynamic(() => import('./PhotoViewer').then((m) => m.PhotoViewer));
-const EditPost = dynamic(() => import('@/components/compose/EditPost').then((m) => m.EditPost));
+const PhotoViewer = dynamic(() => import('./PhotoViewer').then((m) => m.PhotoViewer), { ssr: false });
+const EditPost = dynamic(() => import('@/components/compose/EditPost').then((m) => m.EditPost), { ssr: false });
 
 export interface PostCardProps {
   post: ThreadItem;
@@ -32,13 +32,19 @@ export interface PostCardProps {
   inCommunity?: boolean;
   /** Set when the reader is an admin of the post's community. Says what kind it is. */
   communityAdmin?: CommunityVisibility;
+  /** The list belongs to this post's event, so its name is not repeated. */
+  inEvent?: boolean;
+  /** The reader organises that event. */
+  eventOrganiser?: boolean;
   /** On the first screen: its photo loads at once. */
   first?: boolean;
   onReply?: () => void;
   onDeleted?: () => void;
 }
 
-function Card({ post, main, line, hideParent, inCommunity, communityAdmin, first, onReply, onDeleted }: PostCardProps) {
+function Card({
+  post, main, line, hideParent, inCommunity, communityAdmin, inEvent, eventOrganiser, first, onReply, onDeleted,
+}: PostCardProps) {
   const router = useRouter();
   const myId = useAuthStore((s) => s.user?.id);
   const fold = useFoldPost(post);
@@ -91,6 +97,7 @@ function Card({ post, main, line, hideParent, inCommunity, communityAdmin, first
         <PostMenu
           post={post}
           communityAdmin={communityAdmin}
+          eventOrganiser={eventOrganiser}
           onEdit={() => setEditing(true)}
           onFold={(kind) => {
             setFoldedHere(true);
@@ -112,7 +119,7 @@ function Card({ post, main, line, hideParent, inCommunity, communityAdmin, first
       ) : (
         <PostMedia media={post.media} author={author.username} first={first} onOpen={setPhoto} />
       )}
-      {post.event_id && post.event_name && (
+      {!inEvent && post.event_id && post.event_name && (
         <Link href={`/events/${post.event_id}`} className="post-event">
           <Calendar size={20} />
           <span className="truncate">{post.event_name}</span>
@@ -133,7 +140,7 @@ function Card({ post, main, line, hideParent, inCommunity, communityAdmin, first
           </Link>
         </p>
       )}
-      {inCommunity && post.pinned_by_admin && (
+      {((inCommunity && post.pinned_by_admin) || (inEvent && post.pinned_by_event_admin)) && (
         <p className="post-note">
           <Pin size={15} /> Pinned
         </p>

@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
 import { renderAsync } from 'docx-preview';
 
 interface EventDocViewerProps {
-  urls: string[];
+  docs: { name: string; url: string }[];
 }
 
 type DocStatus = 'idle' | 'loading' | 'ok' | 'error';
@@ -97,10 +97,10 @@ function overlayStyle(color: string): React.CSSProperties {
   };
 }
 
-export function EventDocViewer({ urls }: EventDocViewerProps) {
+export function EventDocViewer({ docs }: EventDocViewerProps) {
   const [idx, setIdx] = useState(0);
 
-  if (urls.length === 0) {
+  if (docs.length === 0) {
     return (
       <div
         style={{
@@ -116,13 +116,14 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
     );
   }
 
-  const url = urls[idx];
+  const { name, url } = docs[idx];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <span style={{ fontSize: 13, color: 'var(--sec)', fontWeight: 500 }}>
-          Document {idx + 1} of {urls.length}
+          {name}
+          {docs.length > 1 && `, ${idx + 1} of ${docs.length}`}
         </span>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
@@ -142,15 +143,15 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
           </button>
           <button
             type="button"
-            onClick={() => setIdx((i) => Math.min(urls.length - 1, i + 1))}
-            disabled={idx === urls.length - 1}
+            onClick={() => setIdx((i) => Math.min(docs.length - 1, i + 1))}
+            disabled={idx === docs.length - 1}
             style={{
               width: 36, height: 36, borderRadius: 8,
               border: '1px solid var(--line)', background: 'transparent',
               color: 'var(--text)', display: 'flex', alignItems: 'center',
               justifyContent: 'center',
-              cursor: idx === urls.length - 1 ? 'not-allowed' : 'pointer',
-              opacity: idx === urls.length - 1 ? 0.4 : 1,
+              cursor: idx === docs.length - 1 ? 'not-allowed' : 'pointer',
+              opacity: idx === docs.length - 1 ? 0.4 : 1,
             }}
             aria-label="Next document"
           >
@@ -158,7 +159,7 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
           </button>
           <a
             href={url}
-            download
+            target="_blank"
             rel="noopener noreferrer"
             style={{
               padding: '0 14px', height: 36, borderRadius: 8,
@@ -167,12 +168,13 @@ export function EventDocViewer({ urls }: EventDocViewerProps) {
               display: 'inline-flex', alignItems: 'center', textDecoration: 'none',
             }}
           >
-            Download
+            Open
           </a>
         </div>
       </div>
 
-      <DocViewer key={url} url={url} />
+      {/* The browser shows a PDF itself. Only a new Word file can be drawn here. */}
+      {/\.docx$/i.test(name) && <DocViewer key={url} url={url} />}
     </div>
   );
 }

@@ -1,9 +1,6 @@
-'use client';
+import { EventView } from '@/components/events/EventView';
 
-import { useParams } from 'next/navigation';
-import { EventDetailView } from '@/components/events/EventDetailView';
-
-export default function EventPage() {
-  const { id } = useParams<{ id: string }>();
-  return <EventDetailView eventId={id} />;
+export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <EventView key={id} id={id} />;
 }

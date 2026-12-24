@@ -75,7 +75,9 @@ export function useCommunityMedia(id: number) {
 }
 
 export function useCommunityPeople(id: number, role?: CommunityRole, q = '') {
-  return usePostList(['community', id, 'people', role ?? '', q], (params, token) => getCommunityPeople(id, { role, q }, params, token));
+  return usePostList(['community', id, 'people', role ?? '', q], (params, token) => getCommunityPeople(id, { role, q }, params, token), {
+    enabled: id > 0,
+  });
 }
 
 export function useJoinRequests(id: number, enabled: boolean) {

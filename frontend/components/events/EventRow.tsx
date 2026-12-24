@@ -1,35 +1,58 @@
 import Link from 'next/link';
-import type { EventItem } from '@/lib/services/events';
+import type { ReactNode } from 'react';
+import { clock, dayMonth, shortMonth, weekday } from '@/lib/eventTime';
 
 interface EventRowProps {
-  event: Pick<EventItem, 'title' | 'location' | 'startTime'> & Partial<Pick<EventItem, 'endTime' | 'type'>> & { id: string | number };
-  /** For an event that has another page than /events/id. */
-  href?: string;
-  /** For a list of events: the weekday, who runs it, and whether it is over. */
+  event: { title: string; location: string; start_time: string };
+  href: string;
+  /** The place and the time, or what happened to the event. */
+  second?: ReactNode;
+  third?: ReactNode;
+  /** For a list of events: a taller row with the weekday. */
   full?: boolean;
+  /** Sits at the end of the row. */
+  action?: ReactNode;
 }
 
 /** The day in a small square, then the title, the place and the time. */
-export function EventRow({ event, href = `/events/${event.id}`, full }: EventRowProps) {
-  const start = event.startTime ? new Date(event.startTime) : null;
-  const time = start?.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const weekday = start?.toLocaleDateString('en-GB', { weekday: 'long' });
-  const isOver = !!event.endTime && new Date(event.endTime) < new Date();
-  const kind = event.type && (event.type === 'official' ? 'Official' : 'Unofficial');
-  const notes = kind && isOver ? `${kind}, over` : kind || (isOver && 'Over');
-  return (
+export function EventRow({ event, href, second, third, full, action }: EventRowProps) {
+  const { title, location, start_time: start } = event;
+  const link = (
     <Link href={href} className={full ? 'event-row is-full' : 'event-row'}>
-      {start && (
-        <span className="event-day">
-          {start.getDate()}
-          <span>{start.toLocaleDateString('en-GB', { month: 'short' })}</span>
-        </span>
-      )}
+      <span className="event-day">
+        {parseInt(dayMonth(start))}
+        <span>{shortMonth(start)}</span>
+      </span>
       <span className="event-title">
-        {event.title}
-        <span>{(full ? [`${weekday} ${time}`, event.location] : [event.location, time]).filter(Boolean).join(', ')}</span>
-        {full && notes && <span>{notes}</span>}
+        {title}
+        <span>{second ?? (full ? [`${weekday(start)} ${clock(start)}`, location] : [location, clock(start)]).filter(Boolean).join(', ')}</span>
+        {third && <span>{third}</span>}
       </span>
     </Link>
+  );
+  if (!full) return link;
+  return (
+    <div className="event-item">
+      {link}
+      {action}
+    </div>
+  );
+}
+
+export function EventsLoading() {
+  return (
+    <div role="status" aria-label="Loading events">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="event-item">
+          <div className="event-row is-full">
+            <span className="bone" style={{ flex: 'none', width: 56, height: 60, borderRadius: 10 }} />
+            <span style={{ flex: 1 }}>
+              <span className="bone" style={{ width: '60%', height: 14 }} />
+              <span className="bone" style={{ width: '78%', height: 12, marginTop: 10 }} />
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

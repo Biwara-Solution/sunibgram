@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { CommunityRow } from '@/components/community/CommunityRow';
-import { EventRow } from '@/components/events/EventRow';
+import { CampusEventRow } from '@/components/events/CampusEventRow';
 import { PostList } from '@/components/feed/PostList';
 import { FoundWords } from '@/components/post/PostParts';
 import { PostSkeletons } from '@/components/post/PostSkeleton';
@@ -13,7 +13,8 @@ import { AlertTriangle } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { useFoundCommunities } from '@/hooks/useCommunities';
 import type { usePostList } from '@/hooks/usePostList';
-import { useFoundEvents, useFoundPeople, useFoundPosts } from '@/hooks/useSearch';
+import { useFoundEvents } from '@/hooks/useEvents';
+import { useFoundPeople, useFoundPosts } from '@/hooks/useSearch';
 import { aboutPerson } from '@/lib/aboutPerson';
 import type { ExplorePerson, FoundPage, PostFilters } from '@/lib/services/explore';
 
@@ -130,5 +131,5 @@ export function Communities({ q }: { q: string }) {
 }
 
 export function Events({ q }: { q: string }) {
-  return <Found q={q} query={useFoundEvents(q)} className="events" id={(e) => e.id} row={(e) => <EventRow event={e} full />} />;
+  return <Found q={q} query={useFoundEvents(q)} id={(e) => e.id} row={(e) => <CampusEventRow event={e} />} />;
 }

@@ -14,7 +14,12 @@ export type ActivityType =
   | 'community_request'
   | 'community_accepted'
   | 'community_event_invite'
-  | 'community_event_mention';
+  | 'community_event_mention'
+  | 'event_reminder'
+  | 'event_cancelled'
+  | 'event_approved'
+  | 'event_revision'
+  | 'event_declined';
 
 export interface ActivityItem {
   id: number;
@@ -37,6 +42,9 @@ export interface ActivityItem {
   has_media?: boolean;
   /** Of the community or the event. */
   title?: string;
+  /** Set for an event on campus. */
+  event_id?: string;
+  event_start?: string;
 }
 
 export interface ActivityPage {

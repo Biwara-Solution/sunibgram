@@ -1,16 +1,16 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ImageCropModal } from '@/components/profile/ImageCropModal';
-import { ImageIcon, X } from '@/components/ui/icons';
+import { BannerField, type NewBanner } from '@/components/shared/BannerField';
+import { FieldProblem, problemProps } from '@/components/shared/FieldProblem';
+import { X } from '@/components/ui/icons';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { useCategories } from '@/hooks/useCommunities';
 import { useSaveCommunity } from '@/hooks/useCommunityMutations';
 import { ApiError } from '@/lib/api';
-import { IMAGE_MAX_BYTES } from '@/lib/compressImage';
 import { errorText } from '@/lib/errorText';
 import type { Community } from '@/lib/services/communities';
 
@@ -41,9 +41,7 @@ interface CommunityFormProps {
 export function CommunityForm({ community, onSaved, onClose }: CommunityFormProps) {
   const save = useSaveCommunity(community?.community_id);
   const { data: categories = [], isError: noCategories, refetch } = useCategories();
-  const file = useRef<HTMLInputElement>(null);
-  const [banner, setBanner] = useState<{ file: File; url: string } | 'removed'>();
-  const [crop, setCrop] = useState<{ src: string; name: string }>();
+  const [banner, setBanner] = useState<NewBanner>();
   const [leaving, setLeaving] = useState(false);
   const oldRules = community?.rules ?? [];
 
@@ -66,16 +64,8 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
   });
   const rules = useFieldArray({ control, name: 'rules' });
 
-  const url = banner === 'removed' ? undefined : banner?.url ?? community?.banner_url;
   const changed = isDirty || !!banner;
   const takenName = save.error instanceof ApiError && save.error.message === 'community name already taken';
-
-  useEffect(() => {
-    if (banner && banner !== 'removed') return () => URL.revokeObjectURL(banner.url);
-  }, [banner]);
-  useEffect(() => {
-    if (crop) return () => URL.revokeObjectURL(crop.src);
-  }, [crop]);
 
   const submit = ({ rules: list, ...values }: Values) => {
     const texts = list.map(({ text }) => text).filter(Boolean);
@@ -104,17 +94,6 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
     );
   };
 
-  const problem = (id: string, text?: string) =>
-    text && (
-      <small id={id} role="alert" className="error-text">
-        {text}
-      </small>
-    );
-  const field = (id: string, error?: unknown) => ({
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? id : undefined,
-  });
-
   return (
     <Modal
       title={community ? 'Edit community' : 'Create a community'}
@@ -141,48 +120,23 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
       }
     >
       <form id="community-form" className="edit-profile" noValidate onSubmit={handleSubmit(submit)}>
-        <div className="banner-field">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {url && <img src={url} alt="Banner" width={440} height={104} />}
-          <div>
-            <button type="button" className={url ? 'button is-small' : 'button is-plain'} onClick={() => file.current?.click()}>
-              <ImageIcon size={20} />
-              {url ? 'Change banner' : 'Choose a banner'}
-            </button>
-            {url && (
-              <button type="button" className="button is-small" onClick={() => setBanner(community?.banner_url ? 'removed' : undefined)}>
-                Remove
-              </button>
-            )}
-          </div>
-          <input
-            ref={file}
-            type="file"
-            hidden
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              const picked = e.target.files?.[0];
-              e.target.value = '';
-              if (picked) setCrop({ src: URL.createObjectURL(picked), name: picked.name });
-            }}
-          />
-        </div>
+        <BannerField what="banner" saved={community?.banner_url} value={banner} onChange={setBanner} />
 
         <label className="field">
           Name
           <input
             {...register('name')}
-            {...field('community-name', errors.name)}
+            {...problemProps('community-name', errors.name)}
             placeholder="For example, Badminton Kemanggisan"
             autoComplete="off"
           />
-          {problem('community-name', errors.name?.message)}
+          <FieldProblem id="community-name" text={errors.name?.message} />
         </label>
 
         <label className="field">
           Category
           {/* The key fills in the saved choice when the list arrives. */}
-          <select key={categories.length} {...register('categoryId')} {...field('community-category', errors.categoryId)}>
+          <select key={categories.length} {...register('categoryId')} {...problemProps('community-category', errors.categoryId)}>
             <option value="">Choose one</option>
             {categories.map(({ id, name }) => (
               <option key={id} value={id}>
@@ -190,7 +144,7 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
               </option>
             ))}
           </select>
-          {problem('community-category', errors.categoryId?.message)}
+          <FieldProblem id="community-category" text={errors.categoryId?.message} />
         </label>
         {noCategories && categories.length === 0 && (
           <p className="error-text">
@@ -205,11 +159,11 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
           What is it for?
           <textarea
             {...register('description')}
-            {...field('community-text', errors.description)}
+            {...problemProps('community-text', errors.description)}
             rows={3}
             placeholder="One or two sentences"
           />
-          {problem('community-text', errors.description?.message)}
+          <FieldProblem id="community-text" text={errors.description?.message} />
         </label>
 
         <fieldset className="choices">
@@ -234,11 +188,11 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
                 {label}
                 <input
                   {...register(`rules.${i}.text`)}
-                  {...field(`community-rule-${i}`, error)}
+                  {...problemProps(`community-rule-${i}`, error)}
                   placeholder={community ? undefined : 'Optional. You can add more later'}
                   autoComplete="off"
                 />
-                {problem(`community-rule-${i}`, error?.message)}
+                <FieldProblem id={`community-rule-${i}`} text={error?.message} />
               </label>
               {community && (
                 <button type="button" className="icon-button" aria-label={`Remove rule ${i + 1}`} onClick={() => rules.remove(i)}>
@@ -254,19 +208,6 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
           </button>
         )}
       </form>
-      {crop && (
-        <ImageCropModal
-          imageSrc={crop.src}
-          filename={crop.name}
-          aspect={3}
-          maxSizeBytes={IMAGE_MAX_BYTES.banner}
-          onComplete={(cropped, preview) => {
-            setBanner({ file: cropped, url: preview });
-            setCrop(undefined);
-          }}
-          onClose={() => setCrop(undefined)}
-        />
-      )}
       {leaving && (
         <Ask
           danger

@@ -9,7 +9,7 @@ export interface Draft {
   parts: DraftPart[];
   mentions: [string, number][];
   community?: { id: number; name: string };
-  event?: { id: string; name: string; official?: boolean };
+  event?: { id: string; name: string };
   replyPermission: string;
 }
 

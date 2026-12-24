@@ -102,8 +102,7 @@ export interface AdminEvent {
   start_time: string;
   end_time: string;
   banner_url?: string | null;
-  attachment_url?: string | null;
-  doc_urls?: string[];
+  docs?: { name: string; url: string }[];
   audience?: AdminEventAudience[];
   created_at?: string;
   updated_at?: string;

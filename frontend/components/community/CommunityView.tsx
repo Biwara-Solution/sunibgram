@@ -26,12 +26,13 @@ import {
 } from '@/hooks/useCommunities';
 import { useAnswerJoinRequest, useDeleteCommunity, useJoin, useKeepOnTop, useLeaveCommunity } from '@/hooks/useCommunityMutations';
 import { ApiError } from '@/lib/api';
+import { copyLink } from '@/lib/copyLink';
 import { errorText } from '@/lib/errorText';
 import type { Community, CommunitySort } from '@/lib/services/communities';
 import { shortCount, timeAgo } from '@/lib/utils';
 import { useComposeStore } from '@/stores/composeStore';
 
-const CommunityForm = dynamic(() => import('./CommunityForm').then((m) => m.CommunityForm));
+const CommunityForm = dynamic(() => import('./CommunityForm').then((m) => m.CommunityForm), { ssr: false });
 
 const TABS = { top: 'Top', newest: 'Newest', events: 'Events', media: 'Media', about: 'About', requests: 'Requests' };
 type Tab = keyof typeof TABS;
@@ -196,11 +197,6 @@ function Options({ community }: { community: Community }) {
   const remove = useDeleteCommunity(id);
   const isOnTop = !!useJoinedCommunities().data?.find((c) => c.community_id === id)?.is_pinned;
   const close = () => setAsking(undefined);
-  const copy = () =>
-    void navigator.clipboard.writeText(`${window.location.origin}/communities/${id}`).then(
-      () => toast('Link copied'),
-      () => toast.error("Couldn't copy the link"),
-    );
   return (
     <>
       <Menu
@@ -216,7 +212,7 @@ function Options({ community }: { community: Community }) {
             {isOnTop ? 'Take off the top' : 'Keep on top of my list'}
           </MenuItem>
         )}
-        <MenuItem icon={<Link2 size={19} />} onSelect={copy}>
+        <MenuItem icon={<Link2 size={19} />} onSelect={() => copyLink(`/communities/${id}`)}>
           Copy link
         </MenuItem>
         {role && (
@@ -286,7 +282,7 @@ function Content({ community }: { community: Community }) {
         ))}
       </nav>
       {(tab === 'top' || tab === 'newest') && <Posts key={tab} community={community} sort={tab === 'top' ? 'top' : 'latest'} />}
-      {tab === 'events' && <CommunityEventsTab communityId={id} isAdmin={isAdmin} />}
+      {tab === 'events' && <CommunityEventsTab community={community} isAdmin={isAdmin} />}
       {tab === 'media' && <Media id={id} />}
       {tab === 'about' && <About community={community} />}
       {tab === 'requests' && <Requests id={id} />}

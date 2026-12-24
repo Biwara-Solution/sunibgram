@@ -42,13 +42,12 @@ export function useCreatePost() {
             ...(!isReply && {
               communityId: community?.id,
               eventId: event?.id,
-              isOfficial: event?.official,
               replyPermission: community ? undefined : replyPermission,
             }),
           },
           token!,
         );
-        if ('stats' in sent) addPost(queryClient, sent, above, event?.official);
+        if ('stats' in sent) addPost(queryClient, sent, above);
         onSent?.(part, sent.id);
         firstId ||= sent.id;
         above = 'stats' in sent ? sent : undefined;

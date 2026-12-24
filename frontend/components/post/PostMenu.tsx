@@ -7,6 +7,7 @@ import { Ban, Eye, EyeOff, Flag, Link2, MoreHorizontal, Pencil, Pin, PinOff, Tra
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { isDeletedWithCommunity, usePinCommunityPost, useRemoveCommunityPost } from '@/hooks/useCommunityMutations';
+import { usePinEventPost } from '@/hooks/useEvents';
 import type { FoldKind } from '@/hooks/usePostModeration';
 import { useCopyLink } from '@/hooks/useShareThread';
 import { useDeletePost } from '@/hooks/useThreadManagement';
@@ -39,12 +40,14 @@ interface PostMenuProps {
   post: ThreadItem;
   /** Set when the reader is an admin of the post's community. Says what kind it is. */
   communityAdmin?: CommunityVisibility;
+  /** The reader organises the event that this list of posts is about. */
+  eventOrganiser?: boolean;
   onEdit: () => void;
   onFold: (kind: FoldKind) => void;
   onDeleted?: () => void;
 }
 
-export function PostMenu({ post, communityAdmin, onEdit, onFold, onDeleted }: PostMenuProps) {
+export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold, onDeleted }: PostMenuProps) {
   const myId = useAuthStore((s) => s.user?.id);
   const [opened, setOpened] = useState<'why' | 'report' | 'delete' | 'remove'>();
   const id = postIdOf(post);
@@ -54,6 +57,7 @@ export function PostMenu({ post, communityAdmin, onEdit, onFold, onDeleted }: Po
   const isAdmin = !!communityAdmin && !!post.community;
   const isLost = isDeletedWithCommunity(post, kind);
   const pin = usePinCommunityPost(post);
+  const pinInEvent = usePinEventPost(post);
   const takeOut = useRemoveCommunityPost(post, kind);
   const mine = post.author.id === myId;
   const name = post.author.username;
@@ -74,6 +78,11 @@ export function PostMenu({ post, communityAdmin, onEdit, onFold, onDeleted }: Po
         {isAdmin && !post.parent_id && (
           <MenuItem icon={post.pinned_by_admin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pin.mutate()}>
             {post.pinned_by_admin ? 'Unpin in community' : 'Pin in community'}
+          </MenuItem>
+        )}
+        {eventOrganiser && !post.parent_id && (
+          <MenuItem icon={post.pinned_by_event_admin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pinInEvent.mutate()}>
+            {post.pinned_by_event_admin ? 'Unpin in event' : 'Pin in event'}
           </MenuItem>
         )}
         {mine && (

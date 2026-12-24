@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { Avatar } from '@/components/shared/Avatar';
 import { useMentionSearch } from '@/hooks/thread/useMentionSearch';
 import type { MentionUser } from '@/lib/services/threads';
@@ -19,8 +19,6 @@ interface MentionAutocompleteProps {
   onSelect: (user: MentionUser) => void;
   onClose: () => void;
   onResults?: (results: MentionUser[]) => void;
-  /** Optional pinned row rendered above the user results (e.g. "Everyone · @all"). */
-  topSlot?: ReactNode;
 }
 
 const MIRROR_COPIED_PROPS = [
@@ -100,7 +98,6 @@ export function MentionAutocomplete({
   onSelect,
   onClose,
   onResults,
-  topSlot,
 }: MentionAutocompleteProps) {
   const { data, isLoading } = useMentionSearch(query, true);
   const results = data ?? [];
@@ -149,9 +146,8 @@ export function MentionAutocomplete({
 
   return (
     <div ref={popoverRef} id={id} popover="manual" role="listbox" aria-label="People" className="menu mention-list">
-      {topSlot}
-      {isLoading && !topSlot && <p role="status">Searching</p>}
-      {!isLoading && count === 0 && !topSlot && <p>No one found</p>}
+      {isLoading && <p role="status">Searching</p>}
+      {!isLoading && count === 0 && <p>No one found</p>}
       {results.map((user, i) => (
         <div
           key={user.user_id}

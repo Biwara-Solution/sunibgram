@@ -409,6 +409,10 @@ h1[tabindex='-1']:focus {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  html {
+    /* What gets the focus never stops behind the bottom bar. */
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
   .bottom-bar {
     position: fixed;
     inset: auto 0 0;
@@ -714,13 +718,25 @@ h1[tabindex='-1']:focus {
   font-weight: 500;
   line-height: 14px;
 }
-.event-row.is-full {
-  gap: 14px;
-  padding: 14px 20px;
+.event-item {
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.event-row.is-full:hover {
+.event-item:hover {
   background: var(--hover);
+}
+.event-item > .button {
+  flex: none;
+  margin-right: 20px;
+}
+.event-row.is-full {
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 20px;
+}
+.event-row.is-full:hover {
   text-decoration: none;
 }
 .is-full > .event-day {
@@ -740,6 +756,180 @@ h1[tabindex='-1']:focus {
 .is-full > .event-title > :first-child {
   color: var(--sec);
   font-size: 14px;
+}
+.event-title b {
+  color: var(--text);
+  font-weight: 500;
+}
+.event-title .is-bad,
+.event-notice .is-bad {
+  color: var(--danger);
+}
+.event-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.event-create {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px 0;
+}
+
+/* The page of one event */
+.event-poster {
+  display: block;
+  width: 100%;
+  height: 190px;
+  background: var(--raise);
+  object-fit: cover;
+}
+.event-head {
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.event-head > h2 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+.event-head > p {
+  margin-top: 4px;
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 20px;
+}
+.event-head .link {
+  color: var(--text);
+  font-weight: 600;
+}
+.event-notice {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--sec);
+  font-size: 14.5px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.event-notice > b {
+  color: var(--text);
+  font-weight: 600;
+}
+.event-notice > p {
+  white-space: pre-wrap;
+}
+.event-notice > .button {
+  margin-top: 10px;
+}
+.event-fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 20px;
+}
+.event-fact > :first-child {
+  flex: none;
+}
+.event-fact > p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.event-fact b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.event-text {
+  padding: 16px 20px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.event-text > .post-text {
+  margin: 0;
+  line-height: 22px;
+}
+.event-text:empty {
+  display: none;
+}
+.event-text > .profile-buttons:first-child {
+  margin-top: 0;
+}
+.event-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px -10px -8px;
+}
+.event-text > .event-reactions:first-child {
+  margin-top: -8px;
+}
+.event-reactions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--sec);
+  font-size: 18px;
+}
+.event-reactions > button:hover {
+  background: var(--hover);
+}
+.event-reactions > button > span {
+  font-size: 14px;
+}
+.event-reactions > [aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--text);
+  font-weight: 600;
+}
+.post.comment {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  cursor: auto;
+}
+.comment-hint {
+  color: var(--ter);
+  font-size: 13px;
+}
+.event-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.event-times > .field {
+  min-width: 0;
+}
+.event-times input {
+  padding: 0 10px;
+}
+.campus-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.event-document {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sec);
+  font-size: 14px;
+}
+.event-document > .button {
+  flex: none;
 }
 
 .empty {
@@ -2369,6 +2559,12 @@ header.search-title:has(> .button:not(.is-plain)) {
   background: var(--hover);
   color: var(--text);
 }
+.activity-photo.is-event {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--media);
+}
 .activity-text p {
   color: var(--sec);
   font-size: 15px;
@@ -2416,6 +2612,8 @@ header.search-title:has(> .button:not(.is-plain)) {
 }
 .activity-buttons .activity-open {
   position: static;
+  /* Its click area covers the row, and has to stay under the menu button. */
+  z-index: auto;
 }
 @media (max-width: 639px) {
   .phone-beside {
@@ -3288,151 +3486,6 @@ html:has(.message-field) [data-sonner-toaster] {
 }
 
 /* Mention / hashtag rich tag — blue pill: accent text + tinted bg */
-/* Collapsible comment list — grid 0fr→1fr animates any content height
-   smoothly without max-height clipping. Inner child needs overflow:hidden. */
-.ce-collapse {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.22s ease;
-}
-.ce-collapse-open {
-  grid-template-rows: 1fr;
-}
-.ce-collapse > div {
-  overflow: hidden;
-}
-
-/* Community-event interactivity — hover via transform/box-shadow/opacity so
-   inline border/background on the elements don't override it. */
-.ce-card {
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-.ce-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow);
-  border-color: var(--ter);
-}
-.ce-card-banner img {
-  transition: transform 0.25s ease;
-}
-.ce-card:hover .ce-card-banner img {
-  transform: scale(1.05);
-}
-
-/* Reaction chips set border/background inline (inline wins over class), so a
-   visible hover must use properties NOT set inline: transform + box-shadow. */
-.ce-chip {
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.ce-chip:hover {
-  transform: translateY(-2px) scale(1.04);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-}
-.ce-chip:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.ce-comment {
-  transition: background 0.12s ease;
-}
-.ce-comment:hover {
-  background: var(--raise);
-}
-.ce-actions {
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-.ce-comment:hover .ce-actions,
-.ce-actions:focus-within {
-  opacity: 1;
-}
-.ce-icon-btn {
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.ce-icon-btn:hover {
-  background: var(--raise);
-  color: var(--text);
-}
-.ce-icon-btn.danger:hover {
-  color: var(--coral, #e53e3e);
-}
-.ce-composer {
-  transition: border-color 0.12s ease;
-}
-.ce-composer:focus-within {
-  border-color: var(--ter);
-}
-.ce-everyone-row {
-  transition: background 0.12s ease;
-}
-.ce-everyone-row:hover {
-  background: var(--hover);
-}
-
-/* ─── Create / edit event dialog ─────────────────────────────────────── */
-.ce-dialog-backdrop {
-  animation: ce-fade-in 0.16s ease;
-}
-.ce-dialog-card {
-  animation: ce-pop-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes ce-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes ce-pop-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.ce-input {
-  transition: border-color 0.12s ease, background 0.12s ease;
-}
-.ce-input:hover {
-  border-color: var(--ter);
-}
-.ce-input:focus {
-  border-color: var(--link);
-  background: var(--raise);
-}
-/* Primary (solid) action button */
-.ce-btn-primary {
-  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
-}
-.ce-btn-primary:not(:disabled):hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-}
-.ce-btn-primary:not(:disabled):active {
-  transform: translateY(0) scale(0.99);
-}
-/* Secondary / ghost (outlined) button */
-.ce-btn-ghost {
-  transition: background 0.12s ease, border-color 0.12s ease;
-}
-.ce-btn-ghost:not(:disabled):hover {
-  background: var(--raise);
-  border-color: var(--ter);
-}
-.ce-close-btn {
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.ce-close-btn:hover {
-  background: var(--raise);
-  color: var(--text);
-}
-.ce-banner {
-  transition: filter 0.16s ease;
-}
-.ce-banner:hover {
-  filter: brightness(0.92);
-}
-.ce-spin {
-  animation: ce-spin 0.7s linear infinite;
-}
-@keyframes ce-spin {
-  to { transform: rotate(360deg); }
-}
-
 .poll-select {
   cursor: pointer;
   transition: border-color 0.15s;

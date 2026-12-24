@@ -176,6 +176,8 @@ export interface FeedItemResponse {
   /** Only in the app: the reader hid the post, or muted or blocked its author. */
   folded?: 'hide' | 'mute' | 'block';
   pinned_by_admin?: boolean;
+  /** Only on the first post of an event. */
+  pinned_by_event_admin?: boolean;
   reply_permission?: string;
 }
 
@@ -221,8 +223,6 @@ export interface ThreadMutationParams {
   poll?: ThreadPollInput;
   replyPermission?: string;
   eventId?: string;
-  /** From the organisers of the event. */
-  isOfficial?: boolean;
 }
 
 export function cursorQuery(params: CursorParams = {}, extra: Record<string, string | undefined> = {}): string {
@@ -252,7 +252,6 @@ function buildThreadFormData(params: ThreadMutationParams): FormData {
   if (params.eventId !== undefined) {
     formData.append('event_id', params.eventId);
   }
-  if (params.isOfficial) formData.append('is_official', 'true');
   params.files?.forEach((file) => {
     formData.append('files', file);
   });
@@ -354,11 +353,7 @@ export function createPost(
   { communityId, ...params }: ThreadMutationParams & { communityId?: number },
   token: string
 ): Promise<ThreadItem | { id: number }> {
-  const path = params.isOfficial
-    ? '/api/threads-event'
-    : communityId
-      ? `/api/communities/${communityId}/threads`
-      : '/api/threads';
+  const path = communityId ? `/api/communities/${communityId}/threads` : '/api/threads';
   return api.post(path, buildThreadFormData(params), token);
 }
 

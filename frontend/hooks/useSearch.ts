@@ -1,7 +1,6 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { searchEvents } from '@/lib/services/events';
 import { searchPeople, searchPosts, type PostFilters } from '@/lib/services/explore';
 import { getFaculties } from '@/lib/services/faculties';
 import { getTopics } from '@/lib/services/hashtags';
@@ -16,10 +15,6 @@ export function useFoundPeople(q: string) {
   return usePostList(['explore', 'found', 'people', q], (params, token) => searchPeople(q, params, token), {
     enabled: !!q,
   });
-}
-
-export function useFoundEvents(q: string) {
-  return usePostList(['explore', 'found', 'events', q], (params, token) => searchEvents(q, params, token));
 }
 
 /** People to pick while the reader types. */

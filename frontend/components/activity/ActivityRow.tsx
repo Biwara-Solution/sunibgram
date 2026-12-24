@@ -20,6 +20,7 @@ import {
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useAccountAction } from '@/hooks/useAccountAction';
 import { useActivityActions, useLikeNotices } from '@/hooks/useActivity';
+import { clock, dayMonth } from '@/lib/eventTime';
 import type { ActivityItem, ActivityType } from '@/lib/services/notifications';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
 
@@ -35,6 +36,12 @@ const KINDS: Record<ActivityType, [AppIconType, (item: ActivityItem) => string]>
   community_accepted: [Users, (n) => `accepted you into ${n.title}`],
   community_event_invite: [CalendarDays, (n) => `invited you to ${n.title}`],
   community_event_mention: [CalendarDays, (n) => `mentioned you in ${n.title}`],
+  // These start with the name of the event.
+  event_reminder: [CalendarDays, (n) => (n.event_start ? `starts ${dayMonth(n.event_start)} at ${clock(n.event_start)}` : 'starts soon')],
+  event_cancelled: [CalendarDays, () => 'was cancelled by the organiser'],
+  event_approved: [CalendarDays, () => 'was approved. People can join it'],
+  event_revision: [CalendarDays, () => 'needs changes before people can see it'],
+  event_declined: [CalendarDays, () => 'was declined'],
 };
 
 function andOthers(n: number): string {
@@ -50,19 +57,26 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
 
   const isRequest = type === 'follow_request' || type === 'community_request';
   const isPost = ['like', 'repost', 'comment', 'mention'].includes(type);
-  const isEvent = type.startsWith('community_event');
+  const event = item.event_id ? `/events/${item.event_id}` : type.startsWith('community_event') ? `/community-events/${id}` : undefined;
+  const isOnCampus = !!item.event_id;
 
   return (
     <li className={`activity-row${item.is_new ? ' is-new' : ''}`}>
-      <span className="activity-photo">
-        <Avatar username={actor.username} avatarUrl={actor.avatar_url} size={40} />
-        <span>
-          <Icon size={13} fill={type === 'like' ? 'currentColor' : 'none'} />
-        </span>
+      <span className={`activity-photo${isOnCampus ? ' is-event' : ''}`}>
+        {isOnCampus ? (
+          <Icon size={22} />
+        ) : (
+          <>
+            <Avatar username={actor.username} avatarUrl={actor.avatar_url} size={40} />
+            <span>
+              <Icon size={13} fill={type === 'like' ? 'currentColor' : 'none'} />
+            </span>
+          </>
+        )}
       </span>
       <div className="activity-text">
         <p>
-          <Link href={`/profile/${actor.user_id}`}>{actor.username}</Link> {what(item)}{' '}
+          {isOnCampus ? <Link href={event!}>{item.title}</Link> : <Link href={`/profile/${actor.user_id}`}>{actor.username}</Link>} {what(item)}{' '}
           <time>{shortTimeAgo(timeAgo(item.created_at))}</time>
           {item.is_new && <b> New</b>}
         </p>
@@ -98,8 +112,8 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
             Open
           </Link>
         )}
-        {isEvent && (
-          <Link href={`/community-events/${id}`} className="button is-small activity-open">
+        {event && (
+          <Link href={event} className="button is-small activity-open">
             See event
           </Link>
         )}
@@ -109,7 +123,7 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
         width={230}
         className="activity-more"
         trigger={(props) => (
-          <button {...props} className="icon-button" aria-label={`More about ${actor.username}`}>
+          <button {...props} className="icon-button" aria-label={`More about ${isOnCampus ? item.title : actor.username}`}>
             <MoreHorizontal size={20} />
           </button>
         )}
@@ -119,9 +133,11 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
             Remove from list
           </MenuItem>
         )}
-        <MenuItem icon={<VolumeX size={18} />} onSelect={() => act({ kind: 'mute', on: true }, { onSuccess: forgetActor })}>
-          Mute {actor.username}
-        </MenuItem>
+        {!isOnCampus && (
+          <MenuItem icon={<VolumeX size={18} />} onSelect={() => act({ kind: 'mute', on: true }, { onSuccess: forgetActor })}>
+            Mute {actor.username}
+          </MenuItem>
+        )}
         {type === 'like' && (
           <MenuItem icon={<BellOff size={18} />} onSelect={() => setLikes(false)}>
             Turn off likes

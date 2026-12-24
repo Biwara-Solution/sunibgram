@@ -69,7 +69,6 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
   }
 
   const e = q.data;
-  const docUrls = e.doc_urls ?? (e.attachment_url ? [e.attachment_url] : []);
   const isPending = e.status === 'pending';
 
   return (
@@ -134,7 +133,7 @@ export default function AdminEventDetailPage({ params }: { params: Promise<{ id:
 
         <div>
           <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12, color: 'var(--text)' }}>Documents</h3>
-          <EventDocViewer urls={docUrls} />
+          <EventDocViewer docs={e.docs ?? []} />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>

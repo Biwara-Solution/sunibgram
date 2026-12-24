@@ -12,7 +12,7 @@ import { Avatar } from '@/components/shared/Avatar';
 import { FacultyTag } from '@/components/shared/FacultyTag';
 import { useJoinedCommunities } from '@/hooks/useCommunities';
 import { useCreatePost } from '@/hooks/useCreatePost';
-import { useMyJoinedEventItems } from '@/hooks/useMyJoinedEventItems';
+import { useJoinedEvents } from '@/hooks/useEvents';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { deleteDraft, saveDraft, type Draft } from '@/lib/drafts';
 import { errorText } from '@/lib/errorText';
@@ -44,7 +44,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const user = useAuthStore((s) => s.user);
   const { data: me } = useMyProfile();
   const { data: communities } = useJoinedCommunities();
-  const { data: events = [] } = useMyJoinedEventItems();
+  const { data: events = [] } = useJoinedEvents();
   const create = useCreatePost();
 
   const [parts, setParts] = useState<Part[]>(() => [newPart()]);
@@ -60,7 +60,6 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
 
   const username = user?.username ?? '';
   const isWritten = parts.some(hasContent);
-  const isEventPost = !!target.event?.official;
   const isRest = parentId !== undefined;
   const ready = parts.every(canSend) && !create.isPending;
   const title = replyTo ? 'Reply' : parts.length > 1 ? 'New thread' : 'New post';
@@ -143,7 +142,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     requestAnimationFrame(() => body.current?.querySelector<HTMLElement>('.compose-part:last-of-type textarea')?.focus());
   };
 
-  const whereTo = !replyTo && !isRest && !isEventPost && (
+  const whereTo = !replyTo && !isRest && (
     <>
       <ChevronRight size={13} aria-label="to" />
       <Menu

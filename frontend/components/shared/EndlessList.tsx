@@ -12,14 +12,17 @@ interface EndlessListProps<T> {
   query: ReturnType<typeof usePostList<FoundPage<T>>>;
   id: (item: T) => string | number;
   row: (item: T) => ReactNode;
+  /** Above the first row of each group of rows that share it. */
+  group?: (item: T) => string;
   empty: ReactNode;
+  loading?: ReactNode;
   /** Shown when the first page did not load. */
   failed?: ReactNode;
   className?: string;
 }
 
 /** People, communities or events that load page by page. Posts have their own list. */
-export function EndlessList<T>({ query, id, row, empty, failed, className }: EndlessListProps<T>) {
+export function EndlessList<T>({ query, id, row, group, empty, loading, failed, className }: EndlessListProps<T>) {
   const { data, isError, refetch, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   const edge = useInfiniteScroll({
     enabled: !isFetchNextPageError,
@@ -28,7 +31,7 @@ export function EndlessList<T>({ query, id, row, empty, failed, className }: End
     onLoadMore: () => void fetchNextPage(),
   });
   if (!data) {
-    if (!isError) return <PeopleLoading />;
+    if (!isError) return loading ?? <PeopleLoading />;
     return (
       failed ?? (
         <Empty icon={<AlertTriangle size={26} />} title="Couldn't load this list">
@@ -46,9 +49,15 @@ export function EndlessList<T>({ query, id, row, empty, failed, className }: End
   return (
     <>
       <ul className={className}>
-        {[...items].map(([key, item]) => (
-          <li key={key}>{row(item)}</li>
-        ))}
+        {[...items].map(([key, item], i, all) => {
+          const title = group?.(item);
+          return (
+            <li key={key}>
+              {title && (i === 0 || title !== group?.(all[i - 1][1])) && <h2 className="search-title">{title}</h2>}
+              {row(item)}
+            </li>
+          );
+        })}
       </ul>
       <div ref={edge} />
       {isFetchNextPageError && !isFetchingNextPage && (

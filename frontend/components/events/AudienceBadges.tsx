@@ -1,7 +1,7 @@
 'use client';
 
 import { Globe, MapPin } from '@/components/ui/icons';
-import type { EventAudience } from '@/lib/services/events';
+import type { AdminEventAudience as EventAudience } from '@/lib/services/admin/types';
 
 interface Props {
   audience?: EventAudience[];

@@ -7,11 +7,12 @@ import { Search } from '@/components/ui/icons';
 import { EventRow } from '@/components/events/EventRow';
 import { AuthorCard } from '@/components/profile/AuthorCard';
 import { PersonRow } from '@/components/shared/PersonRow';
-import { useTrendingEvents } from '@/hooks/useEventsFeed';
+import { useNextEvents } from '@/hooks/useEvents';
 import { useSuggestedPeoplePreview } from '@/hooks/useExplore';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { aboutPerson } from '@/lib/aboutPerson';
+import { parseTime } from '@/lib/utils';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -56,9 +57,9 @@ function Panel() {
   const postId = Number(/^\/thread\/(\d+)/.exec(path)?.[1]);
   // The search page has its own field and shows the same people.
   const isSearch = path === '/explore';
-  const { data: events = [] } = useTrendingEvents();
+  const { data: events = [] } = useNextEvents();
   const [openedAt] = useState(Date.now);
-  const thisWeek = events.filter((e) => e.startTime && new Date(e.startTime).getTime() < openedAt + WEEK_MS);
+  const thisWeek = events.filter((e) => parseTime(e.start_time.slice(0, 16)).getTime() < openedAt + WEEK_MS);
 
   return (
     <aside className="right-panel" aria-label="People and events">
@@ -83,7 +84,7 @@ function Panel() {
         <section>
           <h2>On campus this week</h2>
           {thisWeek.map((event) => (
-            <EventRow key={event.id} event={event} />
+            <EventRow key={event.id} event={event} href={`/events/${event.id}`} />
           ))}
         </section>
       )}
