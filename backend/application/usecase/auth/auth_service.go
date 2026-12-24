@@ -17,6 +17,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	storageuc "github.com/sunibgram/application/usecase/storage"
+	verificationuc "github.com/sunibgram/application/usecase/verification"
 	mediamodel "github.com/sunibgram/domain/model/media"
 	rolemodel "github.com/sunibgram/domain/model/role"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -65,6 +66,7 @@ type AuthService struct {
 	cache            *cache.Cache
 	refreshLimiter   *ratelimit.RateLimiter
 	loginFailures    *ratelimit.RateLimiter
+	codeFailures     *ratelimit.RateLimiter
 	hub              sockethubsvciface.IHub
 }
 
@@ -88,6 +90,7 @@ func NewAuthService(
 		cache:            c,
 		refreshLimiter:   ratelimit.New(c, "auth_refresh", 60, time.Minute),
 		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
+		codeFailures:     ratelimit.New(c, "code_fail", 5, 10*time.Minute),
 		hub:              hub,
 	}
 }
@@ -126,68 +129,69 @@ func (s *AuthService) IsUsernameAvailable(username string) (bool, error) {
 // settings, and faculty assignment are persisted in a single transaction
 // (userRepo.RegisterAccount). A failure at any step leaves nothing behind, so a
 // retry with the same email is not blocked by a half-created orphan row.
-func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterInput) error {
+func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterInput) (usermodel.TokenPair, error) {
+	var none usermodel.TokenPair
 	user := input.User
 	profile := input.Profile
 
 	if user.Password != input.ConfirmPassword {
-		return errors.New("password and confirm password do not match")
+		return none, errors.New("password and confirm password do not match")
 	}
 	if err := user.ValidateRegister(); err != nil {
-		return err
+		return none, err
 	}
 	if profile == nil {
-		return errors.New("profile is required")
+		return none, errors.New("profile is required")
 	}
 	if err := profile.ValidateRequiredFields(); err != nil {
-		return err
+		return none, err
 	}
 	if input.FacultyLocationID == nil {
-		return errors.New("faculty location is required")
+		return none, errors.New("faculty location is required")
 	}
 	profile.FacultyLocationID = input.FacultyLocationID
 
-	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(user.Email, verificationcodemodel.VerificationTypeRegister); err != nil {
-		return errors.New("email not verified, please verify your otp first")
+	if err := s.confirmCode(user.Email, input.Code, verificationcodemodel.VerificationTypeRegister); err != nil {
+		return none, err
 	}
 
 	// Fail fast on bad image types before any side effect (S3 upload / DB write).
 	if input.Avatar != nil {
 		if err := mediamodel.ValidateImageExt(input.Avatar.Filename); err != nil {
-			return err
+			return none, err
 		}
 	}
 	if input.Banner != nil {
 		if err := mediamodel.ValidateImageExt(input.Banner.Filename); err != nil {
-			return err
+			return none, err
 		}
 	}
 
 	emailExists, err := s.userRepo.ExistsByEmail(user.Email)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if emailExists {
-		return errors.New("email already registered")
+		return none, errors.New("email already registered")
 	}
 
 	usernameExists, err := s.userRepo.ExistsByUserName(user.UserName)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if usernameExists {
-		return errors.New("username already taken")
+		return none, errors.New("username already taken")
 	}
 
 	defaultRole, err := s.roleRepo.FindByName(rolemodel.DefaultRoleName)
 	if err != nil {
-		return errors.New("default role not found, contact administrator")
+		return none, errors.New("default role not found, contact administrator")
 	}
 	user.RoleID = defaultRole.RoleID
 
 	hashed, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return err
+		return none, err
 	}
 	user.Password = string(hashed)
 
@@ -196,20 +200,20 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 	if input.Avatar != nil {
 		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Avatar, "avatar")
 		if err != nil {
-			return err
+			return none, err
 		}
 		profile.AvatarObjectName = objectName
 	}
 	if input.Banner != nil {
 		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Banner, "banner")
 		if err != nil {
-			return err
+			return none, err
 		}
 		profile.BannerObjectName = objectName
 	}
 	if bio := strings.TrimSpace(input.Bio); bio != "" {
 		if utf8.RuneCountInString(bio) > 500 {
-			return errors.New("bio must be 500 characters or less")
+			return none, errors.New("bio must be 500 characters or less")
 		}
 		profile.Bio = bio
 	}
@@ -223,9 +227,11 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 		if profile.BannerObjectName != "" {
 			_ = s.storageUsecase.Delete(ctx, profile.BannerObjectName)
 		}
-		return err
+		return none, err
 	}
-	return nil
+	// The account exists from here on. Without a session the person logs in by hand.
+	pair, _ := s.openSession(user)
+	return pair, nil
 }
 
 // ChangePassword changes a logged-in user's password after an email OTP of type
@@ -262,9 +268,27 @@ func (s *AuthService) ChangePassword(userID uint, email, newPassword, keepSID st
 	return nil
 }
 
-func (s *AuthService) ForgotPassword(email, newPassword string) error {
-	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(email, verificationcodemodel.VerificationTypeForgotPassword); err != nil {
+// confirmCode asks for the verified code again. Knowing only the email of someone who
+// just verified theirs is not enough to act in their place.
+func (s *AuthService) confirmCode(email, code string, t verificationcodemodel.VerificationType) error {
+	key := string(t) + ":" + email
+	if err := s.codeFailures.Check(key); err != nil {
+		return err
+	}
+	record, err := s.verificationRepo.FindVerifiedByEmailAndType(email, t)
+	if err != nil {
 		return errors.New("otp not verified or expired, please verify your otp first")
+	}
+	if !verificationuc.VerifyOTPHash(record.Code, code) {
+		s.codeFailures.Fail(key)
+		return errors.New("invalid code")
+	}
+	return nil
+}
+
+func (s *AuthService) ForgotPassword(email, code, newPassword string) error {
+	if err := s.confirmCode(email, code, verificationcodemodel.VerificationTypeForgotPassword); err != nil {
+		return err
 	}
 
 	if err := usermodel.ValidatePassword(newPassword); err != nil {
@@ -326,6 +350,15 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 		return usermodel.TokenPair{}, errors.New("invalid email or password")
 	}
 
+	pair, err := s.openSession(user)
+	if err != nil {
+		return usermodel.TokenPair{}, err
+	}
+	s.sendLoginAlert(user.Email, meta)
+	return pair, nil
+}
+
+func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, error) {
 	sid := uuid.NewString()
 	ctx := context.Background()
 	dur := sessionDuration()
@@ -333,9 +366,6 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 		return usermodel.TokenPair{}, errors.New("failed to create session")
 	}
 	_ = s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur)
-
-	s.sendLoginAlert(user.Email, meta)
-
 	return generateTokenPair(user, sid)
 }
 

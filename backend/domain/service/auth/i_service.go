@@ -22,6 +22,7 @@ type RegisterInput struct {
 	User              *usermodel.User
 	Profile           *userprofilemodel.UserProfile
 	ConfirmPassword   string
+	Code              string // from the email, already verified
 	Avatar            *multipart.FileHeader
 	Banner            *multipart.FileHeader
 	Bio               string
@@ -37,12 +38,13 @@ type LoginMeta struct {
 }
 
 type IAuthService interface {
-	Register(ctx context.Context, input RegisterInput) error
+	// Register creates the account and signs it in.
+	Register(ctx context.Context, input RegisterInput) (usermodel.TokenPair, error)
 	IsUsernameAvailable(username string) (bool, error)
 	Login(email, password string, meta LoginMeta) (usermodel.TokenPair, error)
 	RefreshToken(ctx context.Context, sid string) (usermodel.TokenPair, error)
 	Logout(ctx context.Context, sid string) error
 	// ChangePassword signs out every other device. The one with session keepSID stays.
 	ChangePassword(userID uint, email, newPassword, keepSID string) error
-	ForgotPassword(email, newPassword string) error
+	ForgotPassword(email, code, newPassword string) error
 }

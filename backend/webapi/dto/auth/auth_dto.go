@@ -18,6 +18,7 @@ type ChangePasswordRequest struct {
 
 type ForgotPasswordRequest struct {
 	Email           string `json:"email"`
+	Code            string `json:"code"`
 	NewPassword     string `json:"new_password"`
 	ConfirmPassword string `json:"confirm_password"`
 }

@@ -98,6 +98,11 @@ func (u *User) ValidateRegister() error {
 	return nil
 }
 
+// NormalizeEmail makes one address of the ways people type it. Phones like to start with a capital.
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 // ValidatePassword enforces minimum length and character-class diversity.
 // Shared by Register, ChangePassword, ForgotPassword so the policy can only
 // drift in one place. Allows pre-existing hashes in DB to remain valid for

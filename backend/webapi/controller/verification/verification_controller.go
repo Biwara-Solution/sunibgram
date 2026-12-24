@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	usermodel "github.com/sunibgram/domain/model/user"
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
@@ -28,7 +29,7 @@ func (c *VerificationController) SendCode(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	req.Email = strings.TrimSpace(req.Email)
+	req.Email = usermodel.NormalizeEmail(req.Email)
 	req.Type = strings.TrimSpace(strings.ToUpper(req.Type))
 
 	if err := c.verificationService.SendCode(req.Email, verificationcodemodel.VerificationType(req.Type)); err != nil {
@@ -44,7 +45,7 @@ func (c *VerificationController) VerifyCode(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	req.Email = strings.TrimSpace(req.Email)
+	req.Email = usermodel.NormalizeEmail(req.Email)
 	req.Code = strings.TrimSpace(req.Code)
 	req.Type = strings.TrimSpace(strings.ToUpper(req.Type))
 

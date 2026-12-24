@@ -22,7 +22,7 @@ func SeedAdmin(db *gorm.DB) {
 		return
 	}
 
-	email := strings.TrimSpace(os.Getenv("ADMIN_EMAIL"))
+	email := usermodel.NormalizeEmail(os.Getenv("ADMIN_EMAIL"))
 	password := strings.TrimSpace(os.Getenv("ADMIN_PASSWORD"))
 	name := strings.TrimSpace(os.Getenv("ADMIN_NAME"))
 	username := strings.TrimSpace(os.Getenv("ADMIN_USERNAME"))

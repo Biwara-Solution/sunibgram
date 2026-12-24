@@ -137,6 +137,8 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - Times are read and written as the campus clock shows them (`eventdto.ParseEventTime`, `EventTime`), and stored with their time zone.
 - Notices about an event use `helper.NotifyAboutEvent` and the column `event_id`. The reminder is sent once per start time, a day ahead.
 
+**Codes by email** — `/verification/verify` accepts a code once. Register and forgot password ask for the same code again (`confirmCode`), so knowing only the email is not enough. Register also signs the new account in. Emails are compared in small letters: use `usermodel.NormalizeEmail` on every address that comes in.
+
 **Error handling:**
 ```go
 "forbidden"     → fiber.StatusForbidden
