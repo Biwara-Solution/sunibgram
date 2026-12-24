@@ -1,9 +1,13 @@
 package chatrepoiface
 
-import chatmodel "github.com/sunibgram/domain/model/chat"
+import (
+	chatmodel "github.com/sunibgram/domain/model/chat"
+	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
+)
 
 type IChatRepository interface {
-	Save(chat *chatmodel.Chat) error
+	// Save also stores the files of the message.
+	Save(chat *chatmodel.Chat, media ...chatmediamodel.ChatMedia) error
 	// FindByRoomID returns the newest messages older than before. Zero starts at the newest.
 	FindByRoomID(roomID, before uint, limit int) ([]chatmodel.Chat, error)
 	FindByID(id uint) (*chatmodel.Chat, error)

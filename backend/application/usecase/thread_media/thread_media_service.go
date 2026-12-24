@@ -29,34 +29,19 @@ func NewThreadMediaService(
 	return &ThreadMediaService{threadRepo: threadRepo, mediaRepo: mediaRepo, storage: storage}
 }
 
-func (s *ThreadMediaService) Upload(ctx context.Context, threadID, userID uint, files []*multipart.FileHeader) ([]threadmediamodel.ThreadMedia, error) {
+func (s *ThreadMediaService) Upload(ctx context.Context, files []*multipart.FileHeader) ([]threadmediamodel.ThreadMedia, error) {
 	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
 		return nil, err
 	}
-
-	thread, err := s.threadRepo.FindByID(threadID)
-	if err != nil {
-		return nil, errors.New("thread not found")
-	}
-	if thread.UserID != userID {
-		return nil, errors.New("forbidden")
-	}
-
 	_, prefix, err := s.storage.ResolveBucketAndPrefix("post")
 	if err != nil {
 		return nil, err
 	}
+	return s.uploadFiles(ctx, 0, prefix, files)
+}
 
-	media, err := s.uploadFiles(ctx, threadID, prefix, files)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := s.mediaRepo.SaveAll(media); err != nil {
-		s.deleteFiles(ctx, media)
-		return nil, err
-	}
-	return media, nil
+func (s *ThreadMediaService) Drop(ctx context.Context, media []threadmediamodel.ThreadMedia) {
+	s.deleteFiles(ctx, media)
 }
 
 func (s *ThreadMediaService) UpdateGranular(ctx context.Context, threadID, userID uint, keepIDs []uint, files []*multipart.FileHeader) error {
@@ -193,18 +178,6 @@ func (s *ThreadMediaService) uploadFiles(ctx context.Context, threadID uint, pre
 		}
 	}
 	return media, nil
-}
-
-func (s *ThreadMediaService) DeleteByThread(ctx context.Context, threadID uint) error {
-	media, err := s.mediaRepo.FindByThreadID(threadID)
-	if err != nil {
-		return err
-	}
-	if err := s.mediaRepo.DeleteByThreadID(threadID); err != nil {
-		return err
-	}
-	s.deleteFiles(ctx, media)
-	return nil
 }
 
 func (s *ThreadMediaService) GetByThreadID(threadID uint) ([]threadmediamodel.ThreadMedia, error) {

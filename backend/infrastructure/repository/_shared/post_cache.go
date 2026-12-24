@@ -30,14 +30,15 @@ func ForgetPosts(ctx context.Context, c *cache.Cache, threadIDs ...uint) {
 // ForgetRecentPosts drops cached posts that show a name that changed: a person, a community or
 // an event. Older posts correct themselves when their cache entry expires.
 func ForgetRecentPosts(ctx context.Context, db *gorm.DB, c *cache.Cache, where string, args ...any) {
-	if c == nil {
-		return
-	}
+	ForgetPosts(ctx, c, RecentPosts(ctx, db, where, args...)...)
+}
+
+// RecentPosts finds the posts for ForgetPosts. Before a delete, because afterwards they cannot be found.
+func RecentPosts(ctx context.Context, db *gorm.DB, where string, args ...any) []uint {
 	var ids []uint
-	if err := db.WithContext(ctx).Table("threads").Where(where, args...).
-		Order("created_at DESC, thread_id DESC").Limit(500).Pluck("thread_id", &ids).Error; err == nil {
-		ForgetPosts(ctx, c, ids...)
-	}
+	db.WithContext(ctx).Table("threads").Where(where, args...).
+		Order("created_at DESC, thread_id DESC").Limit(500).Pluck("thread_id", &ids)
+	return ids
 }
 
 // LikePattern matches text that contains the query, with LIKE wildcards in it taken literally.

@@ -136,9 +136,9 @@ func (r *eventRepository) FindAdmin(status, name string, page, limit int) ([]thr
 	return events, total, nil
 }
 
-func (r *eventRepository) Update(event *threadmodel.Event, campusIDs []uint) error {
+func (r *eventRepository) Update(event *threadmodel.Event, from string, campusIDs []uint) error {
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(event).UpdateColumns(map[string]any{
+		res := tx.Model(event).Where("status = ?", from).UpdateColumns(map[string]any{
 			"title":              event.Title,
 			"description":        event.Description,
 			"location":           event.Location,
@@ -149,8 +149,12 @@ func (r *eventRepository) Update(event *threadmodel.Event, campusIDs []uint) err
 			"banner_object_name": event.BannerObjectName,
 			"docs":               event.Docs,
 			"updated_at":         gorm.Expr("NOW()"),
-		}).Error; err != nil {
-			return err
+		})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return errors.New("the event changed while you were editing, open it again")
 		}
 		return setCampuses(tx, event.ID, campusIDs)
 	}); err != nil {
@@ -184,9 +188,13 @@ func (r *eventRepository) Review(id string, adminID uint, status, note string, f
 }
 
 func (r *eventRepository) Delete(id string) error {
-	// Before the event is gone, because its posts are found through it.
-	r.forgetPosts(id)
-	return r.writeDB.Delete(&threadmodel.Event{}, "id = ?", id).Error
+	ctx := context.Background()
+	posts := infrarepoShared.RecentPosts(ctx, r.readDB, postsOfEvent, id)
+	if err := r.writeDB.Delete(&threadmodel.Event{}, "id = ?", id).Error; err != nil {
+		return err
+	}
+	infrarepoShared.ForgetPosts(ctx, r.cache, posts...)
+	return nil
 }
 
 func setCampuses(tx *gorm.DB, eventID string, ids []uint) error {
@@ -254,8 +262,10 @@ func (r *eventRepository) IsThreadInEvent(eventID string, threadID uint) (bool, 
 	return count > 0, err
 }
 
+const postsOfEvent = "thread_id IN (SELECT thread_id FROM thread_events WHERE event_id = ?)"
+
 // forgetPosts drops the cached posts that show the name of this event.
 func (r *eventRepository) forgetPosts(id string) {
 	infrarepoShared.ForgetRecentPosts(context.Background(), r.readDB, r.cache,
-		"thread_id IN (SELECT thread_id FROM thread_events WHERE event_id = ?)", id)
+		postsOfEvent, id)
 }

@@ -25,6 +25,9 @@ func Uploads(c *fiber.Ctx) error {
 	}
 	size := c.Request().Header.ContentLength()
 	if size == -1 { // sent in chunks, so the size is unknown
+		if rest := c.Context().RequestBodyStream(); rest != nil {
+			_, _ = io.CopyN(io.Discard, rest, maxBody) // or a small sender sees a broken connection
+		}
 		c.Context().SetConnectionClose()
 		return c.Status(fiber.StatusLengthRequired).JSON(fiber.Map{"message": "content length is required"})
 	}

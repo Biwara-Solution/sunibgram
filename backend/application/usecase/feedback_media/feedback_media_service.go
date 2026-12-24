@@ -45,6 +45,7 @@ func (s *FeedbackMediaService) Upload(ctx context.Context, feedbackID uuid.UUID,
 	}
 
 	if err := s.mediaRepo.SaveAll(media); err != nil {
+		s.drop(ctx, media)
 		return nil, err
 	}
 	return media, nil
@@ -99,10 +100,19 @@ func (s *FeedbackMediaService) uploadFiles(ctx context.Context, feedbackID uuid.
 	close(errCh)
 	for err := range errCh {
 		if err != nil {
+			s.drop(ctx, media)
 			return nil, err
 		}
 	}
 	return media, nil
+}
+
+func (s *FeedbackMediaService) drop(ctx context.Context, media []feedbackmediamodel.FeedbackMedia) {
+	for _, m := range media {
+		if m.ObjectName != "" {
+			_ = s.storage.Delete(ctx, m.ObjectName)
+		}
+	}
 }
 
 func (s *FeedbackMediaService) GetByFeedbackIDs(feedbackIDs []uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error) {

@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/sunibgram/application/helper"
 	"github.com/sunibgram/cmd/bootstrap"
 )
 
@@ -15,6 +17,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	bootstrap.CheckSettings()
 	db := bootstrap.NewDatabase()
 	redisCache := bootstrap.NewCache()
 	ext := bootstrap.NewExternal(ctx, redisCache)
@@ -23,11 +26,14 @@ func main() {
 	ctrls := bootstrap.NewControllers(svcs, ext, redisCache)
 	app := bootstrap.NewServer(ctx, db, ctrls, svcs, ext, redisCache)
 
-	bootstrap.StartJobs(ctx, db, repos, svcs)
+	bootstrap.StartJobs(ctx, db, repos, svcs, ext)
 	emailsSent := bootstrap.StartEmailWorkers(ctx, ext.Email)
 
-	if err := bootstrap.Serve(ctx, app); err != nil {
+	err := bootstrap.Serve(ctx, app)
+	stop() // also when the server ended by itself: the email workers wait for it
+	helper.FinishNotices(10 * time.Second)
+	emailsSent()
+	if err != nil {
 		log.Fatal(err)
 	}
-	emailsSent()
 }

@@ -16,16 +16,6 @@ func NewChatMediaRepository(writeDB, readDB *gorm.DB) chatmediarepoiface.IChatMe
 	return &ChatMediaRepository{writeDB: writeDB, readDB: readDB}
 }
 
-func (r *ChatMediaRepository) Save(media *chatmediamodel.ChatMedia) error {
-	return r.writeDB.Create(media).Error
-}
-
-func (r *ChatMediaRepository) FindByChatID(chatID uint) ([]chatmediamodel.ChatMedia, error) {
-	var media []chatmediamodel.ChatMedia
-	err := r.readDB.Where("chat_id = ?", chatID).Find(&media).Error
-	return media, err
-}
-
 func (r *ChatMediaRepository) FindByChatIDs(chatIDs []uint) ([]chatmediamodel.ChatMedia, error) {
 	var media []chatmediamodel.ChatMedia
 	if len(chatIDs) == 0 {
@@ -33,8 +23,4 @@ func (r *ChatMediaRepository) FindByChatIDs(chatIDs []uint) ([]chatmediamodel.Ch
 	}
 	err := r.readDB.Where("chat_id IN ?", chatIDs).Find(&media).Error
 	return media, err
-}
-
-func (r *ChatMediaRepository) DeleteByChatID(chatID uint) error {
-	return r.writeDB.Where("chat_id = ?", chatID).Delete(&chatmediamodel.ChatMedia{}).Error
 }

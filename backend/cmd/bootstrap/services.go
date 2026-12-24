@@ -218,7 +218,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		FeedbackMedia:               feedbackmediauc.NewFeedbackMediaService(repos.FeedbackMedia, ext.Storage),
 		ChatRoom:                    chatRoom,
 		Chat:                        chat,
-		ChatMedia:                   chatmediauc.NewChatMediaService(repos.Chat, repos.ChatMedia, ext.Storage),
+		ChatMedia:                   chatmediauc.NewChatMediaService(repos.ChatMedia, ext.Storage),
 		ChatReaction:                chatreactionuc.NewChatReactionService(repos.Chat, repos.ChatReaction, repos.ChatRoom),
 		Share:                       share,
 		ThreadPoll:                  threadpolluc.NewThreadPollService(repos.Thread, repos.ThreadPoll, ext.Storage),

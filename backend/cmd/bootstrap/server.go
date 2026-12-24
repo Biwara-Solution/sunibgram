@@ -2,9 +2,11 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/gofiber/helmet/v2"
 	"gorm.io/gorm"
 
+	"github.com/sunibgram/application/helper"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/webapi/middleware"
 	"github.com/sunibgram/webapi/router"
@@ -23,6 +26,7 @@ import (
 
 func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache) *fiber.App {
 	app := fiber.New(fiber.Config{
+		ErrorHandler:                 answerError,
 		StreamRequestBody:            true, // see middleware.Uploads
 		DisablePreParseMultipartForm: true,
 		ReadTimeout:                  15 * time.Second,
@@ -33,7 +37,9 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 	numbers := middleware.NewNumbers()
 	go numbers.Log(ctx, func() string { return cacheAndDatabase(db, c) })
 	app.Use(numbers.Count)
-	app.Use(recover.New())
+	app.Use(recover.New(recover.Config{EnableStackTrace: true, StackTraceHandler: func(ctx *fiber.Ctx, e any) {
+		log.Printf("panic on %s %s: %v\n%s", ctx.Method(), ctx.Path(), e, debug.Stack())
+	}}))
 	app.Use(helmet.New(helmet.Config{
 		ContentSecurityPolicy: "default-src 'self'",
 		ReferrerPolicy:        "no-referrer",
@@ -48,7 +54,7 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 	}))
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     corsAllowOrigins(),
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, Idempotency-Key",
 		AllowMethods:     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		AllowCredentials: true,
 		MaxAge:           int((2 * time.Hour).Seconds()),
@@ -57,6 +63,28 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, c)
 	registerRoutes(app, ctrls, c)
 	return app
+}
+
+// answerError never shows what broke inside. That goes to the log.
+func answerError(ctx *fiber.Ctx, err error) error {
+	var known *fiber.Error
+	if errors.As(err, &known) {
+		return ctx.Status(known.Code).JSON(fiber.Map{"message": known.Message})
+	}
+	log.Printf("error on %s %s: %v", ctx.Method(), ctx.Path(), err)
+	return ctx.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "internal error"})
+}
+
+// CheckSettings stops the start for what would otherwise break only when a student needs it.
+func CheckSettings() {
+	if _, err := helper.ChatMasterKeyFromEnv("CHAT_MASTER_KEY"); err != nil {
+		log.Fatalf("messages cannot be read or sent: %v", err)
+	}
+	for _, name := range []string{"SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD"} {
+		if os.Getenv(name) == "" {
+			log.Printf("%s is empty: no email will arrive, so nobody can sign up", name)
+		}
+	}
 }
 
 func corsAllowOrigins() string {
@@ -74,7 +102,7 @@ func corsAllowOrigins() string {
 // Without Redis the app is slower but works, so that is only reported.
 func health(db *Database, c *cache.Cache) fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
-		wait, cancel := context.WithTimeout(ctx.Context(), 2*time.Second)
+		wait, cancel := context.WithTimeout(ctx.UserContext(), 2*time.Second)
 		defer cancel()
 		status, state := fiber.StatusOK, fiber.Map{"database": "up", "cache": "up"}
 		for _, conn := range []*gorm.DB{db.Write, db.Read} {
@@ -159,7 +187,7 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 // Serve runs until ctx ends, then lets the requests in progress finish.
 func Serve(ctx context.Context, app *fiber.App) error {
 	stopped := make(chan error, 1)
-	go func() { stopped <- app.Listen(":" + getEnv("PORT", "")) }()
+	go func() { stopped <- app.Listen(":" + getEnv("PORT", "8080")) }()
 	select {
 	case err := <-stopped:
 		return err

@@ -19,7 +19,7 @@ func RegisterCommunityRoutes(
 	ruleCtrl *communityrulectrl.CommunityRuleController,
 	pinCtrl *communitythreadpinctrl.CommunityThreadPinController,
 	communityPinCtrl *communitypinctrl.CommunityPinController,
-	auth fiber.Handler,
+	auth, once fiber.Handler,
 ) {
 	api.Get("/communities/:id/rules", ruleCtrl.List)
 
@@ -48,7 +48,7 @@ func RegisterCommunityRoutes(
 	communities.Get("/:id/requests", requestCtrl.GetPending)
 	communities.Post("/:id/requests/:userId/approve", requestCtrl.Approve)
 	communities.Post("/:id/requests/:userId/decline", requestCtrl.Decline)
-	communities.Post("/:communityID/threads", communityThreadCtrl.CreateCommunityThread)
+	communities.Post("/:communityID/threads", once, communityThreadCtrl.CreateCommunityThread)
 	communities.Get("/:id/threads", communityThreadCtrl.GetCommunityThreads)
 	communities.Get("/:id/threads/media", communityThreadCtrl.GetCommunityThreadMedia)
 	communities.Delete("/:id/threads/:threadId", communityThreadCtrl.RemoveThread)

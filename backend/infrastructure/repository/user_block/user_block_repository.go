@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	userblockmodel "github.com/sunibgram/domain/model/user_block"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
@@ -44,7 +45,11 @@ func (r *userBlockRepository) Block(blockerID, blockedID uint) error {
 	}
 
 	block := userblockmodel.UserBlock{BlockerID: blockerID, BlockedID: blockedID}
-	if err := r.writeDB.Create(&block).Error; err != nil {
+	made := r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).Create(&block)
+	if made.Error != nil {
+		return made.Error
+	}
+	if made.RowsAffected == 0 {
 		return errors.New("already blocked")
 	}
 
@@ -54,6 +59,9 @@ func (r *userBlockRepository) Block(blockerID, blockedID uint) error {
 
 func (r *userBlockRepository) Unblock(blockerID, blockedID uint) error {
 	result := r.writeDB.Delete(&userblockmodel.UserBlock{}, "blocker_id = ? AND blocked_id = ?", blockerID, blockedID)
+	if result.Error != nil {
+		return result.Error
+	}
 	if result.RowsAffected == 0 {
 		return errors.New("not blocked")
 	}

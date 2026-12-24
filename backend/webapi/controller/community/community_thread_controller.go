@@ -2,6 +2,7 @@ package communityctrl
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"strings"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
@@ -56,7 +57,7 @@ func (c *CommunityThreadController) GetCommunityThreads(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, Sort: sort}, cursor, limit)
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, Sort: sort}, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -81,7 +82,7 @@ func (c *CommunityThreadController) GetCommunityThreadMedia(ctx *fiber.Ctx) erro
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, HasMedia: true}, cursor, limit)
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{CommunityID: communityID, HasMedia: true}, cursor, limit)
 	return c.posts.SendMediaPage(ctx, page, err)
 }
 
@@ -99,7 +100,7 @@ func (c *CommunityThreadController) RemoveThread(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.threadService.RemoveFromCommunity(ctx.Context(), communityID, claims.UserID, threadID); err != nil {
+	if err := c.threadService.RemoveFromCommunity(ctx.UserContext(), communityID, claims.UserID, threadID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "thread removed from community successfully"})
@@ -141,24 +142,18 @@ func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error 
 		eventID = req.EventID
 	}
 
-	thread, err := c.threadService.CreateCommunityThread(ctx.Context(), communityID, claims.UserID, content, threadctrl.FormID(ctx, "quote_id"), eventID)
+	if strings.TrimSpace(content) == "" && len(files) == 0 && !hasPoll {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
+	}
+
+	media, poll, drop, err := threadctrl.UploadParts(ctx, c.mediaService, c.pollService, files, pollInput, hasPoll)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	if len(files) > 0 {
-		if _, err := c.mediaService.Upload(ctx.Context(), thread.ThreadID, claims.UserID, files); err != nil {
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
-	}
-
-	if hasPoll {
-		if _, err := c.pollService.Create(ctx.Context(), thread.ThreadID, claims.UserID, pollInput); err != nil {
-			_ = c.mediaService.DeleteByThread(ctx.Context(), thread.ThreadID)
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
+	thread, err := c.threadService.CreateCommunityThread(ctx.UserContext(), communityID, claims.UserID, content, threadctrl.FormID(ctx, "quote_id"), eventID, media, poll)
+	if err != nil {
+		drop()
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)

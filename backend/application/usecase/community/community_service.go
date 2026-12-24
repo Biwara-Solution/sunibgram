@@ -67,8 +67,8 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 	if name == "" {
 		return nil, nil, errors.New("name is required")
 	}
-	if utf8.RuneCountInString(name) > 100 {
-		return nil, nil, errors.New("name must be 100 characters or less")
+	if utf8.RuneCountInString(name) > 50 {
+		return nil, nil, errors.New("name must be 50 characters or less")
 	}
 	description = strings.TrimSpace(description)
 	if utf8.RuneCountInString(description) > 2000 {
@@ -123,6 +123,9 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 		savedRules = communityruleuc.BuildCommunityRules(community.CommunityID, cleanedRules)
 		return s.ruleRepo.BulkCreateWithTx(tx, savedRules)
 	}); err != nil {
+		if community.BannerObjectName != "" {
+			_ = s.storageUsecase.Delete(ctx, community.BannerObjectName)
+		}
 		return nil, nil, err
 	}
 
@@ -130,7 +133,7 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 	return community, savedRules, nil
 }
 
-func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, description string, keepRuleIDs []uint, newRules []string, categoryID *uuid.UUID, visibility communitymodel.CommunityVisibility, banner *multipart.FileHeader, clearBanner bool) (*communitymodel.Community, []communityrulemodel.CommunityRule, error) {
+func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, description string, keepRuleIDs []uint, newRules []string, categoryID *uuid.UUID, visibility communitymodel.CommunityVisibility, banner *multipart.FileHeader, clearBanner, confirmPublic bool) (*communitymodel.Community, []communityrulemodel.CommunityRule, error) {
 	community, err := s.communityRepo.FindByID(id)
 	if err != nil {
 		return nil, nil, errors.New("community not found")
@@ -143,8 +146,8 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 	if name == "" {
 		return nil, nil, errors.New("name is required")
 	}
-	if utf8.RuneCountInString(name) > 100 {
-		return nil, nil, errors.New("name must be 100 characters or less")
+	if utf8.RuneCountInString(name) > 50 {
+		return nil, nil, errors.New("name must be 50 characters or less")
 	}
 	description = strings.TrimSpace(description)
 	if utf8.RuneCountInString(description) > 2000 {
@@ -177,12 +180,14 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 		}
 	}
 
+	if community.Visibility == communitymodel.CommunityVisibilityPrivate && visibility == communitymodel.CommunityVisibilityPublic && !confirmPublic {
+		return nil, nil, errors.New("confirm that everybody can read the old posts too")
+	}
 	community.Name = name
 	community.Description = description
 	community.CategoryID = categoryID
 	community.Visibility = visibility
 
-	oldBanner := community.BannerObjectName
 	if clearBanner {
 		community.BannerObjectName = ""
 	} else if banner != nil {
@@ -223,9 +228,6 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 		return nil, nil, err
 	}
 	s.communityRepo.Forget(community.CommunityID)
-	if oldBanner != "" && oldBanner != community.BannerObjectName {
-		_ = s.storageUsecase.Delete(ctx, oldBanner)
-	}
 	final, err := s.ruleRepo.ListByCommunity(community.CommunityID)
 	if err != nil {
 		return nil, nil, err
@@ -247,9 +249,6 @@ func (s *CommunityService) Delete(ctx context.Context, id, userID uint) error {
 	}
 	if err := s.communityRepo.Delete(id); err != nil {
 		return err
-	}
-	if community.BannerObjectName != "" {
-		_ = s.storageUsecase.Delete(ctx, community.BannerObjectName)
 	}
 	if s.auditSvc != nil {
 		_ = s.auditSvc.RecordCommunityDeletion(ctx, id, userID, community.Name)

@@ -79,21 +79,20 @@ func (c *ChatController) Send(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "message or media is required"})
 	}
 
-	chat, err := c.chatService.Send(ctx.Context(), roomID, claims.UserID, message, gifURL, replyToID, nil)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
 	var media []chatmediamodel.ChatMedia
 	if len(files) > 0 {
-		media, err = c.chatMediaService.Upload(ctx.Context(), chat.ChatID, claims.UserID, files)
-		if err != nil {
-			_ = c.chatService.Delete(ctx.Context(), chat.ChatID)
+		var err error
+		if media, err = c.chatMediaService.Upload(ctx.UserContext(), files); err != nil {
 			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
+	chat, err := c.chatService.Send(ctx.UserContext(), roomID, claims.UserID, message, gifURL, replyToID, nil, media...)
+	if err != nil {
+		c.chatMediaService.Drop(ctx.UserContext(), media)
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
 
-	sent := c.toChatResponse(ctx.Context(), chat, media, nil)
+	sent := c.toChatResponse(ctx.UserContext(), chat, media, nil)
 	c.broadcastRoom(chat.RoomID, "message:new", sent)
 
 	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"data": sent})
@@ -120,7 +119,7 @@ func (c *ChatController) GetMessages(ctx *fiber.Ctx) error {
 	data := make([]chatdto.ChatResponse, len(page.Chats))
 	for i := range page.Chats {
 		chat := &page.Chats[i]
-		data[i] = c.toChatResponse(ctx.Context(), chat, mediaByChat[chat.ChatID], reactionsByChat[chat.ChatID])
+		data[i] = c.toChatResponse(ctx.UserContext(), chat, mediaByChat[chat.ChatID], reactionsByChat[chat.ChatID])
 	}
 	meta := chatdto.MessagesMeta{ReadUpTo: page.ReadUpTo, NextCursor: page.NextCursor}
 	if page.ReadAt != nil {
@@ -141,12 +140,12 @@ func (c *ChatController) Unsend(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	chat, err := c.chatService.GetByID(ctx.Context(), id)
+	chat, err := c.chatService.GetByID(ctx.UserContext(), id)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	if err := c.chatService.Unsend(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.chatService.Unsend(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -176,12 +175,12 @@ func (c *ChatController) EditMessage(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	chat, err := c.chatService.GetByID(ctx.Context(), id)
+	chat, err := c.chatService.GetByID(ctx.UserContext(), id)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	if err := c.chatService.UpdateMessage(ctx.Context(), id, claims.UserID, req.Message); err != nil {
+	if err := c.chatService.UpdateMessage(ctx.UserContext(), id, claims.UserID, req.Message); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -205,17 +204,23 @@ func (c *ChatController) MarkRead(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil || req.RoomID == 0 || req.ChatID == 0 {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	readUpTo, changed, err := c.chatService.MarkRead(req.RoomID, claims.UserID, req.ChatID)
+	readUpTo, changed, moved, err := c.chatService.MarkRead(req.RoomID, claims.UserID, req.ChatID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	if changed {
-		c.broadcastRoom(req.RoomID, "message:read", fiber.Map{
+		read := fiber.Map{
 			"room_id":    req.RoomID,
 			"read_by":    claims.UserID,
 			"read_up_to": readUpTo,
 			"read_at":    dtoutils.Wrap(time.Now()),
-		})
+		}
+		if moved {
+			c.broadcastRoom(req.RoomID, "message:read", read)
+		} else {
+			// Only for the other devices of the reader. In a group it is no news for the rest.
+			c.hub.Send([]uint{claims.UserID}, "message:read", read)
+		}
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)
 }
@@ -236,7 +241,7 @@ func (c *ChatController) AddReaction(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "emoji is required"})
 	}
 
-	chat, err := c.chatReactionService.Add(ctx.Context(), chatID, claims.UserID, req.Emoji)
+	chat, err := c.chatReactionService.Add(ctx.UserContext(), chatID, claims.UserID, req.Emoji)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -268,7 +273,7 @@ func (c *ChatController) RemoveReaction(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "emoji is required"})
 	}
 
-	chat, err := c.chatReactionService.Remove(ctx.Context(), chatID, claims.UserID, emoji)
+	chat, err := c.chatReactionService.Remove(ctx.UserContext(), chatID, claims.UserID, emoji)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

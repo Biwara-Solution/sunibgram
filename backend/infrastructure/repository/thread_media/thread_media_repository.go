@@ -118,14 +118,6 @@ func (r *ThreadMediaRepository) FindByThreadIDs(threadIDs []uint) ([]threadmedia
 	return media, nil
 }
 
-func (r *ThreadMediaRepository) DeleteByThreadID(threadID uint) error {
-	if err := r.writeDB.Where("thread_id = ?", threadID).Delete(&threadmediamodel.ThreadMedia{}).Error; err != nil {
-		return err
-	}
-	r.invalidateMedia([]uint{threadID})
-	return nil
-}
-
 func (r *ThreadMediaRepository) DeleteByIDs(ids []uint) ([]threadmediamodel.ThreadMedia, error) {
 	var media []threadmediamodel.ThreadMedia
 	if err := r.readDB.Where("media_id IN ?", ids).Find(&media).Error; err != nil {

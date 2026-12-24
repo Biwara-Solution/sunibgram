@@ -4,10 +4,13 @@ import (
 	"context"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 )
 
 type IThreadRepository interface {
 	Save(thread *threadmodel.Thread) error
+	SaveWith(thread *threadmodel.Thread, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) error
 	Update(thread *threadmodel.Thread) error
 	UpdateReplyPermission(threadID uint, replyPermission threadmodel.ReplyPermission) error
 	Delete(id uint) error

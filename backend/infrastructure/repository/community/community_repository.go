@@ -2,7 +2,9 @@ package communityrepo
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -26,8 +28,16 @@ func CommunityIDKey(id uint) string {
 	return fmt.Sprintf("community:id:v2:%d", id)
 }
 
+// nameTaken gives words to the refusal when two people choose one name at the same moment.
+func nameTaken(err error) error {
+	if err != nil && strings.Contains(err.Error(), "SQLSTATE 23505") {
+		return errors.New("community name already taken")
+	}
+	return err
+}
+
 func (r *communityRepository) SaveWithTx(tx *gorm.DB, community *communitymodel.Community) error {
-	return tx.Create(community).Error
+	return nameTaken(tx.Create(community).Error)
 }
 
 func (r *communityRepository) Transaction(fn func(tx *gorm.DB) error) error {
@@ -71,21 +81,24 @@ func (r *communityRepository) UpdateWithTx(tx *gorm.DB, community *communitymode
 	if community.CategoryID != nil {
 		categoryID = *community.CategoryID
 	}
-	return tx.Model(&communitymodel.Community{}).Where("community_id = ?", community.CommunityID).UpdateColumns(map[string]any{
+	return nameTaken(tx.Model(&communitymodel.Community{}).Where("community_id = ?", community.CommunityID).UpdateColumns(map[string]any{
 		"name":               community.Name,
 		"description":        community.Description,
 		"category_id":        categoryID,
 		"visibility":         community.Visibility,
 		"banner_object_name": community.BannerObjectName,
 		"updated_at":         gorm.Expr("NOW()"),
-	}).Error
+	}).Error)
 }
 
 // Delete also removes the posts, events and members of the community: the tables are linked.
 func (r *communityRepository) Delete(id uint) error {
+	ctx := context.Background()
+	posts := infrarepoShared.RecentPosts(ctx, r.readDB, "community_id = ?", id)
 	if err := r.writeDB.Delete(&communitymodel.Community{}, id).Error; err != nil {
 		return err
 	}
+	infrarepoShared.ForgetPosts(ctx, r.cache, posts...)
 	r.Forget(id)
 	return nil
 }

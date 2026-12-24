@@ -43,9 +43,12 @@ func (r *RateLimiter) redisKey(key string) string {
 // Allow consumes one slot and returns an error if the post-increment count
 // exceeds the limit. Fail-open on Redis errors — better a brief lapse in rate
 // limiting than a full auth outage.
-func (r *RateLimiter) Allow(key string) error {
+func (r *RateLimiter) Allow(key string) error { return r.AllowN(key, 1) }
+
+// AllowN consumes n slots at once.
+func (r *RateLimiter) AllowN(key string, n int) error {
 	ctx := context.Background()
-	count, ttl, err := r.cache.IncrWithWindow(ctx, r.redisKey(key), r.window)
+	count, ttl, err := r.cache.IncrByWithWindow(ctx, r.redisKey(key), int64(n), r.window)
 	if err != nil {
 		return nil
 	}

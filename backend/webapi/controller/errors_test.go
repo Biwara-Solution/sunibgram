@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
+	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 // People and attackers only ever see texts that were written for the app.
@@ -37,5 +39,28 @@ func TestHandleServiceError(t *testing.T) {
 		if want := `{"message":"` + c.text + `"}`; res.StatusCode != c.status || string(body) != want {
 			t.Errorf("%v: got %d %s, want %d %s", c.err, res.StatusCode, body, c.status, want)
 		}
+	}
+}
+
+// A form field such as "Posts.100000000.ID" once made the server reserve room for that many posts,
+// and one request took all its memory.
+func TestFormCannotReserveMemory(t *testing.T) {
+	app := fiber.New()
+	app.Post("/", func(ctx *fiber.Ctx) error {
+		var req threaddto.SeenRequest
+		if err := ctx.BodyParser(&req); err != nil {
+			return ctx.SendStatus(400)
+		}
+		return ctx.SendString(fmt.Sprint(len(req.Posts)))
+	})
+	req := httptest.NewRequest("POST", "/", strings.NewReader("Posts.1000000.ID=1"))
+	req.Header.Set("Content-Type", fiber.MIMEApplicationForm)
+	res, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != 400 {
+		body, _ := io.ReadAll(res.Body)
+		t.Errorf("got %d with room for %s posts, want 400", res.StatusCode, body)
 	}
 }

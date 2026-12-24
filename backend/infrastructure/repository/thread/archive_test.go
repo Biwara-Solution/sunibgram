@@ -114,14 +114,14 @@ func TestDayPostEndsAndOnlyItsAuthorKeepsIt(t *testing.T) {
 	repo := threadrepo.NewThreadRepository(db, db, c)
 	posts := threaduc.NewThreadService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	addUsers(t, db, 1, 2)
-	made, err := posts.Create(ctx, 1, "gone tomorrow", nil, nil, nil, nil, true)
+	made, err := posts.Create(ctx, 1, "gone tomorrow", nil, nil, nil, nil, true, nil, nil)
 	must(t, err)
 	id := made.ThreadID
 
-	if _, err := posts.Create(ctx, 2, "me too", &id, nil, nil, nil, false); err == nil {
+	if _, err := posts.Create(ctx, 2, "me too", &id, nil, nil, nil, false, nil, nil); err == nil {
 		t.Error("a 24-hour post took a public reply")
 	}
-	if _, err := posts.Create(ctx, 2, "look", nil, &id, nil, nil, false); err == nil {
+	if _, err := posts.Create(ctx, 2, "look", nil, &id, nil, nil, false, nil, nil); err == nil {
 		t.Error("someone else quoted a 24-hour post")
 	}
 	if posts.Repost(ctx, 2, id) == nil {

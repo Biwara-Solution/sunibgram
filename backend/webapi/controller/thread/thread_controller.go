@@ -10,6 +10,7 @@ import (
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	usermodel "github.com/sunibgram/domain/model/user"
 	followsvciface "github.com/sunibgram/domain/service/follow"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
@@ -78,27 +79,41 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "a 24-hour post cannot have a poll"})
 	}
 
-	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay)
+	media, poll, drop, err := UploadParts(ctx, c.mediaService, c.pollService, files, pollInput, hasPoll)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	if len(files) > 0 {
-		if _, err := c.mediaService.Upload(ctx.Context(), thread.ThreadID, claims.UserID, files); err != nil {
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
-	}
-
-	if hasPoll {
-		if _, err := c.pollService.Create(ctx.Context(), thread.ThreadID, claims.UserID, pollInput); err != nil {
-			_ = c.mediaService.DeleteByThread(ctx.Context(), thread.ThreadID)
-			_ = c.threadService.Delete(ctx.Context(), thread.ThreadID, claims.UserID)
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
+	thread, err := c.threadService.Create(ctx.UserContext(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay, media, poll)
+	if err != nil {
+		drop()
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
+}
+
+// UploadParts stores the files of a new post before the post is saved. Call drop when it is not saved.
+func UploadParts(ctx *fiber.Ctx, mediaService threadmediasvciface.IThreadMediaService, pollService threadpollsvciface.IThreadPollService,
+	files []*multipart.FileHeader, pollInput threadpollsvciface.CreatePollInput, hasPoll bool,
+) (media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll, drop func(), err error) {
+	drop = func() {
+		mediaService.Drop(ctx.UserContext(), media)
+		if poll != nil {
+			pollService.Drop(ctx.UserContext(), poll)
+		}
+	}
+	if len(files) > 0 {
+		if media, err = mediaService.Upload(ctx.UserContext(), files); err != nil {
+			return nil, nil, drop, err
+		}
+	}
+	if hasPoll {
+		if poll, err = pollService.Prepare(ctx.UserContext(), pollInput); err != nil {
+			mediaService.Drop(ctx.UserContext(), media)
+			return nil, nil, drop, err
+		}
+	}
+	return media, poll, drop, nil
 }
 
 // GetRoots is the For you feed.
@@ -112,11 +127,11 @@ func (c *ThreadController) GetRoots(ctx *fiber.Ctx) error {
 	if cursor == "" {
 		// Read before the feed, so a post that arrives in between is counted as new.
 		var err error
-		if lastID, err = c.threadService.LastID(ctx.Context()); err != nil {
+		if lastID, err = c.threadService.LastID(ctx.UserContext()); err != nil {
 			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
-	page, err := c.threadService.ForYou(ctx.Context(), claims.UserID, cursor, limit)
+	page, err := c.threadService.ForYou(ctx.UserContext(), claims.UserID, cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -132,7 +147,7 @@ func (c *ThreadController) GetNewFeedCount(ctx *fiber.Ctx) error {
 		return nil
 	}
 	sinceID, _ := strconv.ParseUint(ctx.Query("since_id"), 10, 63)
-	count, err := c.threadService.CountNew(ctx.Context(), claims.UserID, uint(sinceID))
+	count, err := c.threadService.CountNew(ctx.UserContext(), claims.UserID, uint(sinceID))
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -152,7 +167,7 @@ func (c *ThreadController) MarkSeen(ctx *fiber.Ctx) error {
 	for i := range req.Posts {
 		req.Posts[i].Clean()
 	}
-	if err := c.threadService.MarkSeen(ctx.Context(), claims.UserID, req.Posts); err != nil {
+	if err := c.threadService.MarkSeen(ctx.UserContext(), claims.UserID, req.Posts); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)
@@ -168,7 +183,7 @@ func (c *ThreadController) Visit(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.threadService.MarkVisit(ctx.Context(), claims.UserID, threadID, ctx.QueryBool("followed")); err != nil {
+	if err := c.threadService.MarkVisit(ctx.UserContext(), claims.UserID, threadID, ctx.QueryBool("followed")); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)
@@ -229,7 +244,7 @@ func (c *ThreadController) GetChain(ctx *fiber.Ctx) error {
 		sort = threadmodel.ListRecent
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.GetChain(ctx.Context(), claims.UserID, id, sort, cursor, limit)
+	page, err := c.threadService.GetChain(ctx.UserContext(), claims.UserID, id, sort, cursor, limit)
 	var hidden *threadmodel.HiddenError
 	if errors.As(err, &hidden) {
 		return ctx.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": hidden.Error(), "hidden": hidden})
@@ -254,7 +269,7 @@ func (c *ThreadController) Update(ctx *fiber.Ctx) error {
 
 	content := ctrlshared.FormText(ctx, "content")
 
-	if _, err := c.threadService.Update(ctx.Context(), id, claims.UserID, content); err != nil {
+	if _, err := c.threadService.Update(ctx.UserContext(), id, claims.UserID, content); err != nil {
 		if err.Error() == "forbidden" {
 			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
 		}
@@ -270,7 +285,7 @@ func (c *ThreadController) Update(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
 	if keepSent || len(files) > 0 {
-		if err := c.mediaService.UpdateGranular(ctx.Context(), id, claims.UserID, keepIDs, files); err != nil {
+		if err := c.mediaService.UpdateGranular(ctx.UserContext(), id, claims.UserID, keepIDs, files); err != nil {
 			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
@@ -294,7 +309,7 @@ func (c *ThreadController) UpdateReplyPermission(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	if err := c.threadService.UpdateReplyPermission(ctx.Context(), id, claims.UserID, req.ReplyPermission); err != nil {
+	if err := c.threadService.UpdateReplyPermission(ctx.UserContext(), id, claims.UserID, req.ReplyPermission); err != nil {
 		switch err.Error() {
 		case "forbidden":
 			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
@@ -319,12 +334,9 @@ func (c *ThreadController) Delete(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.threadService.Delete(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.threadService.Delete(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	_ = c.mediaService.DeleteByThread(ctx.Context(), id)
-	_ = c.pollService.DeleteByThread(ctx.Context(), id)
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "thread deleted successfully"})
 }
@@ -335,7 +347,7 @@ func (c *ThreadController) GetFollowingFeed(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{Following: true}, cursor, limit)
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{Following: true}, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
@@ -349,7 +361,7 @@ func (c *ThreadController) GetMyPosts(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{
 		AuthorID: userID,
 		Types:    []threadmodel.ThreadType{threadmodel.ThreadTypePost},
 	}, cursor, limit)
@@ -386,7 +398,7 @@ func (c *ThreadController) sendPostsOf(ctx *fiber.Ctx, kind threadmodel.ThreadTy
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{
 		AuthorID: userID,
 		Types:    []threadmodel.ThreadType{kind},
 	}, cursor, limit)
@@ -404,7 +416,7 @@ func (c *ThreadController) GetReactions(ctx *fiber.Ctx) error {
 		return nil
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
-	reactions, quotes, err := c.threadService.Reactions(ctx.Context(), claims.UserID, id, ctx.Query("kind"), page, limit)
+	reactions, quotes, err := c.threadService.Reactions(ctx.UserContext(), claims.UserID, id, ctx.Query("kind"), page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -437,7 +449,7 @@ func (c *ThreadController) GetQuotes(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.Quotes(ctx.Context(), claims.UserID, id, cursor, limit)
+	page, err := c.threadService.Quotes(ctx.UserContext(), claims.UserID, id, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
@@ -451,7 +463,7 @@ func (c *ThreadController) GetMyMediaThread(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{AuthorID: userID, HasMedia: true}, cursor, limit)
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{AuthorID: userID, HasMedia: true}, cursor, limit)
 	return c.posts.SendMediaPage(ctx, page, err)
 }
 

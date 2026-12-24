@@ -16,7 +16,6 @@ import (
 	threadpollrepoiface "github.com/sunibgram/domain/repository/thread_poll"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 )
 
 const (
@@ -44,29 +43,6 @@ func pollThreadKey(threadID uint) string {
 
 func PollUserVoteKey(pollID, userID uint) string {
 	return fmt.Sprintf("poll:%d:user:%d", pollID, userID)
-}
-
-func (r *ThreadPollRepository) Create(poll *threadpollmodel.ThreadPoll, options []threadpollmodel.ThreadPollOption) error {
-	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(poll).Error; err != nil {
-			return err
-		}
-		for i := range options {
-			options[i].PollID = poll.PollID
-		}
-		if err := tx.Create(&options).Error; err != nil {
-			return err
-		}
-		poll.Options = options
-		return nil
-	}); err != nil {
-		return err
-	}
-	if r.cache != nil {
-		ctx := context.Background()
-		_ = r.cache.Delete(ctx, pollThreadKey(poll.ThreadID), threadrepo.ThreadKey(poll.ThreadID))
-	}
-	return nil
 }
 
 func (r *ThreadPollRepository) FindByThreadID(threadID uint) (*threadpollmodel.ThreadPoll, error) {
@@ -220,6 +196,10 @@ func (r *ThreadPollRepository) FindOptionByID(optionID uint) (*threadpollmodel.T
 // Atomic: option vote_counts shift via gorm.Expr; poll total_votes only increments on first vote.
 func (r *ThreadPollRepository) CastVote(pollID, threadID, optionID, userID uint) error {
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		// One vote at a time per poll. Otherwise two quick changes both take the old choice away.
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("poll_id").First(&threadpollmodel.ThreadPoll{}, pollID).Error; err != nil {
+			return err
+		}
 		var existing threadpollmodel.ThreadPollVote
 		err := tx.Where("poll_id = ? AND user_id = ?", pollID, userID).First(&existing).Error
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -243,16 +223,8 @@ func (r *ThreadPollRepository) CastVote(pollID, threadID, optionID, userID uint)
 				Where("vote_id = ?", existing.VoteID).
 				Updates(map[string]any{"option_id": optionID}).Error
 		}
-		vote := threadpollmodel.ThreadPollVote{PollID: pollID, OptionID: optionID, UserID: userID}
-		res := tx.Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "poll_id"}, {Name: "user_id"}},
-			DoNothing: true,
-		}).Create(&vote)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return r.switchVote(tx, pollID, optionID, userID)
+		if err := tx.Create(&threadpollmodel.ThreadPollVote{PollID: pollID, OptionID: optionID, UserID: userID}).Error; err != nil {
+			return err
 		}
 		if err := tx.Model(&threadpollmodel.ThreadPollOption{}).
 			Where("option_id = ?", optionID).
@@ -276,60 +248,6 @@ func (r *ThreadPollRepository) CastVote(pollID, threadID, optionID, userID uint)
 		}
 	}
 	return nil
-}
-
-func (r *ThreadPollRepository) switchVote(tx *gorm.DB, pollID, optionID, userID uint) error {
-	var existing threadpollmodel.ThreadPollVote
-	if err := tx.Where("poll_id = ? AND user_id = ?", pollID, userID).First(&existing).Error; err != nil {
-		return err
-	}
-	if existing.OptionID == optionID {
-		return nil
-	}
-	if err := tx.Model(&threadpollmodel.ThreadPollOption{}).
-		Where("option_id = ?", existing.OptionID).
-		UpdateColumn("vote_count", gorm.Expr("GREATEST(vote_count - 1, 0)")).Error; err != nil {
-		return err
-	}
-	if err := tx.Model(&threadpollmodel.ThreadPollOption{}).
-		Where("option_id = ?", optionID).
-		UpdateColumn("vote_count", gorm.Expr("vote_count + 1")).Error; err != nil {
-		return err
-	}
-	return tx.Model(&threadpollmodel.ThreadPollVote{}).
-		Where("vote_id = ?", existing.VoteID).
-		Updates(map[string]any{"option_id": optionID}).Error
-}
-
-func (r *ThreadPollRepository) DeleteByThreadID(threadID uint) ([]threadpollmodel.ThreadPollOption, error) {
-	var poll threadpollmodel.ThreadPoll
-	if err := r.readDB.Where("thread_id = ?", threadID).First(&poll).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	var options []threadpollmodel.ThreadPollOption
-	if err := r.readDB.Where("poll_id = ?", poll.PollID).Find(&options).Error; err != nil {
-		return nil, err
-	}
-	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("poll_id = ?", poll.PollID).Delete(&threadpollmodel.ThreadPollVote{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("poll_id = ?", poll.PollID).Delete(&threadpollmodel.ThreadPollOption{}).Error; err != nil {
-			return err
-		}
-		return tx.Where("poll_id = ?", poll.PollID).Delete(&threadpollmodel.ThreadPoll{}).Error
-	}); err != nil {
-		return nil, err
-	}
-	if r.cache != nil {
-		ctx := context.Background()
-		_ = r.cache.Delete(ctx, pollThreadKey(threadID))
-		_ = r.cache.InvalidateTag(ctx, infrarepoShared.PollUserVotesTag(poll.PollID))
-	}
-	return options, nil
 }
 
 // parsePollIDFromKey unused helper kept for future debug; intentionally simple.

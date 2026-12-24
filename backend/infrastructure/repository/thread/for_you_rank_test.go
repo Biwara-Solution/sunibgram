@@ -116,3 +116,41 @@ func TestSeenAndHiddenLowerThePlace(t *testing.T) {
 		t.Errorf("got %v, want unseen, seen once, hidden topic, seen twice, and never the post seen three times", order)
 	}
 }
+
+func TestAPostHasHalfItsScoreAfterTwelveHours(t *testing.T) {
+	now := time.Now()
+	// The fresh post would lose against twice its own worth at twelve hours, and win a moment later.
+	quiet := candidate{ThreadID: 1, UserID: 1, CreatedAt: now, Views: 100}
+	strong := candidate{ThreadID: 2, UserID: 2, Views: 100, Likes: 60, Replies: 30, Shares: 10, Saves: 10, Followed: true, SameFaculty: true}
+	even := (strong.value(nil)/quiet.value(nil) - 1) * 12 // hours until both are worth the same
+	for _, check := range []struct {
+		hours float64
+		first uint
+	}{{even - 0.1, 2}, {even + 0.1, 1}} {
+		strong.CreatedAt = now.Add(-time.Duration(check.hours * float64(time.Hour)))
+		if order := rankedIDs(rankForYou(99, []candidate{quiet, strong}, nil, now)); order[0] != check.first {
+			t.Errorf("after %.1f hours post %d is first, want %d", check.hours, order[0], check.first)
+		}
+	}
+}
+
+func TestNewVoiceLimits(t *testing.T) {
+	now := time.Now()
+	for name, c := range map[string]struct {
+		candidate
+		want bool
+	}{
+		"few views, new":   {candidate{Views: newVoiceViews - 1, CreatedAt: now.Add(-newVoiceMaxAge + time.Minute)}, true},
+		"too many views":   {candidate{Views: newVoiceViews, CreatedAt: now.Add(-time.Hour)}, false},
+		"older than hours": {candidate{Views: 1, CreatedAt: now.Add(-newVoiceMaxAge)}, false},
+	} {
+		var pool []candidate
+		for id := uint(1); id <= 10; id++ {
+			pool = append(pool, candidate{ThreadID: id, UserID: id, CreatedAt: now, Followed: true, SameFaculty: true, Likes: 90, Replies: 50, Views: 300})
+		}
+		c.ThreadID, c.UserID, c.Reports = 11, 11, 5
+		if order := rankedIDs(rankForYou(99, append(pool, c.candidate), nil, now)); (order[newVoicePlace-1] == 11) != c.want {
+			t.Errorf("%s: order %v, on place five: want %v", name, order, c.want)
+		}
+	}
+}

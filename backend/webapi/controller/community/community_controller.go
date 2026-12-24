@@ -49,7 +49,7 @@ func (c *CommunityController) Create(ctx *fiber.Ctx) error {
 	}
 
 	community, _, err := c.communityService.Create(
-		ctx.Context(), claims.UserID,
+		ctx.UserContext(), claims.UserID,
 		name, description, rules, categoryID, visibility,
 		banner,
 	)
@@ -94,9 +94,9 @@ func (c *CommunityController) Update(ctx *fiber.Ctx) error {
 	}
 
 	if _, _, err := c.communityService.Update(
-		ctx.Context(), id, claims.UserID,
+		ctx.UserContext(), id, claims.UserID,
 		name, description, keepRuleIDs, newRules, categoryID, visibility,
-		banner, clearBanner,
+		banner, clearBanner, ctx.FormValue("confirm_public") == "true",
 	); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -115,7 +115,7 @@ func (c *CommunityController) Delete(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.communityService.Delete(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.communityService.Delete(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 

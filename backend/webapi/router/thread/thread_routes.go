@@ -17,7 +17,7 @@ func RegisterThreadRoutes(
 	bookmarkCtrl *bookmarkctrl.BookmarkController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
-	auth fiber.Handler,
+	auth, once fiber.Handler,
 ) {
 	api.Get("/likes", auth, likeCtrl.GetMyLikes)
 	api.Get("/bookmarks", auth, bookmarkCtrl.GetMyBookmarks)
@@ -27,7 +27,7 @@ func RegisterThreadRoutes(
 	threads.Get("/", auth, threadCtrl.GetRoots)
 
 	threadsAuth := api.Group("/threads", auth)
-	threadsAuth.Post("/", threadCtrl.Create)
+	threadsAuth.Post("/", once, threadCtrl.Create)
 	threadsAuth.Get("/feed/new-count", threadCtrl.GetNewFeedCount)
 	threadsAuth.Post("/seen", threadCtrl.MarkSeen)
 	threadsAuth.Post("/:id/visit", threadCtrl.Visit)

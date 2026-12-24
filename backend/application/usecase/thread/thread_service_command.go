@@ -3,6 +3,7 @@ package threaduc
 import (
 	"context"
 	"errors"
+	"log"
 	"maps"
 	"slices"
 	"strings"
@@ -16,10 +17,12 @@ import (
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 )
 
-func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error) {
+func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
@@ -136,12 +139,10 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 	if quoted != nil {
 		thread.OriginalThreadID = &quoted.ThreadID
 	}
-	if err := s.threadRepo.Save(thread); err != nil {
+	if err := s.threadRepo.SaveWith(thread, media, poll); err != nil {
 		return nil, err
 	}
-	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
-		return nil, err
-	}
+	s.persistThreadHashtags(ctx, thread.ThreadID, content, false)
 	if parent != nil {
 		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
 		helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content, parent.UserID)
@@ -175,7 +176,7 @@ func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
 	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, thread.UserID, thread.ThreadID, thread.Content, told...)
 }
 
-func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error) {
+func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
@@ -203,12 +204,10 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if quoted != nil {
 		thread.OriginalThreadID = &quoted.ThreadID
 	}
-	if err := s.threadRepo.Save(thread); err != nil {
+	if err := s.threadRepo.SaveWith(thread, media, poll); err != nil {
 		return nil, err
 	}
-	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
-		return nil, err
-	}
+	s.persistThreadHashtags(ctx, thread.ThreadID, content, false)
 	s.notifyAboutPost(thread, quoted)
 	return thread, nil
 }
@@ -232,9 +231,7 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 	if err := s.threadRepo.Update(thread); err != nil {
 		return nil, err
 	}
-	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, true); err != nil {
-		return nil, err
-	}
+	s.persistThreadHashtags(ctx, thread.ThreadID, content, true)
 	return thread, nil
 }
 
@@ -466,14 +463,18 @@ func (s *ThreadService) canPostToEvent(ctx context.Context, userID uint, eventID
 	return nil
 }
 
-func (s *ThreadService) persistThreadHashtags(ctx context.Context, threadID uint, content string, replace bool) error {
+// persistThreadHashtags only writes a log line when it fails. The post is saved by then, and "try again"
+// would make a second one.
+func (s *ThreadService) persistThreadHashtags(ctx context.Context, threadID uint, content string, replace bool) {
 	names := helper.ExtractHashtags(content)
 	if len(names) == 0 && !replace {
-		return nil
+		return
 	}
 	idsByName, err := s.hashtagRepo.UpsertHashtags(ctx, names)
-	if err != nil {
-		return err
+	if err == nil {
+		err = s.hashtagRepo.SetForThread(ctx, threadID, slices.Collect(maps.Values(idsByName)))
 	}
-	return s.hashtagRepo.SetForThread(ctx, threadID, slices.Collect(maps.Values(idsByName)))
+	if err != nil {
+		log.Printf("topics of post %d not saved: %v", threadID, err)
+	}
 }

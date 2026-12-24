@@ -3,6 +3,7 @@ package eventuc
 import (
 	"context"
 	"errors"
+	"log"
 	"mime/multipart"
 	"path/filepath"
 	"strings"
@@ -149,13 +150,13 @@ func (s *EventService) Update(ctx context.Context, id string, userID uint, input
 	if !event.CanEdit() {
 		return nil, errors.New("event can no longer be edited")
 	}
-	wasUnofficial := event.Type == threadmodel.EventUnofficial
+	wasUnofficial, from := event.Type == threadmodel.EventUnofficial, event.Status
 	return event, s.save(ctx, event, input, func(campusIDs []uint) error {
 		// What an admin approved or asked to change is checked again.
 		if event.Status != threadmodel.EventApproved || !wasUnofficial || event.Type == threadmodel.EventOfficial {
 			event.Status = threadmodel.EventPending
 		}
-		return s.eventRepo.Update(event, campusIDs)
+		return s.eventRepo.Update(event, from, campusIDs)
 	})
 }
 
@@ -176,12 +177,10 @@ func (s *EventService) Delete(ctx context.Context, id string, userID uint, isAdm
 		if err := s.eventRepo.Delete(id); err != nil {
 			return err
 		}
-		if event.BannerObjectName != "" {
-			_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
-		}
-		s.deleteDocs(ctx, event.Docs)
 	}
-	_ = s.auditSvc.RecordEventDeletion(ctx, id, userID, event.Title)
+	if err := s.auditSvc.RecordEventDeletion(ctx, id, userID, event.Title); err != nil {
+		log.Printf("event %s was deleted by %d, but that is not in the list: %v", id, userID, err)
+	}
 	return nil
 }
 

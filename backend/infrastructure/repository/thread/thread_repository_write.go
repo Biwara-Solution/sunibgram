@@ -8,6 +8,8 @@ import (
 	"gorm.io/gorm"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
@@ -18,6 +20,11 @@ func addToCount(tx *gorm.DB, threadID uint, column string, delta int) error {
 
 // Save stores the post and raises the count of the post it answers or reposts.
 func (r *threadCached) Save(thread *threadmodel.Thread) error {
+	return r.SaveWith(thread, nil, nil)
+}
+
+// SaveWith also stores the photos and the poll, so nobody ever sees the post without them.
+func (r *threadCached) SaveWith(thread *threadmodel.Thread, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) error {
 	if err := r.validateThreadEventExists(thread.EventID); err != nil {
 		return err
 	}
@@ -25,6 +32,31 @@ func (r *threadCached) Save(thread *threadmodel.Thread) error {
 	if err := r.db.writeDB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(thread).Error; err != nil {
 			return err
+		}
+		if thread.EventID != nil {
+			if err := syncThreadEvent(tx, thread.ThreadID, thread.EventID); err != nil {
+				return err
+			}
+		}
+		if len(media) > 0 {
+			for i := range media {
+				media[i].ThreadID = thread.ThreadID
+			}
+			if err := tx.Create(&media).Error; err != nil {
+				return err
+			}
+		}
+		if poll != nil {
+			poll.ThreadID = thread.ThreadID
+			if err := tx.Omit("Options").Create(poll).Error; err != nil {
+				return err
+			}
+			for i := range poll.Options {
+				poll.Options[i].PollID = poll.PollID
+			}
+			if err := tx.Create(&poll.Options).Error; err != nil {
+				return err
+			}
 		}
 		if isRepost {
 			return addToCount(tx, *thread.OriginalThreadID, "repost_count", 1)
@@ -35,11 +67,6 @@ func (r *threadCached) Save(thread *threadmodel.Thread) error {
 		return nil
 	}); err != nil {
 		return err
-	}
-	if thread.EventID != nil {
-		if err := r.syncThreadEvent(thread.ThreadID, thread.EventID); err != nil {
-			return err
-		}
 	}
 	r.forgetPointedAt(thread)
 	return nil
@@ -65,17 +92,17 @@ func (r *threadCached) Update(thread *threadmodel.Thread) error {
 			return err
 		}
 	}
-	if err := r.db.writeDB.Model(&threadmodel.Thread{}).Where("thread_id = ?", thread.ThreadID).
-		UpdateColumns(map[string]any{
-			"content":    thread.Content,
-			"updated_at": gorm.Expr("NOW()"),
-		}).Error; err != nil {
-		return err
-	}
-	if thread.EventIDUpdated {
-		if err := r.syncThreadEvent(thread.ThreadID, thread.EventID); err != nil {
+	if err := r.db.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&threadmodel.Thread{}).Where("thread_id = ?", thread.ThreadID).
+			UpdateColumns(map[string]any{
+				"content":    thread.Content,
+				"updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil || !thread.EventIDUpdated {
 			return err
 		}
+		return syncThreadEvent(tx, thread.ThreadID, thread.EventID)
+	}); err != nil {
+		return err
 	}
 	r.forget(thread.ThreadID)
 	return nil
@@ -108,14 +135,14 @@ func (r *threadCached) validateThreadEventExists(eventID *string) error {
 	return nil
 }
 
-func (r *threadCached) syncThreadEvent(threadID uint, eventID *string) error {
-	if err := r.db.writeDB.Where("thread_id = ?", threadID).Delete(&threadmodel.ThreadEvent{}).Error; err != nil {
+func syncThreadEvent(tx *gorm.DB, threadID uint, eventID *string) error {
+	if err := tx.Where("thread_id = ?", threadID).Delete(&threadmodel.ThreadEvent{}).Error; err != nil {
 		return err
 	}
 	if eventID == nil || *eventID == "" {
 		return nil
 	}
-	return r.db.writeDB.Create(&threadmodel.ThreadEvent{ThreadID: threadID, EventID: *eventID}).Error
+	return tx.Create(&threadmodel.ThreadEvent{ThreadID: threadID, EventID: *eventID}).Error
 }
 
 func (r *threadCached) IncrementShareCount(threadID uint) error {

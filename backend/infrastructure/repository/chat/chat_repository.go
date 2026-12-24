@@ -6,6 +6,8 @@ import (
 	"gorm.io/gorm"
 
 	chatmodel "github.com/sunibgram/domain/model/chat"
+	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
+	chatreactionmodel "github.com/sunibgram/domain/model/chat_reaction"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
@@ -32,10 +34,18 @@ func withDetails(db *gorm.DB) *gorm.DB {
 }
 
 // Save also moves the room to the top of the list and counts the message as read by its sender.
-func (r *ChatRepository) Save(chat *chatmodel.Chat) error {
+func (r *ChatRepository) Save(chat *chatmodel.Chat, media ...chatmediamodel.ChatMedia) error {
 	return r.writeDB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(chat).Error; err != nil {
 			return err
+		}
+		if len(media) > 0 {
+			for i := range media {
+				media[i].ChatID = chat.ChatID
+			}
+			if err := tx.Create(&media).Error; err != nil {
+				return err
+			}
 		}
 		if err := tx.Model(&chatroommodel.ChatRoom{}).
 			Where("room_id = ?", chat.RoomID).
@@ -68,11 +78,17 @@ func (r *ChatRepository) FindByID(id uint) (*chatmodel.Chat, error) {
 	return &chat, err
 }
 
+// SoftDelete keeps the row, so a conversation still makes sense, and nothing of what was in it.
 func (r *ChatRepository) SoftDelete(id uint) error {
-	now := time.Now()
-	return r.writeDB.Model(&chatmodel.Chat{}).
-		Where("chat_id = ?", id).
-		Update("deleted_at", &now).Error
+	return r.writeDB.Transaction(func(tx *gorm.DB) error {
+		for _, content := range []any{&chatmediamodel.ChatMedia{}, &chatreactionmodel.ChatReaction{}} {
+			if err := tx.Where("chat_id = ?", id).Delete(content).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Model(&chatmodel.Chat{}).Where("chat_id = ?", id).
+			Updates(map[string]any{"deleted_at": time.Now(), "message": nil, "gif_url": nil, "shared_thread_id": nil}).Error
+	})
 }
 
 func (r *ChatRepository) Delete(id uint) error {

@@ -22,7 +22,8 @@ type IEventRepository interface {
 	// the username of the organiser.
 	FindAdmin(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
 	// Update keeps the campuses when campusIDs is empty.
-	Update(event *threadmodel.Event, campusIDs []uint) error
+	// Update changes nothing when the status is not from any more.
+	Update(event *threadmodel.Event, from string, campusIDs []uint) error
 	Cancel(id string) error
 	// Review saves the answer of an admin and the state it leads to. It returns false when the
 	// event was not in one of the states in from any more.

@@ -22,10 +22,11 @@ type memory struct {
 	storagesvciface.IStorageService
 	mu    sync.Mutex
 	files map[string][]byte
+	types map[string]string
 	fails string
 }
 
-func (m *memory) Upload(_ context.Context, name string, file multipart.File, size int64, _ string) error {
+func (m *memory) Upload(_ context.Context, name string, file multipart.File, size int64, contentType string) error {
 	if m.fails != "" && strings.HasSuffix(name, m.fails) {
 		return errors.New("storage is away")
 	}
@@ -36,6 +37,9 @@ func (m *memory) Upload(_ context.Context, name string, file multipart.File, siz
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.files[name] = b
+	if m.types != nil {
+		m.types[name] = contentType
+	}
 	return nil
 }
 
@@ -45,6 +49,11 @@ func (m *memory) Delete(_ context.Context, name string) error {
 	delete(m.files, name)
 	return nil
 }
+
+// webpWithTwoSizes says 1000x1000 in its header, and the picture inside is 4000x4000. With 16384x16384
+// inside, 54 bytes took 1 GB of memory.
+var webpWithTwoSizes = []byte("RIFF\x2c\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x00\x00\x00\x00\xe7\x03\x00\xe7\x03\x00" +
+	"VP8L\x0e\x00\x00\x00\x2f\x9f\xcf\xe7\x03\x88\x88\xfe\x07\x00\x00\x00\x00\x00")
 
 func TestSmallCopies(t *testing.T) {
 	ctx := context.Background()
@@ -101,6 +110,7 @@ func TestSmallCopies(t *testing.T) {
 		{"video", "post", "a.mp4", []byte("\x00\x00\x00\x18ftypmp42"), ".mp4", nil},
 		{"private file", "chat", "a.jpg", photo, ".jpg", nil},
 		{"damaged photo", "post", "a.jpg", photo[:700], ".jpg", nil},
+		{"photo larger than it says", "post", "a.webp", webpWithTwoSizes, ".webp", nil},
 	} {
 		store := &memory{files: map[string][]byte{}}
 		name, err := upload(store, c.prefix, c.file, c.content)
@@ -165,3 +175,19 @@ func BenchmarkSmallCopies(b *testing.B) {
 		}
 	}
 }
+
+func TestFileTypeIsNotWhatTheSenderWrote(t *testing.T) {
+	for filename, want := range map[string]string{"a.GIF": "image/gif", "a.pdf": "application/pdf", "a.html": "application/octet-stream"} {
+		store := &memory{files: map[string][]byte{}, types: map[string]string{}}
+		content := []byte("GIF89a<script>")
+		header := &multipart.FileHeader{Filename: filename, Size: int64(len(content)), Header: map[string][]string{"Content-Type": {"text/html"}}}
+		name, err := storageuc.NewStorageUsecase(store).Upload(context.Background(), "chat", testFile{bytes.NewReader(content)}, header)
+		if err != nil || store.types[name] != want {
+			t.Errorf("%s is stored as %q (%v), want %q", filename, store.types[name], err, want)
+		}
+	}
+}
+
+type testFile struct{ *bytes.Reader }
+
+func (testFile) Close() error { return nil }

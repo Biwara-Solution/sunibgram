@@ -5,11 +5,13 @@ import (
 
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 )
 
 type IThreadService interface {
-	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool) (*threadmodel.Thread, error)
-	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string) (*threadmodel.Thread, error)
+	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error)
+	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error)
 	UpdateReplyPermission(ctx context.Context, threadID, userID uint, replyPermission string) error
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)

@@ -131,6 +131,12 @@ func TestReplyIsHiddenWithThePostItAnswers(t *testing.T) {
 	if len(page.Threads) != 0 {
 		t.Error("a reply to a private account must be hidden from a stranger")
 	}
+	// Opened by its address the reply shows, but not the post it answers.
+	page, err = repo.FindAround(ctx, 3, answer)
+	must(t, err)
+	if !reflect.DeepEqual(ids(page), []uint{answer}) || page.Parents[0] != nil {
+		t.Errorf("a stranger who opens the reply got %v and the post %+v", ids(page), page.Parents)
+	}
 	must(t, db.Exec("DELETE FROM threads WHERE thread_id = ?", question).Error)
 	for viewer, want := range map[uint]int{2: 1, 3: 0} {
 		page, err = repo.List(ctx, viewer, replies, "", 10)
@@ -560,5 +566,28 @@ func TestReactionsAndQuotes(t *testing.T) {
 	must(t, err)
 	if count != 1 || len(page.Threads) != 1 || page.Threads[0].ThreadID != open {
 		t.Errorf("a stranger sees %d quotes and %d rows, want only the open one", count, len(page.Threads))
+	}
+}
+
+// A student who follows nobody and did nothing yet still gets a feed: what others like first, only
+// the last seven days, and older posts after it.
+func TestForYouOfANewStudent(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2, 3, 4, 9)
+	now := time.Now()
+	liked := func(p *threadmodel.Thread) { p.LikeCount, p.CommentCount, p.FeedScore = 40, 20, 100 }
+	tooOld := post(t, db, 1, now.Add(-7*24*time.Hour-time.Minute), liked)
+	lastDay := post(t, db, 2, now.Add(-7*24*time.Hour+time.Hour), nil)
+	plain := post(t, db, 3, now.Add(-2*time.Hour), nil)
+	popular := post(t, db, 4, now.Add(-2*time.Hour), liked)
+	must(t, db.Exec("UPDATE threads SET view_count = 100").Error)
+	page, err := repo.ForYou(ctx, 9, "", 10)
+	must(t, err)
+	if want := []uint{popular, plain, lastDay, tooOld}; !reflect.DeepEqual(ids(page), want) {
+		t.Errorf("got %v, want %v", ids(page), want)
+	}
+	if len(page.Reasons) != 3 || page.Reasons[0].Kind != threadmodel.ReasonPopular || page.Reasons[1].Kind != threadmodel.ReasonNew {
+		t.Errorf("reasons %v, want popular, new, new and none for the old post", page.Reasons)
 	}
 }

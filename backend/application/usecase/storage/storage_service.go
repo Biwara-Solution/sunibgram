@@ -42,6 +42,16 @@ var bucketPrefixMap = map[string]bucketPrefix{
 	"document_event":         {bucketPrivate, "document-event"},
 }
 
+// contentTypes is what the browser is told a file is. What the sender wrote is not used: a page
+// stored as "text/html" would run on the address of the photos.
+var contentTypes = map[string]string{
+	".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
+	".mp4": "video/mp4", ".mov": "video/quicktime", ".avi": "video/x-msvideo", ".mkv": "video/x-matroska", ".webm": "video/webm",
+	".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav",
+	".pdf": "application/pdf", ".doc": "application/msword",
+	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
 type StorageUsecase struct {
 	storage storagesvciface.IStorageService
 }
@@ -65,10 +75,10 @@ func (s *StorageUsecase) Upload(ctx context.Context, prefix string, file multipa
 	if err != nil {
 		return "", err
 	}
-	ext := filepath.Ext(header.Filename)
+	ext := strings.ToLower(filepath.Ext(header.Filename))
 	objectName := fmt.Sprintf("%s/%s%s%s", prefix, uuid.New().String(), copiesMark(prefix, copies), ext)
 
-	contentType := header.Header.Get("Content-Type")
+	contentType := contentTypes[ext]
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}

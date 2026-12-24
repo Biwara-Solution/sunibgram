@@ -11,7 +11,6 @@ import (
 	"gorm.io/gorm/clause"
 
 	chatmodel "github.com/sunibgram/domain/model/chat"
-	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatroommembermodel "github.com/sunibgram/domain/model/chat_room_member"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
@@ -312,23 +311,22 @@ func (r *ChatRoomRepository) UpdateEncryptedKey(roomID uint, encryptedKey string
 	if err != nil {
 		return err
 	}
-	return r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID))
+	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
+	return nil
 }
 
 func (r *ChatRoomRepository) RemoveMember(roomID, userID uint) error {
-	ctx := context.Background()
-	result := r.writeDB.Where("room_id = ? AND user_id = ?", roomID, userID).Delete(&chatroommembermodel.ChatRoomMember{})
-	if result.Error != nil {
-		return result.Error
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		left := tx.Where("room_id = ? AND user_id = ?", roomID, userID).Delete(&chatroommembermodel.ChatRoomMember{})
+		if left.Error != nil || left.RowsAffected == 0 {
+			return left.Error
+		}
+		return tx.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).
+			UpdateColumn("member_count", gorm.Expr("GREATEST(member_count - 1, 0)")).Error
+	}); err != nil {
+		return err
 	}
-	if result.RowsAffected > 0 {
-		r.writeDB.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).
-			UpdateColumn("member_count", gorm.Expr("GREATEST(member_count - 1, 0)"))
-		_ = r.cache.Delete(ctx,
-			fmt.Sprintf("chat:member:%d:%d", roomID, userID),
-			fmt.Sprintf("chat:room:%d", roomID),
-		)
-	}
+	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:member:%d:%d", roomID, userID), fmt.Sprintf("chat:room:%d", roomID))
 	return nil
 }
 
@@ -346,16 +344,8 @@ func (r *ChatRoomRepository) UpdateGroup(roomID uint, name string, description *
 	if err != nil {
 		return err
 	}
-	return r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID))
-}
-
-func (r *ChatRoomRepository) MediaObjectNamesByRoom(roomID uint) ([]string, error) {
-	var names []string
-	chatIDs := r.readDB.Model(&chatmodel.Chat{}).Select("chat_id").Where("room_id = ?", roomID)
-	err := r.readDB.Model(&chatmediamodel.ChatMedia{}).
-		Where("chat_id IN (?)", chatIDs).
-		Pluck("object_name", &names).Error
-	return names, err
+	_ = r.cache.Delete(context.Background(), fmt.Sprintf("chat:room:%d", roomID)) // saved, with or without Redis
+	return nil
 }
 
 func (r *ChatRoomRepository) DeleteGroup(roomID uint) error {
@@ -373,7 +363,8 @@ func (r *ChatRoomRepository) DeleteGroup(roomID uint) error {
 	for _, userID := range userIDs {
 		keys = append(keys, fmt.Sprintf("chat:member:%d:%d", roomID, userID))
 	}
-	return r.cache.Delete(context.Background(), keys...)
+	_ = r.cache.Delete(context.Background(), keys...) // the group is gone either way
+	return nil
 }
 
 func (r *ChatRoomRepository) FindMembers(roomID, viewerID uint) ([]chatroomrepoiface.ChatRoomMemberInfo, error) {

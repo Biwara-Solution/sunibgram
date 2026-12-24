@@ -22,17 +22,20 @@ const (
 	claimKindAccess = "access"
 	LocalClaims     = "claims"
 	expectedIssuer  = "sunibgram-api"
+	uploadsPerDay   = 1 << 30 // bytes of one person
 )
 
 var (
 	sessionCache    *cache.Cache
 	cachedJWTSecret []byte
 	writeLimiter    *ratelimit.RateLimiter
+	uploadLimiter   *ratelimit.RateLimiter
 )
 
 func Init(c *cache.Cache) {
 	sessionCache = c
 	writeLimiter = ratelimit.New(c, "user_write", 240, time.Minute)
+	uploadLimiter = ratelimit.New(c, "user_upload", uploadsPerDay, 24*time.Hour)
 	secret := os.Getenv("JWT_SECRET")
 	if secret == "" {
 		log.Fatal("JWT_SECRET is required")
@@ -71,33 +74,10 @@ func Auth() fiber.Handler {
 			if err := writeLimiter.Allow(strconv.Itoa(int(uid))); err != nil {
 				return TooManyRequests(c, err)
 			}
-		}
-
-		c.Locals(LocalClaims, claims)
-		return c.Next()
-	}
-}
-
-func OptionalAuth() fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		header := c.Get("Authorization")
-		if !strings.HasPrefix(header, "Bearer ") {
-			return c.Next()
-		}
-
-		tokenStr := strings.TrimPrefix(header, "Bearer ")
-		claims, err := ParseAccessToken(tokenStr)
-		if err != nil {
-			return c.Next()
-		}
-
-		sid, _ := claims["sid"].(string)
-		if sid != "" && sessionCache != nil {
-			var uid uint
-			if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil {
-				uidClaim, _ := claims["user_id"].(float64)
-				log.Printf("auth: revoked-session optional read sid=%s uid=%d ip=%s path=%s", sid, uint(uidClaim), ClientIP(c), c.Path())
-				return c.Next()
+			if strings.HasPrefix(c.Get(fiber.HeaderContentType), fiber.MIMEMultipartForm) {
+				if err := uploadLimiter.AllowN(strconv.Itoa(int(uid)), c.Request().Header.ContentLength()); err != nil {
+					return TooManyRequests(c, err)
+				}
 			}
 		}
 

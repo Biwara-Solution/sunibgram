@@ -81,6 +81,11 @@ func (r *threadCached) FindAround(ctx context.Context, viewerID, threadID uint) 
 	rows := make([]listRow, 0, len(ids))
 	for _, id := range ids {
 		if row, ok := byID[id]; ok {
+			if row.ParentID != nil {
+				if _, visible := byID[*row.ParentID]; !visible {
+					row.ParentID = nil
+				}
+			}
 			rows = append(rows, row)
 		}
 	}

@@ -2,7 +2,6 @@ package chatmediauc
 
 import (
 	"context"
-	"errors"
 	"log"
 	"mime/multipart"
 	"sync"
@@ -10,33 +9,23 @@ import (
 	storageuc "github.com/sunibgram/application/usecase/storage"
 	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
 	mediamodel "github.com/sunibgram/domain/model/media"
-	chatrepoiface "github.com/sunibgram/domain/repository/chat"
 	chatmediarepoiface "github.com/sunibgram/domain/repository/chat_media"
 	chatmediasvciface "github.com/sunibgram/domain/service/chat_media"
 )
 
 type ChatMediaService struct {
-	chatRepo  chatrepoiface.IChatRepository
 	mediaRepo chatmediarepoiface.IChatMediaRepository
 	storage   *storageuc.StorageUsecase
 }
 
-func NewChatMediaService(chatRepo chatrepoiface.IChatRepository, mediaRepo chatmediarepoiface.IChatMediaRepository, storage *storageuc.StorageUsecase) chatmediasvciface.IChatMediaService {
-	return &ChatMediaService{chatRepo: chatRepo, mediaRepo: mediaRepo, storage: storage}
+func NewChatMediaService(mediaRepo chatmediarepoiface.IChatMediaRepository, storage *storageuc.StorageUsecase) chatmediasvciface.IChatMediaService {
+	return &ChatMediaService{mediaRepo: mediaRepo, storage: storage}
 }
 
-func (s *ChatMediaService) Upload(ctx context.Context, chatID, senderID uint, files []*multipart.FileHeader) ([]chatmediamodel.ChatMedia, error) {
+func (s *ChatMediaService) Upload(ctx context.Context, files []*multipart.FileHeader) ([]chatmediamodel.ChatMedia, error) {
 	if err := chatmediamodel.ValidateChatMediaCount(len(files)); err != nil {
 		return nil, err
 	}
-	chat, err := s.chatRepo.FindByID(chatID)
-	if err != nil {
-		return nil, errors.New("chat not found")
-	}
-	if chat.SenderID != senderID {
-		return nil, errors.New("forbidden")
-	}
-
 	_, prefix, err := s.storage.ResolveBucketAndPrefix("chat")
 	if err != nil {
 		return nil, err
@@ -51,24 +40,15 @@ func (s *ChatMediaService) Upload(ctx context.Context, chatID, senderID uint, fi
 		}
 	}
 
-	media, err := s.uploadFiles(ctx, chatID, prefix, files)
+	media, err := s.uploadFiles(ctx, prefix, files)
 	if err != nil {
-		s.rollbackUploaded(ctx, chatID, media)
+		s.Drop(ctx, media)
 		return nil, err
-	}
-
-	for i := range media {
-		item := media[i]
-		if err := s.mediaRepo.Save(&item); err != nil {
-			s.rollbackUploaded(ctx, chatID, media)
-			return nil, err
-		}
-		media[i] = item
 	}
 	return media, nil
 }
 
-func (s *ChatMediaService) uploadFiles(ctx context.Context, chatID uint, prefix string, files []*multipart.FileHeader) ([]chatmediamodel.ChatMedia, error) {
+func (s *ChatMediaService) uploadFiles(ctx context.Context, prefix string, files []*multipart.FileHeader) ([]chatmediamodel.ChatMedia, error) {
 	media := make([]chatmediamodel.ChatMedia, len(files))
 	errCh := make(chan error, len(files))
 	var wg sync.WaitGroup
@@ -99,7 +79,6 @@ func (s *ChatMediaService) uploadFiles(ctx context.Context, chatID uint, prefix 
 			}
 
 			media[i] = chatmediamodel.ChatMedia{
-				ChatID:     chatID,
 				ObjectName: objectName,
 				MediaType:  mediaType,
 				FileSize:   header.Size,
@@ -117,14 +96,13 @@ func (s *ChatMediaService) uploadFiles(ctx context.Context, chatID uint, prefix 
 	return media, nil
 }
 
-func (s *ChatMediaService) rollbackUploaded(ctx context.Context, chatID uint, media []chatmediamodel.ChatMedia) {
-	_ = s.mediaRepo.DeleteByChatID(chatID)
+func (s *ChatMediaService) Drop(ctx context.Context, media []chatmediamodel.ChatMedia) {
 	for _, item := range media {
 		if item.ObjectName == "" {
 			continue
 		}
 		if err := s.storage.Delete(ctx, item.ObjectName); err != nil {
-			log.Printf("chat media orphan on rollback chat %d: %s: %v", chatID, item.ObjectName, err)
+			log.Printf("chat media orphan: %s: %v", item.ObjectName, err)
 		}
 	}
 }

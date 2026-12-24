@@ -7,7 +7,7 @@ import (
 	chatroomctrl "github.com/sunibgram/webapi/controller/chat_room"
 )
 
-func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomController, chatCtrl *chatctrl.ChatController, auth fiber.Handler) {
+func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomController, chatCtrl *chatctrl.ChatController, auth, once fiber.Handler) {
 	chats := api.Group("/chats", auth)
 
 	chats.Post("/rooms/private", chatRoomCtrl.CreatePrivate)
@@ -22,7 +22,7 @@ func RegisterChatRoutes(api fiber.Router, chatRoomCtrl *chatroomctrl.ChatRoomCon
 	chats.Patch("/rooms/:id", chatRoomCtrl.UpdateGroup)
 	chats.Delete("/rooms/:id", chatRoomCtrl.DeleteGroup)
 	chats.Post("/rooms/:id/mute", chatRoomCtrl.ToggleMute)
-	chats.Post("/rooms/:room_id/messages", chatCtrl.Send)
+	chats.Post("/rooms/:room_id/messages", once, chatCtrl.Send)
 	chats.Get("/rooms/:room_id/messages", chatCtrl.GetMessages)
 	chats.Patch("/messages/:id", chatCtrl.EditMessage)
 	chats.Post("/messages/read", chatCtrl.MarkRead)

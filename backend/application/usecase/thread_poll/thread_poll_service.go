@@ -29,21 +29,7 @@ func NewThreadPollService(
 	return &ThreadPollService{threadRepo: threadRepo, pollRepo: pollRepo, storage: storage}
 }
 
-func (s *ThreadPollService) Create(ctx context.Context, threadID, userID uint, input threadpollsvciface.CreatePollInput) (*threadpollmodel.ThreadPoll, error) {
-	thread, err := s.threadRepo.FindByID(threadID)
-	if err != nil {
-		return nil, errors.New("thread not found")
-	}
-	if thread.UserID != userID {
-		return nil, errors.New("forbidden")
-	}
-	if err := threadpollmodel.ValidatePollAllowed(thread.Type); err != nil {
-		return nil, err
-	}
-	if existing, _ := s.pollRepo.FindByThreadID(threadID); existing != nil {
-		return nil, errors.New("thread already has a poll")
-	}
-
+func (s *ThreadPollService) Prepare(ctx context.Context, input threadpollsvciface.CreatePollInput) (*threadpollmodel.ThreadPoll, error) {
 	question := strings.TrimSpace(input.Question)
 	if err := threadpollmodel.ValidatePollQuestion(question); err != nil {
 		return nil, err
@@ -79,11 +65,6 @@ func (s *ThreadPollService) Create(ctx context.Context, threadID, userID uint, i
 	}
 
 	endsAt := time.Now().Add(time.Duration(input.DurationSeconds) * time.Second)
-	poll := &threadpollmodel.ThreadPoll{
-		ThreadID: threadID,
-		Question: question,
-		EndsAt:   endsAt,
-	}
 	options := make([]threadpollmodel.ThreadPollOption, len(labels))
 	for i, label := range labels {
 		opt := threadpollmodel.ThreadPollOption{
@@ -96,11 +77,13 @@ func (s *ThreadPollService) Create(ctx context.Context, threadID, userID uint, i
 		options[i] = opt
 	}
 
-	if err := s.pollRepo.Create(poll, options); err != nil {
-		s.cleanupObjects(ctx, uploaded)
-		return nil, err
+	return &threadpollmodel.ThreadPoll{Question: question, EndsAt: endsAt, Options: options}, nil
+}
+
+func (s *ThreadPollService) Drop(ctx context.Context, poll *threadpollmodel.ThreadPoll) {
+	for _, option := range poll.Options {
+		s.cleanupObjects(ctx, []string{option.ObjectName})
 	}
-	return poll, nil
 }
 
 func (s *ThreadPollService) GetByThreadID(threadID, requesterID uint) (*threadpollmodel.ThreadPoll, *uint, error) {
@@ -171,20 +154,6 @@ func (s *ThreadPollService) Vote(ctx context.Context, threadID, optionID, userID
 	}
 	voted := optionID
 	return refreshed, &voted, nil
-}
-
-func (s *ThreadPollService) DeleteByThread(ctx context.Context, threadID uint) error {
-	options, err := s.pollRepo.DeleteByThreadID(threadID)
-	if err != nil {
-		return err
-	}
-	for _, opt := range options {
-		if opt.ObjectName == "" {
-			continue
-		}
-		_ = s.storage.Delete(ctx, opt.ObjectName)
-	}
-	return nil
 }
 
 func (s *ThreadPollService) GetImageURL(objectName string) string {

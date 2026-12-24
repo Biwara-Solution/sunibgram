@@ -23,6 +23,15 @@ type presignedEntry struct {
 
 const presignSafetyMargin = 5 * time.Minute
 
+const (
+	// A call that hangs must not keep a request or a timed job busy for ever.
+	uploadTimeout = 2 * time.Minute
+	deleteTimeout = 15 * time.Second
+	// The name of a file never changes, so a browser can keep it. Not longer than a week, so a
+	// deleted photo does not stay in a CDN for long.
+	fileCacheControl = "max-age=604800, immutable"
+)
+
 // COSStorage keeps files on Tencent COS. It speaks the S3 protocol, so the Go library for S3 is used.
 // Two buckets: media (public, at COS_CDN_BASE_URL) and private (presigned only).
 // The bucket for any operation is derived from the object key's top-level prefix.
@@ -83,12 +92,15 @@ func (s *COSStorage) bucketFor(objectName string) string {
 }
 
 func (s *COSStorage) Upload(ctx context.Context, objectName string, file multipart.File, size int64, contentType string) error {
+	ctx, cancel := context.WithTimeout(ctx, uploadTimeout)
+	defer cancel()
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:        aws.String(s.bucketFor(objectName)),
 		Key:           aws.String(objectName),
 		Body:          file,
 		ContentLength: aws.Int64(size),
 		ContentType:   aws.String(contentType),
+		CacheControl:  aws.String(fileCacheControl),
 	})
 	if err != nil {
 		return fmt.Errorf("upload failed: %w", err)
@@ -101,6 +113,8 @@ func (s *COSStorage) GetURL(objectName string) string {
 }
 
 func (s *COSStorage) Delete(ctx context.Context, objectName string) error {
+	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
+	defer cancel()
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: aws.String(s.bucketFor(objectName)),
 		Key:    aws.String(objectName),

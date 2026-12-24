@@ -10,6 +10,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	chatmodel "github.com/sunibgram/domain/model/chat"
+	chatmediamodel "github.com/sunibgram/domain/model/chat_media"
 	chatroommodel "github.com/sunibgram/domain/model/chat_room"
 	chatrepoiface "github.com/sunibgram/domain/repository/chat"
 	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
@@ -47,7 +48,7 @@ func (s *ChatService) checkNotBlocked(roomID, userID uint) error {
 	return nil
 }
 
-func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *string, gifURL *string, replyToID *uint, sharedThreadID *uint) (*chatmodel.Chat, error) {
+func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *string, gifURL *string, replyToID *uint, sharedThreadID *uint, media ...chatmediamodel.ChatMedia) (*chatmodel.Chat, error) {
 	if !s.roomRepo.IsMember(roomID, senderID) {
 		return nil, errors.New("forbidden")
 	}
@@ -93,7 +94,7 @@ func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *
 		message = &encrypted
 	}
 	chat := &chatmodel.Chat{RoomID: roomID, SenderID: senderID, Message: message, GifURL: gifURL, ReplyToID: replyToID, SharedThreadID: sharedThreadID}
-	if err := s.chatRepo.Save(chat); err != nil {
+	if err := s.chatRepo.Save(chat, media...); err != nil {
 		return nil, err
 	}
 	s.decryptChat(chat, roomKey)
@@ -215,6 +216,13 @@ func (s *ChatService) UpdateMessage(ctx context.Context, chatID, senderID uint, 
 	if chat.SenderID != senderID {
 		return errors.New("forbidden")
 	}
+	// Someone who left, was removed or is blocked must not reach the others through an old message.
+	if !s.roomRepo.IsMember(chat.RoomID, senderID) {
+		return errors.New("forbidden")
+	}
+	if err := s.checkNotBlocked(chat.RoomID, senderID); err != nil {
+		return err
+	}
 	room, err := s.roomRepo.FindByID(chat.RoomID)
 	if err != nil {
 		return errors.New("chat room not found")
@@ -230,20 +238,23 @@ func (s *ChatService) UpdateMessage(ctx context.Context, chatID, senderID uint, 
 	return s.chatRepo.UpdateMessage(chatID, encrypted)
 }
 
-func (s *ChatService) MarkRead(roomID, userID, chatID uint) (uint, bool, error) {
+func (s *ChatService) MarkRead(roomID, userID, chatID uint) (readUpTo uint, changed, moved bool, err error) {
 	if !s.roomRepo.IsMember(roomID, userID) {
-		return 0, false, errors.New("forbidden")
+		return 0, false, false, errors.New("forbidden")
 	}
 	// No read receipts to a blocked counterpart in an existing private DM.
 	if err := s.checkNotBlocked(roomID, userID); err != nil {
-		return 0, false, err
+		return 0, false, false, err
 	}
-	changed, err := s.roomRepo.MarkRead(roomID, userID, chatID)
-	if err != nil || !changed {
-		return 0, false, err
+	before, _, err := s.roomRepo.ReadUpTo(roomID, userID)
+	if err != nil {
+		return 0, false, false, err
 	}
-	readUpTo, _, err := s.roomRepo.ReadUpTo(roomID, userID)
-	return readUpTo, true, err
+	if changed, err = s.roomRepo.MarkRead(roomID, userID, chatID); err != nil || !changed {
+		return 0, false, false, err
+	}
+	readUpTo, _, err = s.roomRepo.ReadUpTo(roomID, userID)
+	return readUpTo, true, readUpTo != before, err
 }
 
 func (s *ChatService) roomKey(room *chatroommodel.ChatRoom) ([]byte, error) {
