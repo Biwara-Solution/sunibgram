@@ -187,8 +187,10 @@ func (s *ChatRoomService) UpdateGroup(ctx context.Context, roomID, requesterID u
 	}
 
 	var avatarURL *string
+	var objName string
 	if avatarFile != nil && s.storageUsecase != nil {
-		objName, err := helper.UploadImage(ctx, s.storageUsecase, avatarFile, "group_avatar")
+		var err error
+		objName, err = helper.UploadImage(ctx, s.storageUsecase, avatarFile, "group_avatar")
 		if err != nil {
 			return err
 		}
@@ -196,7 +198,11 @@ func (s *ChatRoomService) UpdateGroup(ctx context.Context, roomID, requesterID u
 		avatarURL = &url
 	}
 
-	return s.roomRepo.UpdateGroup(roomID, trimmedName, description, avatarURL)
+	err = s.roomRepo.UpdateGroup(roomID, trimmedName, description, avatarURL)
+	if err != nil && objName != "" {
+		_ = s.storageUsecase.Delete(context.WithoutCancel(ctx), objName)
+	}
+	return err
 }
 
 func (s *ChatRoomService) LeaveGroup(ctx context.Context, roomID, userID uint) error {

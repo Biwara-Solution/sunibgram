@@ -10,6 +10,7 @@ import (
 	"log"
 	"math/big"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -73,6 +74,7 @@ type VerificationService struct {
 	emailService     emailsvciface.IEmailService
 	sendLimiter      *ratelimit.RateLimiter
 	verifyLimiter    *ratelimit.RateLimiter
+	dayLimiter       *ratelimit.RateLimiter
 }
 
 func NewVerificationService(
@@ -81,12 +83,18 @@ func NewVerificationService(
 	emailService emailsvciface.IEmailService,
 	c *cache.Cache,
 ) verificationsvciface.IVerificationService {
+	// All codes together, so that one visitor cannot use up the mailbox. Google stops at 2000 emails a day.
+	perDay, err := strconv.Atoi(os.Getenv("CODES_PER_DAY"))
+	if err != nil || perDay <= 0 {
+		perDay = 1800
+	}
 	return &VerificationService{
 		verificationRepo: verificationRepo,
 		userRepo:         userRepo,
 		emailService:     emailService,
 		sendLimiter:      ratelimit.New(c, "verification_send", 3, 10*time.Minute),
 		verifyLimiter:    ratelimit.New(c, "verification_verify", 3, 10*time.Minute),
+		dayLimiter:       ratelimit.New(c, "verification_day", perDay, 24*time.Hour),
 	}
 }
 
@@ -115,6 +123,11 @@ func (s *VerificationService) SendCode(email string, t verificationcodemodel.Ver
 
 	rateLimitKey := string(t) + ":" + email
 	if err := s.sendLimiter.Allow(rateLimitKey); err != nil {
+		return err
+	}
+
+	if err := s.dayLimiter.Allow("all"); err != nil {
+		log.Printf("no more codes today: %v", err)
 		return err
 	}
 
