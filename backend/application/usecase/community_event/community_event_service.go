@@ -21,7 +21,10 @@ import (
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 )
 
-const communityEventBannerType = "community_event_banner"
+const (
+	communityEventBannerType = "community_event_banner"
+	maxInvitees              = 200
+)
 
 type CommunityEventService struct {
 	eventRepo      communityeventrepoiface.ICommunityEventRepository
@@ -71,6 +74,9 @@ func (s *CommunityEventService) canSee(event *communityeventmodel.CommunityEvent
 
 // resolveInvitees drops repeated people. A private community can only invite its members.
 func (s *CommunityEventService) resolveInvitees(community *communitymodel.Community, userIDs []uint) ([]uint, error) {
+	if len(userIDs) > maxInvitees {
+		return nil, errors.New("too many people: invite 200 at most")
+	}
 	seen := map[uint]bool{0: true}
 	out := make([]uint, 0, len(userIDs))
 	for _, uid := range userIDs {
@@ -273,7 +279,6 @@ func (s *CommunityEventService) Update(ctx context.Context, eventID, actorID uin
 	event.StartTime = input.StartTime.UTC()
 	event.EndTime = input.EndTime.UTC()
 
-	oldBanner := event.BannerObjectName
 	if input.Banner != nil {
 		if event.BannerObjectName, err = helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType); err != nil {
 			return nil, err
@@ -286,9 +291,6 @@ func (s *CommunityEventService) Update(ctx context.Context, eventID, actorID uin
 			_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
 		}
 		return nil, err
-	}
-	if oldBanner != "" && oldBanner != event.BannerObjectName {
-		_ = s.storageUsecase.Delete(ctx, oldBanner)
 	}
 	if input.InviteeUserIDs == nil {
 		return event, nil
@@ -308,9 +310,6 @@ func (s *CommunityEventService) Delete(ctx context.Context, eventID, actorID uin
 	}
 	if !s.isAdmin(event.CommunityID, actorID) {
 		return errors.New("forbidden: only community admins can delete events")
-	}
-	if event.BannerObjectName != "" {
-		_ = s.storageUsecase.Delete(ctx, event.BannerObjectName)
 	}
 	return s.eventRepo.Delete(eventID)
 }
@@ -335,7 +334,7 @@ func (s *CommunityEventService) AddComment(ctx context.Context, eventID, actorID
 		return nil, err
 	}
 	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeEventMention, actorID, eventID, comment.Content)
-	if helper.HasTagAllMention(comment.Content) {
+	if helper.HasTagAllMention(comment.Content) && s.isAdmin(event.CommunityID, actorID) {
 		if invitees, iErr := s.eventRepo.FindInvitees(eventID); iErr == nil && len(invitees) > 0 {
 			ids := make([]uint, 0, len(invitees))
 			for _, inv := range invitees {
@@ -361,6 +360,13 @@ func (s *CommunityEventService) UpdateComment(ctx context.Context, eventID, comm
 	}
 	if comment.UserID != actorID {
 		return nil, errors.New("forbidden: you cannot edit this comment")
+	}
+	event, err := s.eventRepo.FindByID(eventID)
+	if err != nil {
+		return nil, errors.New("community event not found")
+	}
+	if !s.canSee(event, actorID) {
+		return nil, errors.New("forbidden: you cannot view this event")
 	}
 	comment.Content = strings.TrimSpace(content)
 	if err := s.eventRepo.UpdateComment(comment); err != nil {

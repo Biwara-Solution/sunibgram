@@ -18,6 +18,13 @@ func NewCommunityEventRepository(writeDB, readDB *gorm.DB) communityeventrepoifa
 	return &CommunityEventRepository{writeDB: writeDB, readDB: readDB}
 }
 
+// stillWelcome ends an invitation when the person is banned, or no longer a member of a private community.
+const stillWelcome = `EXISTS (SELECT 1 FROM community_events e JOIN communities c ON c.community_id = e.community_id
+	WHERE e.id = community_event_invitees.community_event_id
+	AND NOT EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = c.community_id AND b.user_id = community_event_invitees.user_id)
+	AND (c.visibility <> 'PRIVATE' OR EXISTS (SELECT 1 FROM community_members m
+		WHERE m.community_id = c.community_id AND m.user_id = community_event_invitees.user_id)))`
+
 // ---- Event CRUD ----
 
 func (r *CommunityEventRepository) Save(event *communityeventmodel.CommunityEvent) error {
@@ -39,7 +46,7 @@ func (r *CommunityEventRepository) FindVisibleByCommunity(communityID, requester
 		Where("community_id = ?", communityID)
 	if !isAdmin {
 		q = q.Where(
-			"EXISTS (SELECT 1 FROM community_event_invitees i WHERE i.community_event_id = community_events.id AND i.user_id = ?)",
+			"EXISTS (SELECT 1 FROM community_event_invitees WHERE community_event_id = community_events.id AND user_id = ? AND "+stillWelcome+")",
 			requesterID,
 		)
 	}
@@ -55,7 +62,9 @@ func (r *CommunityEventRepository) FindVisibleByCommunity(communityID, requester
 }
 
 func (r *CommunityEventRepository) Update(event *communityeventmodel.CommunityEvent) error {
-	return r.writeDB.Save(event).Error
+	return r.writeDB.Model(event).
+		Select("title", "description", "location", "start_time", "end_time", "banner_object_name", "updated_at").
+		Updates(event).Error
 }
 
 func (r *CommunityEventRepository) Delete(id uint) error {
@@ -106,7 +115,7 @@ func (r *CommunityEventRepository) FindInvitees(eventID uint) ([]communityeventm
 func (r *CommunityEventRepository) IsInvitee(eventID, userID uint) (bool, error) {
 	var count int64
 	err := r.readDB.Model(&communityeventmodel.CommunityEventInvitee{}).
-		Where("community_event_id = ? AND user_id = ?", eventID, userID).
+		Where("community_event_id = ? AND user_id = ?", eventID, userID).Where(stillWelcome).
 		Count(&count).Error
 	return count > 0, err
 }
