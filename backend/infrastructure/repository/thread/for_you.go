@@ -85,7 +85,7 @@ var forYouPoolSQL = func() string {
 		stranger = `threads.user_id <> @v AND threads.type <> 'REPOST' AND `
 	)
 	return `WITH follows AS MATERIALIZED (
-			SELECT following_id AS id FROM user_relationships WHERE follower_id = @v
+			SELECT following_id AS id FROM user_relationships WHERE follower_id = @v ORDER BY created_at DESC LIMIT 1000
 		), liked AS MATERIALIZED (
 			SELECT recent.thread_id, count(*) AS people FROM (SELECT id FROM follows LIMIT 500) f
 			CROSS JOIN LATERAL (SELECT thread_id FROM likes WHERE user_id = f.id AND created_at > now() - interval '3 days'

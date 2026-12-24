@@ -45,6 +45,7 @@ type listRow struct {
 	ParentID         *uint
 	OriginalThreadID *uint
 	At               time.Time
+	Size             int // of the pool this row was picked from
 }
 
 // List returns one page of posts the viewer may see. Recent lists continue after the last post
@@ -114,19 +115,37 @@ func (r *threadCached) list(ctx context.Context, viewerID uint, f threadmodel.Li
 		q = q.Where("("+at+".created_at, "+at+".thread_id) < (?, ?)", after, id)
 	}
 	var rows []listRow
-	if !f.Archived {
-		q = onlyVisible(q, viewerID)
+	newest := func(q *gorm.DB, n int) *gorm.DB {
+		return q.Select("threads.thread_id, threads.parent_id, threads.original_thread_id, " + at + ".created_at AS at").
+			Order(at + ".created_at DESC, " + at + ".thread_id DESC").Limit(n)
 	}
-	q = q.
-		Select("threads.thread_id, threads.parent_id, threads.original_thread_id, " + at + ".created_at AS at").
-		Order(at + ".created_at DESC, " + at + ".thread_id DESC").
-		Limit(limit + 1)
-	if owners != "" && !many {
-		q = r.db.readDB.WithContext(ctx).Table("("+owners+") AS owner (id) CROSS JOIN LATERAL (?) AS post", viewerID, q).
-			Select("post.*").Order("at DESC, thread_id DESC").Limit(limit + 1)
+	ofOwners := func(q *gorm.DB, n int) *gorm.DB {
+		return r.db.readDB.WithContext(ctx).Table("("+owners+") AS owner (id) CROSS JOIN LATERAL (?) AS post", viewerID, newest(q, n)).
+			Select("post.*").Order("at DESC, thread_id DESC").Limit(n)
 	}
-	if err := q.Scan(&rows).Error; err != nil {
-		return nil, err
+	each, pool := owners != "" && !many, 2*(limit+1)
+	if each {
+		// Who may see a post is the expensive part, so it is asked for the newest posts of all owners
+		// together and not for a page of each. That is exact unless too many of them are hidden.
+		found := r.db.readDB.WithContext(ctx).Table("(SELECT *, count(*) OVER () AS size FROM (?) AS newest) AS pool", ofOwners(q.Session(&gorm.Session{}), pool)).
+			Joins("JOIN threads ON threads.thread_id = pool.thread_id")
+		if err := onlyVisible(found, viewerID).Select("pool.*").Order("pool.at DESC, pool.thread_id DESC").Limit(limit + 1).Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+	}
+	if !each || len(rows) == 0 || len(rows) <= limit && rows[0].Size == pool {
+		if !f.Archived {
+			q = onlyVisible(q, viewerID)
+		}
+		if each {
+			q = ofOwners(q, limit+1)
+		} else {
+			q = newest(q, limit+1)
+		}
+		rows = nil
+		if err := q.Scan(&rows).Error; err != nil {
+			return nil, err
+		}
 	}
 	next := ""
 	if len(rows) > limit {

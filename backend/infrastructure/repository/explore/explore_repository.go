@@ -189,6 +189,9 @@ func (r *exploreRepository) FindFacultySuggestions(ctx context.Context, requeste
 	return users, nil
 }
 
+// The newest accounts someone follows say enough about who else they may know.
+const suggestFrom = 500
+
 // FindMutualSuggestions ranks mutual-following candidates (friends-of-friends):
 // people followed by the accounts the requester already follows, ordered by
 // shared-connection count. Empty if the requester follows nobody.
@@ -202,14 +205,13 @@ func (r *exploreRepository) FindMutualSuggestions(ctx context.Context, requester
 
 	var rows []ExploreUserRow
 	db := r.readDB.WithContext(ctx).
-		Table("user_relationships AS followed").
+		Table("(SELECT * FROM user_relationships WHERE follower_id = ? ORDER BY created_at DESC LIMIT ?) AS followed", requesterID, suggestFrom).
 		Select(suggestionSelectColumns+", COUNT(DISTINCT followed.following_id) AS mutual_count").
 		Joins("JOIN user_relationships AS suggested ON suggested.follower_id = followed.following_id").
 		Joins("JOIN users ON users.user_id = suggested.following_id").
 		Joins("JOIN roles ON roles.role_id = users.role_id").
 		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
 		Joins("LEFT JOIN user_relationships AS existing ON existing.follower_id = ? AND existing.following_id = suggested.following_id", requesterID).
-		Where("followed.follower_id = ?", requesterID).
 		Where("suggested.following_id <> ?", requesterID).
 		Where("existing.following_id IS NULL").
 		Where("roles.name <> ?", "admin")

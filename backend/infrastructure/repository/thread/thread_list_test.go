@@ -412,6 +412,11 @@ func TestFollowingIsTheSameForFewAndMany(t *testing.T) {
 		}
 	}
 	check("few")
+	// More than a page looks at first, and the viewer may see none of them.
+	for i := range 20 {
+		post(t, db, 4, start.Add(time.Hour+time.Duration(i)*time.Second), func(p *threadmodel.Thread) { p.CommunityID = &community })
+	}
+	check("few, with hidden newest posts")
 	must(t, db.Exec(`INSERT INTO users (user_id, name, user_name, email, password, role_id)
 		SELECT i, 'x', 'x'||i, 'x'||i||'@test', 'x', 1 FROM generate_series(1000, 1600) i`).Error)
 	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) SELECT 1, i FROM generate_series(1000, 1600) i").Error)
