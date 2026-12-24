@@ -165,7 +165,7 @@ function CommentField({ label, start = '', ok, hint, busy, error, onSend, onCanc
   const [showEmoji, setShowEmoji] = useState(false);
   const field = useRef<MentionFieldHandle>(null);
   const content = encodeMentions(text.trim(), mentionMap);
-  const isTooLong = content.length > MAX_LENGTH;
+  const isTooLong = [...content].length > MAX_LENGTH; // An emoji counts as one, as on the server.
   return (
     <div>
       <MentionField

@@ -1,9 +1,10 @@
 'use client';
 
 import { useId } from 'react';
+import { toast } from 'sonner';
 import { Check, ChevronDown, ImagePlus, Plus, X } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
-import { compressImage } from '@/lib/compressImage';
+import { compressImage, UNREADABLE } from '@/lib/compressImage';
 import { newChoice, pollProblem, type PollChoice, type PollDraft } from './parts';
 
 const MAX_CHOICES = 4;
@@ -30,7 +31,12 @@ export function PollFields({ poll, onChange, onRemove }: PollFieldsProps) {
   const setImage = async (choice: PollChoice, file?: File) => {
     if (choice.imageUrl) URL.revokeObjectURL(choice.imageUrl);
     if (!file) return changeChoice(choice.id, { image: undefined, imageUrl: undefined });
-    const image = await compressImage(file).catch(() => file);
+    const image = await compressImage(file).catch(() => undefined);
+    if (!image) {
+      changeChoice(choice.id, { image: undefined, imageUrl: undefined });
+      toast.error(UNREADABLE);
+      return;
+    }
     changeChoice(choice.id, { image, imageUrl: URL.createObjectURL(image) });
   };
 
