@@ -30,6 +30,7 @@ export function PostPhoto({ author, size = 36, post, canFollow }: PostPhotoProps
       {/* The name beside it is the same link, so the keyboard and the screen reader skip this one. */}
       <Link
         href={`/profile/${author.id}`}
+        prefetch={false}
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => post && openedProfileFrom(author.id, post)}
@@ -58,17 +59,17 @@ interface PostHeadProps {
 export function PostHead({ id, author, community, time, exactTime, children }: PostHeadProps) {
   return (
     <header className="post-head">
-      <Link href={`/profile/${author.id}`} className="post-name link" onClick={() => openedProfileFrom(author.id, id)}>
+      <Link href={`/profile/${author.id}`} prefetch={false} className="post-name link" onClick={() => openedProfileFrom(author.id, id)}>
         {author.username}
       </Link>
       <FacultyTag name={author.faculty?.faculty_name} />
       {community && (
-        <Link href={`/communities/${community.id}`} className="post-community link">
+        <Link href={`/communities/${community.id}`} prefetch={false} className="post-community link">
           <ChevronRight size={13} aria-label="in" />
           <span className="truncate">{community.name}</span>
         </Link>
       )}
-      <Link href={`/thread/${id}`} className="post-time link" title={exactTime}>
+      <Link href={`/thread/${id}`} prefetch={false} className="post-time link" title={exactTime}>
         {time}
       </Link>
       {children}

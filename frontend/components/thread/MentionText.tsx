@@ -31,6 +31,7 @@ export function renderRichContent(content: string, found = ''): ReactNode[] {
         <Link
           key={key++}
           href={`/profile/${userId}`}
+          prefetch={false}
           onClick={(e) => e.stopPropagation()}
           style={{ color: 'var(--link)' }}
           className="mention-link"
@@ -57,6 +58,7 @@ export function renderRichContent(content: string, found = ''): ReactNode[] {
         <Link
           key={key++}
           href={`/explore?q=${encodeURIComponent(token)}`}
+          prefetch={false}
           onClick={(e) => e.stopPropagation()}
           style={{ color: 'var(--link)' }}
           className="mention-link"

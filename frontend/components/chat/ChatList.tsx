@@ -30,6 +30,7 @@ function RoomRow({ room, openId, myId }: { room: ChatRoom; openId: number | null
   return (
     <Link
       href={`/messages?room=${room.room_id}`}
+      prefetch={false}
       // Beside an open conversation, Back leaves Messages and does not go through all of them.
       replace={!!openId}
       scroll={false}

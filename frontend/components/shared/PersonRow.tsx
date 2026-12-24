@@ -31,7 +31,7 @@ export function PersonRow({ userId, username, avatarUrl, faculty, isFollowing, t
           {noLink ? (
             <b className="truncate">{username}</b>
           ) : (
-            <Link href={`/profile/${userId}`} className="link truncate">
+            <Link href={`/profile/${userId}`} prefetch={false} className="link truncate">
               {username}
             </Link>
           )}

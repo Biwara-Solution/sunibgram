@@ -17,7 +17,7 @@ export function MediaGrid({ threads }: { threads: MediaThreadItem[] }) {
         const video = isVideo(media[0].url);
         return (
           <li key={id}>
-            <Link href={`/thread/${id}`} aria-label={`Open post with ${media.length > 1 ? `${media.length} photos or videos` : video ? 'a video' : 'a photo'}`}>
+            <Link href={`/thread/${id}`} prefetch={false} aria-label={`Open post with ${media.length > 1 ? `${media.length} photos or videos` : video ? 'a video' : 'a photo'}`}>
               {video ? (
                 <video src={media[0].url} muted playsInline preload="metadata" />
               ) : (

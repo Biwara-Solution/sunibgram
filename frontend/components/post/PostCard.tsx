@@ -126,7 +126,7 @@ function Card({
       )}
       {post.quote && <QuotedPost {...post.quote} />}
       {!inEvent && post.event_id && post.event_name && (
-        <Link href={`/events/${post.event_id}`} className="post-event">
+        <Link href={`/events/${post.event_id}`} prefetch={false} className="post-event">
           <Calendar size={20} />
           <span className="truncate">{post.event_name}</span>
         </Link>
@@ -146,7 +146,7 @@ function Card({
       {post.reposted_by_username && (
         <p className="post-note">
           <Repeat2 size={15} />
-          <Link href={`/profile/${post.reposted_by_id}`} className="link">
+          <Link href={`/profile/${post.reposted_by_id}`} prefetch={false} className="link">
             Reposted by {post.reposted_by_id === myId ? 'you' : post.reposted_by_username}
           </Link>
         </p>
