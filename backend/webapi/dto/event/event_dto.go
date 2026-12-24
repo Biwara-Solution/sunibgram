@@ -75,6 +75,8 @@ type EventResponse struct {
 	GoingCount  *int                  `json:"going_count,omitempty"` // only for the organiser
 	CreatedAt   utils.FormattedTime   `json:"created_at"`
 	UpdatedAt   utils.FormattedTime   `json:"updated_at"`
+	// Version changes with every edit. An admin sends back the one they read.
+	Version int64 `json:"version"`
 }
 
 type EventDetailResponse struct {

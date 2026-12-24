@@ -109,6 +109,8 @@ export const setFeedbackStatus = (id: string, status: FeedbackStatus, token: str
   api.patch(`/api/feedback/${id}/status`, { status }, token);
 
 export interface EventToReview extends EventDetail {
+  /** Changes with every edit. An approval counts only for the version that was read. */
+  version: number;
   /** Earlier answers of admins, newest last. */
   notes?: { revision_number: number; notes: string; admin_name: string; created_at: string }[];
 }
@@ -119,8 +121,8 @@ export const getEventToReview = (id: string, token: string): Promise<EventToRevi
 
 export type EventAnswer = 'approve' | 'decline' | 'revision';
 
-export const answerEvent = (id: string, answer: EventAnswer, note: string, token: string): Promise<unknown> =>
-  api.patch(`/api/events/${id}/${answer}`, answer === 'decline' ? { reason: note } : { note }, token);
+export const answerEvent = ({ id, version }: EventToReview, answer: EventAnswer, note: string, token: string): Promise<unknown> =>
+  api.patch(`/api/events/${id}/${answer}`, answer === 'approve' ? { version } : answer === 'decline' ? { reason: note } : { note }, token);
 
 /** One row of the short lists: roles, faculties, categories and report types. */
 export interface NamedItem {

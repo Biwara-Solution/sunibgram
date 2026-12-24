@@ -189,7 +189,13 @@ func (c *EventController) ListForAdmin(ctx *fiber.Ctx) error {
 }
 
 func (c *EventController) Approve(ctx *fiber.Ctx) error {
-	return c.review(ctx, "event_approve", func(id string, adminID uint) error { return c.eventService.Approve(id, adminID) })
+	return c.review(ctx, "event_approve", func(id string, adminID uint) error {
+		var req eventreviewdto.ApproveEventRequest
+		if err := ctx.BodyParser(&req); err != nil {
+			return fiber.ErrBadRequest
+		}
+		return c.eventService.Approve(id, adminID, req.Version)
+	})
 }
 
 func (c *EventController) Decline(ctx *fiber.Ctx) error {
@@ -271,6 +277,7 @@ func (c *EventController) toResponse(event *threadmodel.Event, audience map[stri
 		GoingCount:  &event.ParticipantCount,
 		CreatedAt:   utils.Wrap(event.CreatedAt),
 		UpdatedAt:   utils.Wrap(event.UpdatedAt),
+		Version:     event.UpdatedAt.UnixMicro(),
 	}
 }
 

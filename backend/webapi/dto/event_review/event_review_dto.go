@@ -2,6 +2,10 @@ package eventreviewdto
 
 import utils "github.com/sunibgram/webapi/dto/_shared"
 
+type ApproveEventRequest struct {
+	Version int64 `json:"version"`
+}
+
 type DeclineEventRequest struct {
 	Reason string `json:"reason" validate:"required"`
 }

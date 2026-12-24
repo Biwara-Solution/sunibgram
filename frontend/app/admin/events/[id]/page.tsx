@@ -19,7 +19,7 @@ function Decision({ event }: { event: EventToReview }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string>();
-  const answer = useAdminAction((kind: EventAnswer, token) => answerEvent(event.id, kind, note.trim(), token), { quiet: true });
+  const answer = useAdminAction((kind: EventAnswer, token) => answerEvent(event, kind, note.trim(), token), { quiet: true });
   const isWaiting = event.status === 'pending';
 
   if (!isWaiting && event.status !== 'approved') {

@@ -38,7 +38,8 @@ type IEventService interface {
 	// For admins of the app.
 	GetAdminEvents(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
 	GetReviews(eventID string) ([]eventreviewmodel.EventReview, error)
-	Approve(id string, adminID uint) error
+	// Approve needs the version the admin read, so a later change is not approved unseen.
+	Approve(id string, adminID uint, version int64) error
 	Decline(id string, adminID uint, reason string) error
 	RequestRevision(id string, adminID uint, note string) error
 

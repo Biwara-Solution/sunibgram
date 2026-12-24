@@ -48,7 +48,7 @@ func TestEventStates(t *testing.T) {
 	if _, err := service.Update(ctx, event.ID, 2, input); err == nil {
 		t.Error("somebody changed the event of another person")
 	}
-	if err := service.Approve(event.ID, 3); err == nil {
+	if err := service.Approve(event.ID, 3, event.UpdatedAt.UnixMicro()); err == nil {
 		t.Error("an event that waits for nothing was approved")
 	}
 	if err := service.RequestRevision(event.ID, 3, " "); err == nil {
@@ -69,7 +69,16 @@ func TestEventStates(t *testing.T) {
 	_, err = service.Update(ctx, event.ID, 1, input)
 	must(err)
 	is(threadmodel.EventPending)
-	must(service.Approve(event.ID, 3))
+	read, err := repo.FindByID(event.ID)
+	must(err)
+	_, err = service.Update(ctx, event.ID, 1, input)
+	must(err)
+	if err := service.Approve(event.ID, 3, read.UpdatedAt.UnixMicro()); err == nil {
+		t.Error("an admin approved a text they did not read")
+	}
+	read, err = repo.FindByID(event.ID)
+	must(err)
+	must(service.Approve(event.ID, 3, read.UpdatedAt.UnixMicro()))
 	is(threadmodel.EventApproved)
 	if err := service.Decline(event.ID, 3, "late"); err == nil {
 		t.Error("an approved event was declined")

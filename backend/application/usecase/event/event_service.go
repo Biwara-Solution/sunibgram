@@ -220,7 +220,14 @@ func (s *EventService) GetReviews(eventID string) ([]eventreviewmodel.EventRevie
 	return reviews[eventID], err
 }
 
-func (s *EventService) Approve(id string, adminID uint) error {
+func (s *EventService) Approve(id string, adminID uint, version int64) error {
+	event, err := s.eventRepo.FindByID(id)
+	if err != nil {
+		return errors.New("event not found")
+	}
+	if event.UpdatedAt.UnixMicro() != version {
+		return errors.New("the organiser changed this event, open it again")
+	}
 	return s.review(id, adminID, threadmodel.EventApproved, notificationmodel.TypeEventApproved, "", threadmodel.EventPending)
 }
 
