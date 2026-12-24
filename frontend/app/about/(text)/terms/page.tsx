@@ -37,7 +37,7 @@ export default function TermsPage() {
       </p>
       <p>
         You can edit your profile and change your password at any time. To delete your account, write to{' '}
-        <a href="mailto:support@sunibgram.com">support@sunibgram.com</a>.
+        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
       </p>
 
       <h2 id="your-content">Your content</h2>
@@ -134,7 +134,7 @@ export default function TermsPage() {
       </p>
 
       <h2 id="contact">Contact</h2>
-      <p>Questions about these terms? Write to <a href="mailto:support@sunibgram.com">support@sunibgram.com</a>.</p>
+      <p>Questions about these terms? Write to <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.</p>
     </>
   );
 }

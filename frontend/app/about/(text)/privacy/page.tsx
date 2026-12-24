@@ -99,12 +99,12 @@ export default function PrivacyPage() {
         <li><b>Switch to a private account</b> so new followers need your approval.</li>
         <li>
           <b>Delete your account</b>. There is no button for this yet, so write to{' '}
-          <a href="mailto:support@sunibgram.com">support@sunibgram.com</a>.
+          <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
         </li>
       </ul>
       <p>
         For anything that settings don&apos;t cover, including a copy of your data, write to{' '}
-        <a href="mailto:support@sunibgram.com">support@sunibgram.com</a>.
+        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
       </p>
 
       <h2 id="security">How we protect your information</h2>
@@ -119,7 +119,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         If you believe you&apos;ve found a security issue, please write directly to{' '}
-        <a href="mailto:support@sunibgram.com">support@sunibgram.com</a> with the subject <em>Security report</em> and
+        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a> with the subject <em>Security report</em> and
         give us a reasonable window to respond before public disclosure.
       </p>
 
@@ -139,7 +139,7 @@ export default function PrivacyPage() {
       <h2 id="contact">Contact</h2>
       <p>
         Questions about how Sunibgram handles your information? Write to{' '}
-        <a href="mailto:support@sunibgram.com">support@sunibgram.com</a>. We read every message, usually within a couple
+        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>. We read every message, usually within a couple
         of working days.
       </p>
     </>
