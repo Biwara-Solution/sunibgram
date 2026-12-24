@@ -16,11 +16,14 @@ import (
 
 func FeedScores(db *gorm.DB) Job {
 	// The raw score, without age: the ranking in for_you_rank.go applies the age when it reads.
-	// Rows that did not change are skipped.
+	// Rows that did not change are skipped. A post that someone likes or views right now waits for the
+	// next minute: waiting for it here could make both block each other.
 	const score = `(like_count + 3 * comment_count + 5 * repost_count + 4 * bookmark_count + 2 * share_count)::float`
 	return Job{Name: "feed scores", Period: Every(time.Minute), Run: func(ctx context.Context) error {
 		return db.WithContext(ctx).Exec(`UPDATE threads SET feed_score = ` + score + `
-			WHERE created_at > now() - interval '7 days' AND feed_score IS DISTINCT FROM ` + score).Error
+			WHERE thread_id IN (SELECT thread_id FROM threads
+				WHERE created_at > now() - interval '7 days' AND feed_score IS DISTINCT FROM ` + score + `
+				ORDER BY thread_id FOR NO KEY UPDATE SKIP LOCKED)`).Error
 	}}
 }
 
