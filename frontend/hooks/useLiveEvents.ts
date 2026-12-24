@@ -54,6 +54,7 @@ export function useLiveEvents() {
     return openLiveSocket(
       (event) => handle(queryClient, userId, event),
       () => {
+        useChatStore.getState().clearTyping();
         void queryClient.invalidateQueries({ queryKey: ['chat'] });
         activityChanged(queryClient);
       }
@@ -159,6 +160,11 @@ function newMessage(queryClient: QueryClient, userId: number, message: ChatMessa
       void queryClient.invalidateQueries({ queryKey: roomsKey });
       return rooms;
     }
+    const count = room.unread_count + (unread ? 1 : 0);
+    // One that arrives late does not take the place of the newer last message.
+    if (room.last_message && room.last_message.chat_id > message.chat_id) {
+      return rooms.map((r) => (r === room ? { ...room, unread_count: count } : r));
+    }
     const changed: ChatRoom = {
       ...room,
       updated_at: message.created_at,
@@ -172,7 +178,7 @@ function newMessage(queryClient: QueryClient, userId: number, message: ChatMessa
         shared_post: !!message.shared_thread,
         created_at: message.created_at,
       },
-      unread_count: room.unread_count + (unread ? 1 : 0),
+      unread_count: count,
     };
     return [changed, ...rooms.filter((r) => r !== room)];
   });

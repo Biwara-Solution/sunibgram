@@ -70,9 +70,12 @@ export function addMessage(queryClient: QueryClient, message: ChatMessage) {
   const queryKey = messagesKey(message.room_id);
   if (queryClient.isFetching({ queryKey })) void queryClient.invalidateQueries({ queryKey });
   if (getMessages(queryClient, message.room_id).some((m) => m.chat_id === message.chat_id)) return;
-  changePages(queryClient, message.room_id, (page, index) =>
-    index === 0 ? { ...page, data: [message, ...page.data] } : page
-  );
+  // Newest first by number. A photo gets its number before the upload ends, so it can arrive after newer ones.
+  changePages(queryClient, message.room_id, (page, index) => {
+    if (index !== 0) return page;
+    const older = page.data.findIndex((m) => m.chat_id < message.chat_id);
+    return { ...page, data: page.data.toSpliced(older < 0 ? page.data.length : older, 0, message) };
+  });
 }
 
 /** The message becomes "Message deleted", also where it was answered. */
@@ -90,10 +93,12 @@ export function emptyMessage(queryClient: QueryClient, roomId: number, chatId: n
 }
 
 export function setReadUpTo(queryClient: QueryClient, roomId: number, chatId: number, readAt?: string) {
-  changePages(queryClient, roomId, (page) => ({
-    ...page,
-    meta: { ...page.meta, read_up_to: chatId, read_at: readAt ?? page.meta.read_at },
-  }));
+  // Two read events can arrive in the wrong order, and a read position never goes back.
+  changePages(queryClient, roomId, (page) =>
+    chatId < (page.meta.read_up_to ?? 0)
+      ? page
+      : { ...page, meta: { ...page.meta, read_up_to: chatId, read_at: readAt ?? page.meta.read_at } }
+  );
 }
 
 export function withReaction(message: ChatMessage, emoji: string, userId: number): ChatMessage {

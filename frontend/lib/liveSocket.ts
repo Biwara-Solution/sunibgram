@@ -6,7 +6,7 @@ export interface LiveEvent {
   data: unknown;
 }
 
-const FIRST_WAIT_MS = 500;
+const FIRST_WAIT_MS = 5_000;
 const LONGEST_WAIT_MS = 30_000;
 
 const base = (process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080')
@@ -23,11 +23,10 @@ export function sendTyping(roomId: number, typing: boolean) {
 
 /**
  * Keeps one connection open for the whole app and connects again when it drops. onReturn runs
- * after each new connection but the first, because events in between were missed.
+ * after each connection, the first included: something may have happened since the lists loaded.
  */
 export function openLiveSocket(onEvent: (event: LiveEvent) => void, onReturn: () => void) {
   let stopped = false;
-  let openedBefore = false;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,8 +42,7 @@ export function openLiveSocket(onEvent: (event: LiveEvent) => void, onReturn: ()
       if (stopped) return current.close(1000);
       opened = true;
       attempt = 0;
-      if (openedBefore) onReturn();
-      openedBefore = true;
+      onReturn();
     };
     current.onmessage = ({ data }: MessageEvent<string>) => {
       if (!stopped) onEvent(JSON.parse(data) as LiveEvent);
@@ -52,14 +50,15 @@ export function openLiveSocket(onEvent: (event: LiveEvent) => void, onReturn: ()
     current.onclose = () => {
       if (socket === current) socket = null;
       if (stopped) return;
-      // Half of the wait is random, so a server restart does not bring everyone back at once.
-      const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** attempt++);
+      // All of the wait is random, so a server restart spreads everyone over the first seconds.
+      // Each failed try doubles the range, up to the limit.
+      const wait = Math.random() * Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** attempt++);
       clearTimeout(timer);
       timer = setTimeout(async () => {
         // A refused connection looks the same as an expired token, so renew before trying again.
         if (!opened && (await renewSession()).status === 'revoked') return;
         connect();
-      }, wait / 2 + Math.random() * (wait / 2));
+      }, wait);
     };
   };
 
