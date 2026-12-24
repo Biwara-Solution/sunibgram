@@ -782,12 +782,18 @@ h1[tabindex='-1']:focus {
 }
 
 .switch {
+  position: relative;
   flex: none;
   width: 48px;
   height: 28px;
   padding: 3px;
   border-radius: 4px;
   background: var(--ctl);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .switch > span {
   display: block;
@@ -1359,7 +1365,7 @@ html:has(dialog[open]) {
 .post-photo > button::after {
   content: '';
   position: absolute;
-  inset: -8px -14px -18px -14px;
+  inset: -10px -14px -18px -14px;
 }
 /* Joins a post to the next one in the same conversation. */
 [data-line].post-row > .post-photo::after {
@@ -2728,8 +2734,9 @@ button.post-activity-row:hover {
   white-space: normal;
 }
 
-/* A community in a list */
+/* A community in a list. The whole row opens it. */
 .community-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -2749,6 +2756,11 @@ button.post-activity-row:hover {
   font-weight: 600;
   line-height: 21px;
 }
+.community-row > div > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .community-row p {
   color: var(--sec);
   font-size: 14px;
@@ -2763,6 +2775,7 @@ button.post-activity-row:hover {
   font-size: 13px;
 }
 .community-row > .button {
+  z-index: 1;
   align-self: center;
 }
 /* The page of one community */

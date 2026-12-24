@@ -21,7 +21,7 @@ function People() {
       : isOwn ? 'You follow nobody yet' : `${name} ${user ? 'follows' : 'follow'} nobody yet`;
 
   return (
-    <Page title={user?.username ?? 'People'} back={`/profile/${userId}`}>
+    <Page title={user?.username ?? 'People'} tabTitle={`Followers of ${user?.username ?? 'this person'}`} back={`/profile/${userId}`}>
       <nav className="tabs" aria-label="People">
         <Link replace scroll={false} href={path} aria-current={kind === 'followers' ? 'page' : undefined}>
           Followers

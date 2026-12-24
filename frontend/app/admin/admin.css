@@ -524,6 +524,15 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+/* The whole cell opens the record. */
+.adm-table td {
+  position: relative;
+}
+.adm-table .adm-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .adm-open:hover {
   text-decoration-color: currentColor;
 }

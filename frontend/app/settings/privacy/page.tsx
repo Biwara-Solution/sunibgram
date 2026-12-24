@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   const [asking, setAsking] = useState<'private' | 'public'>();
 
   return (
-    <Page title="Privacy" back="/settings">
+    <Page title="Privacy" tabTitle="Your privacy" back="/settings">
       <Loaded query={settings}>
         {({ is_private }) => (
           <div className="setting-row">

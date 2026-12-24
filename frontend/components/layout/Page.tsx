@@ -12,6 +12,8 @@ let firstPage = true;
 
 interface PageProps {
   title: string;
+  /** The title of the browser tab, when it has to say more. */
+  tabTitle?: string;
   /** Shows a Back button. The path is used when there is no earlier page in the app. */
   back?: string;
   /** Sits directly after the title, and in a row of its own on a phone. */
@@ -20,21 +22,21 @@ interface PageProps {
   extra?: ReactNode;
   /** Replaces the search button at the right of the phone bar. */
   phoneExtra?: ReactNode;
-  /** The list beside a page. That page names the window and has the h1. */
+  /** The list beside a page. That page names the window and has the h1. On a phone the list is a page of its own. */
   isList?: boolean;
   children: ReactNode;
 }
 
 /** The title above the column on a computer, the top bar on a phone, and the column itself. */
-export function Page({ title, back, beside, extra, phoneExtra, isList, children }: PageProps) {
+export function Page({ title, tabTitle = title, back, beside, extra, phoneExtra, isList, children }: PageProps) {
   const Title = isList ? 'h2' : 'h1';
   const router = useRouter();
   const titles = useRef<(HTMLHeadingElement | null)[]>([]);
 
   useEffect(() => {
     if (isList) return;
-    document.title = title === 'For you' ? 'Sunibgram' : `${title}, Sunibgram`;
-  }, [title, isList]);
+    document.title = title === 'For you' ? 'Sunibgram' : `${tabTitle}, Sunibgram`;
+  }, [title, tabTitle, isList]);
 
   useLayoutEffect(() => saveListPlaces, []);
 
@@ -59,9 +61,9 @@ export function Page({ title, back, beside, extra, phoneExtra, isList, children 
     <>
       <header className="top-bar">
         {backButton || <PhoneMenu />}
-        <Title ref={(h) => void (titles.current[0] = h)} tabIndex={-1}>
+        <h1 ref={(h) => void (titles.current[0] = h)} tabIndex={-1}>
           {title === 'For you' ? <Logo size={26} className="mx-auto" /> : title}
-        </Title>
+        </h1>
         {phoneExtra ?? (
           <Link href="/explore" aria-label="Search" className="icon-button">
             <Search size={22} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type Ref } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/shared/Avatar';
 import { useCreatePost } from '@/hooks/useCreatePost';
@@ -17,6 +17,7 @@ export function ReplyBox({ post, ref }: { post: ThreadItem; ref?: Ref<MentionFie
   const username = useAuthStore((s) => s.user?.username) ?? '';
   const { data: me } = useMyProfile();
   const create = useCreatePost();
+  const box = useRef<HTMLDivElement>(null);
   const [part, setPart] = useState(() => newPart());
   const [mentions] = useState(() => new Map<string, number>());
 
@@ -28,12 +29,14 @@ export function ReplyBox({ post, ref }: { post: ThreadItem; ref?: Ref<MentionFie
           forgetPreviews(part);
           setPart(newPart());
           toast('Posted');
+          // The empty box turns the button off, which would drop the focus. On a phone the keyboard stays closed.
+          if (window.matchMedia('(hover: hover)').matches) box.current?.querySelector('textarea')?.focus();
         },
       },
     );
 
   return (
-    <div className="reply-box post-row">
+    <div ref={box} className="reply-box post-row">
       <Avatar username={username} avatarUrl={me?.avatar} size={36} />
       <div>
         <PartFields

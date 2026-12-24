@@ -65,7 +65,9 @@ export function Menu({ label, trigger, children, align = 'end', width, className
     };
     // Only a part of the page that has the button in it moves the menu away from it.
     const moved = (e: Event) => {
-      if (e.type === 'resize' || (e.target as Node).contains(root.current)) close(false);
+      if (e.type === 'resize' || (e.target as Node).contains(root.current)) {
+        close(!!list.current?.contains(document.activeElement));
+      }
     };
     document.addEventListener('pointerdown', outside);
     window.addEventListener('scroll', moved, true);
@@ -89,12 +91,12 @@ export function Menu({ label, trigger, children, align = 'end', width, className
       close();
       return;
     }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
     const items = [...(list.current?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])];
     const at = items.indexOf(document.activeElement as HTMLElement);
-    items[(at + step + items.length) % items.length]?.focus();
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items.at(next % items.length)?.focus();
   };
 
   return (
