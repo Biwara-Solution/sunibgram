@@ -48,7 +48,7 @@ export function Menu({ label, trigger, children, align = 'end', width, className
   useLayoutEffect(() => {
     const menu = list.current;
     if (!open || !root.current || !menu) return;
-    menu.showPopover();
+    if (!menu.matches(':popover-open')) menu.showPopover();
     const button = root.current.getBoundingClientRect();
     const { offsetWidth: w, offsetHeight: h } = menu;
     const below = button.bottom + 4;
@@ -56,7 +56,8 @@ export function Menu({ label, trigger, children, align = 'end', width, className
     menu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
     menu.style.top = `${Math.max(8, below + h + 8 > window.innerHeight ? button.top - h - 4 : below)}px`;
     menu.querySelector<HTMLElement>('[role^=menuitem]')?.focus({ preventScroll: true });
-  }, [open, align]);
+    // A new label means other items, such as a submenu, so the focus goes to the first one again.
+  }, [open, align, label]);
 
   useEffect(() => {
     if (!open) return;
