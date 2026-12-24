@@ -78,6 +78,12 @@ func (s *StorageUsecase) Upload(ctx context.Context, prefix string, file multipa
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 	objectName := fmt.Sprintf("%s/%s%s%s", prefix, uuid.New().String(), copiesMark(prefix, copies), ext)
 
+	if ext == ".mp4" || ext == ".mov" {
+		if file, err = withoutPlace(file, header.Size); err != nil {
+			return "", err
+		}
+	}
+
 	contentType := contentTypes[ext]
 	if contentType == "" {
 		contentType = "application/octet-stream"
