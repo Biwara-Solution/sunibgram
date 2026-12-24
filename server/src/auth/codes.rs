@@ -162,11 +162,11 @@ pub async fn verified(app: &App, email: &str, kind: Kind) -> Result<String> {
 /// enough to act in their place.
 pub async fn confirm(app: &App, email: &str, code: &str, kind: Kind) -> Result<()> {
     let attempt = format!("{}:{email}", kind.name());
-    WRONG.check(&app.cache, &attempt).await?;
+    WRONG.allow(&app.cache, &attempt).await?;
     if !fits(app, code.trim(), &verified(app, email, kind).await?) {
-        WRONG.failed(&app.cache, &attempt).await;
         return Err(wrong_code());
     }
+    WRONG.take_back(&app.cache, &attempt).await;
     Ok(())
 }
 

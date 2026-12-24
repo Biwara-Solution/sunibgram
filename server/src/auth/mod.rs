@@ -210,7 +210,7 @@ async fn login(
     let email = clean_email(&sent.email);
     // Counted for each account and address, so guessing from elsewhere does not lock the owner out.
     let attempt = format!("{email}:{}", ip.0);
-    WRONG_LOGIN.check(&app.cache, &attempt).await?;
+    WRONG_LOGIN.allow(&app.cache, &attempt).await?;
     let user = sqlx::query!(
         r#"SELECT user_id, password, closed_at IS NOT NULL AS "closed!", delete_after IS NOT NULL AS "leaving!"
         FROM users WHERE email = $1"#,
@@ -223,9 +223,9 @@ async fn login(
         None => false,
     };
     let Some(user) = user.filter(|_| fits) else {
-        WRONG_LOGIN.failed(&app.cache, &attempt).await;
         return Err(wrong_login());
     };
+    WRONG_LOGIN.take_back(&app.cache, &attempt).await;
     if user.closed {
         return Err(account_closed());
     }

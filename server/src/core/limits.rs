@@ -38,16 +38,10 @@ impl Limit {
         }
     }
 
-    /// Refuses at the limit without counting. Use it with [`Limit::failed`].
-    pub async fn check(&self, cache: &Cache, who: impl Display) -> Result<()> {
-        match cache.counted(&self.key(who)).await {
-            Ok((count, left)) if count >= self.most => Err(too_many(left)),
-            _ => Ok(()),
-        }
-    }
-
-    pub async fn failed(&self, cache: &Cache, who: impl Display) {
-        let _ = cache.count(&self.key(who), 1, self.window).await;
+    /// Takes one back after [`Limit::allow`], where only failures count. A try is counted before it is
+    /// checked, so many tries at the same moment cannot all pass.
+    pub async fn take_back(&self, cache: &Cache, who: impl Display) {
+        let _ = cache.count(&self.key(who), -1, self.window).await;
     }
 }
 

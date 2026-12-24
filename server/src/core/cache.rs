@@ -327,14 +327,6 @@ impl Cache {
         Ok((count, Duration::from_millis(left)))
     }
 
-    /// The same without adding. Nothing counted yet is 0.
-    pub async fn counted(&self, key: &str) -> Answer<(i64, Duration)> {
-        let mut commands = pipe();
-        commands.get(key).pttl(key);
-        let (count, left): (Option<i64>, i64) = self.run(commands).await?;
-        Ok((count.unwrap_or(0), Duration::from_millis(left.max(0) as u64)))
-    }
-
     pub async fn push(&self, list: &str, value: &impl Serialize) -> Answer<()> {
         let text = encode(value)?;
         self.ask(async |mut redis| redis.rpush(list, text).await).await

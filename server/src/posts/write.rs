@@ -357,10 +357,15 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
     let parent = match parent {
         Some(_) if for_a_day => return Err(invalid("bad_request", "a reply cannot be a 24-hour post")),
         Some(id) => {
-            let parent = find(app, id).await.map_err(|error| match error.is("post_not_found") {
+            let gone = |error: Error| match error.is("post_not_found") {
                 true => not_found("post_not_found", "parent thread not found"),
                 false => error,
-            })?;
+            };
+            let mut parent = find(app, id).await.map_err(gone)?;
+            // An answer to a repost belongs to the post behind it.
+            if let Some(original) = parent.original_id.filter(|_| parent.is_repost()) {
+                parent = find(app, original).await.map_err(gone)?;
+            }
             check_reply(app, me, &parent).await?;
             Some(parent)
         }

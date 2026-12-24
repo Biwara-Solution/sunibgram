@@ -37,15 +37,15 @@ pub async fn start_deletion(
     http::Json(sent): http::Json<Password>,
 ) -> Result<(CookieJar, Json<Value>)> {
     let attempt = format!("delete:{}", me.id);
-    WRONG.check(&app.cache, &attempt).await?;
+    WRONG.allow(&app.cache, &attempt).await?;
     let account = sqlx::query!("SELECT email, password FROM users WHERE user_id = $1", me.id)
         .fetch_optional(&app.write)
         .await?
         .ok_or_else(user_not_found)?;
     if !session::password_fits(&sent.password, &account.password).await? {
-        WRONG.failed(&app.cache, &attempt).await;
         return Err(invalid("wrong_password", "wrong password"));
     }
+    WRONG.take_back(&app.cache, &attempt).await;
     let at = Utc::now() + WAIT;
     let mut change = hide(&app, me.id).await?;
     // An account that an admin closed stays closed.
@@ -217,6 +217,8 @@ const DELETE: &[&str] = &[
     "UPDATE threads t SET comment_count = GREATEST(t.comment_count - mine.n, 0)
         FROM (SELECT parent_id AS id, count(*) AS n FROM threads
             WHERE user_id = $1 AND type = 'REPLY' GROUP BY 1) mine WHERE mine.id = t.thread_id",
+    "UPDATE thread_polls p SET total_votes = GREATEST(p.total_votes - 1, 0)
+        FROM thread_poll_votes v WHERE v.user_id = $1 AND v.poll_id = p.poll_id",
     "UPDATE thread_poll_options o SET vote_count = GREATEST(o.vote_count - 1, 0)
         FROM thread_poll_votes v WHERE v.user_id = $1 AND v.option_id = o.option_id",
     "UPDATE users u SET follower_count = GREATEST(u.follower_count - 1, 0)
