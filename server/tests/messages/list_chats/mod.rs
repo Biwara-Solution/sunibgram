@@ -45,3 +45,17 @@ async fn a_chat_with_someone_who_left_does_not_stay_unread(db: PgPool) {
     assert!(!unread(&site, &one).await.0.contains(&room));
     send_form(&site, room, &one, &[("message", "x")], &[]).await.refused(403, "blocked");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_room_that_cannot_be_opened_does_not_take_the_list_away(db: PgPool) {
+    let site = Site::new(db).await;
+    let (one, two, three) = (site.student("one").await, site.student("two").await, site.student("three").await);
+    let (broken, whole) = (private(&site, &one, &two).await, private(&site, &one, &three).await);
+    say(&site, broken, &one, "lost").await;
+    say(&site, whole, &one, "still here").await;
+    site.run(&format!("UPDATE chat_rooms SET encrypted_key = '-' WHERE room_id = {broken}")).await;
+    let list = site.get("/api/chats/rooms", &one).await.ok();
+    assert_eq!(ids(&list["data"], "room_id"), [whole, broken]);
+    let words = |n: usize| &list["data"][n]["last_message"]["message"];
+    assert_eq!((words(0), words(1)), (&json!("still here"), &Value::Null));
+}

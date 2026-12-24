@@ -2,7 +2,7 @@
 
 use crate::{
     app::{App, jobs::JOBS},
-    platform::{http::Numbers, jobs},
+    platform::{error::Error, http::Numbers, jobs},
 };
 use axum::{
     Json,
@@ -10,6 +10,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use futures_util::TryFutureExt;
 use serde_json::json;
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
@@ -20,7 +21,8 @@ pub async fn health(State(app): State<App>, _: Request) -> Response {
     static STARTED: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
     let second = Duration::from_secs(2);
     let up = |up: bool, otherwise: &'static str| if up { "up" } else { otherwise };
-    let works = async |pool| timeout(second, sqlx::query!("SELECT 1 AS one").fetch_one(pool)).await;
+    let works =
+        async |pool| timeout(second, sqlx::query!("SELECT 1 AS one").fetch_one(pool).map_err(Error::from)).await;
     let database = matches!(works(&app.write).await, Ok(Ok(_))) && matches!(works(&app.read).await, Ok(Ok(_)));
     let late = jobs::late(&app.read, JOBS, STARTED.elapsed(), chrono::Utc::now()).await;
     if let Ok(late) = &late

@@ -1,9 +1,12 @@
 use super::*;
 use crate::support::RedisSwitch;
 use axum::{Router, middleware::from_fn_with_state, routing::get};
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{
+    ConnectOptions,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
 use std::sync::Arc;
-use sunibgram::platform::http::Places;
+use sunibgram::platform::{db, http::Places};
 use tokio::sync::Notify;
 use tower::ServiceExt;
 
@@ -144,4 +147,34 @@ async fn health_says_what_is_down(db: PgPool) {
     db.close().await;
     let (status, state) = health().await;
     assert_eq!((status, &state["database"]), (503, &json!("down")));
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_character_that_cannot_be_saved_is_refused(db: PgPool) {
+    let site = Site::new(db).await;
+    let ana = site.student("ana").await;
+    site.get("/api/explore/people?q=%00", &ana).await.refused(400, "bad_request");
+    site.put("/api/feeds/order", &ana, json!({ "order": ["a\u{0}"] })).await.refused(400, "bad_request");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_restart_of_the_database_costs_one_request_at_most(_: PgPoolOptions, connect: PgConnectOptions) {
+    let site = Site::new(db::pool(connect.clone(), 5)).await;
+    let ana = site.student("ana").await;
+    let used: Vec<_> = futures_util::future::join_all((0..5).map(|_| site.db().acquire())).await;
+    drop(used);
+    let mut admin = connect.connect().await.unwrap();
+    sqlx::query(
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+        WHERE datname = current_database() AND pid <> pg_backend_pid()",
+    )
+    .execute(&mut admin)
+    .await
+    .unwrap();
+    let mut answers = Vec::new();
+    for _ in 0..6 {
+        answers.push(site.get("/api/bookmarks", &ana).await.status.as_u16());
+    }
+    assert!(matches!(answers[0], 200 | 503), "{answers:?}");
+    assert_eq!(answers[1..], [200; 5], "{answers:?}");
 }

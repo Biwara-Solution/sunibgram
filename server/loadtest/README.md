@@ -3,7 +3,7 @@
 Acts like students who use the app at the same time. Needs [k6](https://k6.io). Never point it at the live site: it writes posts, likes and messages.
 
 1. Start a server on an **empty** database and its own Redis, with `SEED_DEV=false` and `TRUSTED_PROXIES` set to the address k6 comes from. Each student then has an address of their own, like in real life.
-2. Fill the database, which takes a few minutes: `psql ... -v ON_ERROR_STOP=1 -f seed.sql`. It makes 10,000 students, who are signed in for a day, and 200,000 posts, with the messages, notices and seen posts that belong to them. k6 makes the tokens itself, so the test does not measure passwords.
+2. Fill the database, which takes a few minutes, with the `CHAT_MASTER_KEY` of that server in the environment: `psql ... -v ON_ERROR_STOP=1 $(node key.js) -f seed.sql`. It makes 10,000 students, who are signed in for a day, and 200,000 posts, with the messages, notices and seen posts that belong to them. k6 makes the tokens itself, so the test does not measure passwords.
 3. Run it, with the `JWT_SECRET` of that server in the environment:
 
 ```bash

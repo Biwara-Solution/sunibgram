@@ -57,11 +57,11 @@ SELECT 'load-' || user_id, user_id, now() + interval '1 day' FROM users WHERE us
 
 -- What makes the lists of messages, notices, seen posts and events as long as in real use.
 INSERT INTO chat_rooms (room_id, type, pair_key, member_count, encrypted_key)
-SELECT i, 'private', (1001 + (i - 1) % 9000) || ':' || (1001 + (i - 1) % 9000 + 1 + (i - 1) / 9000), 2, '-' FROM generate_series(1, 45000) i;
+SELECT i, 'private', (1001 + (i - 1) % 9000) || ':' || (1001 + (i - 1) % 9000 + 1 + (i - 1) / 9000), 2, :'room_key' FROM generate_series(1, 45000) i;
 SELECT setval('chat_rooms_room_id_seq', 45000);
 INSERT INTO chat_room_members (room_id, user_id) SELECT room_id, unnest(string_to_array(pair_key, ':')::bigint[]) FROM chat_rooms;
 INSERT INTO chats (room_id, sender_id, message, created_at)
-SELECT r.room_id, split_part(r.pair_key, ':', 1 + n % 2)::bigint, 'c2VlZA==', now() - (10 - n) * interval '1 hour'
+SELECT r.room_id, split_part(r.pair_key, ':', 1 + n % 2)::bigint, :'message', now() - (10 - n) * interval '1 hour'
 FROM chat_rooms r, generate_series(1, 10) n ORDER BY n, r.room_id;
 INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id, created_at)
 SELECT DISTINCT ON (t.user_id, t.thread_id) 'like', l.user_id, t.user_id, t.thread_id, l.created_at

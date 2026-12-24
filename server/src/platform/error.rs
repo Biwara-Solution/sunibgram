@@ -1,12 +1,14 @@
 //! Every error of the API is `{"code": "...", "message": "..."}`. The website picks its words by the
 //! code, so a code never changes. What broke inside goes to the log and never to the client.
 
+use super::db;
 use axum::{
     Json,
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
@@ -66,12 +68,27 @@ pub fn busy() -> Error {
     Error::new(StatusCode::SERVICE_UNAVAILABLE, "try_again", "try again in a moment").retry_after(1)
 }
 
+/// The number that Postgres gives an error. Empty for other errors.
+fn code(error: &sqlx::Error) -> Cow<'_, str> {
+    error.as_database_error().and_then(|error| error.code()).unwrap_or_default()
+}
+
 impl From<sqlx::Error> for Error {
     fn from(error: sqlx::Error) -> Self {
         match error {
             sqlx::Error::PoolTimedOut => {
                 tracing::warn!("no free database connection");
                 busy()
+            }
+            // Postgres restarts, or the network lost the connection. 57P01: an admin ended it.
+            error if matches!(&error, sqlx::Error::Io(_) | sqlx::Error::PoolClosed) || code(&error) == "57P01" => {
+                tracing::warn!("lost a database connection: {error}");
+                db::connection_broke();
+                busy()
+            }
+            // Postgres cannot store U+0000, in text (22021) or in JSON (22P05). No keyboard writes it.
+            error if matches!(&*code(&error), "22021" | "22P05") => {
+                invalid("bad_request", "the text has a character that cannot be saved")
             }
             error => internal(error),
         }

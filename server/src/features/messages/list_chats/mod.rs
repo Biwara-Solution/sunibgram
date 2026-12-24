@@ -153,7 +153,8 @@ async fn answers(app: &App, rows: Vec<RoomRow>) -> Result<Vec<Room>> {
     let people = people::load(app, &ids).await?;
     rows.into_iter()
         .map(|row| {
-            let key = crypto::room_key(&app.config.chat_master_key, &row.encrypted_key)?;
+            // One room that cannot be opened, which is in the log, does not take the whole list away.
+            let key = crypto::room_key(&app.config.chat_master_key, &row.encrypted_key).ok();
             // Someone who is leaving has no name, and is then not shown.
             let other = row.other_id.and_then(|id| people.get(&id)).filter(|person| !person.username.is_empty());
             let other_user = other.map(|person: &Person| Other {
@@ -168,7 +169,7 @@ async fn answers(app: &App, rows: Vec<RoomRow>) -> Result<Vec<Room>> {
                     chat_id,
                     sender_id,
                     sender_username: people.get(&sender_id).map(|p| p.username.clone()).unwrap_or_default(),
-                    message: row.last_message.and_then(|sealed| message::read_text(&key, &sealed)),
+                    message: key.zip(row.last_message).and_then(|(key, sealed)| message::read_text(&key, &sealed)),
                     gif_url: row.last_gif,
                     media_type: row.last_media,
                     shared_post: row.last_shared.unwrap_or_default(),

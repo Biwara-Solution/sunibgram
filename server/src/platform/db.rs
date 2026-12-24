@@ -1,13 +1,17 @@
 //! Postgres: one pool for changes and one for reading, so slow lists never hold up a new post.
 
-use std::time::Duration;
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use chrono::{DateTime, Utc};
 use sqlx::{
-    Arguments, ConnectOptions, PgPool, Postgres, QueryBuilder,
+    Arguments, ConnectOptions, Connection, PgPool, Postgres, QueryBuilder,
     migrate::Migrator,
     postgres::{PgArguments, PgConnectOptions, PgPoolOptions, PgSslMode},
 };
+use tokio::time::timeout;
 use tracing::log::LevelFilter;
 
 use super::{
@@ -48,17 +52,35 @@ pub fn pools(config: &Database) -> (PgPool, PgPool) {
     // Two jobs can run at once. Each holds one connection and works on another.
     let write = (config.max_connections / 3).max(4);
     let read = (config.max_connections - config.max_connections / 3).max(2);
-    let pool = |size| {
-        PgPoolOptions::new()
-            .max_connections(size)
-            .acquire_timeout(Duration::from_secs(3))
-            .max_lifetime(Duration::from_secs(30 * 60))
-            .idle_timeout(Duration::from_secs(5 * 60))
-            // One more question for every query, only to learn that the connection still works.
-            .test_before_acquire(false)
-            .connect_lazy_with(limits(options(config)))
-    };
-    (pool(write), pool(read))
+    (pool(options(config), write), pool(options(config), read))
+}
+
+/// The last moment at which a connection turned out to be dead.
+static BROKEN: Mutex<Option<Instant>> = Mutex::new(None);
+
+pub fn connection_broke() {
+    *BROKEN.lock().expect("never poisoned") = Some(Instant::now());
+}
+
+pub fn pool(options: PgConnectOptions, size: u32) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(size)
+        .acquire_timeout(Duration::from_secs(3))
+        .max_lifetime(Duration::from_secs(30 * 60))
+        .idle_timeout(Duration::from_secs(5 * 60))
+        // Asking before every query whether the connection still works costs as much as a query. So it is only
+        // asked after a while without work, and when another one broke since this one was opened. Without that,
+        // each connection from before a restart of Postgres makes one request fail.
+        .test_before_acquire(false)
+        .before_acquire(|connection, meta| {
+            Box::pin(async move {
+                let broken = *BROKEN.lock().expect("never poisoned");
+                let doubtful =
+                    meta.idle_for > Duration::from_secs(10) || broken.is_some_and(|at| at.elapsed() < meta.age);
+                Ok(!doubtful || matches!(timeout(Duration::from_millis(500), connection.ping()).await, Ok(Ok(()))))
+            })
+        })
+        .connect_lazy_with(limits(options))
 }
 
 /// Brings the database to the newest shape. Servers that start together wait for each other.
