@@ -22,7 +22,7 @@ type IUserRepository interface {
 	FindByUserName(username string) (*usermodel.User, error)
 	ExistsByEmail(email string) (bool, error)
 	ExistsByUserName(username string) (bool, error)
-	// FindForAdmin finds accounts by a part of the name, username or email, the newest first.
+	// FindForAdmin finds accounts by a part of the name, username or email, the newest first. Closed ones too.
 	FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error)
 	// CountActivity counts what an account posted and how often it was reported.
 	CountActivity(userID uint) (posts, reports int, err error)
@@ -37,6 +37,9 @@ type IUserRepository interface {
 	// admin get one, and events that other people joined are cancelled. It returns the ids of those events.
 	// signOut runs when nothing speaks against it any more. When it fails, nothing changes.
 	StartDeletion(userID uint, at time.Time, signOut func() error) (cancelled []string, err error)
+	// CloseAccount hides the account like StartDeletion, but it stays until an admin opens it again.
+	CloseAccount(userID, adminID uint, reason string, signOut func() error) (cancelled []string, err error)
+	ReopenAccount(userID uint) error
 	// KeepAccount takes the deletion back. It reports false when the time has passed.
 	KeepAccount(userID uint) (bool, error)
 	// DueForDeletion lists accounts whose time has passed.

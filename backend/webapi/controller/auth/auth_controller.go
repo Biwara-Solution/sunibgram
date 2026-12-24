@@ -197,6 +197,9 @@ func (c *AuthController) Login(ctx *fiber.Ctx) error {
 		if errors.Is(err, authsvciface.ErrWrongLogin) {
 			return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
 		}
+		if errors.Is(err, authsvciface.ErrAccountClosed) {
+			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
+		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -223,6 +226,36 @@ func (c *AuthController) DeleteAccount(ctx *fiber.Ctx) error {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "account deletion started", "delete_after": at})
+}
+
+// CloseAccount and ReopenAccount are for admins.
+func (c *AuthController) CloseAccount(ctx *fiber.Ctx) error {
+	var req authdto.CloseAccountRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	return c.changeAccount(ctx, func(adminID, userID uint) error {
+		return c.authService.CloseAccount(ctx.UserContext(), adminID, userID, req.Reason)
+	})
+}
+
+func (c *AuthController) ReopenAccount(ctx *fiber.Ctx) error {
+	return c.changeAccount(ctx, func(_, userID uint) error { return c.authService.ReopenAccount(userID) })
+}
+
+func (c *AuthController) changeAccount(ctx *fiber.Ctx, change func(adminID, userID uint) error) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	userID, ok := ctrlshared.ParseIDParam(ctx, "id", "user")
+	if !ok {
+		return nil
+	}
+	if err := change(claims.UserID, userID); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
 }
 
 func (c *AuthController) Refresh(ctx *fiber.Ctx) error {

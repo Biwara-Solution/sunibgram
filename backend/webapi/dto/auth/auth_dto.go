@@ -59,3 +59,7 @@ type UserData struct {
 type ErrorResponse struct {
 	Message string `json:"message"`
 }
+
+type CloseAccountRequest struct {
+	Reason string `json:"reason"`
+}

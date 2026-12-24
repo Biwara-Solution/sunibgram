@@ -3,6 +3,7 @@ package adminroute
 import (
 	"github.com/gofiber/fiber/v2"
 
+	authctrl "github.com/sunibgram/webapi/controller/auth"
 	cachectrl "github.com/sunibgram/webapi/controller/cache"
 	categoryctrl "github.com/sunibgram/webapi/controller/category"
 	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
@@ -13,7 +14,7 @@ import (
 	"github.com/sunibgram/webapi/middleware"
 )
 
-func RegisterAdminRoutes(api fiber.Router, roleCtrl *rolectrl.RoleController, userCtrl *userctrl.UserController, cacheCtrl *cachectrl.CacheController, schemaCtrl *schemactrl.SchemaController, overviewCtrl *overviewctrl.OverviewController, categoryCtrl *categoryctrl.CategoryController, facultyCtrl *facultyctrl.FacultyController) {
+func RegisterAdminRoutes(api fiber.Router, authCtrl *authctrl.AuthController, roleCtrl *rolectrl.RoleController, userCtrl *userctrl.UserController, cacheCtrl *cachectrl.CacheController, schemaCtrl *schemactrl.SchemaController, overviewCtrl *overviewctrl.OverviewController, categoryCtrl *categoryctrl.CategoryController, facultyCtrl *facultyctrl.FacultyController) {
 	admin := api.Group("/admin", middleware.Auth(), middleware.AdminOnly())
 
 	admin.Get("/overview", overviewCtrl.Get)
@@ -30,6 +31,8 @@ func RegisterAdminRoutes(api fiber.Router, roleCtrl *rolectrl.RoleController, us
 	users := admin.Group("/users")
 	users.Get("/", userCtrl.GetAll)
 	users.Get("/:id", userCtrl.GetByID)
+	users.Post("/:id/close", authCtrl.CloseAccount)
+	users.Post("/:id/reopen", authCtrl.ReopenAccount)
 
 	cache := admin.Group("/cache")
 	cache.Post("/clear", cacheCtrl.Clear)

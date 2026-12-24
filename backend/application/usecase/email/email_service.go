@@ -53,10 +53,6 @@ func NewEmailService(client *email.SMTPClient, redisCache *cache.Cache) emailsvc
 	return &EmailService{client: client, cache: redisCache}
 }
 
-func (s *EmailService) SendMail(to, subject, body string) error {
-	return s.client.SendMail(to, subject, body)
-}
-
 func (s *EmailService) QueueMail(ctx context.Context, to, subject, body string) error {
 	return s.cache.RPush(ctx, emailQueueKey, emailJob{To: to, Subject: subject, Body: body, Since: time.Now()})
 }
@@ -103,7 +99,7 @@ func (s *EmailService) StartWorker(ctx context.Context) {
 			log.Printf("email not sent in time: %q", job.Subject)
 			continue
 		}
-		if err := s.SendMail(job.To, job.Subject, job.Body); err != nil {
+		if err := s.client.SendMail(job.To, job.Subject, job.Body); err != nil {
 			job.Tries++
 			log.Printf("email worker send error try=%d: %v", job.Tries, err)
 			late := job.Tries >= emailMaxTries
@@ -220,4 +216,14 @@ func (s *EmailService) SendAccountDeleted(to string) error {
 			<p>Your Sunibgram account is gone, with your posts, messages and photos. This cannot be undone.</p>
 			<p>You can create a new account with this email address.</p>
 		</div>`)
+}
+
+func (s *EmailService) SendAccountClosed(to, reason string) error {
+	return s.QueueMail(context.Background(), to, "Your Sunibgram account is closed", fmt.Sprintf(`
+		<div style="font-family:sans-serif;max-width:480px;margin:auto">
+			<h2>Your account is closed</h2>
+			<p>An admin closed your Sunibgram account because it broke our rules. Nobody can see it now, and you cannot log in.</p>
+			<p style="padding:16px;background:#f4f4f4;border-radius:8px;white-space:pre-line">%s</p>
+			<p>Do you think this is wrong? Write to sunibgram@gmail.com from this address.</p>
+		</div>`, html.EscapeString(reason)))
 }

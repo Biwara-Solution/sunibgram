@@ -1,8 +1,6 @@
 package reportctrl
 
 import (
-	"log"
-
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
@@ -15,7 +13,6 @@ import (
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	reportdto "github.com/sunibgram/webapi/dto/report"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
-	"github.com/sunibgram/webapi/middleware"
 )
 
 type ReportController struct {
@@ -87,18 +84,18 @@ func (c *ReportController) UpdateStatus(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	return c.answer(ctx, "report_"+req.Status, func(id uuid.UUID, adminID uint) error {
+	return c.answer(ctx, func(id uuid.UUID, adminID uint) error {
 		return c.reportService.SetStatus(id, adminID, req.Status)
 	})
 }
 
 func (c *ReportController) RemovePost(ctx *fiber.Ctx) error {
-	return c.answer(ctx, "report_remove_post", func(id uuid.UUID, adminID uint) error {
+	return c.answer(ctx, func(id uuid.UUID, adminID uint) error {
 		return c.reportService.RemovePost(ctx.UserContext(), id, adminID)
 	})
 }
 
-func (c *ReportController) answer(ctx *fiber.Ctx, action string, save func(id uuid.UUID, adminID uint) error) error {
+func (c *ReportController) answer(ctx *fiber.Ctx, save func(id uuid.UUID, adminID uint) error) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
@@ -110,7 +107,6 @@ func (c *ReportController) answer(ctx *fiber.Ctx, action string, save func(id uu
 	if err := save(id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT %s admin_id=%d report_id=%s ip=%s", action, claims.UserID, id, middleware.ClientIP(ctx))
 	return ctx.JSON(fiber.Map{"message": "report answered successfully"})
 }
 

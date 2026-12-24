@@ -13,6 +13,39 @@ import (
 )
 
 func (r *UserRepository) StartDeletion(userID uint, at time.Time, signOut func() error) ([]string, error) {
+	return r.hide(userID, signOut, func(tx *gorm.DB) error {
+		return tx.Exec("UPDATE users SET delete_after = ? WHERE user_id = ?", at, userID).Error
+	})
+}
+
+func (r *UserRepository) CloseAccount(userID, adminID uint, reason string, signOut func() error) ([]string, error) {
+	return r.hide(userID, signOut, func(tx *gorm.DB) error {
+		closed := tx.Exec(`UPDATE users SET delete_after = '9999-01-01', closed_at = now(), closed_by = ?, closed_reason = ?
+			WHERE user_id = ? AND delete_after IS NULL AND role_id <> (SELECT role_id FROM roles WHERE name = 'admin')`, adminID, reason, userID)
+		if closed.Error == nil && closed.RowsAffected == 0 {
+			return errors.New("this account cannot be closed")
+		}
+		return closed.Error
+	})
+}
+
+func (r *UserRepository) ReopenAccount(userID uint) error {
+	opened := r.writeDB.Exec(`UPDATE users SET delete_after = NULL, closed_at = NULL, closed_by = NULL, closed_reason = NULL
+		WHERE user_id = ? AND closed_at IS NOT NULL AND delete_after > now()`, userID)
+	if opened.Error != nil {
+		return opened.Error
+	}
+	if opened.RowsAffected == 0 {
+		return errors.New("this account is not closed")
+	}
+	r.invalidateUser(userID)
+	infrarepoShared.ForgetPeopleLists(context.Background(), r.cache)
+	return nil
+}
+
+// hide takes an account out of sight. Communities get another admin and events that others joined
+// are cancelled.
+func (r *UserRepository) hide(userID uint, signOut func() error, mark func(tx *gorm.DB) error) ([]string, error) {
 	cancelled := []string{}
 	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
 		// Locks every admin, so two admins who leave at the same moment are checked one after the other.
@@ -24,10 +57,10 @@ func (r *UserRepository) StartDeletion(userID uint, at time.Time, signOut func()
 		if len(admins) == 1 && admins[0] == userID {
 			return errors.New("you are the only admin of the app")
 		}
-		if err := signOut(); err != nil {
+		if err := mark(tx); err != nil {
 			return err
 		}
-		if err := tx.Exec("UPDATE users SET delete_after = ? WHERE user_id = ?", at, userID).Error; err != nil {
+		if err := signOut(); err != nil {
 			return err
 		}
 		if err := giveCommunitiesAnAdmin(tx, userID); err != nil {
@@ -65,7 +98,7 @@ func giveCommunitiesAnAdmin(tx *gorm.DB, userID uint) error {
 }
 
 func (r *UserRepository) KeepAccount(userID uint) (bool, error) {
-	kept := r.writeDB.Exec("UPDATE users SET delete_after = NULL WHERE user_id = ? AND (delete_after IS NULL OR delete_after > now())", userID)
+	kept := r.writeDB.Exec("UPDATE users SET delete_after = NULL WHERE user_id = ? AND closed_at IS NULL AND (delete_after IS NULL OR delete_after > now())", userID)
 	if kept.Error != nil || kept.RowsAffected == 0 {
 		return false, kept.Error
 	}

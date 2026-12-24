@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/sunibgram/application/helper"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
+	usermodel "github.com/sunibgram/domain/model/user"
 )
 
 // The Privacy and Help pages and the window in Settings say 30 days too.
@@ -46,6 +49,37 @@ func (s *AuthService) RequestDeletion(ctx context.Context, email, password strin
 	}
 	return at, nil
 }
+
+func (s *AuthService) CloseAccount(ctx context.Context, adminID, userID uint, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if err := usermodel.ValidateClosedReason(reason); err != nil {
+		return err
+	}
+	user, err := s.userRepo.FindByID(userID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return errors.New("user not found")
+	}
+	if err != nil {
+		return err
+	}
+	cancelled, err := s.userRepo.CloseAccount(userID, adminID, reason, func() error {
+		return s.revokeSessions(ctx, userID, "")
+	})
+	if err != nil {
+		return err
+	}
+	// Again: somebody can log in up to the moment it closes.
+	_ = s.revokeSessions(ctx, userID, "")
+	for _, eventID := range cancelled {
+		helper.NotifyAboutEvent(s.notification, notificationmodel.TypeEventCancelled, eventID)
+	}
+	if err := s.emailService.SendAccountClosed(user.Email, reason); err != nil {
+		log.Printf("account closed: email not queued: %v", err)
+	}
+	return nil
+}
+
+func (s *AuthService) ReopenAccount(userID uint) error { return s.userRepo.ReopenAccount(userID) }
 
 func (s *AuthService) DeleteDueAccounts(ctx context.Context) error {
 	due, err := s.userRepo.DueForDeletion(ctx)

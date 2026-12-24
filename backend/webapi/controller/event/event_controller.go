@@ -15,7 +15,6 @@ import (
 	eventthreadpinsvciface "github.com/sunibgram/domain/service/event_thread_pin"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	utils "github.com/sunibgram/webapi/dto/_shared"
-	authdto "github.com/sunibgram/webapi/dto/auth"
 	eventdto "github.com/sunibgram/webapi/dto/event"
 	eventreviewdto "github.com/sunibgram/webapi/dto/event_review"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
@@ -159,23 +158,7 @@ func (c *EventController) GetThreads(ctx *fiber.Ctx) error {
 	return ctx.JSON(res)
 }
 
-// requireAdmin has answered already when it returns false.
-func requireAdmin(ctx *fiber.Ctx) (uint, bool) {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return 0, false
-	}
-	if claims.RoleName != rolemodel.RoleAdmin {
-		_ = ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		return 0, false
-	}
-	return claims.UserID, true
-}
-
 func (c *EventController) ListForAdmin(ctx *fiber.Ctx) error {
-	if _, ok := requireAdmin(ctx); !ok {
-		return nil
-	}
 	page, limit := ctrlshared.ParsePagination(ctx)
 	events, total, err := c.eventService.GetAdminEvents(ctx.Query("status"), ctx.Query("name"), page, limit)
 	if err != nil {
@@ -189,7 +172,7 @@ func (c *EventController) ListForAdmin(ctx *fiber.Ctx) error {
 }
 
 func (c *EventController) Approve(ctx *fiber.Ctx) error {
-	return c.review(ctx, "event_approve", func(id string, adminID uint) error {
+	return c.review(ctx, func(id string, adminID uint) error {
 		var req eventreviewdto.ApproveEventRequest
 		if err := ctx.BodyParser(&req); err != nil {
 			return fiber.ErrBadRequest
@@ -199,7 +182,7 @@ func (c *EventController) Approve(ctx *fiber.Ctx) error {
 }
 
 func (c *EventController) Decline(ctx *fiber.Ctx) error {
-	return c.review(ctx, "event_decline", func(id string, adminID uint) error {
+	return c.review(ctx, func(id string, adminID uint) error {
 		var req eventreviewdto.DeclineEventRequest
 		if err := ctx.BodyParser(&req); err != nil {
 			return fiber.ErrBadRequest
@@ -209,7 +192,7 @@ func (c *EventController) Decline(ctx *fiber.Ctx) error {
 }
 
 func (c *EventController) RequestRevision(ctx *fiber.Ctx) error {
-	return c.review(ctx, "event_revision", func(id string, adminID uint) error {
+	return c.review(ctx, func(id string, adminID uint) error {
 		var req eventreviewdto.RevisionRequest
 		if err := ctx.BodyParser(&req); err != nil {
 			return fiber.ErrBadRequest
@@ -218,16 +201,15 @@ func (c *EventController) RequestRevision(ctx *fiber.Ctx) error {
 	})
 }
 
-func (c *EventController) review(ctx *fiber.Ctx, action string, save func(id string, adminID uint) error) error {
-	adminID, ok := requireAdmin(ctx)
+func (c *EventController) review(ctx *fiber.Ctx, save func(id string, adminID uint) error) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
 	id := ctx.Params("id")
-	if err := save(id, adminID); err != nil {
+	if err := save(id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	log.Printf("AUDIT %s admin_id=%d event_id=%s ip=%s", action, adminID, id, middleware.ClientIP(ctx))
 	return ctx.JSON(fiber.Map{"message": "event reviewed successfully"})
 }
 

@@ -15,6 +15,8 @@ func RegisterVerificationRoutes(api fiber.Router, ctrl *verificationctrl.Verific
 	ipRateLimit := middleware.LimitByIP(ratelimit.New(c, "verification_ip", 1000, 10*time.Minute))
 
 	v := api.Group("/verification")
-	v.Post("/send", ipRateLimit, ctrl.SendCode)
+	// Fewer, because all codes of a day come from one mailbox.
+	sends := middleware.LimitByIP(ratelimit.New(c, "verification_send_ip", 400, time.Hour))
+	v.Post("/send", sends, ctrl.SendCode)
 	v.Post("/verify", ipRateLimit, ctrl.VerifyCode)
 }

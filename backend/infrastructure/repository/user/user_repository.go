@@ -264,7 +264,7 @@ func (r *UserRepository) invalidateUserThreadCaches(userID uint) {
 }
 
 func (r *UserRepository) FindForAdmin(query, role string, page, limit int) ([]usermodel.User, int64, error) {
-	q := r.readDB.Model(&usermodel.User{}).Where("delete_after IS NULL")
+	q := r.readDB.Model(&usermodel.User{}).Where("(delete_after IS NULL OR closed_at IS NOT NULL)")
 	if role != "" {
 		q = q.Where("role_id = (SELECT role_id FROM roles WHERE name = ?)", role)
 	}

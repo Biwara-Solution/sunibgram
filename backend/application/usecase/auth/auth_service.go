@@ -73,6 +73,7 @@ type AuthService struct {
 	refreshLimiter   *ratelimit.RateLimiter
 	loginFailures    *ratelimit.RateLimiter
 	codeFailures     *ratelimit.RateLimiter
+	loginAlerts      *ratelimit.RateLimiter
 	hub              sockethubsvciface.IHub
 	notification     notificationsvciface.INotificationService
 }
@@ -101,6 +102,7 @@ func NewAuthService(
 		refreshLimiter:   ratelimit.New(c, "auth_refresh", 60, time.Minute),
 		loginFailures:    ratelimit.New(c, "login_fail", 10, 15*time.Minute),
 		codeFailures:     ratelimit.New(c, "code_fail", 5, 10*time.Minute),
+		loginAlerts:      ratelimit.New(c, "login_alerts", 5, 24*time.Hour),
 		hub:              hub,
 		notification:     notification,
 	}
@@ -373,6 +375,9 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
 	}
 
+	if user.ClosedAt != nil {
+		return usermodel.TokenPair{}, authsvciface.ErrAccountClosed
+	}
 	leaving := user.DeleteAfter != nil
 	if leaving {
 		kept, err := s.userRepo.KeepAccount(user.UserID)
@@ -414,9 +419,14 @@ func (s *AuthService) sendLoginAlert(email string, meta authsvciface.LoginMeta) 
 		ip = "Unknown"
 	}
 
-	// Once a day for the same device and address, so it never takes the mail that codes need.
+	// Once a day for the same device and address, and five a day in all, because the app that logs in
+	// writes the name of the device itself. The codes need the mailbox too.
 	sum := sha256.Sum256([]byte(email + "|" + device + "|" + ip))
 	if first, err := s.cache.SetNX(context.Background(), "login_alert:"+hex.EncodeToString(sum[:]), 1, 24*time.Hour); err == nil && !first {
+		return
+	}
+
+	if s.loginAlerts.Allow(email) != nil {
 		return
 	}
 

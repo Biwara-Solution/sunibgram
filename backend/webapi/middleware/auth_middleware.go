@@ -95,6 +95,7 @@ func SignedOut(ctx context.Context, sessionID string) bool {
 	return errors.Is(signedIn(ctx, sessionID), sessionrepoiface.ErrNone)
 }
 
+// AdminOnly also writes down every change that an admin makes.
 func AdminOnly() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		claims, ok := c.Locals(LocalClaims).(jwt.MapClaims)
@@ -107,7 +108,11 @@ func AdminOnly() fiber.Handler {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": "admin access required"})
 		}
 
-		return c.Next()
+		err := c.Next()
+		if status := c.Response().StatusCode(); err == nil && c.Method() != fiber.MethodGet && status < 400 {
+			log.Printf("AUDIT %s %s admin_id=%.0f ip=%s", c.Method(), c.Path(), claims["user_id"], ClientIP(c))
+		}
+		return err
 	}
 }
 

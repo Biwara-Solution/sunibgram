@@ -6,7 +6,6 @@ import (
 )
 
 type IEmailService interface {
-	SendMail(to, subject, body string) error
 	QueueMail(ctx context.Context, to, subject, body string) error
 	StartWorker(ctx context.Context)
 	RetryLater(ctx context.Context) error
@@ -18,4 +17,5 @@ type IEmailService interface {
 	SendChangePasswordOTP(to, code string) error
 	SendAccountDeletion(to string, at time.Time) error
 	SendAccountDeleted(to string) error
+	SendAccountClosed(to, reason string) error
 }

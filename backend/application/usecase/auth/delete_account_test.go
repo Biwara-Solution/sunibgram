@@ -42,6 +42,11 @@ func (m *mail) SendAccountDeleted(to string) error {
 	return nil
 }
 
+func (m *mail) SendAccountClosed(to, reason string) error {
+	m.sent = append(m.sent, to+" closed: "+reason)
+	return nil
+}
+
 func (n *notices) SendAboutEvent(kind, eventID string) error {
 	n.about <- kind + " " + eventID
 	return nil
@@ -164,6 +169,71 @@ func TestDeleteAccount(t *testing.T) {
 	}
 	if !slices.Equal(f.deleted, []string{"avatar/1.jpg"}) {
 		t.Errorf("deleted files %v", f.deleted)
+	}
+}
+
+func TestCloseAccount(t *testing.T) {
+	t.Setenv("JWT_SECRET", "test")
+	db, c := testdb.Open(t)
+	ctx := context.Background()
+	hash, _ := bcrypt.GenerateFromPassword([]byte("Password1"), bcrypt.MinCost)
+	if err := db.Exec(`INSERT INTO users (user_id, name, user_name, email, password, role_id) SELECT i, 'u'||i, 'u'||i, 'u'||i||'@binus.ac.id', ?,
+		(SELECT role_id FROM roles WHERE name = CASE WHEN i = 1 THEN 'admin' ELSE 'user' END) FROM generate_series(1, 2) i`, string(hash)).Error; err != nil {
+		t.Fatal(err)
+	}
+	h, m, users := &hub{}, &mail{}, userrepo.NewUserRepository(db, db, c)
+	auth := authuc.NewAuthService(users, sessionrepo.NewSessionRepository(db, c), nil, nil, nil, nil, m, c, h, nil)
+	login := func() error {
+		_, err := auth.Login("u2@binus.ac.id", "Password1", authsvciface.LoginMeta{IP: "1"})
+		return err
+	}
+	if err := login(); err != nil {
+		t.Fatal(err)
+	}
+	for name, err := range map[string]error{
+		"no reason":  auth.CloseAccount(ctx, 1, 2, " "),
+		"an admin":   auth.CloseAccount(ctx, 1, 1, "spam"),
+		"nobody":     auth.CloseAccount(ctx, 1, 99, "spam"),
+		"not closed": auth.ReopenAccount(2),
+	} {
+		if err == nil {
+			t.Errorf("%s: no refusal", name)
+		}
+	}
+	if len(h.ended) != 0 {
+		t.Error("refused, but signed out")
+	}
+
+	if err := auth.CloseAccount(ctx, 1, 2, "spam"); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.ended) != 1 || !slices.Equal(m.sent, []string{"u2@binus.ac.id closed: spam"}) {
+		t.Errorf("connections closed %v, emails %v", h.ended, m.sent)
+	}
+	if err := login(); !errors.Is(err, authsvciface.ErrAccountClosed) {
+		t.Errorf("login to a closed account: %v", err)
+	}
+	if _, err := users.FindByID(2); err == nil {
+		t.Error("others still see the account")
+	}
+	if taken, err := users.ExistsByEmail("u2@binus.ac.id"); err != nil || !taken {
+		t.Error("the same email can make a new account")
+	}
+	if kept, _ := users.KeepAccount(2); kept {
+		t.Error("the owner opened it again")
+	}
+	if due, err := users.DueForDeletion(ctx); err != nil || len(due) != 0 {
+		t.Errorf("the job would delete it: %v (%v)", due, err)
+	}
+	if list, total, err := users.FindForAdmin("", "", 1, 20); err != nil || total != 2 || (list[0].ClosedAt == nil) == (list[1].ClosedAt == nil) {
+		t.Errorf("admins see %d accounts (%v)", total, err)
+	}
+
+	if err := auth.ReopenAccount(2); err != nil {
+		t.Fatal(err)
+	}
+	if err := login(); err != nil {
+		t.Errorf("open again, but no login: %v", err)
 	}
 }
 

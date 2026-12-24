@@ -1,6 +1,8 @@
 package userdto
 
 import (
+	"time"
+
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 	userprofiledto "github.com/sunibgram/webapi/dto/user_profile"
@@ -22,6 +24,9 @@ type UserResponse struct {
 	AvatarURL string              `json:"avatar_url,omitempty"`
 	Faculty   *UserFacultyMini    `json:"faculty,omitempty"`
 	CreatedAt utils.FormattedTime `json:"created_at"`
+	// Set when an admin closed the account.
+	ClosedAt     *time.Time `json:"closed_at,omitempty"`
+	ClosedReason *string    `json:"closed_reason,omitempty"`
 }
 
 // AdminUserDetailResponse is the admin-only single-user view. It embeds the full

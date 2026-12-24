@@ -12,6 +12,7 @@ import (
 
 var (
 	ErrWrongLogin         = errors.New("invalid email or password")
+	ErrAccountClosed      = errors.New("this account was closed by an admin")
 	ErrSessionRevoked     = errors.New("session expired or revoked")
 	ErrSessionTransient   = errors.New("session lookup temporarily unavailable")
 	ErrRefreshRateLimited = errors.New("refresh rate limit exceeded")
@@ -52,6 +53,10 @@ type IAuthService interface {
 	// RequestDeletion hides the account at once and signs it out everywhere. It says when the account
 	// is deleted for good. Until then a login keeps it.
 	RequestDeletion(ctx context.Context, email, password string) (time.Time, error)
+	// CloseAccount is for an admin: it hides the account, signs it out and keeps its owner out until
+	// ReopenAccount. The owner gets the reason by email.
+	CloseAccount(ctx context.Context, adminID, userID uint, reason string) error
+	ReopenAccount(userID uint) error
 	// DeleteDueAccounts deletes the accounts whose time has passed, with their files.
 	DeleteDueAccounts(ctx context.Context) error
 }

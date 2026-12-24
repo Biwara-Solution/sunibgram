@@ -48,6 +48,17 @@ func ValidateUsername(username string) error {
 	return nil
 }
 
+// ValidateClosedReason checks what an admin writes to the owner of the account.
+func ValidateClosedReason(reason string) error {
+	if reason == "" {
+		return errors.New("write a reason")
+	}
+	if utf8.RuneCountInString(reason) > 500 {
+		return errors.New("the reason must be 500 characters or less")
+	}
+	return nil
+}
+
 type TokenPair struct {
 	AccessToken          string
 	SID                  string
@@ -75,11 +86,13 @@ type User struct {
 	// cache round-trip preserves it.
 	TermsAccepted bool `gorm:"not null;default:false" json:"terms_accepted"`
 	// DeleteAfter is set while the account waits to be deleted. Until then nobody finds it.
-	DeleteAfter *time.Time     `json:"-"`
-	Role        rolemodel.Role `gorm:"foreignKey:RoleID;references:RoleID"`
-	UserFaculty *UserFaculty   `gorm:"foreignKey:UserID;references:UserID;<-:false"`
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	DeleteAfter  *time.Time     `json:"-"`
+	ClosedAt     *time.Time     `json:"-"` // by an admin, and hidden through DeleteAfter
+	ClosedReason *string        `json:"-"`
+	Role         rolemodel.Role `gorm:"foreignKey:RoleID;references:RoleID"`
+	UserFaculty  *UserFaculty   `gorm:"foreignKey:UserID;references:UserID;<-:false"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (u *User) ValidateRegister() error {
