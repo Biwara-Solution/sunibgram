@@ -662,6 +662,7 @@ export function YourStats() {
 
         {rangeState.mode === 'range' && (
           <RangeInput
+            key={`${rangeState.start ?? result?.startDate}_${rangeState.end ?? result?.endDate}`}
             initialStart={rangeState.start ?? result?.startDate ?? ''}
             initialEnd={rangeState.end ?? result?.endDate ?? ''}
             onApply={(s, e) => {
@@ -808,11 +809,6 @@ function RangeInput({
 }) {
   const [start, setStart] = useState(initialStart);
   const [end, setEnd] = useState(initialEnd);
-
-  useEffect(() => {
-    setStart(initialStart);
-    setEnd(initialEnd);
-  }, [initialStart, initialEnd]);
 
   const valid = start && end && start <= end;
   const [hover, setHover] = useState(false);
