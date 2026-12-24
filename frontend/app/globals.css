@@ -1426,6 +1426,8 @@ html:has(dialog[open]) {
 }
 .post-community {
   display: flex;
+  /* A long community name gives way before the name of the person. */
+  flex: 0 1000 auto;
   align-items: center;
   gap: 5px;
   min-width: 0;

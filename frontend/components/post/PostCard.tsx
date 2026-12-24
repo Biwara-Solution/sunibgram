@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { memo, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Calendar, Clock, Pin, Repeat2 } from '@/components/ui/icons';
 import { useFoldPost } from '@/hooks/usePostModeration';
 import type { CommunityVisibility } from '@/lib/services/communities';
@@ -56,6 +56,16 @@ function Card({
   const [editing, setEditing] = useState(false);
   const [foldedHere, setFoldedHere] = useState(false);
   const [photo, setPhoto] = useState<number>();
+  const card = useRef<HTMLElement>(null);
+  const away = editing || (foldedHere && !!post.folded);
+  const wasAway = useRef(false);
+  // The button that brought the post back is gone, so the keyboard goes on at the menu of the post.
+  useEffect(() => {
+    if (wasAway.current && !away && document.activeElement === document.body) {
+      card.current?.querySelector<HTMLElement>('[aria-label="More options for this post"]')?.focus({ preventScroll: true });
+    }
+    wasAway.current = away;
+  }, [away]);
   const id = postIdOf(post);
   const { author } = post;
   const parent = hideParent ? undefined : post.parent_context;
@@ -142,7 +152,7 @@ function Card({
 
   return (
     // The time in the head is the real link. A click on empty space is a shortcut for it.
-    <article className={`post${main ? ' is-main' : ''}`} data-line={line || undefined} onClick={openPost}>
+    <article ref={card} className={`post${main ? ' is-main' : ''}`} data-line={line || undefined} onClick={openPost}>
       {post.reposted_by_username && (
         <p className="post-note">
           <Repeat2 size={15} />

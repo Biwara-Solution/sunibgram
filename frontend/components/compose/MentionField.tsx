@@ -70,7 +70,7 @@ export function MentionField({ ref, value, onChange, mentions, label, placeholde
   }, []);
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!isOpen) return;
+    if (!mention?.query || (!isOpen && e.key !== 'Escape')) return;
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step) setAt((at + step + people.length) % people.length);
     else if (e.key === 'Enter' || e.key === 'Tab') pick(people[at]);

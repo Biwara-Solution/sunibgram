@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { offWhile } from '@/lib/offWhile';
 
@@ -20,13 +20,38 @@ interface DialogShellProps {
 export function DialogShell({ labelledBy, label, className = 'dialog', width, onClose, children }: DialogShellProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
+  const isViewer = className === 'viewer';
+  const latestClose = useRef(onClose);
+  useEffect(() => void (latestClose.current = onClose));
+
+  // A photo covers the whole screen, so Back closes it and stays on the page.
+  useEffect(() => {
+    if (!isViewer) return;
+    const back = () => latestClose.current();
+    const start = setTimeout(() => {
+      history.pushState({ viewer: true }, '');
+      window.addEventListener('popstate', back);
+    });
+    return () => {
+      clearTimeout(start);
+      window.removeEventListener('popstate', back);
+      if (history.state?.viewer) history.back();
+    };
+  }, [isViewer]);
 
   useLayoutEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog?.showModal();
     // The browser picks the first button, and React's autoFocus comes too early for a closed dialog.
     dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      // Two windows that close together: the first one could not give the focus back under the second.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+      });
+    };
   }, []);
 
   return createPortal(

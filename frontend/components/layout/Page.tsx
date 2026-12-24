@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeft, Search } from '@/components/ui/icons';
 import { Logo } from '@/components/ui/Logo';
+import { useOnline } from '@/hooks/useOnline';
 import { saveListPlaces } from '@/lib/listPlaces';
 import { PhoneMenu } from './PhoneMenu';
 
@@ -30,6 +31,7 @@ interface PageProps {
 /** The title above the column on a computer, the top bar on a phone, and the column itself. */
 export function Page({ title, tabTitle = title, back, beside, extra, phoneExtra, isList, children }: PageProps) {
   const router = useRouter();
+  const online = useOnline();
   const titles = useRef<(HTMLHeadingElement | null)[]>([]);
 
   useEffect(() => {
@@ -79,7 +81,14 @@ export function Page({ title, tabTitle = title, back, beside, extra, phoneExtra,
         {beside}
         {extra && <div style={{ display: 'flex', marginLeft: 'auto' }}>{extra}</div>}
       </header>
-      <div className="column">{children}</div>
+      <div className="column">
+        {!online && !isList && (
+          <p role="status" className="offline-note">
+            You are offline. The rest loads when the connection is back.
+          </p>
+        )}
+        {children}
+      </div>
     </>
   );
 }

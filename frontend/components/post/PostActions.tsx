@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Share2 } from '@/components/ui/icons';
@@ -32,6 +32,7 @@ export function PostActions({ post, onReply }: PostActionsProps) {
   const act = useThreadActions(post);
   const mine = useAuthStore((s) => s.user?.id) === post.author.id;
   const router = useRouter();
+  const pathname = usePathname();
   const openReply = useComposeStore((s) => s.openReply);
   const openQuote = useComposeStore((s) => s.openQuote);
   const [opened, setOpened] = useState<'share' | 'collections' | 'message'>();
@@ -64,7 +65,12 @@ export function PostActions({ post, onReply }: PostActionsProps) {
   }
 
   // The page of the post says who can reply.
-  const reply = onReply ?? (() => (post.cannot_reply ? router.push(`/thread/${id}`) : openReply(post)));
+  const reply = () => {
+    if (post.cannot_reply && pathname === `/thread/${id}`) toast('You cannot reply to this post');
+    else if (onReply) onReply();
+    else if (post.cannot_reply) router.push(`/thread/${id}`);
+    else openReply(post);
+  };
 
   const save = () => {
     // A long press already opened the collections.

@@ -65,8 +65,9 @@ export function PhotoViewer({ post, start, onClose }: { post: ThreadItem; start:
         <PostActions
           post={post}
           onReply={() => {
+            // Closing goes one step back first.
+            window.addEventListener('popstate', () => router.push(`/thread/${postIdOf(post)}#reply`), { once: true });
             onClose();
-            router.push(`/thread/${postIdOf(post)}#reply`);
           }}
         />
       </PhotoStage>

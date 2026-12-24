@@ -1,7 +1,6 @@
 'use client';
 
-import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PostCard, type PostCardProps } from '@/components/post/PostCard';
 import { PostSkeleton, PostSkeletons } from '@/components/post/PostSkeleton';
 import { AlertTriangle } from '@/components/ui/icons';
@@ -16,14 +15,6 @@ import type { ThreadItem } from '@/lib/services/threads';
 
 /** Where the reader was in each list: the first post on the screen, and how far it had moved up. */
 const places = new Map<string, { post: string; top: number }>();
-
-function useOnline() {
-  return useSyncExternalStore(
-    (onChange) => onlineManager.subscribe(onChange),
-    () => onlineManager.isOnline(),
-    () => true,
-  );
-}
 
 function Slot({ id, seenIn, children }: { id: number; seenIn?: ViewPlace; children: ReactNode }) {
   const ref = useRef<HTMLLIElement>(null);
@@ -68,8 +59,7 @@ interface PostListProps {
 export function PostList({ query, posts: chosen, name, empty, failed, end, seenIn, card, note }: PostListProps) {
   const list = useRef<HTMLUListElement>(null);
   const edge = useRef<HTMLDivElement>(null);
-  const online = useOnline();
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError, dataUpdatedAt } = query;
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const pages = data?.pages.length ?? 0;
 
   // The server can rank a feed again in the middle of a visit, and then a post can come back.
@@ -123,7 +113,6 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seenI
   }, [name, isReady]);
 
   if (!data) {
-    if (!online) return <Empty title="You are offline" text="Posts load when the connection is back." />;
     if (query.isError) {
       return failed ?? (
         <Empty icon={<AlertTriangle size={26} />} title="Couldn't load posts">
@@ -139,12 +128,6 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seenI
 
   return (
     <>
-      {!online && (
-        <p role="status" className="offline-note">
-          You are offline. Showing posts from{' '}
-          {new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.
-        </p>
-      )}
       <ul ref={list} className="post-list">
         {posts.map((post, i) => (
           <Slot key={post.id} id={post.id} seenIn={seenIn}>
