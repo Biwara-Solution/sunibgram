@@ -70,7 +70,7 @@ The privacy law (UU 27/2022) gives you 3 x 24 hours for most of these, counted f
 | Somebody asks | You do |
 |---|---|
 | A copy of their data | Send it in a file that a computer can read, such as CSV or JSON |
-| To correct their faculty, or to remove their birthday or gender | Change `user_faculties` or `user_profiles` in the database |
+| To correct their faculty, or to remove their birthday or gender | Change `user_faculties` or `user_profiles` in the database, then press Clear copies in Admin, or the old one shows for a day |
 | To delete at once, without the 30 days | They delete the account in Settings first. Then `UPDATE users SET delete_after = now() WHERE email = '...' AND delete_after IS NOT NULL;` The job does the rest within an hour |
 | (Terms) You close the account of somebody who breaks the rules | `UPDATE users SET delete_after = now() WHERE email = '...';` They cannot log in, and the job deletes the account within an hour. This cannot be undone, so answer an appeal first. The same BINUS email can make a new account |
 | A parent to delete the account of a child | Check who is asking, then the same |

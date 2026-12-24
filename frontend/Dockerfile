@@ -26,7 +26,7 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 # next.config.ts must include output: 'standalone' for this production image.
 RUN npm run build
 
-FROM node:24 AS runner
+FROM node:24-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

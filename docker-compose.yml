@@ -18,6 +18,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    # Time to write everything down. Stopped too early, it has to repair itself at the next start.
+    stop_grace_period: 60s
 
   redis:
     image: redis:7-alpine
@@ -60,6 +62,8 @@ services:
       retries: 3
       start_period: 30s
     stop_grace_period: 40s
+    # 5,000 students online stayed under this. A leak then restarts the app, not the whole server.
+    mem_limit: 1g
     # Old lines go when it is full. The Privacy page says so, because some lines have an IP address.
     logging:
       driver: json-file
