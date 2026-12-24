@@ -13,7 +13,7 @@ import { EndlessList } from '@/components/shared/EndlessList';
 import { MediaList } from '@/components/shared/MediaList';
 import { PeopleLoading, PersonRow } from '@/components/shared/PersonRow';
 import { Empty } from '@/components/ui/Empty';
-import { AlertTriangle, ImageIcon, Link2, Lock, LogOut, MoreHorizontal, Pin, PinOff, Trash2 } from '@/components/ui/icons';
+import { AlertTriangle, Ban, ImageIcon, Link2, Lock, LogOut, MoreHorizontal, Pin, PinOff, Trash2 } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask } from '@/components/ui/Modal';
 import {
@@ -39,6 +39,17 @@ type Tab = keyof typeof TABS;
 
 export function CommunityView({ id }: { id: number }) {
   const { data: community, error, refetch } = useCommunity(id > 0 ? id : undefined);
+  if (community?.is_banned) {
+    return (
+      <Page title={community.name} back="/communities">
+        <Empty icon={<Ban size={26} />} title="You can't join this community" text="An admin banned your account.">
+          <Link href="/communities" className="button">
+            Find another community
+          </Link>
+        </Empty>
+      </Page>
+    );
+  }
   if (community) return <Open community={community} />;
   const isGone = !(id > 0) || (error instanceof ApiError && error.status === 404);
   return (

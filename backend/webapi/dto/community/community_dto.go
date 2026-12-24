@@ -15,4 +15,6 @@ type CommunityResponse struct {
 	// Role is ADMIN or MEMBER, and empty when the viewer is not a member.
 	Role        string `json:"role"`
 	IsRequested bool   `json:"is_requested"`
+	// IsBanned is true when an admin banned the viewer.
+	IsBanned bool `json:"is_banned"`
 }

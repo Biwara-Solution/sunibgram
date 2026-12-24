@@ -2722,6 +2722,11 @@ button.post-activity-row:hover {
   padding: 12px 20px;
   border-bottom: 1px solid var(--line);
 }
+/* The reason of a ban is for reading, so it is not cut off. */
+.people.is-banned p:last-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 
 /* A community in a list */
 .community-row {

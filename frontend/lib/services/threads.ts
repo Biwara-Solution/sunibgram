@@ -368,7 +368,7 @@ export type ReplySort = 'top' | 'recent';
 
 /** What the server says about a post that the reader may not open. */
 export interface HiddenPost {
-  reason: 'private' | 'members' | 'muted' | 'ended';
+  reason: 'private' | 'members' | 'banned' | 'muted' | 'ended';
   user_id: number;
   username: string;
   community_id?: number;

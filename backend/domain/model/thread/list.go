@@ -54,7 +54,7 @@ type Page struct {
 // HiddenError says why the viewer may not open a post, so the app can tell them what to do. A block
 // is never mentioned: that post is simply not found.
 type HiddenError struct {
-	// Reason is private, members, muted or ended (a 24-hour post).
+	// Reason is private, members, banned, muted or ended (a 24-hour post).
 	Reason        string `json:"reason"`
 	UserID        uint   `json:"user_id"`
 	Username      string `json:"username"`

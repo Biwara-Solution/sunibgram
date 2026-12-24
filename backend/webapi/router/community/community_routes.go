@@ -38,6 +38,9 @@ func RegisterCommunityRoutes(
 	communities.Get("/:id/members", memberCtrl.GetPeople)
 	communities.Delete("/:id/members/:userId", memberCtrl.RemoveMember)
 	communities.Patch("/:id/members/:userId/role", memberCtrl.UpdateRole)
+	communities.Get("/:id/bans", memberCtrl.GetBanned)
+	communities.Put("/:id/bans/:userId", memberCtrl.Ban)
+	communities.Delete("/:id/bans/:userId", memberCtrl.LiftBan)
 
 	//community join requests
 	communities.Post("/:id/requests", requestCtrl.Send)

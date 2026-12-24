@@ -37,6 +37,12 @@ export function PostHidden({ hidden }: { hidden: HiddenPost }) {
       href: `/communities/${hidden.community_id}`,
       link: 'See the community',
     },
+    banned: {
+      title: "You can't see this post",
+      text: `It is in ${community}. An admin there banned your account.`,
+      href: '/communities',
+      link: 'Find another community',
+    },
     muted: {
       title: `You muted ${username}`,
       text: 'Unmute them on their profile to see this post.',

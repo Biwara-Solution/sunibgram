@@ -29,6 +29,15 @@ func NewCommunityMemberRepository(writeDB, readDB *gorm.DB, c *cache.Cache) comm
 func (r *communityMemberRepository) Save(member *communitymembermodel.CommunityMember) error {
 	member.JoinedAt = time.Now()
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		// This locks the community, as Ban does. So nobody slips in while they are being banned.
+		if err := addToMemberCount(tx, member.CommunityID, 1); err != nil {
+			return err
+		}
+		if banned, err := isBanned(tx, member.CommunityID, member.UserID); err != nil {
+			return err
+		} else if banned {
+			return errors.New(communitymembermodel.BannedMessage)
+		}
 		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(member)
 		if result.Error != nil {
 			return result.Error
@@ -36,10 +45,7 @@ func (r *communityMemberRepository) Save(member *communitymembermodel.CommunityM
 		if result.RowsAffected == 0 {
 			return errors.New("already a member")
 		}
-		if err := tx.Exec("DELETE FROM community_requests WHERE community_id = ? AND user_id = ?", member.CommunityID, member.UserID).Error; err != nil {
-			return err
-		}
-		return addToMemberCount(tx, member.CommunityID, 1)
+		return tx.Exec("DELETE FROM community_requests WHERE community_id = ? AND user_id = ?", member.CommunityID, member.UserID).Error
 	}); err != nil {
 		return err
 	}
@@ -111,22 +117,98 @@ func (r *communityMemberRepository) Delete(communityID, userID uint) error {
 		if err := keepAnAdmin(tx, communityID, userID); err != nil {
 			return err
 		}
-		result := tx.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected == 0 {
+		removed, err := removeMember(tx, communityID, userID)
+		if err == nil && !removed {
 			return errors.New("member not found")
 		}
-		if err := tx.Exec("DELETE FROM user_community_pins WHERE community_id = ? AND user_id = ?", communityID, userID).Error; err != nil {
-			return err
-		}
-		return addToMemberCount(tx, communityID, -1)
+		return err
 	}); err != nil {
 		return err
 	}
 	r.forget(communityID, userID)
 	return nil
+}
+
+func removeMember(tx *gorm.DB, communityID, userID uint) (removed bool, err error) {
+	result := tx.Delete(&communitymembermodel.CommunityMember{}, "community_id = ? AND user_id = ?", communityID, userID)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return false, result.Error
+	}
+	if err := tx.Exec("DELETE FROM user_community_pins WHERE community_id = ? AND user_id = ?", communityID, userID).Error; err != nil {
+		return false, err
+	}
+	return true, addToMemberCount(tx, communityID, -1)
+}
+
+func (r *communityMemberRepository) Ban(communityID, userID, adminID uint, reason string) error {
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := lockCommunity(tx, communityID); err != nil {
+			return err
+		}
+		var admins int64
+		if err := tx.Model(&communitymembermodel.CommunityMember{}).
+			Where("community_id = ? AND user_id = ? AND role = ?", communityID, userID, communitymembermodel.CommunityMemberRoleAdmin).
+			Count(&admins).Error; err != nil {
+			return err
+		}
+		if admins > 0 {
+			return errors.New("take the admin role first")
+		}
+		if _, err := removeMember(tx, communityID, userID); err != nil {
+			return err
+		}
+		for _, query := range []string{
+			"DELETE FROM community_requests WHERE community_id = ? AND user_id = ?",
+			`DELETE FROM community_event_invitees i USING community_events e
+				WHERE e.id = i.community_event_id AND e.community_id = ? AND i.user_id = ?`,
+		} {
+			if err := tx.Exec(query, communityID, userID).Error; err != nil {
+				return err
+			}
+		}
+		// When two admins ban at the same moment, the first ban stays.
+		return tx.Exec(`INSERT INTO community_bans (community_id, user_id, banned_by, reason) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO NOTHING`, communityID, userID, adminID, reason).Error
+	}); err != nil {
+		return err
+	}
+	r.forget(communityID, userID)
+	return nil
+}
+
+func (r *communityMemberRepository) LiftBan(communityID, userID uint) error {
+	result := r.writeDB.Exec("DELETE FROM community_bans WHERE community_id = ? AND user_id = ?", communityID, userID)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return errors.New("ban not found")
+	}
+	r.forget(communityID, userID)
+	return nil
+}
+
+func (r *communityMemberRepository) IsBanned(communityID, userID uint) (bool, error) {
+	return isBanned(r.readDB, communityID, userID)
+}
+
+func isBanned(db *gorm.DB, communityID, userID uint) (bool, error) {
+	var banned bool
+	err := db.Raw("SELECT EXISTS (SELECT 1 FROM community_bans WHERE community_id = ? AND user_id = ?)", communityID, userID).Scan(&banned).Error
+	return banned, err
+}
+
+func (r *communityMemberRepository) FindBanned(ctx context.Context, communityID uint, page, limit int) ([]communitymembermodel.BannedPerson, error) {
+	people := []communitymembermodel.BannedPerson{}
+	err := r.readDB.WithContext(ctx).Raw(`SELECT users.user_id, users.user_name AS username, b.reason, b.created_at,
+			COALESCE(p.avatar_object_name, '') AS avatar_object_name, `+infrarepoShared.FacultyNameColumn+`,
+			COALESCE(b.banned_by, 0) AS banned_by, COALESCE(admin.user_name, '') AS banned_name
+		FROM community_bans b JOIN users ON users.user_id = b.user_id
+		LEFT JOIN users admin ON admin.user_id = b.banned_by
+		LEFT JOIN user_profiles p ON p.user_id = b.user_id
+		WHERE b.community_id = ?
+		ORDER BY b.created_at DESC, b.user_id LIMIT ? OFFSET ?`, communityID, limit, (page-1)*limit).Scan(&people).Error
+	return people, err
 }
 
 func (r *communityMemberRepository) UpdateRole(communityID, userID uint, role communitymembermodel.CommunityMemberRole) error {
@@ -151,7 +233,7 @@ func (r *communityMemberRepository) UpdateRole(communityID, userID uint, role co
 // keepAnAdmin stops the only admin from going. It locks the community, so two admins who go at the
 // same moment are checked one after the other.
 func keepAnAdmin(tx *gorm.DB, communityID, userID uint) error {
-	if err := tx.Exec("SELECT 1 FROM communities WHERE community_id = ? FOR UPDATE", communityID).Error; err != nil {
+	if err := lockCommunity(tx, communityID); err != nil {
 		return err
 	}
 	var admins []uint
@@ -164,6 +246,10 @@ func keepAnAdmin(tx *gorm.DB, communityID, userID uint) error {
 		return errors.New("you are the only admin")
 	}
 	return nil
+}
+
+func lockCommunity(tx *gorm.DB, communityID uint) error {
+	return tx.Exec("SELECT 1 FROM communities WHERE community_id = ? FOR UPDATE", communityID).Error
 }
 
 func addToMemberCount(tx *gorm.DB, communityID uint, delta int) error {

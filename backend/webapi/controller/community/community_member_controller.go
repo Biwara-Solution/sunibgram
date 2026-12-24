@@ -9,6 +9,7 @@ import (
 	communitymembersvciface "github.com/sunibgram/domain/service/community_member"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
+	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	communitymemberdto "github.com/sunibgram/webapi/dto/community_member"
 )
@@ -151,4 +152,75 @@ func (c *CommunityMemberController) UpdateRole(ctx *fiber.Ctx) error {
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "role updated successfully"})
+}
+
+func (c *CommunityMemberController) GetBanned(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
+	if !ok {
+		return nil
+	}
+
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	people, err := c.memberService.GetBanned(ctx.Context(), id, claims.UserID, page, limit)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	data := make([]communitymemberdto.BannedPersonResponse, len(people))
+	for i, p := range people {
+		data[i] = communitymemberdto.BannedPersonResponse{
+			UserID:     p.UserID,
+			Username:   p.Username,
+			AvatarURL:  ctrlshared.BuildMediaURL(p.AvatarObjectName, c.profileService.GetURL),
+			Faculty:    p.FacultyName,
+			Reason:     p.Reason,
+			CreatedAt:  utils.Wrap(p.CreatedAt),
+			BannedBy:   p.BannedBy,
+			BannedName: p.BannedName,
+		}
+	}
+	return ctx.JSON(fiber.Map{"data": data, "meta": ctrlshared.NextPage(page, limit, len(people))})
+}
+
+func (c *CommunityMemberController) Ban(ctx *fiber.Ctx) error {
+	adminID, id, targetID, ok := adminAndPerson(ctx)
+	if !ok {
+		return nil
+	}
+	var body struct {
+		Reason string `json:"reason"`
+	}
+	if err := ctx.BodyParser(&body); err != nil {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	if err := c.memberService.Ban(ctx.Context(), id, adminID, targetID, body.Reason); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.JSON(fiber.Map{"message": "person banned successfully"})
+}
+
+func (c *CommunityMemberController) LiftBan(ctx *fiber.Ctx) error {
+	adminID, id, targetID, ok := adminAndPerson(ctx)
+	if !ok {
+		return nil
+	}
+	if err := c.memberService.LiftBan(ctx.Context(), id, adminID, targetID); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.JSON(fiber.Map{"message": "ban lifted successfully"})
+}
+
+func adminAndPerson(ctx *fiber.Ctx) (adminID, communityID, userID uint, ok bool) {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return
+	}
+	if communityID, ok = ctrlshared.ParseIDParam(ctx, "id", "community"); !ok {
+		return
+	}
+	userID, ok = ctrlshared.ParseIDParam(ctx, "userId", "user")
+	return claims.UserID, communityID, userID, ok
 }

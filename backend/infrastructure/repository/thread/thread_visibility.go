@@ -24,12 +24,16 @@ const authorVisibleSQL = `(T.user_id = @v OR (
 const notArchivedSQL = `(T.archived_at IS NULL OR T.archived_at > now())
 	AND (T.root_id IS NULL OR NOT EXISTS (SELECT 1 FROM threads first WHERE first.thread_id = T.root_id AND first.archived_at <= now()))`
 
+// notBannedSQL hides a community from someone it banned, except what they posted there themselves.
+const notBannedSQL = `(T.user_id = @v OR NOT EXISTS (
+	SELECT 1 FROM community_bans ban WHERE ban.community_id = T.community_id AND ban.user_id = @v))`
+
 // postVisibleSQL adds the community the post in alias T belongs to.
 const postVisibleSQL = `(
 	` + authorVisibleSQL + `
 	AND ` + notArchivedSQL + `
 	AND (T.community_id IS NULL
-		OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = T.community_id AND c.visibility = 'PUBLIC')
+		OR (EXISTS (SELECT 1 FROM communities c WHERE c.community_id = T.community_id AND c.visibility = 'PUBLIC') AND ` + notBannedSQL + `)
 		OR EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = T.community_id AND cm.user_id = @v)))`
 
 // A repost is visible only when the post behind it is visible too.
@@ -92,6 +96,7 @@ func (r *threadCached) WhyHidden(viewerID, threadID uint) (*threadmodel.HiddenEr
 			WHEN EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = t.user_id AND s.is_private)
 				AND NOT EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = t.user_id)
 				THEN 'private'
+			WHEN EXISTS (SELECT 1 FROM community_bans ban WHERE ban.community_id = c.community_id AND ban.user_id = @v) THEN 'banned'
 			WHEN c.visibility <> 'PUBLIC'
 				AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.community_id AND m.user_id = @v)
 				THEN 'members'

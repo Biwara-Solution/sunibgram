@@ -2,6 +2,25 @@ package communitymembermodel
 
 import "time"
 
+// BannedMessage is the answer to a banned person who joins, asks to join or posts.
+const BannedMessage = "forbidden: you are banned from this community"
+
+// MaxBanReason is how many characters the reason of a ban has at most.
+const MaxBanReason = 200
+
+// BannedPerson is one row in the list of banned people.
+type BannedPerson struct {
+	UserID           uint
+	Username         string
+	AvatarObjectName string
+	FacultyName      string
+	Reason           string
+	CreatedAt        time.Time
+	// BannedBy is empty when that admin deleted their account.
+	BannedBy   uint
+	BannedName string
+}
+
 // Person is one row in a list of members.
 type Person struct {
 	UserID           uint

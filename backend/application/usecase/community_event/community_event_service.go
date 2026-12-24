@@ -86,6 +86,10 @@ func (s *CommunityEventService) resolveInvitees(community *communitymodel.Commun
 			if _, err := s.memberRepo.FindMember(community.CommunityID, uid); err != nil {
 				return nil, errors.New("invitee is not a member of this community")
 			}
+		} else if banned, err := s.memberRepo.IsBanned(community.CommunityID, uid); err != nil {
+			return nil, err
+		} else if banned {
+			return nil, errors.New("invitee is banned from this community")
 		}
 		out = append(out, uid)
 	}

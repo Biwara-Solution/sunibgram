@@ -127,6 +127,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Communities** — one list: `/api/explore/communities`, with `q`, `category` and `membership` (`joined` or `not_joined`), all optional. `GET /communities/:id` also says what the viewer is there (`role`, `is_requested`).
 - An admin manages members and those who became an admin later (`CommunityMember.CanManage`, `admin_since`). A community always keeps one admin: `keepAnAdmin` checks it inside the transaction.
+- `Remove` lets a person join again, a ban (`community_bans`) does not. `Save` and `Ban` lock the community row, so nobody joins while they are being banned. A banned person sees none of its posts except their own (`notBannedSQL`), and does not find it in search.
 - Only members see who is in a private community, but its admins are visible to everyone.
 - An admin takes a post out of a community with `DELETE /communities/:id/threads/:threadId`. It stays on the profile of its author. In a private community, and for a reply, it is deleted, because it would become public or have no place.
 

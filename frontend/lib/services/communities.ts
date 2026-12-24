@@ -23,6 +23,8 @@ export interface Community {
   /** What the reader is here. Empty for someone who is not a member. */
   role: CommunityRole | '';
   is_requested: boolean;
+  /** An admin banned the reader. */
+  is_banned: boolean;
 }
 
 export interface CommunityPerson {
@@ -35,6 +37,18 @@ export interface CommunityPerson {
   is_following: boolean;
   /** The reader may remove this person or change their role. */
   can_manage: boolean;
+}
+
+export interface BannedPerson {
+  user_id: number;
+  username: string;
+  avatar_url: string;
+  faculty: string;
+  reason: string;
+  created_at: string;
+  /** 0 when that admin deleted their account. */
+  banned_by: number;
+  banned_name: string;
 }
 
 export interface JoinRequest {
@@ -117,6 +131,18 @@ export function getCommunityPeople(
 
 export function removeCommunityMember(id: number, userId: number, token: string): Promise<unknown> {
   return api.delete(url(id, `/members/${userId}`), token);
+}
+
+export function getBannedPeople(id: number, params: CursorParams, token: string): Promise<FoundPage<BannedPerson>> {
+  return api.get(url(id, `/bans${cursorQuery(params)}`), token);
+}
+
+export function banFromCommunity(id: number, userId: number, reason: string, token: string): Promise<unknown> {
+  return api.put(url(id, `/bans/${userId}`), { reason }, token);
+}
+
+export function liftCommunityBan(id: number, userId: number, token: string): Promise<unknown> {
+  return api.delete(url(id, `/bans/${userId}`), token);
 }
 
 export function setCommunityRole(id: number, userId: number, role: CommunityRole, token: string): Promise<unknown> {

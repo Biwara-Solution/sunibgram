@@ -63,6 +63,11 @@ func (s *CommunityRequestService) Send(ctx context.Context, communityID, userID 
 	if _, err := s.memberRepo.FindMember(communityID, userID); err == nil {
 		return errors.New("already a member")
 	}
+	if banned, err := s.memberRepo.IsBanned(communityID, userID); err != nil {
+		return err
+	} else if banned {
+		return errors.New(communitymembermodel.BannedMessage)
+	}
 	if err := s.requestRepo.Ask(communityID, userID); err != nil {
 		return err
 	}

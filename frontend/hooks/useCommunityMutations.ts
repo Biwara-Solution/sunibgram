@@ -5,18 +5,21 @@ import { toast } from 'sonner';
 import { errorText } from '@/lib/errorText';
 import {
   answerCommunityJoinRequest,
+  banFromCommunity,
   cancelCommunityJoinRequest,
   createCommunity,
   deleteCommunity,
   joinCommunity,
   keepCommunityOnTop,
   leaveCommunity,
+  liftCommunityBan,
   pinCommunityPost,
   removeCommunityMember,
   removeCommunityPost,
   requestToJoinCommunity,
   setCommunityRole,
   updateCommunity,
+  type BannedPerson,
   type Community,
   type CommunityFields,
   type CommunityRole,
@@ -33,6 +36,7 @@ import { joinedKey } from './useCommunities';
 function refresh(queryClient: QueryClient, id: number) {
   void queryClient.invalidateQueries({ queryKey: ['community', id], exact: true });
   void queryClient.invalidateQueries({ queryKey: ['community', id, 'people'] });
+  void queryClient.invalidateQueries({ queryKey: ['community', id, 'banned'] });
   void queryClient.invalidateQueries({ queryKey: ['communities'], refetchType: 'none' });
 }
 
@@ -143,6 +147,39 @@ export function useChangeMember(id: number) {
     mutationFn: ({ userId, role }: { userId: number; role?: CommunityRole }) =>
       role ? setCommunityRole(id, userId, role, token!) : removeCommunityMember(id, userId, token!),
     onSuccess: () => refresh(queryClient, id),
+  });
+}
+
+export function useBan(id: number) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, reason }: { userId: number; reason: string }) => banFromCommunity(id, userId, reason, token!),
+    onSuccess: () => {
+      refresh(queryClient, id);
+      void queryClient.invalidateQueries({ queryKey: ['community', id, 'requests'] });
+    },
+  });
+}
+
+export function useLiftBan(id: number) {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  const { mutate: banAgain } = useMutation({
+    mutationFn: ({ user_id, reason }: BannedPerson) => banFromCommunity(id, user_id, reason, token!),
+    onSuccess: () => refresh(queryClient, id),
+    onError: (error) => toast.error(errorText(error, "Couldn't ban them again. Try again.")),
+  });
+  return useMutation({
+    mutationFn: ({ user_id }: BannedPerson) => liftCommunityBan(id, user_id, token!),
+    onSuccess: (_data, person) => {
+      refresh(queryClient, id);
+      toast('Ban lifted', { action: { label: 'Undo', onClick: () => banAgain(person) } });
+    },
+    onError: (error) => {
+      refresh(queryClient, id);
+      toast.error(errorText(error, "Couldn't lift the ban. Try again."));
+    },
   });
 }
 

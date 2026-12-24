@@ -267,16 +267,19 @@ func (s *CommunityService) GetByID(id uint) (*communitymodel.Community, error) {
 	return community, nil
 }
 
-func (s *CommunityService) GetMembership(communityID, userID uint) (role communitymembermodel.CommunityMemberRole, requested bool, err error) {
+func (s *CommunityService) GetMembership(communityID, userID uint) (role communitymembermodel.CommunityMemberRole, requested, banned bool, err error) {
 	member, err := s.memberRepo.FindMember(communityID, userID)
 	if err == nil {
-		return member.Role, false, nil
+		return member.Role, false, false, nil
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return "", false, err
+		return "", false, false, err
+	}
+	if banned, err = s.memberRepo.IsBanned(communityID, userID); err != nil || banned {
+		return "", false, banned, err
 	}
 	requested, err = s.requestRepo.IsPending(communityID, userID)
-	return "", requested, err
+	return "", requested, false, err
 }
 
 func (s *CommunityService) GetURL(objectName string) string {

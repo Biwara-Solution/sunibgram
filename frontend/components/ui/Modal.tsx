@@ -103,12 +103,14 @@ interface AskProps {
   error?: string;
   /** The reader has to type this first. Only for actions that delete a lot. */
   typeToConfirm?: string;
+  /** Fields that belong to the question. */
+  children?: ReactNode;
   onOk: () => void;
   onClose: () => void;
 }
 
 /** A question before an action that is hard to undo. */
-export function Ask({ title, text, ok, danger, other, no = 'Cancel', busy, error, typeToConfirm, onOk, onClose }: AskProps) {
+export function Ask({ title, text, ok, danger, other, no = 'Cancel', busy, error, typeToConfirm, children, onOk, onClose }: AskProps) {
   const id = useId();
   const [typed, setTyped] = useState('');
   return (
@@ -122,6 +124,7 @@ export function Ask({ title, text, ok, danger, other, no = 'Cancel', busy, error
       >
         <h2 id={id}>{title}</h2>
         {text && <p>{text}</p>}
+        {children}
         {typeToConfirm && (
           <label className="field">
             <span>

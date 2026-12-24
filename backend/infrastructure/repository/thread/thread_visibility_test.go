@@ -42,9 +42,9 @@ func TestWhoCanSeeAPost(t *testing.T) {
 	repo := NewThreadRepository(db, db, c)
 
 	const (
-		author, privateAuthor, follower, stranger, blocked, muter, member, reposter = 101, 102, 103, 104, 105, 106, 107, 108
+		author, privateAuthor, follower, stranger, blocked, muter, member, reposter, banned = 101, 102, 103, 104, 105, 106, 107, 108, 109
 	)
-	for id := uint(author); id <= reposter; id++ {
+	for id := uint(author); id <= banned; id++ {
 		addUser(t, db, id, id == privateAuthor)
 	}
 	mustExec(t, db, "INSERT INTO user_relationships (follower_id, following_id, created_at) VALUES (?, ?, now()), (?, ?, now())", follower, privateAuthor, reposter, privateAuthor)
@@ -58,13 +58,23 @@ func TestWhoCanSeeAPost(t *testing.T) {
 		mustExec(t, db, "INSERT INTO community_members (community_id, user_id, role, joined_at) VALUES (?, ?, 'MEMBER', now())", club.CommunityID, id)
 	}
 
+	square := communitymodel.Community{Name: "Open square", UserID: author, Visibility: communitymodel.CommunityVisibilityPublic}
+	if err := db.Create(&square).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []uint{square.CommunityID, club.CommunityID} {
+		mustExec(t, db, "INSERT INTO community_bans (community_id, user_id, banned_by) VALUES (?, ?, ?)", id, banned, author)
+	}
+
 	public := addPost(t, db, threadmodel.Thread{UserID: author, Content: "public"})
 	private := addPost(t, db, threadmodel.Thread{UserID: privateAuthor, Content: "private"})
 	clubPost := addPost(t, db, threadmodel.Thread{UserID: author, CommunityID: &club.CommunityID, Content: "club"})
+	squarePost := addPost(t, db, threadmodel.Thread{UserID: author, CommunityID: &square.CommunityID, Content: "square"})
+	ownSquarePost := addPost(t, db, threadmodel.Thread{UserID: banned, CommunityID: &square.CommunityID, Content: "mine"})
 	repost := func(original uint) uint {
 		return addPost(t, db, threadmodel.Thread{UserID: reposter, Type: threadmodel.ThreadTypeRepost, OriginalThreadID: &original})
 	}
-	publicRepost, privateRepost, clubRepost := repost(public), repost(private), repost(clubPost)
+	publicRepost, privateRepost, clubRepost, squareRepost := repost(public), repost(private), repost(clubPost), repost(squarePost)
 
 	cases := []struct {
 		name   string
@@ -88,6 +98,12 @@ func TestWhoCanSeeAPost(t *testing.T) {
 		{"follower sees it through a repost", follower, privateRepost, true},
 		{"stranger does not see a private community through a repost", stranger, clubRepost, false},
 		{"member sees it through a repost", member, clubRepost, true},
+		{"stranger sees a public community", stranger, squarePost, true},
+		{"banned person does not", banned, squarePost, false},
+		{"banned person does not see it through a repost", banned, squareRepost, false},
+		{"banned person keeps their own post", banned, ownSquarePost, true},
+		{"others still see it", stranger, ownSquarePost, true},
+		{"banned person sees the same author elsewhere", banned, public, true},
 	}
 	for _, tc := range cases {
 		got, err := repo.CanSee(tc.viewer, tc.post)
@@ -113,6 +129,8 @@ func TestWhoCanSeeAPost(t *testing.T) {
 		{"a private account", stranger, private, "private"},
 		{"a private account through a repost", stranger, privateRepost, "private"},
 		{"a private community", stranger, clubPost, "members"},
+		{"a public community that banned them", banned, squarePost, "banned"},
+		{"a private community that banned them", banned, clubPost, "banned"},
 		{"a muted author", muter, public, "muted"},
 		{"a block is not mentioned", blocked, public, ""},
 		{"a post that is gone", stranger, 99999, ""},

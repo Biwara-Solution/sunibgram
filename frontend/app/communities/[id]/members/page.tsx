@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
+import { AskBan, BannedPeople } from '@/components/community/BannedPeople';
 import { Page } from '@/components/layout/Page';
 import { EndlessList } from '@/components/shared/EndlessList';
 import { PersonRow } from '@/components/shared/PersonRow';
 import { Empty } from '@/components/ui/Empty';
-import { Lock, MoreHorizontal, Search, ShieldCheck, User, UserX } from '@/components/ui/icons';
+import { Ban, Lock, MoreHorizontal, Search, ShieldCheck, User, UserX } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask } from '@/components/ui/Modal';
 import { useCommunity, useCommunityPeople } from '@/hooks/useCommunities';
@@ -24,14 +25,18 @@ const TABS: { id: string; label: string; role?: CommunityRole }[] = [
   { id: 'members', label: 'Members', role: 'MEMBER' },
   { id: 'admins', label: 'Admins', role: 'ADMIN' },
 ];
+const BANNED = { id: 'banned', label: 'Banned', role: undefined };
 
 function Members() {
   const id = Number(useParams<{ id: string }>().id);
   const asked = useSearchParams().get('tab');
-  const tab = TABS.find((other) => other.id === asked) ?? TABS[0];
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim(), 250);
   const { data: community } = useCommunity(id);
+  const isAdmin = community?.role === 'ADMIN';
+  // Until the community is there, a link to the banned people keeps its tab.
+  const tabs = isAdmin || (!community && asked === BANNED.id) ? [...TABS, BANNED] : TABS;
+  const tab = tabs.find((other) => other.id === asked) ?? TABS[0];
   const query = useCommunityPeople(id, tab.role, q);
   const path = `/communities/${id}/members`;
 
@@ -55,7 +60,7 @@ function Members() {
   return (
     <Page title="Members" back={`/communities/${id}`}>
       <nav className="tabs" aria-label="Members">
-        {TABS.map((other) => (
+        {tabs.map((other) => (
           <Link
             key={other.id}
             replace
@@ -67,34 +72,40 @@ function Members() {
           </Link>
         ))}
       </nav>
-      <div className="search-form">
-        <label className="search-field">
-          <Search size={20} />
-          <input
-            value={text}
-            inputMode="search"
-            aria-label="Search members"
-            placeholder="Search by name or username"
-            autoComplete="off"
-            autoCapitalize="none"
-            maxLength={50}
-            onChange={(e) => setText(e.target.value)}
+      {tab === BANNED ? (
+        <BannedPeople communityId={id} enabled={isAdmin} />
+      ) : (
+        <>
+          <div className="search-form">
+            <label className="search-field">
+              <Search size={20} />
+              <input
+                value={text}
+                inputMode="search"
+                aria-label="Search members"
+                placeholder="Search by name or username"
+                autoComplete="off"
+                autoCapitalize="none"
+                maxLength={50}
+                onChange={(e) => setText(e.target.value)}
+              />
+            </label>
+          </div>
+          <EndlessList
+            query={query}
+            className="people"
+            id={(person) => person.user_id}
+            row={(person) => <Member person={person} communityId={id} communityName={community?.name ?? 'the community'} />}
+            empty={
+              q ? (
+                <Empty title={`Nobody found for "${q}"`} text="Check the spelling, or try a shorter name." />
+              ) : (
+                <Empty title={tab.role === 'MEMBER' ? 'Only admins so far' : 'Nobody here'} text="New members show here when they join." />
+              )
+            }
           />
-        </label>
-      </div>
-      <EndlessList
-        query={query}
-        className="people"
-        id={(person) => person.user_id}
-        row={(person) => <Member person={person} communityId={id} communityName={community?.name ?? 'the community'} />}
-        empty={
-          q ? (
-            <Empty title={`Nobody found for "${q}"`} text="Check the spelling, or try a shorter name." />
-          ) : (
-            <Empty title={tab.role === 'MEMBER' ? 'Only admins so far' : 'Nobody here'} text="New members show here when they join." />
-          )
-        }
-      />
+        </>
+      )}
     </Page>
   );
 }
@@ -110,7 +121,7 @@ function Member({ person, communityId, communityName }: MemberProps) {
   const router = useRouter();
   const isMe = useAuthStore((s) => s.user?.id) === userId;
   const change = useChangeMember(communityId);
-  const [asking, setAsking] = useState<'promote' | 'demote' | 'remove'>();
+  const [asking, setAsking] = useState<'promote' | 'demote' | 'remove' | 'ban'>();
   const isAdmin = role === 'ADMIN';
   const canStepDown = isMe && isAdmin;
 
@@ -137,7 +148,13 @@ function Member({ person, communityId, communityName }: MemberProps) {
       to: undefined,
     },
   } as const;
-  const question = asking && questions[asking];
+  // An admin cannot be banned, so that question comes first.
+  const questionBeforeBan = {
+    ...questions.demote,
+    title: 'Take the admin role first',
+    text: `${username} is an admin. You can ban them after that.`,
+  };
+  const question = asking === 'ban' ? isAdmin && questionBeforeBan : asking && questions[asking];
   const ask = (what: typeof asking) => {
     change.reset();
     setAsking(what);
@@ -172,6 +189,9 @@ function Member({ person, communityId, communityName }: MemberProps) {
           <MenuItem danger icon={<UserX size={19} />} onSelect={() => ask('remove')}>
             Remove
           </MenuItem>
+          <MenuItem danger icon={<Ban size={19} />} onSelect={() => ask('ban')}>
+            Ban
+          </MenuItem>
         </>
       )}
     </Menu>
@@ -188,6 +208,9 @@ function Member({ person, communityId, communityName }: MemberProps) {
         text={`${isAdmin ? 'Admin' : 'Member'}${isMe ? ', you' : ''}`}
         action={menu || undefined}
       />
+      {asking === 'ban' && !isAdmin && (
+        <AskBan communityId={communityId} userId={userId} username={username} onClose={() => setAsking(undefined)} />
+      )}
       {question && (
         <Ask
           danger={asking !== 'promote'}

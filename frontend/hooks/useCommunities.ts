@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   getCategories,
+  getBannedPeople,
   getCommunity,
   getCommunityJoinRequests,
   getCommunityMedia,
@@ -78,6 +79,10 @@ export function useCommunityPeople(id: number, role?: CommunityRole, q = '') {
   return usePostList(['community', id, 'people', role ?? '', q], (params, token) => getCommunityPeople(id, { role, q }, params, token), {
     enabled: id > 0,
   });
+}
+
+export function useBannedPeople(id: number, enabled: boolean) {
+  return usePostList(['community', id, 'banned'], (params, token) => getBannedPeople(id, params, token), { enabled });
 }
 
 export function useJoinRequests(id: number, enabled: boolean) {

@@ -9,7 +9,8 @@ import (
 )
 
 type ICommunityMemberRepository interface {
-	// Save adds a person. A request to join from the same person is done with it.
+	// Save adds a person. A request to join from the same person is done with it. It refuses someone
+	// who is banned.
 	Save(member *communitymembermodel.CommunityMember) error
 	SaveWithTx(tx *gorm.DB, member *communitymembermodel.CommunityMember) error
 	FindMember(communityID, userID uint) (*communitymembermodel.CommunityMember, error)
@@ -20,4 +21,10 @@ type ICommunityMemberRepository interface {
 	// Delete and UpdateRole refuse to leave a community without an admin.
 	Delete(communityID, userID uint) error
 	UpdateRole(communityID, userID uint, role communitymembermodel.CommunityMemberRole) error
+	// Ban removes a person and keeps them out. It refuses an admin.
+	Ban(communityID, userID, adminID uint, reason string) error
+	LiftBan(communityID, userID uint) error
+	IsBanned(communityID, userID uint) (bool, error)
+	// FindBanned lists banned people, the newest ban first.
+	FindBanned(ctx context.Context, communityID uint, page, limit int) ([]communitymembermodel.BannedPerson, error)
 }

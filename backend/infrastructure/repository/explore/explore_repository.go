@@ -102,7 +102,7 @@ func (r *exploreRepository) FindPeople(ctx context.Context, query string, reques
 
 // FindCommunities lists communities, private ones too: students can ask to join them. A search puts
 // names that start with the words first. Your own communities start with the pinned ones, then the
-// ones you joined last. The rest is sorted by size.
+// ones you joined last. The rest is sorted by size. Communities that banned you are left out.
 func (r *exploreRepository) FindCommunities(ctx context.Context, filter exploremodel.CommunityFilter, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
 	limit, offset := clampExploreLimitOffset(limit, page)
 	category := ""
@@ -114,7 +114,7 @@ func (r *exploreRepository) FindCommunities(ctx context.Context, filter explorem
 	if err := r.cache.Get(ctx, key, &communities); err == nil {
 		return communities, nil
 	}
-	where, order := "TRUE", ""
+	where, order := "NOT EXISTS (SELECT 1 FROM community_bans ban WHERE ban.community_id = c.community_id AND ban.user_id = @v)", ""
 	if filter.Query != "" {
 		where += " AND (c.name ILIKE @any OR c.description ILIKE @any OR cat.name ILIKE @any)"
 		order = "c.name ILIKE @start DESC, "

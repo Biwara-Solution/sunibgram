@@ -13,6 +13,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	communitymodel "github.com/sunibgram/domain/model/community"
+	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
@@ -104,6 +105,10 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 				if _, err := s.memberRepo.FindMember(*parent.CommunityID, userID); err != nil {
 					return nil, errors.New("you must be a member of the community to reply")
 				}
+			} else if banned, err := s.memberRepo.IsBanned(*parent.CommunityID, userID); err != nil {
+				return nil, err
+			} else if banned {
+				return nil, errors.New(communitymembermodel.BannedMessage)
 			}
 			communityID = parent.CommunityID
 		}

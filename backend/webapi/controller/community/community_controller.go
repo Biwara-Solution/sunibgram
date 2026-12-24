@@ -136,7 +136,7 @@ func (c *CommunityController) GetByID(ctx *fiber.Ctx) error {
 	if err != nil {
 		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "community not found"})
 	}
-	role, requested, err := c.communityService.GetMembership(id, claims.UserID)
+	role, requested, banned, err := c.communityService.GetMembership(id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -155,6 +155,7 @@ func (c *CommunityController) GetByID(ctx *fiber.Ctx) error {
 		MemberCount: community.MemberCount,
 		Role:        string(role),
 		IsRequested: requested,
+		IsBanned:    banned,
 	}
 	if community.Category != nil {
 		res.CategoryID = community.Category.ID.String()

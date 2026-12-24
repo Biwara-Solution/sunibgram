@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"unicode/utf8"
 
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
@@ -94,6 +95,38 @@ func (s *CommunityMemberService) UpdateRole(ctx context.Context, communityID, ac
 		return err
 	}
 	return s.memberRepo.UpdateRole(communityID, targetUserID, role)
+}
+
+func (s *CommunityMemberService) Ban(ctx context.Context, communityID, actorUserID, targetUserID uint, reason string) error {
+	if err := s.requireAdmin(communityID, actorUserID); err != nil {
+		return err
+	}
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) > communitymembermodel.MaxBanReason {
+		return errors.New("reason is too long")
+	}
+	return s.memberRepo.Ban(communityID, targetUserID, actorUserID, reason)
+}
+
+func (s *CommunityMemberService) LiftBan(ctx context.Context, communityID, actorUserID, targetUserID uint) error {
+	if err := s.requireAdmin(communityID, actorUserID); err != nil {
+		return err
+	}
+	return s.memberRepo.LiftBan(communityID, targetUserID)
+}
+
+func (s *CommunityMemberService) GetBanned(ctx context.Context, communityID, actorUserID uint, page, limit int) ([]communitymembermodel.BannedPerson, error) {
+	if err := s.requireAdmin(communityID, actorUserID); err != nil {
+		return nil, err
+	}
+	return s.memberRepo.FindBanned(ctx, communityID, page, limit)
+}
+
+func (s *CommunityMemberService) requireAdmin(communityID, userID uint) error {
+	if member, err := s.memberRepo.FindMember(communityID, userID); err != nil || !member.IsAdmin() {
+		return errors.New("forbidden")
+	}
+	return nil
 }
 
 // checkCanManage stops anyone who may not change the membership of the target.
