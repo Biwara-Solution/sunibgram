@@ -417,9 +417,14 @@ func (c *ChatController) toChatMediaResponses(ctx context.Context, media []chatm
 		if err != nil {
 			log.Printf("presign error object=%s: %v", media[i].ObjectName, err)
 		}
+		small, err := c.chatMediaService.SmallPresignedURL(ctx, media[i].ObjectName)
+		if err != nil {
+			small = u
+		}
 		out[i] = chatdto.ChatMediaResponse{
 			MediaID:   media[i].MediaID,
 			URL:       u,
+			SmallURL:  small,
 			MediaType: media[i].MediaType,
 			FileSize:  media[i].FileSize,
 		}

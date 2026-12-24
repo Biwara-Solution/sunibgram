@@ -108,7 +108,7 @@ func TestSmallCopies(t *testing.T) {
 		{"see-through picture", "post", "a.png", picture(1200, 900, color.NRGBA{20, 60, 200, 90}, asPNG), ".png", nil},
 		{"turned photo", "post", "a.jpg", turned, ".jpg", nil},
 		{"video", "post", "a.mp4", []byte("\x00\x00\x00\x18ftypmp42"), ".mp4", nil},
-		{"private file", "chat", "a.jpg", photo, ".jpg", nil},
+		{"photo in a message", "chat", "a.jpg", photo, "-w640.jpg", []string{"640x480"}},
 		{"damaged photo", "post", "a.jpg", photo[:700], ".jpg", nil},
 		{"photo larger than it says", "post", "a.webp", webpWithTwoSizes, ".webp", nil},
 	} {

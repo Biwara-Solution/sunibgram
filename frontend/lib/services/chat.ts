@@ -9,6 +9,8 @@ export interface ChatSender {
 export interface ChatMedia {
   media_id: number;
   url: string;
+  /** A smaller copy of a photo, for the conversation. */
+  small_url?: string;
   media_type: string;
   file_size: number;
 }

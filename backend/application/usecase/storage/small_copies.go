@@ -25,6 +25,7 @@ var copyWidths = map[string][]int{
 	"group-avatar":           {128, 320},
 	"poll":                   {128, 320},
 	"post":                   {320, 640, 1080},
+	"chat":                   {640},
 	"community-banner":       {640, 1080},
 	"community-event-banner": {640, 1080},
 	"event-banner":           {640, 1080},
@@ -101,6 +102,14 @@ func copyNames(objectName string) []string {
 		names = append(names, copyName(objectName, width))
 	}
 	return names
+}
+
+// SmallCopy is the name of the smallest copy of a stored photo, or of the photo when it has none.
+func (s *StorageUsecase) SmallCopy(objectName string) string {
+	if names := copyNames(objectName); len(names) > 0 {
+		return names[0]
+	}
+	return objectName
 }
 
 func copyName(objectName, width string) string {

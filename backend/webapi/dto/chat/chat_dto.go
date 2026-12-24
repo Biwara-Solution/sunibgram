@@ -51,6 +51,7 @@ type GroupMemberResponse struct {
 type ChatMediaResponse struct {
 	MediaID   uint   `json:"media_id"`
 	URL       string `json:"url"`
+	SmallURL  string `json:"small_url"`
 	MediaType string `json:"media_type"`
 	FileSize  int64  `json:"file_size"`
 }

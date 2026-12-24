@@ -118,3 +118,7 @@ func (s *ChatMediaService) GetURL(objectName string) string {
 func (s *ChatMediaService) GeneratePresignedURL(ctx context.Context, objectName string) (string, error) {
 	return s.storage.GeneratePresignedURL(ctx, objectName)
 }
+
+func (s *ChatMediaService) SmallPresignedURL(ctx context.Context, objectName string) (string, error) {
+	return s.storage.GeneratePresignedURL(ctx, s.storage.SmallCopy(objectName))
+}

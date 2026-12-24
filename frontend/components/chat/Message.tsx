@@ -33,15 +33,15 @@ function SharedPost({ post }: { post: SharedThreadEmbed }) {
   );
 }
 
-function Photos({ urls, sender }: { urls: string[]; sender: string }) {
+function Photos({ images, sender }: { images: { url: string; small_url?: string }[]; sender: string }) {
   const [opened, setOpened] = useState<number>();
-  const photos = urls.map((url, i) => ({ url, alt: `Photo ${i + 1} of ${urls.length} from ${sender}` }));
+  const photos = images.map(({ url, small_url }, i) => ({ url, small: small_url || url, alt: `Photo ${i + 1} of ${images.length} from ${sender}` }));
   return (
-    <div className={`message-photos${urls.length > 1 ? ' is-many' : ''}`}>
-      {photos.map(({ url, alt }, i) => (
+    <div className={`message-photos${images.length > 1 ? ' is-many' : ''}`}>
+      {photos.map(({ url, small, alt }, i) => (
         <button key={url} type="button" onClick={() => setOpened(i)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={alt} width={240} height={160} loading="lazy" />
+          <img src={small} alt={alt} width={240} height={160} loading="lazy" />
         </button>
       ))}
       {opened !== undefined && (
@@ -90,8 +90,8 @@ export const Message = memo(function Message({
   const { chat_id: id, sender, message: text, reply_to: quote, gif_url: gif, shared_thread: post, media } = message;
   const deleted = !!message.deleted_at;
   const waiting = id < 0;
-  const images = media.filter((m) => m.media_type.startsWith('image/')).map((m) => m.url);
-  if (gif) images.push(gif);
+  const images: { url: string; small_url?: string }[] = media.filter((m) => m.media_type.startsWith('image/'));
+  if (gif) images.push({ url: gif });
   const time = clock(parseTime(message.created_at));
 
   const jump = () => {
@@ -128,7 +128,7 @@ export const Message = memo(function Message({
           onPointerCancel={letGo}
           onPointerMove={letGo}
         >
-          {images.length > 0 && <Photos urls={images} sender={nameOf(sender.username)} />}
+          {images.length > 0 && <Photos images={images} sender={nameOf(sender.username)} />}
           {files
             .filter((m) => m.media_type.startsWith('video/'))
             .map((m) => (

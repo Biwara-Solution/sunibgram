@@ -14,4 +14,6 @@ type IChatMediaService interface {
 	GetByChatIDs(chatIDs []uint) ([]chatmediamodel.ChatMedia, error)
 	GetURL(objectName string) string
 	GeneratePresignedURL(ctx context.Context, objectName string) (string, error)
+	// SmallPresignedURL is for the box in the conversation. It has the full file when there is no copy.
+	SmallPresignedURL(ctx context.Context, objectName string) (string, error)
 }
