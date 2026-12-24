@@ -34,8 +34,6 @@ import { Messages } from './Messages';
 
 const GroupSettings = dynamic(() => import('./GroupSettings').then((m) => m.GroupSettings), { ssr: false });
 
-const NOBODY: number[] = [];
-
 function onVisibility(change: () => void) {
   document.addEventListener('visibilitychange', change);
   return () => document.removeEventListener('visibilitychange', change);
@@ -188,7 +186,6 @@ function Talk({ roomId, room }: { roomId: number; room?: ChatRoom }) {
   const myId = useAuthStore((s) => s.user?.id) ?? 0;
   const query = useChatMessages(roomId);
   const everyOutgoing = useChatStore((s) => s.outgoing);
-  const typingIds = useChatStore((s) => s.typingByRoom[roomId]) ?? NOBODY;
   const isGroup = room?.type === 'group';
   const { data: members } = useGroupMembers(isGroup ? roomId : null);
   const visible = useSyncExternalStore(onVisibility, () => !document.hidden, () => false);
@@ -257,7 +254,7 @@ function Talk({ roomId, room }: { roomId: number; room?: ChatRoom }) {
         myId={myId}
         isGroup={isGroup}
         names={names}
-        typing={typingIds.filter((id) => id !== myId).map((id) => names.get(id) ?? 'Someone')}
+        roomId={roomId}
         closed={closed}
         onAction={onAction}
         onReact={react}

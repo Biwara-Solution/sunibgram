@@ -8,6 +8,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { clock, dayText } from '@/lib/chatText';
 import type { ChatMessage, OutgoingMessage } from '@/lib/services/chat';
 import { parseTime } from '@/lib/utils';
+import { useChatStore } from '@/stores/chatStore';
 import { Message, type MessageAction } from './Message';
 
 interface MessagesProps {
@@ -18,7 +19,7 @@ interface MessagesProps {
   isGroup: boolean;
   /** The names of the people in the conversation. */
   names: Map<number, string>;
-  typing: string[];
+  roomId: number;
   closed: boolean;
   onAction: (action: MessageAction, message: ChatMessage) => void;
   onReact: (message: ChatMessage, emoji: string) => void;
@@ -43,8 +44,20 @@ function readText(message: ChatMessage, isGroup: boolean, readUpTo: number, read
   return day === 'Today' ? `Read ${clock(when)}` : `Read ${day === 'Yesterday' ? 'yesterday' : day}`;
 }
 
+/** Alone here, so a typing event does not draw every message again. */
+function Typing({ roomId, myId, names }: { roomId: number; myId: number; names: Map<number, string> }) {
+  const ids = useChatStore((s) => s.typingByRoom[roomId]);
+  const typing = ids?.filter((id) => id !== myId) ?? [];
+  return (
+    <p role="status" className="message-typing">
+      {typing.length === 1 && `${names.get(typing[0]) ?? 'Someone'} is typing`}
+      {typing.length > 1 && `${typing.length} people are typing`}
+    </p>
+  );
+}
+
 export function Messages({
-  query, outgoing, myId, isGroup, names, typing, closed, onAction, onReact, onSendAgain, onDiscard,
+  query, outgoing, myId, isGroup, names, roomId, closed, onAction, onReact, onSendAgain, onDiscard,
 }: MessagesProps) {
   const box = useRef<HTMLDivElement>(null);
   const { data, isError, isLoading, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } = query;
@@ -170,10 +183,7 @@ export function Messages({
             </Fragment>
           );
         })}
-        <p role="status" className="message-typing">
-          {typing.length === 1 && `${typing[0]} is typing`}
-          {typing.length > 1 && `${typing.length} people are typing`}
-        </p>
+        <Typing roomId={roomId} myId={myId} names={names} />
       </div>
     </div>
   );
