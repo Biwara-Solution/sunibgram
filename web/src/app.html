@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script>
+      // Runs before the first paint, so the page never flashes in the other theme. ThemeSync keeps it right after that.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('sunibgram-theme');
+        } catch (e) {}
+        if (theme !== 'white' && theme !== 'black') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'black' : 'white';
+        document.documentElement.dataset.theme = theme;
+      })();
+      // Asks for the session while the page still loads its code. refreshClient.ts takes the answer.
+      if (!/^\/(login|signup|forgot-password|about)(\/|$)/.test(location.pathname))
+        window.earlySession = fetch('/api/auth/refresh', { method: 'POST', cache: 'no-store' }).catch(function () {});
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

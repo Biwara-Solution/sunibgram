@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { toast } from 'svelte-sonner';
+  import PostText from '#lib/components/post/PostText.svelte';
+  import Avatar from '#lib/components/shared/Avatar.svelte';
+  import Ask from '#lib/components/ui/Ask.svelte';
+  import Icon from '#lib/components/ui/Icon.svelte';
+  import Menu from '#lib/components/ui/Menu.svelte';
+  import MenuItem from '#lib/components/ui/MenuItem.svelte';
+  import { errorText } from '#lib/errorText.ts';
+  import { useChangeComments } from '#lib/hooks/useCommunityEvents.svelte.ts';
+  import type { CommunityEvent, CommunityEventComment } from '#lib/services/communityEvents.ts';
+  import { auth } from '#lib/stores/auth.svelte.ts';
+  import { shortTimeAgo, timeAgo } from '#lib/utils.ts';
+  import CommentField from './CommentField.svelte';
+
+  let { event, comment, isPinned }: { event: CommunityEvent; comment: CommunityEventComment; isPinned?: boolean } =
+    $props();
+  const { author, content, created_at: createdAt } = $derived(comment);
+  const isMine = $derived(auth.user?.id === author.user_id);
+  const change = useChangeComments(() => event.id);
+  let opened = $state<'edit' | 'delete'>();
+  const close = () => (opened = undefined);
+  const pin = () =>
+    change.mutate(
+      { pin: comment, on: !isPinned },
+      {
+        onSuccess: () => toast(isPinned ? 'Unpinned' : 'Pinned'),
+        onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
+      },
+    );
+</script>
+
+<article class="post comment">
+  {#if isPinned}
+    <p class="post-note">
+      <Icon name="Pin" size={15} /> Pinned
+    </p>
+  {/if}
+  <div class="post-row">
+    <Avatar username={author.username} avatarUrl={author.avatar_url} size={36} />
+    <div>
+      <div class="post-head">
+        <a href={`/profile/${author.user_id}`} class="post-name link">
+          {author.username}
+        </a>
+        <time class="post-time" title={createdAt}>{shortTimeAgo(timeAgo(createdAt))}</time>
+        {#if isMine || event.is_admin}
+          <Menu label="Comment" class="post-menu">
+            {#snippet trigger(props)}
+              <button {...props} class="icon-button" aria-label="More options for this comment">
+                <Icon name="MoreHorizontal" size={20} />
+              </button>
+            {/snippet}
+            {#if event.is_admin}
+              <MenuItem icon={isPinned ? 'PinOff' : 'Pin'} onSelect={pin}>
+                {isPinned ? 'Unpin' : 'Pin'}
+              </MenuItem>
+            {/if}
+            {#if isMine}
+              <MenuItem icon="Pencil" onSelect={() => (opened = 'edit')}>Edit</MenuItem>
+            {/if}
+            <MenuItem danger icon="Trash2" onSelect={() => (opened = 'delete')}>Delete</MenuItem>
+          </Menu>
+        {/if}
+      </div>
+      {#if opened === 'edit'}
+        <CommentField
+          label="Edit your comment"
+          start={content}
+          ok={change.isPending ? 'Saving' : 'Save'}
+          busy={change.isPending}
+          error={change.isError ? `Not saved. ${errorText(change.error)}` : undefined}
+          onCancel={close}
+          onSend={(text) => change.mutate({ edit: comment.id, content: text }, { onSuccess: close })}
+        />
+      {:else}
+        <PostText text={content} />
+      {/if}
+    </div>
+  </div>
+  {#if opened === 'delete'}
+    <Ask
+      danger
+      title="Delete this comment?"
+      text="You cannot undo this."
+      ok="Delete comment"
+      busy={change.isPending}
+      error={change.isError ? errorText(change.error, "Couldn't delete it. Try again.") : undefined}
+      onOk={() => change.mutate({ remove: comment.id }, { onSuccess: () => toast('Comment deleted') })}
+      onClose={close}
+    />
+  {/if}
+</article>

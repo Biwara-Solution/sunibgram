@@ -1,0 +1,61 @@
+<script lang="ts">
+  import { useQueryClient, createMutation } from '@tanstack/svelte-query';
+  import { toast } from 'svelte-sonner';
+  import PickPeople from '#lib/components/chat/PickPeople.svelte';
+  import type { Person } from '#lib/components/chat/pickPeople.ts';
+  import Modal from '#lib/components/ui/Modal.svelte';
+  import { clock, longDay } from '#lib/eventTime.ts';
+  import { offWhile } from '#lib/offWhile.ts';
+  import { createPrivateRoom, sendMessage } from '#lib/services/chat.ts';
+  import type { EventItem } from '#lib/services/events.ts';
+  import { auth } from '#lib/stores/auth.svelte.ts';
+
+  /** Sends the event to people in a message. */
+  let { event, onClose }: { event: EventItem; onClose: () => void } = $props();
+  const queryClient = useQueryClient();
+  let chosen = $state<Person[]>([]);
+  const invite = createMutation(() => ({
+    mutationFn: async () => {
+      const text = `${event.title}\n${longDay(event.start_time)}, ${clock(event.start_time)}\n${window.location.origin}/events/${event.id}`;
+      const missed: Person[] = [];
+      for (const person of chosen) {
+        try {
+          const { room_id } = await createPrivateRoom(person.id, auth.token!);
+          await sendMessage(room_id, text, [], auth.token!);
+        } catch {
+          missed.push(person);
+        }
+      }
+      return missed;
+    },
+    onSuccess: (missed) => {
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms', 'list'] });
+      // Those who did not get it stay chosen, so nobody gets it twice.
+      chosen = missed;
+      if (missed.length > 0) return;
+      toast('Invited');
+      onClose();
+    },
+  }));
+  const missed = $derived(invite.data?.map((person) => person.username).join(', '));
+</script>
+
+<Modal title="Invite people" width={460} {onClose}>
+  {#snippet footer()}
+    {#if missed}
+      <p role="alert" class="error-text">
+        Couldn't send it to {missed}.
+      </p>
+    {/if}
+    <button
+      type="button"
+      class="button is-solid"
+      style:margin-left="auto"
+      {...offWhile(chosen.length === 0 || invite.isPending)}
+      onclick={() => invite.mutate()}
+    >
+      {invite.isPending ? 'Sending' : missed ? 'Send again' : 'Send invitation'}
+    </button>
+  {/snippet}
+  <PickPeople {chosen} onChange={(value) => (chosen = value)} leaveOut={[event.organiser.user_id]} />
+</Modal>
