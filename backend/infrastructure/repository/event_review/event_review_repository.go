@@ -8,16 +8,11 @@ import (
 )
 
 type eventReviewRepository struct {
-	writeDB *gorm.DB
-	readDB  *gorm.DB
+	readDB *gorm.DB
 }
 
-func NewEventReviewRepository(writeDB, readDB *gorm.DB) eventreviewrepoiface.IEventReviewRepository {
-	return &eventReviewRepository{writeDB: writeDB, readDB: readDB}
-}
-
-func (r *eventReviewRepository) Create(review *eventreviewmodel.EventReview) error {
-	return r.writeDB.Create(review).Error
+func NewEventReviewRepository(readDB *gorm.DB) eventreviewrepoiface.IEventReviewRepository {
+	return &eventReviewRepository{readDB: readDB}
 }
 
 func (r *eventReviewRepository) FindByEventIDs(eventIDs []string) (map[string][]eventreviewmodel.EventReview, error) {

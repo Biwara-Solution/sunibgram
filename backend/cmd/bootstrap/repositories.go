@@ -20,7 +20,6 @@ import (
 	eventrepoiface "github.com/sunibgram/domain/repository/event"
 	eventactionconfirmationrepoiface "github.com/sunibgram/domain/repository/event_action_confirmation"
 	eventparticipantrepoiface "github.com/sunibgram/domain/repository/event_participant"
-	eventpinrepoiface "github.com/sunibgram/domain/repository/event_pin"
 	eventreviewrepoiface "github.com/sunibgram/domain/repository/event_review"
 	eventthreadpinrepoiface "github.com/sunibgram/domain/repository/event_thread_pin"
 	explorerepoiface "github.com/sunibgram/domain/repository/explore"
@@ -72,7 +71,6 @@ import (
 	eventrepo "github.com/sunibgram/infrastructure/repository/event"
 	eventactionconfirmationrepo "github.com/sunibgram/infrastructure/repository/event_action_confirmation"
 	eventparticipantrepo "github.com/sunibgram/infrastructure/repository/event_participant"
-	eventpinrepo "github.com/sunibgram/infrastructure/repository/event_pin"
 	eventreviewrepo "github.com/sunibgram/infrastructure/repository/event_review"
 	eventthreadpinrepo "github.com/sunibgram/infrastructure/repository/event_thread_pin"
 	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
@@ -139,7 +137,6 @@ type Repositories struct {
 	CommunityRule               communityrulerepoiface.ICommunityRuleRepository
 	CommunityThreadPin          communitythreadpinrepoiface.ICommunityThreadPinRepository
 	CommunityPin                communitypinrepoiface.ICommunityPinRepository
-	EventPin                    eventpinrepoiface.IEventPinRepository
 	EventParticipant            eventparticipantrepoiface.IEventParticipantRepository
 	EventActionConfirmation     eventactionconfirmationrepoiface.IEventActionConfirmationRepository
 	Faculty                     facultyrepoiface.IFacultyRepository
@@ -177,7 +174,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		NotificationUserMute:        notificationusermuterepo.NewNotificationUserMuteRepository(w, r, c),
 		Thread:                      threadRepo,
 		Event:                       eventrepo.NewEventRepository(w, r, c),
-		EventReview:                 eventreviewrepo.NewEventReviewRepository(w, r),
+		EventReview:                 eventreviewrepo.NewEventReviewRepository(r),
 		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r, c),
 		Explore:                     explorerepo.NewExploreRepository(r, c),
 		ThreadMedia:                 threadmediarepo.NewThreadMediaRepository(w, r, c),
@@ -196,8 +193,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		CommunityRule:               communityrulerepo.NewCommunityRuleRepository(w, r),
 		CommunityThreadPin:          communitythreadpinrepo.NewCommunityThreadPinRepository(w, r),
 		CommunityPin:                communitypinrepo.NewCommunityPinRepository(w, r, c),
-		EventPin:                    eventpinrepo.NewEventPinRepository(w, r, c),
-		EventParticipant:            eventparticipantrepo.NewEventParticipantRepository(w, r, c),
+		EventParticipant:            eventparticipantrepo.NewEventParticipantRepository(w),
 		EventActionConfirmation:     eventactionconfirmationrepo.NewEventActionConfirmationRepository(w, r),
 		Faculty:                     facultyrepo.NewFacultyRepository(w, r, c),
 		FacultyLocation:             facultylocationrepo.NewFacultyLocationRepository(w, r, c),

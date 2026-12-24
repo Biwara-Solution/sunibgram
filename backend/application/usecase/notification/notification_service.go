@@ -37,6 +37,24 @@ func (s *NotificationService) Send(kind string, senderID, referenceID uint, reci
 	return nil
 }
 
+func (s *NotificationService) SendAboutEvent(kind, eventID string) error {
+	notified, err := s.notificationRepo.SaveAboutEvent(kind, eventID)
+	s.tell(notified, kind)
+	return err
+}
+
+func (s *NotificationService) SendEventReminders(ctx context.Context) error {
+	notified, err := s.notificationRepo.SaveEventReminders(ctx)
+	s.tell(notified, notificationmodel.TypeEventReminder)
+	return err
+}
+
+func (s *NotificationService) tell(userIDs []uint, kind string) {
+	if len(userIDs) > 0 {
+		s.hub.Send(userIDs, "notification:new", map[string]any{"type": kind})
+	}
+}
+
 func (s *NotificationService) List(ctx context.Context, readerID uint, filter, cursor string, newSince time.Time, limit int) (notificationmodel.Page, error) {
 	types, err := notificationmodel.ParseFilter(filter)
 	if err != nil {

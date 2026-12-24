@@ -32,28 +32,27 @@ func IsValidReplyPermission(v string) bool {
 }
 
 type Thread struct {
-	ThreadID         uint                      `gorm:"primaryKey;autoIncrement"`
-	UserID           uint                      `gorm:"not null"`
-	User             usermodel.User            `gorm:"foreignKey:UserID;references:UserID"`
-	CommunityID      *uint                     
+	ThreadID         uint           `gorm:"primaryKey;autoIncrement"`
+	UserID           uint           `gorm:"not null"`
+	User             usermodel.User `gorm:"foreignKey:UserID;references:UserID"`
+	CommunityID      *uint
 	Community        *communitymodel.Community `gorm:"foreignKey:CommunityID;references:CommunityID"`
 	Type             ThreadType                `gorm:"type:varchar(10);not null;default:'POST'"`
 	Content          string                    `gorm:"type:text;not null"`
 	ReplyPermission  ReplyPermission           `gorm:"type:varchar(16);not null;default:'EVERYONE'"`
-	ParentID         *uint                     
-	RootID           *uint                     
-	OriginalThreadID *uint                     
-	OriginalThread   *Thread                   `gorm:"foreignKey:OriginalThreadID;references:ThreadID"`
-	LikeCount        int                       `gorm:"not null;default:0"`
-	RepostCount      int                       `gorm:"not null;default:0"`
-	BookmarkCount    int                       `gorm:"not null;default:0"`
-	CommentCount     int                       `gorm:"not null;default:0"`
-	ShareCount       int                       `gorm:"not null;default:0"`
-	FeedScore        float64                   `gorm:"column:feed_score;default:0"`
-	CreatedAt        time.Time                 
+	ParentID         *uint
+	RootID           *uint
+	OriginalThreadID *uint
+	OriginalThread   *Thread `gorm:"foreignKey:OriginalThreadID;references:ThreadID"`
+	LikeCount        int     `gorm:"not null;default:0"`
+	RepostCount      int     `gorm:"not null;default:0"`
+	BookmarkCount    int     `gorm:"not null;default:0"`
+	CommentCount     int     `gorm:"not null;default:0"`
+	ShareCount       int     `gorm:"not null;default:0"`
+	FeedScore        float64 `gorm:"column:feed_score;default:0"`
+	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	ThreadEvents     []ThreadEvent `gorm:"foreignKey:ThreadID;references:ThreadID"`
 	EventID          *string       `gorm:"-"`
 	EventIDUpdated   bool          `gorm:"-"`
-	IsOfficial       bool          `gorm:"-"`
 }

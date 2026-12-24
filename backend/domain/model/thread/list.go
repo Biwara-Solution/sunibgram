@@ -21,7 +21,6 @@ type ListFilter struct {
 	CommunityID   uint
 	FacultyID     uint
 	EventID       string
-	EventOfficial *bool
 	Following     bool
 	MyCommunities bool
 	LikedByViewer bool

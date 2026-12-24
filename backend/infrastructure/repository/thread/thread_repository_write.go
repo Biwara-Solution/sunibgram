@@ -36,11 +36,10 @@ func (r *threadCached) Save(thread *threadmodel.Thread) error {
 	}); err != nil {
 		return err
 	}
-	if err := r.syncThreadEvent(thread.ThreadID, thread.EventID, thread.IsOfficial, thread.EventID != nil); err != nil {
-		return err
-	}
-	if isRepost {
-		infrarepoShared.PatchEventCounterByThreadID(r.db.writeDB, r.cache, *thread.OriginalThreadID, "repost_count", 1)
+	if thread.EventID != nil {
+		if err := r.syncThreadEvent(thread.ThreadID, thread.EventID); err != nil {
+			return err
+		}
 	}
 	r.forgetPointedAt(thread)
 	return nil
@@ -73,8 +72,10 @@ func (r *threadCached) Update(thread *threadmodel.Thread) error {
 		}).Error; err != nil {
 		return err
 	}
-	if err := r.syncThreadEvent(thread.ThreadID, thread.EventID, thread.IsOfficial, thread.EventIDUpdated); err != nil {
-		return err
+	if thread.EventIDUpdated {
+		if err := r.syncThreadEvent(thread.ThreadID, thread.EventID); err != nil {
+			return err
+		}
 	}
 	r.forget(thread.ThreadID)
 	return nil
@@ -107,42 +108,20 @@ func (r *threadCached) validateThreadEventExists(eventID *string) error {
 	return nil
 }
 
-func (r *threadCached) syncThreadEvent(threadID uint, eventID *string, isOfficial, replace bool) error {
-	if !replace {
-		return nil
-	}
-	oldEventID, hadOldEvent := infrarepoShared.EventIDForThread(r.db.readDB, threadID)
-	var stats threadmodel.Thread
-	_ = r.db.readDB.Select("like_count", "repost_count", "share_count").First(&stats, threadID).Error
+func (r *threadCached) syncThreadEvent(threadID uint, eventID *string) error {
 	if err := r.db.writeDB.Where("thread_id = ?", threadID).Delete(&threadmodel.ThreadEvent{}).Error; err != nil {
 		return err
 	}
 	if eventID == nil || *eventID == "" {
-		if hadOldEvent {
-			infrarepoShared.PatchEventCounters(r.db.writeDB, r.cache, oldEventID, -1, -stats.LikeCount, -stats.RepostCount, -stats.ShareCount)
-			infrarepoShared.RefreshEventParticipantCount(r.db.writeDB, r.cache, oldEventID)
-		}
 		return nil
 	}
-	if err := r.db.writeDB.Create(&threadmodel.ThreadEvent{ThreadID: threadID, EventID: *eventID, IsOfficial: isOfficial}).Error; err != nil {
-		return err
-	}
-	if !hadOldEvent || oldEventID != *eventID {
-		if hadOldEvent {
-			infrarepoShared.PatchEventCounters(r.db.writeDB, r.cache, oldEventID, -1, -stats.LikeCount, -stats.RepostCount, -stats.ShareCount)
-			infrarepoShared.RefreshEventParticipantCount(r.db.writeDB, r.cache, oldEventID)
-		}
-		infrarepoShared.PatchEventCounters(r.db.writeDB, r.cache, *eventID, 1, stats.LikeCount, stats.RepostCount, stats.ShareCount)
-		infrarepoShared.RefreshEventParticipantCount(r.db.writeDB, r.cache, *eventID)
-	}
-	return nil
+	return r.db.writeDB.Create(&threadmodel.ThreadEvent{ThreadID: threadID, EventID: *eventID}).Error
 }
 
 func (r *threadCached) IncrementShareCount(threadID uint) error {
 	if err := addToCount(r.db.writeDB, threadID, "share_count", 1); err != nil {
 		return err
 	}
-	infrarepoShared.PatchEventCounterByThreadID(r.db.writeDB, r.cache, threadID, "share_count", 1)
 	r.forget(threadID)
 	return nil
 }
@@ -169,12 +148,11 @@ func (r *threadCached) LeaveCommunity(id uint) error {
 
 func (r *threadCached) Delete(id uint) error {
 	var thread threadmodel.Thread
-	if err := r.db.readDB.Select("thread_id, user_id, parent_id, type, original_thread_id, like_count, repost_count").
+	if err := r.db.readDB.Select("thread_id, user_id, parent_id, type, original_thread_id").
 		First(&thread, id).Error; err != nil {
 		return err
 	}
 	isRepost := thread.Type == threadmodel.ThreadTypeRepost && thread.OriginalThreadID != nil
-	eventID, hasEvent := infrarepoShared.EventIDForThread(r.db.readDB, id)
 	if err := r.db.writeDB.Transaction(func(tx *gorm.DB) error {
 		gone := tx.Delete(&threadmodel.Thread{}, id)
 		if gone.Error != nil || gone.RowsAffected == 0 {
@@ -191,15 +169,6 @@ func (r *threadCached) Delete(id uint) error {
 		return tx.Where("type = ? AND original_thread_id = ?", threadmodel.ThreadTypeRepost, id).Delete(&threadmodel.Thread{}).Error
 	}); err != nil {
 		return err
-	}
-	if isRepost {
-		infrarepoShared.PatchEventCounterByThreadID(r.db.writeDB, r.cache, *thread.OriginalThreadID, "repost_count", -1)
-	}
-	if hasEvent {
-		infrarepoShared.PatchEventCounter(r.db.writeDB, r.cache, eventID, "thread_count", -1)
-		infrarepoShared.PatchEventCounter(r.db.writeDB, r.cache, eventID, "like_count", -thread.LikeCount)
-		infrarepoShared.PatchEventCounter(r.db.writeDB, r.cache, eventID, "repost_count", -thread.RepostCount)
-		infrarepoShared.RefreshEventParticipantCount(r.db.writeDB, r.cache, eventID)
 	}
 	r.forget(id)
 	r.forgetPointedAt(&thread)

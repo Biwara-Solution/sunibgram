@@ -4,7 +4,6 @@ import (
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
 	eventrepoiface "github.com/sunibgram/domain/repository/event"
-	eventparticipantrepoiface "github.com/sunibgram/domain/repository/event_participant"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	hashtagrepoiface "github.com/sunibgram/domain/repository/hashtag"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
@@ -19,7 +18,6 @@ type ThreadService struct {
 	threadRepo    threadrepoiface.IThreadRepository
 	hashtagRepo   hashtagrepoiface.IHashtagRepository
 	eventRepo     eventrepoiface.IEventRepository
-	eventPartRepo eventparticipantrepoiface.IEventParticipantRepository
 	communityRepo communityrepoiface.ICommunityRepository
 	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
 	settingsRepo  usersettingsrepoiface.IUserSettingsRepository
@@ -33,7 +31,6 @@ func NewThreadService(
 	threadRepo threadrepoiface.IThreadRepository,
 	hashtagRepo hashtagrepoiface.IHashtagRepository,
 	eventRepo eventrepoiface.IEventRepository,
-	eventPartRepo eventparticipantrepoiface.IEventParticipantRepository,
 	communityRepo communityrepoiface.ICommunityRepository,
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	settingsRepo usersettingsrepoiface.IUserSettingsRepository,
@@ -46,7 +43,6 @@ func NewThreadService(
 		threadRepo:    threadRepo,
 		hashtagRepo:   hashtagRepo,
 		eventRepo:     eventRepo,
-		eventPartRepo: eventPartRepo,
 		communityRepo: communityRepo,
 		memberRepo:    memberRepo,
 		settingsRepo:  settingsRepo,

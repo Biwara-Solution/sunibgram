@@ -26,7 +26,6 @@ func (r *LikeRepository) Save(like *likemodel.Like) error {
 	if err != nil || !added {
 		return err
 	}
-	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, like.ThreadID, "like_count", 1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, like.ThreadID)
 	return nil
 }
@@ -36,7 +35,6 @@ func (r *LikeRepository) Delete(userID, threadID uint) error {
 	if err != nil || !removed {
 		return err
 	}
-	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, threadID, "like_count", -1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, threadID)
 	return nil
 }

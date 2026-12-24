@@ -193,9 +193,6 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if f.EventID != "" {
 		// Posts of the event, plus replies to them and reposts of them.
 		tagged := db.Table("thread_events").Select("thread_id").Where("event_id = ?", f.EventID)
-		if f.EventOfficial != nil {
-			tagged = tagged.Where("is_official = ?", *f.EventOfficial)
-		}
 		q = q.Where(`threads.thread_id IN (WITH tagged AS (?)
 			SELECT thread_id FROM tagged
 			UNION SELECT t.thread_id FROM threads t JOIN tagged ON t.root_id = tagged.thread_id

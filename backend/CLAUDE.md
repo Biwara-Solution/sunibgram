@@ -107,7 +107,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Connections ask for a new plan per query (`infrastructure/config/db.go`).
 - Top lists rank the newest 1,000 matches and share the order for a minute.
 
-**Search** — `/api/explore/top|latest|people|communities` and `/api/events/search`. Posts take the filters `faculty`, `days` and `from`. People, communities and events page with `ctrlshared.ParsePageCursor` and `ctrlshared.NextPage`; use these two for any new list that has no natural cursor.
+**Search** — `/api/explore/top|latest|people|communities` and `/api/events?q=`. Posts take the filters `faculty`, `days` and `from`. People, communities and events page with `ctrlshared.ParsePageCursor` and `ctrlshared.NextPage`; use these two for any new list that has no natural cursor.
 
 **Topics** — `GET /api/hashtags/topics` counts the hashtags of public posts when it is asked, and keeps the answer for five minutes. There are no counters to update. Only a tag used by two or more people shows.
 
@@ -129,6 +129,13 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - An admin manages members and those who became an admin later (`CommunityMember.CanManage`, `admin_since`). A community always keeps one admin: `keepAnAdmin` checks it inside the transaction.
 - Only members see who is in a private community, but its admins are visible to everyone.
 - An admin takes a post out of a community with `DELETE /communities/:id/threads/:threadId`. It stays on the profile of its author. In a private community, and for a reply, it is deleted, because it would become public or have no place.
+
+**Events** — one list: `GET /api/events` with `when` (`upcoming`, `now`, `past`), `show` (`mine`, `joined`), `campus` and `q`, all optional.
+- An unofficial event is open at once. An official one needs a document and waits for an admin, also after every change.
+- `Find` in the event repository says who may open an event: everyone when it is approved, only the organiser and admins before that. Use it before you answer anything about an event.
+- Deleting an event that people joined cancels it: they keep it in their list and get a notice.
+- Times are read and written as the campus clock shows them (`eventdto.ParseEventTime`, `EventTime`), and stored with their time zone.
+- Notices about an event use `helper.NotifyAboutEvent` and the column `event_id`. The reminder is sent once per start time, a day ahead.
 
 **Error handling:**
 ```go

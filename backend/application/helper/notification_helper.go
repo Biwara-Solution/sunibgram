@@ -44,6 +44,11 @@ func Notify(service notificationsvciface.INotificationService, kind string, send
 	inBackground(func() error { return service.Send(kind, senderID, referenceID, recipientIDs...) })
 }
 
+// NotifyAboutEvent saves the notices about a campus event after the request was answered.
+func NotifyAboutEvent(service notificationsvciface.INotificationService, kind, eventID string) {
+	inBackground(func() error { return service.SendAboutEvent(kind, eventID) })
+}
+
 // NotifyMentioned tells everyone whose @username is in the text. The people in told already got a
 // notice about it.
 func NotifyMentioned(service notificationsvciface.INotificationService, users userrepoiface.IUserRepository, kind string, senderID, referenceID uint, content string, told ...uint) {

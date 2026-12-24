@@ -132,7 +132,6 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.CommunityRule,
 		ctrls.CommunityThreadPin,
 		ctrls.CommunityPin,
-		ctrls.EventPin,
 		ctrls.EventParticipant,
 		ctrls.EventThreadPin,
 		ctrls.Category,

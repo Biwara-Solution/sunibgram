@@ -3,6 +3,7 @@ package notificationdto
 import (
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	dtoutils "github.com/sunibgram/webapi/dto/_shared"
+	eventdto "github.com/sunibgram/webapi/dto/event"
 )
 
 type ActorResponse struct {
@@ -24,6 +25,8 @@ type NotificationResponse struct {
 	Text        string                 `json:"text,omitempty"`
 	HasMedia    bool                   `json:"has_media,omitempty"`
 	Title       string                 `json:"title,omitempty"`
+	EventID     string                 `json:"event_id,omitempty"`
+	EventStart  *eventdto.EventTime    `json:"event_start,omitempty"`
 }
 
 type ListMeta struct {
@@ -48,7 +51,10 @@ func ToListResponse(page notificationmodel.Page) ListResponse {
 			Actor: ActorResponse{
 				UserID: n.ActorID, Username: n.ActorName, AvatarURL: n.ActorAvatar, IsPrivate: n.ActorPrivate, IsFollowing: n.IsFollowing,
 			},
-			Others: n.Others, Text: n.Text, HasMedia: n.HasMedia, Title: n.Title,
+			Others: n.Others, Text: n.Text, HasMedia: n.HasMedia, Title: n.Title, EventID: n.EventID,
+		}
+		if n.EventID != "" {
+			data[i].EventStart = &eventdto.EventTime{Time: n.EventStart}
 		}
 	}
 	return ListResponse{Data: data, Meta: ListMeta{NextCursor: page.NextCursor, NewSince: page.NewSince.UnixMicro()}}

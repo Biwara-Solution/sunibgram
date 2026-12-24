@@ -35,7 +35,7 @@ func NewCache() *cache.Cache {
 func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Services) {
 	scheduler.Start(ctx, db.Write,
 		scheduler.FeedScores(db.Write),
-		scheduler.WeeklyCounters(db.Write),
+		scheduler.EventReminders(svcs.Notification),
 		scheduler.SeenPosts(db.Write),
 		scheduler.VerificationCodes(svcs.Verification),
 		scheduler.Leaderboard(repos.TrendingUser, repos.TrendingUserSnapshot),

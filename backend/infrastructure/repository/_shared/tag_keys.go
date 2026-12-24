@@ -11,13 +11,6 @@ import "fmt"
 //
 // Add new builders here. Never inline tag-string construction at call sites.
 
-// EventListsTag covers event:list:*, event:approved:list:*,
-// event:pending:list:*. One tag for all three because they always invalidate
-// together on event Save/Update/Delete.
-func EventListsTag() string {
-	return "tag:event:lists"
-}
-
 // FollowListUserTag covers follows:user:<uid>:<listType>:* for one user's
 // following or followers list pages. listType is "following" or "followers".
 // Replaces DeleteByPattern("follows:user:<uid>:<type>:*") in
@@ -64,17 +57,6 @@ func ExploreGlobalTag() string {
 // ExploreViewerTag covers the explore:* keys of one person.
 func ExploreViewerTag(viewerID uint) string {
 	return fmt.Sprintf("tag:explore:viewer:%d", viewerID)
-}
-
-// EventJoinedUserTag covers event:joined:user:<uid>:* for one user's
-// joined-events list.
-func EventJoinedUserTag(userID uint) string {
-	return fmt.Sprintf("tag:event:joined:user:%d", userID)
-}
-
-// EventPinsUserTag covers event:pins:user:<uid>:* for one user's pinned-events list.
-func EventPinsUserTag(userID uint) string {
-	return fmt.Sprintf("tag:event:pins:user:%d", userID)
 }
 
 // FeedbackListTag covers feedback:list:* (paginated feedback list cache across

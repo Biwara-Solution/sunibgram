@@ -45,7 +45,6 @@ type ICacheRepository interface {
 	// behind a stable API so application-layer callers do not need to know
 	// the internal tag namespace. Implementations route to InvalidateTag with
 	// the matching builder in infrastructure/repository/tag_keys.go.
-	InvalidateEventLists(ctx context.Context) error
 
 	// Trending hashtags (read in HashtagService, written by counter
 	// patches in hashtag_repository). Tag membership keeps Set + Invalidate

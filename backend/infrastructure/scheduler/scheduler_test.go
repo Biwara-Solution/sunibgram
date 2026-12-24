@@ -66,21 +66,3 @@ func TestOneServerRunsEachPeriod(t *testing.T) {
 		t.Errorf("after a failure: ran=%v err=%v", ran, err)
 	}
 }
-
-func TestWeeklyCounters(t *testing.T) {
-	db, _ := testdb.Open(t)
-	if err := db.Exec("INSERT INTO users (user_id, name, user_name, email, password, role_id) VALUES (1, 'a', 'a', 'a@binus.ac.id', 'x', 1)").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Exec("INSERT INTO events (id, user_id, title, start_time, end_time, week_share_count, week_like_count) VALUES ('a', 1, 'a', now(), now(), 3, 1), ('b', 1, 'b', now(), now(), 0, 0)").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := WeeklyCounters(db).Run(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	var left int64
-	db.Raw("SELECT count(*) FROM events WHERE week_share_count + week_like_count > 0").Scan(&left)
-	if left != 0 {
-		t.Errorf("%d events keep last week's counts", left)
-	}
-}

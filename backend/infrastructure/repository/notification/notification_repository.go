@@ -55,6 +55,33 @@ func (r *notificationRepository) Save(kind string, senderID, referenceID uint, r
 	return notified, err
 }
 
+const saveEventNotice = `INSERT INTO notifications (type, sender_user_id, recipient_user_id, event_id, created_at)
+	SELECT @type, organiser, recipient, event, now() FROM found
+	ON CONFLICT (event_id, type, recipient_user_id) WHERE event_id IS NOT NULL DO UPDATE SET created_at = EXCLUDED.created_at
+	RETURNING recipient_user_id`
+
+func (r *notificationRepository) SaveAboutEvent(kind, eventID string) ([]uint, error) {
+	found := `SELECT e.user_id AS organiser, e.user_id AS recipient, e.id AS event FROM events e WHERE e.id = @event`
+	if kind == notificationmodel.TypeEventCancelled {
+		found = `SELECT e.user_id AS organiser, p.user_id AS recipient, e.id AS event
+			FROM events e JOIN event_participants p ON p.event_id = e.id WHERE e.id = @event AND p.user_id <> e.user_id`
+	}
+	var notified []uint
+	err := r.writeDB.Raw("WITH found AS ("+found+") "+saveEventNotice, sql.Named("event", eventID), sql.Named("type", kind)).Scan(&notified).Error
+	return notified, err
+}
+
+func (r *notificationRepository) SaveEventReminders(ctx context.Context) ([]uint, error) {
+	var notified []uint
+	err := r.writeDB.WithContext(ctx).Raw(`WITH found AS (
+		UPDATE event_participants p SET reminded_for = e.start_time FROM events e
+		WHERE e.id = p.event_id AND e.status = 'approved' AND e.start_time > now() AND e.start_time <= now() + interval '1 day'
+			AND p.joined_at < e.start_time - interval '1 day' AND p.reminded_for IS DISTINCT FROM e.start_time
+		RETURNING e.user_id AS organiser, p.user_id AS recipient, e.id AS event) `+saveEventNotice,
+		sql.Named("type", notificationmodel.TypeEventReminder)).Scan(&notified).Error
+	return notified, err
+}
+
 // itemsSQL reads the rows of reader @v. The actor of a like or repost is the newest person who
 // still likes or reposts the post, so an undone like is never shown. OFFSET 0 makes Postgres look up
 // one row at a time. Without it, it reads all followers of the reader and all photos of the app first.
@@ -69,7 +96,14 @@ var itemsSQL = `FROM notifications n
 	LEFT JOIN LATERAL (@post) post ON n.type IN ('like', 'repost', 'comment', 'mention')
 	LEFT JOIN community_events event ON n.type IN ('community_event_invite', 'community_event_mention') AND event.id = n.reference_id
 	LEFT JOIN communities community ON n.type IN ('community_request', 'community_accepted') AND community.community_id = n.reference_id
-	WHERE n.recipient_user_id = @v AND ` + wantsSQL("@v", "actor.user_id") + ` AND CASE n.type
+	LEFT JOIN events campus ON campus.id = n.event_id
+	WHERE n.recipient_user_id = @v AND (n.event_id IS NOT NULL OR ` + wantsSQL("@v", "actor.user_id") + `) AND CASE n.type
+		WHEN 'event_reminder' THEN campus.status = 'approved'
+			AND EXISTS (SELECT 1 FROM event_participants p WHERE p.event_id = n.event_id AND p.user_id = @v)
+		WHEN 'event_cancelled' THEN campus.status = 'cancelled'
+		WHEN 'event_approved' THEN campus.status = 'approved'
+		WHEN 'event_revision' THEN campus.status = 'revision'
+		WHEN 'event_declined' THEN campus.status = 'declined'
 		WHEN 'follow' THEN EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = n.sender_user_id AND f.following_id = @v OFFSET 0)
 		WHEN 'follow_request' THEN EXISTS (SELECT 1 FROM follow_requests f WHERE f.requester_id = n.sender_user_id AND f.target_id = @v)
 		WHEN 'community_request' THEN EXISTS (SELECT 1 FROM community_requests q
@@ -120,7 +154,7 @@ func (r *notificationRepository) List(ctx context.Context, readerID uint, types 
 			ELSE 0 END) AS others,
 		post.content AS text,
 		post.thread_id IS NOT NULL AND EXISTS (SELECT 1 FROM thread_media m WHERE m.thread_id = post.thread_id OFFSET 0) AS has_media,
-		COALESCE(event.title, community.name) AS title`,
+		COALESCE(event.title, community.name, campus.title) AS title, n.event_id, campus.start_time AS event_start`,
 		more+" ORDER BY n.created_at DESC, n.id DESC LIMIT @limit", args...).Scan(&page.Items).Error
 	if err != nil || len(page.Items) <= limit {
 		return page, err

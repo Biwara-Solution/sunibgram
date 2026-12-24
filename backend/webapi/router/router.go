@@ -20,7 +20,6 @@ import (
 	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
-	eventpinctrl "github.com/sunibgram/webapi/controller/event_pin"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
 	explorectrl "github.com/sunibgram/webapi/controller/explore"
 	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
@@ -108,7 +107,6 @@ func Register(
 	communityRuleCtrl *communityrulectrl.CommunityRuleController,
 	communityThreadPinCtrl *communitythreadpinctrl.CommunityThreadPinController,
 	communityPinCtrl *communitypinctrl.CommunityPinController,
-	eventPinCtrl *eventpinctrl.EventPinController,
 	eventParticipantCtrl *eventparticipantctrl.EventParticipantController,
 	eventThreadPinCtrl *eventthreadpinctrl.EventThreadPinController,
 	categoryCtrl *categoryctrl.CategoryController,
@@ -139,7 +137,7 @@ func Register(
 	hashtagroute.RegisterHashtagRoutes(api, hashtagCtrl, auth)
 	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, auth)
 	bookmarkcollectionroute.RegisterBookmarkCollectionRoutes(api, bookmarkCollectionCtrl, auth)
-	eventroute.RegisterEventRoutes(api, eventCtrl, eventPinCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
+	eventroute.RegisterEventRoutes(api, eventCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
 	emailroute.RegisterEmailRoutes(api, emailCtrl, auth)
 	userroute.RegisterUserRoutes(api, followCtrl, exploreCtrl, userBlockCtrl, muteCtrl, userCtrl, auth)
 	adminroute.RegisterAdminRoutes(api, roleCtrl, userCtrl, cacheCtrl, schemaCtrl)

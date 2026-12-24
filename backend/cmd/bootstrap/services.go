@@ -20,7 +20,6 @@ import (
 	eventuc "github.com/sunibgram/application/usecase/event"
 	eventactionconfirmationuc "github.com/sunibgram/application/usecase/event_action_confirmation"
 	eventparticipantuc "github.com/sunibgram/application/usecase/event_participant"
-	eventpinuc "github.com/sunibgram/application/usecase/event_pin"
 	eventthreadpinuc "github.com/sunibgram/application/usecase/event_thread_pin"
 	exploreuc "github.com/sunibgram/application/usecase/explore"
 	facultyuc "github.com/sunibgram/application/usecase/faculty"
@@ -69,7 +68,6 @@ import (
 	eventsvciface "github.com/sunibgram/domain/service/event"
 	eventactionconfirmationsvciface "github.com/sunibgram/domain/service/event_action_confirmation"
 	eventparticipantsvciface "github.com/sunibgram/domain/service/event_participant"
-	eventpinsvciface "github.com/sunibgram/domain/service/event_pin"
 	eventthreadpinsvciface "github.com/sunibgram/domain/service/event_thread_pin"
 	exploresvciface "github.com/sunibgram/domain/service/explore"
 	facultysvciface "github.com/sunibgram/domain/service/faculty"
@@ -134,7 +132,6 @@ type Services struct {
 	CommunityRule               communityrulesvciface.ICommunityRuleService
 	CommunityThreadPin          communitythreadpinsvciface.ICommunityThreadPinService
 	CommunityPin                communitypinsvciface.ICommunityPinService
-	EventPin                    eventpinsvciface.IEventPinService
 	EventParticipant            eventparticipantsvciface.IEventParticipantService
 	EventActionConfirmation     eventactionconfirmationsvciface.IEventActionConfirmationService
 	Faculty                     facultysvciface.IFacultyService
@@ -159,7 +156,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
-	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
+	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
 	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread)
 	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
@@ -184,7 +181,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		NotificationUserMute:        notificationUserMute,
 		Hashtag:                     hashtaguc.NewHashtagService(repos.Hashtag),
 		Thread:                      thread,
-		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, repos.EventPin, repos.EventParticipant, ext.Storage, repos.UserSettings, repos.Follow, repos.Thread, eventActionConfirmation, repos.FacultyLocation),
+		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, ext.Storage, repos.Thread, eventActionConfirmation, repos.FacultyLocation, notification),
 		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread),
 		ThreadMedia:                 threadmediauc.NewThreadMediaService(repos.Thread, repos.ThreadMedia, ext.Storage),
 		Like:                        like,
@@ -202,8 +199,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		CommunityRule:               communityruleuc.NewCommunityRuleService(repos.Community, repos.CommunityRule),
 		CommunityThreadPin:          communitythreadpinuc.NewCommunityThreadPinService(repos.CommunityThreadPin, repos.Community, repos.CommunityMember, repos.Thread),
 		CommunityPin:                communitypinuc.NewCommunityPinService(repos.CommunityPin, repos.Community, repos.CommunityMember),
-		EventPin:                    eventpinuc.NewEventPinService(repos.EventPin, repos.Event),
-		EventParticipant:            eventparticipantuc.NewEventParticipantService(repos.EventParticipant, repos.Event, repos.UserBlock),
+		EventParticipant:            eventparticipantuc.NewEventParticipantService(repos.EventParticipant, repos.Event),
 		Faculty:                     facultyuc.NewFacultyService(repos.Faculty, repos.UserFaculty),
 		FacultyLocation:             facultylocationuc.NewFacultyLocationService(repos.FacultyLocation),
 		Feedback:                    feedbackuc.NewFeedbackService(repos.Feedback),

@@ -90,10 +90,6 @@ func (r *CacheRepository) InvalidateTags(ctx context.Context, tags ...string) er
 	return r.cache.InvalidateTags(ctx, tags...)
 }
 
-func (r *CacheRepository) InvalidateEventLists(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.EventListsTag())
-}
-
 func (r *CacheRepository) RegisterReportsID(ctx context.Context, cacheKey string) error {
 	return r.cache.RegisterCacheKey(ctx, infrarepoShared.ReportsIDTag(), cacheKey)
 }

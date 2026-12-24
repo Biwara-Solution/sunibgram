@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 )
 
@@ -19,13 +20,8 @@ func FeedScores(db *gorm.DB) Job {
 	}}
 }
 
-// WeeklyCounters starts the week counts of events again.
-func WeeklyCounters(db *gorm.DB) Job {
-	return Job{Name: "weekly counters", Period: Weekly, Run: func(ctx context.Context) error {
-		return db.WithContext(ctx).Exec(`UPDATE events
-			SET week_thread_count = 0, week_like_count = 0, week_repost_count = 0, week_share_count = 0
-			WHERE (week_thread_count, week_like_count, week_repost_count, week_share_count) IS DISTINCT FROM (0, 0, 0, 0)`).Error
-	}}
+func EventReminders(svc notificationsvciface.INotificationService) Job {
+	return Job{Name: "event reminders", Period: Every(10 * time.Minute), Run: svc.SendEventReminders}
 }
 
 // SeenPosts deletes who saw what 30 days after the last time, as the Privacy page promises.

@@ -18,6 +18,13 @@ const (
 	TypeCommunityAccepted = "community_accepted"
 	TypeEventInvite       = "community_event_invite"
 	TypeEventMention      = "community_event_mention"
+
+	// About a campus event, whose id is EventID. The sender is always the organiser.
+	TypeEventReminder  = "event_reminder"
+	TypeEventCancelled = "event_cancelled"
+	TypeEventApproved  = "event_approved"
+	TypeEventRevision  = "event_revision"
+	TypeEventDeclined  = "event_declined"
 )
 
 type Notification struct {
@@ -45,6 +52,8 @@ type Item struct {
 	Text         string // of the post
 	HasMedia     bool
 	Title        string // of the community or the event
+	EventID      string
+	EventStart   time.Time
 }
 
 type Page struct {
@@ -69,7 +78,8 @@ func ParseFilter(name string) ([]string, error) {
 	case "reposts":
 		return []string{TypeRepost}, nil
 	case "communities":
-		return []string{TypeCommunityRequest, TypeCommunityAccepted, TypeEventInvite}, nil
+		return []string{TypeCommunityRequest, TypeCommunityAccepted, TypeEventInvite,
+			TypeEventReminder, TypeEventCancelled, TypeEventApproved, TypeEventRevision, TypeEventDeclined}, nil
 	}
 	return nil, errors.New("unknown filter")
 }

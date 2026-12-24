@@ -8,25 +8,23 @@ import (
 )
 
 type IEventRepository interface {
-	Save(event *threadmodel.Event) error
+	Save(event *threadmodel.Event, campusIDs []uint) error
 	FindByID(id string) (*threadmodel.Event, error)
-	FindGrouped(limit int) ([]threadmodel.Event, []threadmodel.Event, []threadmodel.Event, error)
-	// FindGroupedApproved groups approved events; when locationID/region is set it
-	// keeps only events whose audience includes that campus/region (or "All Regions").
-	FindGroupedApproved(limit int, locationID *uint, region string) ([]threadmodel.Event, []threadmodel.Event, []threadmodel.Event, []threadmodel.Event, error)
-	FindTopRunningOrFuture(limit int) ([]threadmodel.Event, error)
-	// Search finds approved events by title, place or description. Events that are not over come first.
-	Search(ctx context.Context, query string, page, limit int) ([]threadmodel.Event, error)
-	// ReplaceAudience overwrites an event's target campuses (region audience).
-	ReplaceAudience(eventID string, locationIDs []uint) error
+	// Find returns the event as the viewer sees it. An event the viewer may not open is not found:
+	// one that is not approved, a cancelled one they never joined, or a block between them and the
+	// organiser. Admins of the app see every event.
+	Find(ctx context.Context, id string, viewerID uint, isAdmin bool) (*threadmodel.EventItem, error)
+	// List orders past events from the newest and all others by when they start.
+	List(ctx context.Context, viewerID uint, filter threadmodel.EventFilter, page, limit int) ([]threadmodel.EventItem, error)
 	// FindAudienceByEventIDs returns each event's target campuses, keyed by event id.
 	FindAudienceByEventIDs(eventIDs []string) (map[string][]facultylocationmodel.FacultyLocation, error)
-	FindPending(limit int) ([]threadmodel.Event, error)
 	FindAdmin(status, name string, page, limit int) ([]threadmodel.Event, int64, error)
-	FindByUserID(userID uint, status, name string, page, limit int) ([]threadmodel.Event, int64, error)
-	Update(event *threadmodel.Event) error
-	UpdateStatus(id, status string) error
+	// Update keeps the campuses when campusIDs is empty.
+	Update(event *threadmodel.Event, campusIDs []uint) error
+	Cancel(id string) error
+	// Review saves the answer of an admin and the state it leads to. It returns false when the
+	// event was not in one of the states in from any more.
+	Review(id string, adminID uint, status, note string, from ...string) (bool, error)
 	Delete(id string) error
 	IsThreadInEvent(eventID string, threadID uint) (bool, error)
-	PatchEventCounterByThreadID(ctx context.Context, threadID uint, column string, delta int) error
 }

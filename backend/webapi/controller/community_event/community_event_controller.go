@@ -15,6 +15,7 @@ import (
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	communityeventdto "github.com/sunibgram/webapi/dto/community_event"
+	eventdto "github.com/sunibgram/webapi/dto/event"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
@@ -29,17 +30,11 @@ func NewCommunityEventController(svc communityeventsvciface.ICommunityEventServi
 // ---- helpers ----
 
 func parseFormTime(raw string) (time.Time, error) {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return time.Time{}, errors.New("time is required")
+	t, err := eventdto.ParseEventTime(raw)
+	if err == nil && t.IsZero() {
+		err = errors.New("time is required")
 	}
-	layouts := []string{"2006-01-02 15:04:05", "2006-01-02 15:04", time.RFC3339Nano, time.RFC3339}
-	for _, l := range layouts {
-		if t, err := time.Parse(l, s); err == nil {
-			return t.UTC(), nil
-		}
-	}
-	return time.Time{}, errors.New("invalid time format")
+	return t, err
 }
 
 func parseInviteeEmails(ctx *fiber.Ctx) []string {

@@ -19,7 +19,6 @@ import (
 	emailctrl "github.com/sunibgram/webapi/controller/email"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
-	eventpinctrl "github.com/sunibgram/webapi/controller/event_pin"
 	eventthreadpinctrl "github.com/sunibgram/webapi/controller/event_thread_pin"
 	explorectrl "github.com/sunibgram/webapi/controller/explore"
 	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
@@ -83,7 +82,6 @@ type Controllers struct {
 	CommunityThreadPin   *communitythreadpinctrl.CommunityThreadPinController
 	CommunityPin         *communitypinctrl.CommunityPinController
 	CommunityThread      *communityctrl.CommunityThreadController
-	EventPin             *eventpinctrl.EventPinController
 	EventParticipant     *eventparticipantctrl.EventParticipantController
 	Faculty              *facultyctrl.FacultyController
 	FacultyLocation      *facultylocationctrl.FacultyLocationController
@@ -134,8 +132,7 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		CommunityThreadPin:   communitythreadpinctrl.NewCommunityThreadPinController(svcs.CommunityThreadPin),
 		CommunityPin:         communitypinctrl.NewCommunityPinController(svcs.CommunityPin),
 		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.CommunityThreadPin, posts),
-		EventPin:             eventpinctrl.NewEventPinController(svcs.EventPin, svcs.Event),
-		EventParticipant:     eventparticipantctrl.NewEventParticipantController(svcs.EventParticipant, svcs.Event),
+		EventParticipant:     eventparticipantctrl.NewEventParticipantController(svcs.EventParticipant),
 		Faculty:              facultyctrl.NewFacultyController(svcs.Faculty),
 		FacultyLocation:      facultylocationctrl.NewFacultyLocationController(svcs.FacultyLocation),
 		Feedback:             feedbackctrl.NewFeedbackController(svcs.Feedback, svcs.FeedbackMedia, svcs.UserProfile, c),

@@ -3,7 +3,6 @@ package threaduc
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"slices"
 	"strings"
@@ -18,34 +17,11 @@ import (
 )
 
 func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string) (*threadmodel.Thread, error) {
-	return s.createThread(ctx, userID, content, parentID, eventID, replyPermission, false)
-}
-
-func (s *ThreadService) CreateEventThread(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string, isOfficial bool) (*threadmodel.Thread, error) {
-	if eventID == nil || *eventID == "" {
-		return nil, errors.New("event_id is required")
-	}
-	if isOfficial {
-		event, err := s.eventRepo.FindByID(*eventID)
-		if err != nil {
-			return nil, errors.New("event not found")
-		}
-		if event.UserID != userID {
-			return nil, errors.New("forbidden")
-		}
-	}
-	return s.createThread(ctx, userID, content, parentID, eventID, replyPermission, isOfficial)
-}
-
-func (s *ThreadService) createThread(ctx context.Context, userID uint, content string, parentID *uint, eventID *string, replyPermission *string, isOfficial bool) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
-	if err := s.requireEventApproved(eventID); err != nil {
-		return nil, err
-	}
-	if err := s.requireEventJoined(userID, eventID); err != nil {
+	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
 		return nil, err
 	}
 
@@ -129,24 +105,12 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 		RootID:          rootID,
 		CommunityID:     communityID,
 		EventID:         eventID,
-		IsOfficial:      isOfficial,
 	}
 	if err := s.threadRepo.Save(thread); err != nil {
 		return nil, err
 	}
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
-	}
-	if parentID != nil {
-		counterThreadID := *parentID
-		if rootID != nil {
-			counterThreadID = *rootID
-		}
-		if s.eventRepo != nil {
-			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", 1); err != nil {
-				log.Printf("reply event trending boost failed: %v", err)
-			}
-		}
 	}
 	if parent != nil {
 		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
@@ -162,10 +126,7 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
-	if err := s.requireEventApproved(eventID); err != nil {
-		return nil, err
-	}
-	if err := s.requireEventJoined(userID, eventID); err != nil {
+	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
 		return nil, err
 	}
 	if _, err := s.communityRepo.FindByID(communityID); err != nil {
@@ -224,7 +185,7 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 	if thread.UserID != userID {
 		return errors.New("forbidden")
 	}
-	return s.delete(ctx, thread)
+	return s.threadRepo.Delete(thread.ThreadID)
 }
 
 // RemoveFromCommunity takes a post out of the community and leaves it on the profile of its author.
@@ -243,30 +204,9 @@ func (s *ThreadService) RemoveFromCommunity(ctx context.Context, communityID, ad
 		return errors.New("thread not found")
 	}
 	if community.Visibility == communitymodel.CommunityVisibilityPrivate || thread.ParentID != nil {
-		return s.delete(ctx, thread)
+		return s.threadRepo.Delete(thread.ThreadID)
 	}
 	return s.threadRepo.LeaveCommunity(threadID)
-}
-
-func (s *ThreadService) delete(ctx context.Context, thread *threadmodel.Thread) error {
-	id := thread.ThreadID
-	if err := s.threadRepo.Delete(id); err != nil {
-		return err
-	}
-	if thread.ParentID != nil || thread.RootID != nil {
-		counterThreadID := id
-		if thread.RootID != nil {
-			counterThreadID = *thread.RootID
-		} else if thread.ParentID != nil {
-			counterThreadID = *thread.ParentID
-		}
-		if s.eventRepo != nil {
-			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", -1); err != nil {
-				log.Printf("reply event trending decrement failed: %v", err)
-			}
-		}
-	}
-	return nil
 }
 
 func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error {
@@ -392,32 +332,19 @@ func validateThreadEventID(eventID *string) error {
 	return nil
 }
 
-func (s *ThreadService) requireEventApproved(eventID *string) error {
-	if err := validateThreadEventID(eventID); err != nil {
+// canPostToEvent lets the organiser and the people who joined post to an event.
+func (s *ThreadService) canPostToEvent(ctx context.Context, userID uint, eventID *string) error {
+	if err := validateThreadEventID(eventID); err != nil || eventID == nil {
 		return err
 	}
-	if eventID == nil {
-		return nil
-	}
-	event, err := s.eventRepo.FindByID(*eventID)
-	if err != nil {
-		return errors.New("event not found")
-	}
-	if event.Status != "approved" {
-		return errors.New("event is not approved")
-	}
-	return nil
-}
-
-func (s *ThreadService) requireEventJoined(userID uint, eventID *string) error {
-	if eventID == nil || s.eventPartRepo == nil {
-		return nil
-	}
-	joined, err := s.eventPartRepo.Exists(userID, *eventID)
+	event, err := s.eventRepo.Find(ctx, *eventID, userID, false)
 	if err != nil {
 		return err
 	}
-	if !joined {
+	if event.Status != threadmodel.EventApproved {
+		return errors.New("event is not open")
+	}
+	if !event.IsJoined && event.UserID != userID {
 		return errors.New("you must join the event before posting")
 	}
 	return nil

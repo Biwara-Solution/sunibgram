@@ -1,7 +1,7 @@
 package eventdto
 
 import (
-	"fmt"
+	"errors"
 	"strings"
 	"time"
 
@@ -10,58 +10,33 @@ import (
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
+// EventTime is written and read as the clock shows it on campus, without a time zone.
 type EventTime struct {
 	time.Time
 }
 
-const eventTimeLayout = "2006-01-02 15:04:05"
+// Every campus follows the time of Jakarta, which has no summer time.
+var campusTime = time.FixedZone("WIB", 7*60*60)
 
 func (et EventTime) MarshalJSON() ([]byte, error) {
 	if et.Time.IsZero() {
 		return []byte("null"), nil
 	}
-	return []byte(`"` + et.Time.UTC().Format(eventTimeLayout) + `"`), nil
+	return []byte(`"` + et.Time.In(campusTime).Format(time.DateTime) + `"`), nil
 }
 
-func (et *EventTime) UnmarshalJSON(data []byte) error {
-	s := strings.Trim(string(data), `"`)
-	if s == "null" || s == "" {
-		et.Time = time.Time{}
-		return nil
+// ParseEventTime returns a zero time for an empty text.
+func ParseEventTime(text string) (time.Time, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return time.Time{}, nil
 	}
-
-	layouts := []string{
-		eventTimeLayout,
-		"2006-01-02 15:04",
-		time.RFC3339Nano,
-	}
-	for _, layout := range layouts {
-		t, err := time.Parse(layout, s)
-		if err == nil {
-			et.Time = t.UTC()
-			return nil
+	for _, layout := range []string{time.DateTime, "2006-01-02 15:04", "2006-01-02T15:04", time.RFC3339Nano} {
+		if t, err := time.ParseInLocation(layout, text, campusTime); err == nil {
+			return t, nil
 		}
 	}
-	return fmt.Errorf("invalid event time %q", s)
-}
-
-type CreateEventRequest struct {
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Location    string    `json:"location"`
-	Type        string    `json:"type" form:"type"`
-	Status      string    `json:"status"`
-	StartTime   EventTime `json:"start_time"`
-	EndTime     EventTime `json:"end_time"`
-}
-
-type UpdateEventRequest struct {
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Location    string    `json:"location"`
-	Type        string    `json:"type" form:"type"`
-	StartTime   EventTime `json:"start_time"`
-	EndTime     EventTime `json:"end_time"`
+	return time.Time{}, errors.New("invalid event time")
 }
 
 // FacultyLocationMini is a campus summary in an event's region audience.
@@ -72,69 +47,46 @@ type FacultyLocationMini struct {
 	IsAllRegions bool   `json:"is_all_regions"`
 }
 
-type EventResponse struct {
-	ID            string                `json:"id"`
-	UserID        uint                  `json:"user_id"`
-	Title         string                `json:"title"`
-	Description   string                `json:"description"`
-	Location      string                `json:"location"`
-	Type          string                `json:"type"`
-	Status        string                `json:"status"`
-	StartTime     EventTime             `json:"start_time"`
-	EndTime       EventTime             `json:"end_time"`
-	BannerURL     string                `json:"banner_url,omitempty"`
-	AttachmentURL string                `json:"attachment_url,omitempty"`
-	DocURLs       []string              `json:"doc_urls,omitempty"`
-	Audience      []FacultyLocationMini `json:"audience"`
-	CreatedAt     utils.FormattedTime   `json:"created_at"`
-	UpdatedAt     utils.FormattedTime   `json:"updated_at"`
+type OrganiserResponse struct {
+	UserID   uint   `json:"user_id"`
+	Username string `json:"username"`
 }
 
-type EventListResponse struct {
+type EventDocResponse struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// EventResponse is an event in a list. It has no documents and no history.
+type EventResponse struct {
 	ID          string                `json:"id"`
 	UserID      uint                  `json:"user_id"`
 	Title       string                `json:"title"`
 	Description string                `json:"description"`
 	Location    string                `json:"location"`
 	Type        string                `json:"type"`
+	Status      string                `json:"status"`
 	StartTime   EventTime             `json:"start_time"`
 	EndTime     EventTime             `json:"end_time"`
 	BannerURL   string                `json:"banner_url,omitempty"`
 	Audience    []FacultyLocationMini `json:"audience"`
+	Organiser   *OrganiserResponse    `json:"organiser,omitempty"`
+	IsJoined    bool                  `json:"is_joined"`
+	GoingCount  *int                  `json:"going_count,omitempty"` // only for the organiser
 	CreatedAt   utils.FormattedTime   `json:"created_at"`
 	UpdatedAt   utils.FormattedTime   `json:"updated_at"`
 }
 
-type EventWithReviewHistoryResponse struct {
+type EventDetailResponse struct {
 	EventResponse
-	Notes []eventreviewdto.EventReviewNoteResponse `json:"notes"`
+	Docs       []EventDocResponse                            `json:"docs"`
+	ReviewNote string                                        `json:"review_note,omitempty"` // only for the organiser
+	Notes      []eventreviewdto.EventAdminReviewNoteResponse `json:"notes,omitempty"`       // only for admins
 }
 
-type AdminEventWithReviewHistoryResponse struct {
-	EventResponse
-	Notes []eventreviewdto.EventAdminReviewNoteResponse `json:"notes"`
-}
-
-type EventGroupsResponse struct {
-	Trending []EventListResponse `json:"trending"`
-	Running  []EventListResponse `json:"running"`
-	Future   []EventListResponse `json:"future"`
-	Past     []EventListResponse `json:"past"`
-}
-
-type PaginatedEventResponse struct {
-	Data []EventResponse    `json:"data"`
-	Meta threaddto.FeedMeta `json:"meta"`
-}
-
-type PaginatedEventWithReviewHistoryResponse struct {
-	Data []AdminEventWithReviewHistoryResponse `json:"data"`
-	Meta threaddto.FeedMeta                    `json:"meta"`
-}
-
-type PaginatedMyEventResponse struct {
-	Data []EventWithReviewHistoryResponse `json:"data"`
-	Meta threaddto.FeedMeta               `json:"meta"`
+type PaginatedEventDetailResponse struct {
+	Data []EventDetailResponse `json:"data"`
+	Meta threaddto.FeedMeta    `json:"meta"`
 }
 
 type EventMiniResponse struct {
