@@ -14,7 +14,6 @@ type MonthBucket struct {
 
 type ITrendingUserSnapshotRepository interface {
 	UpsertWeek(ctx context.Context, weekStart time.Time, rows []trendingusersnapshotmodel.TrendingUserSnapshot) error
-	FindByUser(ctx context.Context, userID uint, limit int) ([]trendingusersnapshotmodel.TrendingUserSnapshot, error)
 	FindByUserAndRange(ctx context.Context, userID uint, startDate, endDate time.Time) ([]trendingusersnapshotmodel.TrendingUserSnapshot, error)
 	FindAvailableMonths(ctx context.Context, userID uint) ([]MonthBucket, error)
 	FindByID(ctx context.Context, snapshotID uint) (*trendingusersnapshotmodel.TrendingUserSnapshot, error)

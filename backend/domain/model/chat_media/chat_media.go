@@ -49,14 +49,6 @@ func ValidateChatMediaExt(filename string) error {
 	return nil
 }
 
-func ValidateChatMediaContentType(contentType string) error {
-	mediaType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	if !allowedChatMediaContentTypes[mediaType] {
-		return errors.New("only image, video, and audio files are allowed")
-	}
-	return nil
-}
-
 // ValidateChatMediaFile returns the type of the file. The first bytes of a voice note look the same
 // as those of a video, so for these formats the type that the app sent decides which one it is.
 func ValidateChatMediaFile(file multipart.File, sentType string) (string, error) {

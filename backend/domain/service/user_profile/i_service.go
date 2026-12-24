@@ -60,7 +60,6 @@ type IUserProfileService interface {
 	// user's current following count for the first-time onboarding gate.
 	OnboardingStatus(userID uint) (required int, following int, err error)
 	GetProfiles(userIDs []uint) ([]userprofilemodel.UserProfile, error)
-	GetUsers(userIDs []uint) ([]usermodel.User, error)
 	GetUserFaculties(userIDs []uint) ([]usermodel.UserFaculty, error)
 	GetURL(objectName string) string
 }

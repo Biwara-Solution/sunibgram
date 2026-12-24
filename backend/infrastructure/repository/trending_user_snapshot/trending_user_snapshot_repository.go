@@ -74,19 +74,6 @@ func (r *trendingUserSnapshotRepository) UpsertWeek(ctx context.Context, weekSta
 	return nil
 }
 
-func (r *trendingUserSnapshotRepository) FindByUser(ctx context.Context, userID uint, limit int) ([]trendingusersnapshotmodel.TrendingUserSnapshot, error) {
-	if limit < 1 || limit > 200 {
-		limit = 30
-	}
-	var rows []trendingusersnapshotmodel.TrendingUserSnapshot
-	err := r.readDB.WithContext(ctx).
-		Where("user_id = ?", userID).
-		Order("week_start_date DESC").
-		Limit(limit).
-		Find(&rows).Error
-	return rows, err
-}
-
 func (r *trendingUserSnapshotRepository) FindByUserAndRange(ctx context.Context, userID uint, startDate, endDate time.Time) ([]trendingusersnapshotmodel.TrendingUserSnapshot, error) {
 	key := userHistoryRangeKey(userID, startDate, endDate)
 	if r.cache != nil {

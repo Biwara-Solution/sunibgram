@@ -478,30 +478,6 @@ func generateTokenPair(user *usermodel.User, sid string) (usermodel.TokenPair, e
 	}, nil
 }
 
-func parseToken(tokenStr string, expected tokenKind) (jwt.MapClaims, error) {
-	secret := jwtSecret()
-	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
-		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-			return nil, errors.New("unexpected signing method")
-		}
-		return []byte(secret), nil
-	})
-	if err != nil || !token.Valid {
-		return nil, errors.New("invalid token")
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil, errors.New("invalid claims")
-	}
-
-	if kind, _ := claims["kind"].(string); tokenKind(kind) != expected {
-		return nil, errors.New("wrong token type")
-	}
-
-	return claims, nil
-}
-
 func signToken(claims jwt.MapClaims, secret string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
 }

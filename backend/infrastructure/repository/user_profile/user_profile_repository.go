@@ -96,12 +96,6 @@ func (r *UserProfileRepository) FindByUserIDs(ids []uint) ([]userprofilemodel.Us
 	return profiles, err
 }
 
-func (r *UserProfileRepository) ExistsByUserID(userID uint) (bool, error) {
-	var count int64
-	err := r.readDB.Model(&userprofilemodel.UserProfile{}).Where("user_id = ?", userID).Count(&count).Error
-	return count > 0, err
-}
-
 func (r *UserProfileRepository) invalidateUser(userID uint) {
 	if r.cache == nil {
 		return

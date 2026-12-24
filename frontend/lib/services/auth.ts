@@ -82,10 +82,6 @@ export function login(params: LoginParams): Promise<AuthSessionResponse> {
   });
 }
 
-export function refreshAuth(sid: string): Promise<AuthSessionResponse> {
-  return api.post<AuthSessionResponse>('/api/auth/refresh', { sid });
-}
-
 export function logout(token: string): Promise<MessageResponse> {
   return api.post<MessageResponse>('/api/auth/logout', undefined, token);
 }

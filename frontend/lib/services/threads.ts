@@ -16,13 +16,6 @@ export interface ThreadMessageResponse {
   message: string;
 }
 
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
-  /** Optional free-text filter (server-side search). */
-  q?: string;
-}
-
 /** How to read a list of posts: start at the top, or continue where the last page ended. */
 export interface CursorParams {
   cursor?: string;
@@ -75,18 +68,6 @@ export interface ThreadResponse {
   created_at: FormattedTime;
   updated_at: FormattedTime;
   reply_permission?: string;
-}
-
-export interface PaginatedThreadsResponse {
-  data: ThreadResponse[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
-export interface ReplyResponse {
-  parent: ThreadResponse | null;
-  reply: ThreadResponse;
 }
 
 export interface FeedAuthorFaculty {
@@ -208,12 +189,6 @@ export interface FeedItemResponse {
   /** Only on the first post of an event. */
   pinned_by_event_admin?: boolean;
   reply_permission?: string;
-}
-
-export interface FeedMeta {
-  total: number;
-  page: number;
-  limit: number;
 }
 
 export interface PostListMeta {
@@ -354,10 +329,6 @@ export interface MediaPage {
 
 export function getUserMedia(userId: number | string, params: CursorParams = {}, token: string): Promise<MediaPage> {
   return api.get<MediaPage>(`/api/threads/user/${userId}/media${cursorQuery(params)}`, token);
-}
-
-export function getThread(id: number | string, token: string): Promise<ThreadResponse> {
-  return api.get<ThreadResponse>(`/api/threads/${id}`, token);
 }
 
 export function getThreadFeed(id: number | string, token: string): Promise<FeedItemResponse> {

@@ -94,10 +94,3 @@ export async function compressImage(
     img.src = src;
   });
 }
-
-export async function compressImages(
-  files: File[],
-  opts?: CompressOptions,
-): Promise<File[]> {
-  return Promise.all(files.map((f) => compressImage(f, opts)));
-}

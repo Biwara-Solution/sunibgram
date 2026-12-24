@@ -139,8 +139,6 @@ export async function getProfileByUserId(userId: number | string, token: string)
   return mapProfile(raw);
 }
 
-export const getProfile = getProfileByUserId;
-
 export interface UsernameChange {
   old_username: string;
   new_username: string;

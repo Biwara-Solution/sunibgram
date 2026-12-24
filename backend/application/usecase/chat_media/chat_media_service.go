@@ -129,10 +129,6 @@ func (s *ChatMediaService) rollbackUploaded(ctx context.Context, chatID uint, me
 	}
 }
 
-func (s *ChatMediaService) GetByChatID(chatID uint) ([]chatmediamodel.ChatMedia, error) {
-	return s.mediaRepo.FindByChatID(chatID)
-}
-
 func (s *ChatMediaService) GetByChatIDs(chatIDs []uint) ([]chatmediamodel.ChatMedia, error) {
 	return s.mediaRepo.FindByChatIDs(chatIDs)
 }

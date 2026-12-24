@@ -95,20 +95,6 @@ func (r *userFacultyRepository) FindByUserIDs(ids []uint) ([]usermodel.UserFacul
 	return rows, nil
 }
 
-func (r *userFacultyRepository) FindByFacultyID(facultyID uint, page, limit int) ([]usermodel.UserFaculty, int64, error) {
-	var rows []usermodel.UserFaculty
-	var total int64
-	r.readDB.Model(&usermodel.UserFaculty{}).Where("faculty_id = ?", facultyID).Count(&total)
-	offset := (page - 1) * limit
-	if err := r.readDB.Preload("User").
-		Where("faculty_id = ?", facultyID).
-		Offset(offset).Limit(limit).
-		Find(&rows).Error; err != nil {
-		return nil, 0, err
-	}
-	return rows, total, nil
-}
-
 func (r *userFacultyRepository) Delete(userID, facultyID uint) error {
 	result := r.writeDB.Delete(&usermodel.UserFaculty{}, "user_id = ? AND faculty_id = ?", userID, facultyID)
 	if result.RowsAffected == 0 {

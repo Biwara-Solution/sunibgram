@@ -78,19 +78,6 @@ func (r *UserRepository) Save(user *usermodel.User) error {
 	return nil
 }
 
-func (r *UserRepository) SaveWithProfile(user *usermodel.User, profile *userprofilemodel.UserProfile) error {
-	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(user).Error; err != nil {
-			return err
-		}
-		profile.UserID = user.UserID
-		return tx.Create(profile).Error
-	}); err != nil {
-		return err
-	}
-	return nil
-}
-
 // RegisterAccount persists the full account (user + profile + settings + optional
 // faculty assignment) in one writeDB transaction. Either the whole account lands
 // or nothing does — no orphaned user row to collide with on retry.

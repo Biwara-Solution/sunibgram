@@ -23,11 +23,3 @@ export function getPollOptionMedia(thread: Pick<ThreadItem, 'poll' | 'media'>): 
     return fallbackMedia[index] ?? null;
   });
 }
-
-export function getPollMedia(thread: Pick<ThreadItem, 'poll' | 'media'>): ThreadMediaResponse[] {
-  return getPollOptionMedia(thread).filter((item): item is ThreadMediaResponse => item !== null);
-}
-
-export function truncateContent(value: string, maxLength = 140): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}...` : value;
-}

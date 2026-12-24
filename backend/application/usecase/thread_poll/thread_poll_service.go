@@ -194,11 +194,6 @@ func (s *ThreadPollService) GetImageURL(objectName string) string {
 	return s.storage.GetURL(objectName)
 }
 
-func (s *ThreadPollService) HasPoll(threadID uint) bool {
-	poll, err := s.pollRepo.FindByThreadID(threadID)
-	return err == nil && poll != nil
-}
-
 func (s *ThreadPollService) uploadOptionImages(ctx context.Context, prefix string, headers []*multipart.FileHeader) ([]string, error) {
 	if len(headers) == 0 {
 		return nil, nil

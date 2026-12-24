@@ -102,14 +102,6 @@ func (s *StorageUsecase) Delete(ctx context.Context, objectName string) error {
 	return s.storage.Delete(ctx, objectName)
 }
 
-func (s *StorageUsecase) GetAllowedTypes() []string {
-	types := make([]string, 0, len(bucketPrefixMap))
-	for k := range bucketPrefixMap {
-		types = append(types, k)
-	}
-	return types
-}
-
 func (s *StorageUsecase) GeneratePresignedURL(ctx context.Context, objectName string) (string, error) {
 	return s.storage.GeneratePresignedURL(ctx, objectName, 24*time.Hour)
 }

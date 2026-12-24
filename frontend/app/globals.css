@@ -4393,7 +4393,14 @@ html:has(.message-field) [data-sonner-toaster] {
   }
 }
 
-/* Older page styles below. They go away page by page. */
+[data-sonner-toast] [data-close-button],
+[data-sonner-toast] [data-close-button]:hover {
+  border-color: var(--ctl);
+  background: var(--raise);
+  color: var(--text);
+}
+
+/* Only the Leaderboard and Connect pages use this part. They are hidden for now. */
 
 @keyframes modal-backdrop-in {
   from { opacity: 0; }
@@ -4407,7 +4414,7 @@ html:has(.message-field) [data-sonner-toaster] {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
-/* Transparent / cancel buttons — tint the background on hover.
+/* Transparent / cancel buttons: tint the background on hover.
    Use on buttons that do NOT set `background` inline. */
 .btn-ghost {
   transition: background-color 0.12s ease;
@@ -4415,28 +4422,7 @@ html:has(.message-field) [data-sonner-toaster] {
 .btn-ghost:hover:not(:disabled) {
   background-color: var(--hover);
 }
-/* Text / count / link buttons — underline on hover */
+/* Text / count / link buttons: underline on hover */
 .hover-underline:hover {
   text-decoration: underline;
-}
-/* Sonner success toasts → brand blue (X style). Theme-constant via --x-blue. */
-[data-sonner-toast][data-type="success"] {
-  --normal-bg: var(--link);
-  --normal-border: var(--link);
-  --normal-text: #ffffff;
-  --success-bg: var(--link);
-  --success-border: var(--link);
-  --success-text: #ffffff;
-}
-[data-sonner-toast][data-type="success"] [data-icon] {
-  color: #ffffff;
-}
-/* Blue X close button */
-[data-sonner-toast] [data-close-button] {
-  background: var(--fill);
-  border-color: var(--link);
-  color: #ffffff;
-}
-[data-sonner-toast] [data-close-button]:hover {
-  background: var(--fill);
 }

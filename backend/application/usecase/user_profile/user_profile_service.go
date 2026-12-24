@@ -470,10 +470,6 @@ func (s *UserProfileService) GetProfiles(userIDs []uint) ([]userprofilemodel.Use
 	return s.profileRepo.FindByUserIDs(userIDs)
 }
 
-func (s *UserProfileService) GetUsers(userIDs []uint) ([]usermodel.User, error) {
-	return s.userRepo.FindByIDs(userIDs)
-}
-
 func (s *UserProfileService) GetUserFaculties(userIDs []uint) ([]usermodel.UserFaculty, error) {
 	return s.userFacultyRepo.FindByUserIDs(userIDs)
 }

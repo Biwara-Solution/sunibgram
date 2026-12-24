@@ -11,7 +11,6 @@ import (
 
 type IUserRepository interface {
 	Save(user *usermodel.User) error
-	SaveWithProfile(user *usermodel.User, profile *userprofilemodel.UserProfile) error
 	// RegisterAccount atomically creates user + profile + settings + (optional)
 	// faculty assignment in a single transaction. Returns a friendly
 	// "email already registered" / "username already taken" on unique violation.

@@ -46,10 +46,6 @@ func PollUserVoteKey(pollID, userID uint) string {
 	return fmt.Sprintf("poll:%d:user:%d", pollID, userID)
 }
 
-func pollUserVotePattern(pollID uint) string {
-	return fmt.Sprintf("poll:%d:user:*", pollID)
-}
-
 func (r *ThreadPollRepository) Create(poll *threadpollmodel.ThreadPoll, options []threadpollmodel.ThreadPollOption) error {
 	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(poll).Error; err != nil {
