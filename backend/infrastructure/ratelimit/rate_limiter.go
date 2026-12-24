@@ -8,7 +8,6 @@ import (
 	"github.com/sunibgram/infrastructure/cache"
 )
 
-
 type RateLimiter struct {
 	cache  *cache.Cache
 	prefix string

@@ -1,8 +1,8 @@
 package config
 
 import (
-	"strconv"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/jackc/pgx/v5"

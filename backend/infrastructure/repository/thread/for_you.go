@@ -19,8 +19,8 @@ const (
 	forYouVisitTTL = 30 * time.Minute
 	// Ranking is the heaviest thing the database does. When a thousand people open the app at once, the
 	// ones who would wait longer than this see the newest posts first for that visit.
-	forYouAtOnce = 8
-	forYouWait   = time.Second
+	forYouAtOnce   = 8
+	forYouWait     = time.Second
 	newCountTTL    = 15 * time.Second
 	newCountMax    = 100
 	sharedPostsTTL = 15 * time.Second

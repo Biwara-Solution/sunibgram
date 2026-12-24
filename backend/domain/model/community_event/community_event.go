@@ -26,8 +26,8 @@ type CommunityEvent struct {
 	EndTime          time.Time `gorm:"not null"`
 	BannerObjectName string    `gorm:"type:varchar(500)"`
 	// PinnedCommentID is the single comment an admin has pinned (nil = none).
-	PinnedCommentID *uint 
-	CommentCount    int   `gorm:"not null;default:0"`
+	PinnedCommentID *uint
+	CommentCount    int `gorm:"not null;default:0"`
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 

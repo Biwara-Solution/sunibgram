@@ -32,7 +32,7 @@ type UserProfile struct {
 	Bio              string         `gorm:"type:text;default:''"`
 	// FacultyLocationID is the user's home campus. Set at registration, changeable
 	// once per 6 months (cooldown enforced via the profile_field_changes log).
-	FacultyLocationID *uint                                 
+	FacultyLocationID *uint
 	FacultyLocation   *facultylocationmodel.FacultyLocation `gorm:"foreignKey:FacultyLocationID;references:ID"`
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
@@ -63,6 +63,9 @@ func ValidateBirthdayDate(t time.Time) error {
 	birthday := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 	if birthday.After(today) {
 		return errors.New("birthday_date cannot be in the future")
+	}
+	if birthday.Year() < 1900 {
+		return errors.New("birthday_date is too long ago")
 	}
 	minBirthday := today.AddDate(-17, 0, 0)
 	if birthday.After(minBirthday) {

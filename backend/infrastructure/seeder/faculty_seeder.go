@@ -25,7 +25,6 @@ var facultyNames = []string{
 	"School of Information Systems",
 }
 
-
 func SeedFaculty(db *gorm.DB) {
 	if !isEmpty(db, &facultymodel.Faculty{}) {
 		return
