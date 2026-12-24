@@ -3,23 +3,16 @@ package middleware
 import (
 	"io"
 	"net/http/httptest"
-	"os"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/sunibgram/infrastructure/cache"
+	"github.com/sunibgram/infrastructure/testdb"
 )
 
 func TestTheSameRequestTwiceMakesOnePost(t *testing.T) {
-	addr := os.Getenv("TEST_REDIS_ADDR")
-	if addr == "" {
-		t.Skip("TEST_REDIS_ADDR is not set")
-	}
-	t.Setenv("REDIS_ADDR", addr)
-	c := cache.New()
-	_ = c.FlushDB(t.Context())
+	_, c := testdb.Open(t)
 	made, status := 0, fiber.StatusInternalServerError
 	app := fiber.New()
 	app.Post("/:user", func(ctx *fiber.Ctx) error {

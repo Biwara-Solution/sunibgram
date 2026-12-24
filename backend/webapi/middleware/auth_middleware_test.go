@@ -11,6 +11,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/sunibgram/infrastructure/cache"
+	"github.com/sunibgram/infrastructure/testdb"
 )
 
 func requestWithSession(t *testing.T, redisAddr, sid string) int {
@@ -49,10 +50,8 @@ func TestAuthKeepsWorkingWhenRedisIsDown(t *testing.T) {
 }
 
 func TestAuthRefusesSignedOutSession(t *testing.T) {
+	testdb.Open(t)
 	addr := os.Getenv("TEST_REDIS_ADDR")
-	if addr == "" {
-		t.Skip("TEST_REDIS_ADDR is not set")
-	}
 	if got := requestWithSession(t, addr, "signed-out"); got != fiber.StatusUnauthorized {
 		t.Fatalf("signed out: got %d, want 401", got)
 	}
