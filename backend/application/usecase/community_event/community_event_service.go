@@ -3,7 +3,6 @@ package communityeventuc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -182,7 +181,7 @@ func (s *CommunityEventService) Create(ctx context.Context, communityID, actorID
 	if input.Banner != nil {
 		objName, uErr := helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType)
 		if uErr != nil {
-			return nil, fmt.Errorf("banner upload failed: %w", uErr)
+			return nil, uErr
 		}
 		event.BannerObjectName = objName
 	}
@@ -277,7 +276,7 @@ func (s *CommunityEventService) Update(ctx context.Context, eventID, actorID uin
 	oldBanner := event.BannerObjectName
 	if input.Banner != nil {
 		if event.BannerObjectName, err = helper.UploadImage(ctx, s.storageUsecase, input.Banner, communityEventBannerType); err != nil {
-			return nil, fmt.Errorf("banner upload failed: %w", err)
+			return nil, err
 		}
 	} else if input.ClearBanner {
 		event.BannerObjectName = ""

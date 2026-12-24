@@ -12,6 +12,7 @@ import { usePinEventPost } from '@/hooks/useEvents';
 import type { FoldKind } from '@/hooks/usePostModeration';
 import { useCopyLink } from '@/hooks/useShareThread';
 import { useArchivePost, useDeletePost, usePinPost } from '@/hooks/useThreadManagement';
+import { errorText } from '@/lib/errorText';
 import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
@@ -174,7 +175,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
           text={isLost ? 'It is deleted for everyone. You cannot undo this.' : `It stays on the profile of ${name}, without the community.`}
           ok="Remove"
           busy={takeOut.isPending}
-          error={takeOut.isError ? "Couldn't remove it. Try again." : undefined}
+          error={takeOut.isError ? errorText(takeOut.error, "Couldn't remove it. Try again.") : undefined}
           onOk={() =>
             takeOut.mutate(undefined, {
               onSuccess: () => {
@@ -198,7 +199,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
           }
           ok="Delete post"
           busy={remove.isPending}
-          error={remove.isError ? "Couldn't delete the post. Try again." : undefined}
+          error={remove.isError ? errorText(remove.error, "Couldn't delete the post. Try again.") : undefined}
           onOk={() =>
             remove.mutate(undefined, {
               onSuccess: () => {

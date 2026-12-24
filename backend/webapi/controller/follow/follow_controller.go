@@ -7,7 +7,6 @@ import (
 	followsvciface "github.com/sunibgram/domain/service/follow"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
-	authdto "github.com/sunibgram/webapi/dto/auth"
 	followdto "github.com/sunibgram/webapi/dto/follow"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
@@ -32,13 +31,7 @@ func (c *FollowController) Follow(ctx *fiber.Ctx) error {
 	}
 	requested, err := c.followService.Follow(claims.UserID, targetID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		if err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusConflict).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	message := "followed successfully"
 	if requested {
@@ -57,7 +50,7 @@ func (c *FollowController) Unfollow(ctx *fiber.Ctx) error {
 		return nil
 	}
 	if err := c.followService.Unfollow(claims.UserID, targetID); err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "unfollowed successfully"})
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import { voteOnPoll, type PollResponse, type ThreadItem } from '@/lib/services/threads';
 import { patchPost, postIdOf } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
@@ -35,9 +36,9 @@ export function useVotePoll(post: ThreadItem) {
       setPoll((poll) => withVote(poll, optionId));
       return before;
     },
-    onError: (_error, _optionId, before) => {
+    onError: (error, _optionId, before) => {
       if (before) setPoll(() => before);
-      toast.error('Vote was not counted. Try again.');
+      toast.error(errorText(error, 'Vote was not counted. Try again.'));
     },
   });
 }

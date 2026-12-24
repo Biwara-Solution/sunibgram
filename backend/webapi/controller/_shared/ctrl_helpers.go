@@ -60,14 +60,18 @@ var unsafeErrorMarkers = []string{
 	"connection refused", "no such host", "i/o timeout",
 	"syntax error", "duplicate key", "violates", "constraint",
 	"ERROR:", "deadlock", "dial tcp", "dial unix",
-	"EOF", "broken pipe",
+	"EOF", "broken pipe", "context deadline", "context canceled",
 }
 
-// safeErrorMessage returns msg if it looks like a deliberate user-facing
-// error; otherwise logs the raw message and returns "internal error". The
-// allowlist is by exclusion: business errors never contain SQL or driver
-// keywords, so anything matching unsafeErrorMarkers is treated as a leak.
-func safeErrorMessage(ctx *fiber.Ctx, msg string) string {
+// safeErrorMessage returns the text of an error that was written for the app, and
+// "internal error" for everything else, which only goes to the log. An error that
+// wraps another one (%w) says what broke inside, so it is never written for the app.
+func safeErrorMessage(ctx *fiber.Ctx, err error) string {
+	msg := err.Error()
+	if errors.Unwrap(err) != nil {
+		log.Printf("internal error on %s %s: %s", ctx.Method(), ctx.Path(), msg)
+		return "internal error"
+	}
 	lower := strings.ToLower(msg)
 	for _, marker := range unsafeErrorMarkers {
 		if strings.Contains(lower, strings.ToLower(marker)) {
@@ -84,12 +88,12 @@ func HandleServiceError(ctx *fiber.Ctx, err error) error {
 	switch {
 	case strings.HasPrefix(msg, "try again in"):
 		status = fiber.StatusTooManyRequests
-	case strings.Contains(msg, "forbidden"), msg == "blocked", msg == "this account is private":
+	case strings.Contains(msg, "forbidden"), msg == "not allowed to reply to this thread", msg == "blocked", msg == "this account is private":
 		status = fiber.StatusForbidden
 	case strings.Contains(msg, "not found"):
 		status = fiber.StatusNotFound
 	}
-	safe := safeErrorMessage(ctx, msg)
+	safe := safeErrorMessage(ctx, err)
 	if safe != msg {
 		status = fiber.StatusInternalServerError
 	}

@@ -100,6 +100,8 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Storage** — Two-bucket model: `media` (public, CloudFront-fronted) and `private` (presigned only). The bucket is derived from the S3 key prefix at the storage-layer (`infrastructure/storage/s3_client.go`); it is **not** stored anywhere outside that file. Upload type → prefix mapping lives in `bucketPrefixMap` in `application/usecase/storage/storage_service.go`. Storage interface (`domain/service/storage/i_service.go`) takes only `objectName` (e.g. `"avatar/<uuid>.jpg"`, `"chat/<uuid>.mp4"`) — no bucket param. The S3 client routes `chat/*` and `document-event/*` keys to the private bucket; everything else goes to the media bucket. Credentials resolve via AWS default chain: env vars → shared config/credentials file (incl. SSO via `AWS_PROFILE`) → EC2/ECS task role. **No static keys in env.** Local dev: `aws sso login --profile sunibgram-dev` + `AWS_PROFILE=sunibgram-dev`. Prod: attach IAM role to task; unset `AWS_PROFILE`. Buckets pre-provisioned via the separate `sunibgram-infra` Terraform repo (private, OAC-fronted). `S3_CDN_BASE_URL` (CloudFront domain) is the host used by `GetURL` for media-bucket keys; URL format = `<cdn>/<object>`. Presigned URLs (`GeneratePresignedURL`) sign against the S3 regional endpoint via the SDK presigner — used for sensitive content (chat, document_event).
 
+**Smaller photos** — `application/usecase/storage/small_copies.go` stores narrower JPEG copies next to a photo when it is uploaded. The name says which exist (`post/<uuid>-w320-640.jpg`), so no column is needed. Deleting a photo deletes its copies. The frontend picks one with `lib/photo.ts`. Chat photos have none.
+
 **Auth** — JWT middleware at `webapi/middleware/auth.go`. Claims: `utils.Get(ctx)` from `webapi/utils/ctrl_helpers.go` → `Claims{UserID, Username, Email, RoleID, RoleName, SID}`.
 
 **Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
@@ -140,12 +142,10 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Codes by email** — `/verification/verify` accepts a code once. Register and forgot password ask for the same code again (`confirmCode`), so knowing only the email is not enough. Register also signs the new account in. Emails are compared in small letters: use `usermodel.NormalizeEmail` on every address that comes in.
 
-**Error handling:**
-```go
-"forbidden"     → fiber.StatusForbidden
-"xxx not found" → fiber.StatusNotFound
-else            → fiber.StatusBadRequest
-```
+**Error handling** — controllers answer every service error with `ctrlshared.HandleServiceError`. "forbidden" is 403, "xxx not found" is 404, "try again in" is 429, the rest is 400.
+- An error that wraps another one (`%w`), or names the database or network, is answered as 500 "internal error" and only logged. So never wrap an error that people should read.
+- The words people see are in `frontend/lib/errorText.ts`. A new message that they can act on needs a line there.
+- A database that does not answer is not "not found": sign-in and refresh check `gorm.ErrRecordNotFound`, because the app signs people out on a 401.
 
 **Mutation responses** — `fiber.Map{"message": "xxx successfully"}`. GET endpoints return full DTOs.
 
@@ -165,6 +165,7 @@ else            → fiber.StatusBadRequest
 
 **Admin** — the lists for admins of the app take `q`, `status` (or `role`) and `page`, and show what waits for an answer first, from the oldest.
 - A report keeps the text of the post (`post_text`) and the person it is about (`reported_user_id`, also for a post), so it still makes sense when the post is gone.
+- A second report by the same person about the same thing is accepted and not saved while the first one is open.
 - `DELETE /api/reports/:id/post` deletes the post, closes every open report about it and tells the author why, without naming the admin.
 - A category, faculty, role or report type that is in use cannot be deleted. `infrarepoShared.NameError` turns the database's refusal into "still in use" or "name is already used".
 - The roles `user` and `admin` cannot be renamed or deleted, because the code looks them up by name.

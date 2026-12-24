@@ -194,7 +194,10 @@ func (c *AuthController) Login(ctx *fiber.Ctx) error {
 		if strings.HasPrefix(err.Error(), "try again in") {
 			return middleware.TooManyRequests(ctx, err)
 		}
-		return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+		if errors.Is(err, authsvciface.ErrWrongLogin) {
+			return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+		}
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(authdto.LoginResponse{
@@ -221,7 +224,7 @@ func (c *AuthController) Refresh(ctx *fiber.Ctx) error {
 			ctx.Set("Retry-After", "1")
 			return ctx.Status(fiber.StatusTooManyRequests).JSON(authdto.ErrorResponse{Message: err.Error()})
 		default:
-			return ctx.Status(fiber.StatusUnauthorized).JSON(authdto.ErrorResponse{Message: err.Error()})
+			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
 

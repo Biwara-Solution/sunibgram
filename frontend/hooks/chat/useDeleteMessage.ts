@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import { unsendMessage } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
 import { emptyMessage, messagesKey } from './chatCache';
@@ -16,8 +17,8 @@ export function useDeleteMessage(roomId: number) {
       await queryClient.cancelQueries({ queryKey: messagesKey(roomId) });
       emptyMessage(queryClient, roomId, chatId);
     },
-    onError: () => {
-      toast.error("Couldn't delete the message. Try again.");
+    onError: (error) => {
+      toast.error(errorText(error, "Couldn't delete the message. Try again."));
       void queryClient.invalidateQueries({ queryKey: messagesKey(roomId) });
     },
   });

@@ -72,7 +72,7 @@ func (c *FacultyController) GetByID(ctx *fiber.Ctx) error {
 	}
 	faculty, err := c.facultyService.GetByID(id)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(facultydto.FacultyResponse{
 		FacultyID:   faculty.FacultyID,
@@ -90,9 +90,6 @@ func (c *FacultyController) Update(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 	if err := c.facultyService.Update(id, req.FacultyName); err != nil {
-		if err.Error() == "faculty not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "faculty updated successfully"})
@@ -104,9 +101,6 @@ func (c *FacultyController) Delete(ctx *fiber.Ctx) error {
 		return nil
 	}
 	if err := c.facultyService.Delete(id); err != nil {
-		if err.Error() == "faculty not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "faculty deleted successfully"})

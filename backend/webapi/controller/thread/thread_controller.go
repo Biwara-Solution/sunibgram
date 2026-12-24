@@ -80,9 +80,6 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 
 	thread, err := c.threadService.Create(ctx.Context(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay)
 	if err != nil {
-		if err.Error() == "not allowed to reply to this thread" || err.Error() == "blocked" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -323,10 +320,7 @@ func (c *ThreadController) Delete(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.threadService.Delete(ctx.Context(), id, claims.UserID); err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	_ = c.mediaService.DeleteByThread(ctx.Context(), id)

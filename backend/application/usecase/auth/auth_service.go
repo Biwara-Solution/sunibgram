@@ -14,6 +14,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/sunibgram/application/helper"
 	storageuc "github.com/sunibgram/application/usecase/storage"
@@ -341,13 +342,16 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 		return usermodel.TokenPair{}, err
 	}
 	user, err := s.userRepo.FindByEmail(email)
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		s.loginFailures.Fail(attempt)
-		return usermodel.TokenPair{}, errors.New("invalid email or password")
+		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
+	}
+	if err != nil {
+		return usermodel.TokenPair{}, err
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
 		s.loginFailures.Fail(attempt)
-		return usermodel.TokenPair{}, errors.New("invalid email or password")
+		return usermodel.TokenPair{}, authsvciface.ErrWrongLogin
 	}
 
 	pair, err := s.openSession(user)
@@ -363,7 +367,7 @@ func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, er
 	ctx := context.Background()
 	dur := sessionDuration()
 	if err := s.cache.Set(ctx, sessionKey(sid), user.UserID, dur); err != nil {
-		return usermodel.TokenPair{}, errors.New("failed to create session")
+		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
 	}
 	_ = s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur)
 	return generateTokenPair(user, sid)
@@ -411,8 +415,13 @@ func (s *AuthService) RefreshToken(ctx context.Context, sid string) (usermodel.T
 	}
 
 	user, err := s.userRepo.FindByID(userID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
+	}
 	if err != nil {
-		return usermodel.TokenPair{}, errors.New("user not found")
+		// Signing out would be wrong here: the account exists, the database did not answer.
+		log.Printf("refresh: %v", err)
+		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
 	}
 
 	dur := sessionDuration()

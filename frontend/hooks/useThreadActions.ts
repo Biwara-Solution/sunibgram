@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import {
   bookmarkThread,
   likeThread,
@@ -43,9 +44,9 @@ export function useThreadActions(post: ThreadItem) {
     mutationFn: ({ action, on }: { action: PostAction; on: boolean }) =>
       (on ? ACTIONS[action].on : ACTIONS[action].off)(id, token!),
     onMutate: ({ action, on }) => set(action, on),
-    onError: (_error, { action, on }) => {
+    onError: (error, { action, on }) => {
       set(action, !on);
-      toast.error(ACTIONS[action].failed);
+      toast.error(errorText(error, ACTIONS[action].failed));
     },
     onSuccess: (_data, { action }) => {
       const list = { like: ['likes', 'me'], save: ['bookmarks', 'me'], repost: ['threads', 'me', 'reposts'] }[action];

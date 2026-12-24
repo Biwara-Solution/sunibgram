@@ -3,7 +3,6 @@ package chatroomuc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"mime/multipart"
 	"slices"
@@ -192,7 +191,7 @@ func (s *ChatRoomService) UpdateGroup(ctx context.Context, roomID, requesterID u
 	if avatarFile != nil && s.storageUsecase != nil {
 		objName, err := helper.UploadImage(ctx, s.storageUsecase, avatarFile, "group_avatar")
 		if err != nil {
-			return fmt.Errorf("avatar upload failed: %w", err)
+			return err
 		}
 		url := s.storageUsecase.GetURL(objName)
 		avatarURL = &url

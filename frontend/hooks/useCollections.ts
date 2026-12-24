@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import {
   addToCollection,
   createCollection,
@@ -79,9 +80,9 @@ export function useInCollection() {
     mutationFn: ({ collectionId, postId, on }: InCollection) =>
       (on ? addToCollection : removeFromCollection)(collectionId, postId, token!),
     onMutate: mark,
-    onError: (_error, change) => {
+    onError: (error, change) => {
       mark({ ...change, on: !change.on });
-      toast.error("Couldn't save that. Try again.");
+      toast.error(errorText(error, "Couldn't save that. Try again."));
     },
     onSuccess: (_data, { collectionId, postId, on }) => {
       if (on) patchPost(queryClient, postId, (post) => (post.is_bookmarked ? post : { ...post, is_bookmarked: true }));

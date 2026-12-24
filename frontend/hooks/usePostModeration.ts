@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import { blockUser, unblockUser } from '@/lib/services/blocks';
 import { muteUser, unmuteUser } from '@/lib/services/mutes';
 import { hideThread, unhideThread, type ThreadItem } from '@/lib/services/threads';
@@ -29,9 +30,9 @@ export function useFoldPost(post: ThreadItem) {
       else await (undo ? unblockUser : blockUser)(author, token!);
     },
     onMutate: ({ kind, undo }) => fold(kind, undo ? undefined : kind),
-    onError: (_error, { kind, undo }) => {
+    onError: (error, { kind, undo }) => {
       fold(kind, undo ? kind : undefined);
-      toast.error("Couldn't save that. Try again");
+      toast.error(errorText(error, "Couldn't save that. Try again."));
     },
     onSuccess: (_data, { kind }) => {
       if (kind !== 'hide') void queryClient.invalidateQueries({ queryKey: ['profile', author] });

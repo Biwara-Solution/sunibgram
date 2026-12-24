@@ -3,7 +3,6 @@ package eventuc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"mime/multipart"
 	"path/filepath"
 	"strings"
@@ -109,9 +108,7 @@ func (s *EventService) save(ctx context.Context, event *threadmodel.Event, input
 		}
 	}
 	if input.Banner != nil {
-		if event.BannerObjectName, err = helper.UploadImage(ctx, s.storageUsecase, input.Banner, "event_banner"); err != nil {
-			err = fmt.Errorf("banner upload failed: %w", err)
-		}
+		event.BannerObjectName, err = helper.UploadImage(ctx, s.storageUsecase, input.Banner, "event_banner")
 	} else if input.ClearBanner {
 		event.BannerObjectName = ""
 	}

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/errorText';
 import { blockUser, unblockUser } from '@/lib/services/blocks';
 import { muteUser, unmuteUser } from '@/lib/services/mutes';
 import type { UserProfile } from '@/lib/services/profile';
@@ -28,9 +29,9 @@ export function useAccountAction(userId: number, username: string) {
       // Their posts load as soon as the block is gone here, so it has to be gone on the server first.
       if (kind === 'mute' || on) set(kind, on);
     },
-    onError: (_error, { kind, on }) => {
+    onError: (error, { kind, on }) => {
       set(kind, !on);
-      toast.error("Couldn't save that. Try again.");
+      toast.error(errorText(error, "Couldn't save that. Try again."));
     },
     onSuccess: (_data, { kind, on }) => {
       if (kind === 'block') {

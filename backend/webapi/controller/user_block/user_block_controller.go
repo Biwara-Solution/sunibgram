@@ -6,7 +6,6 @@ import (
 	userblocksvciface "github.com/sunibgram/domain/service/user_block"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
-	authdto "github.com/sunibgram/webapi/dto/auth"
 )
 
 type UserBlockController struct {
@@ -28,10 +27,7 @@ func (c *UserBlockController) Block(ctx *fiber.Ctx) error {
 		return nil
 	}
 	if err := c.blockService.Block(claims.UserID, targetID); err != nil {
-		if err.Error() == "user not found" {
-			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-		}
-		return ctx.Status(fiber.StatusConflict).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "blocked successfully"})
 }
@@ -46,7 +42,7 @@ func (c *UserBlockController) Unblock(ctx *fiber.Ctx) error {
 		return nil
 	}
 	if err := c.blockService.Unblock(claims.UserID, targetID); err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "unblocked successfully"})
 }

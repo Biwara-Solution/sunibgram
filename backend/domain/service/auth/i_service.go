@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	ErrWrongLogin         = errors.New("invalid email or password")
 	ErrSessionRevoked     = errors.New("session expired or revoked")
 	ErrSessionTransient   = errors.New("session lookup temporarily unavailable")
 	ErrRefreshRateLimited = errors.New("refresh rate limit exceeded")

@@ -3,7 +3,6 @@ package communityuc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"mime/multipart"
 	"strings"
 	"unicode/utf8"
@@ -101,7 +100,7 @@ func (s *CommunityService) Create(ctx context.Context, userID uint, name, descri
 	if banner != nil {
 		objName, err := s.uploadImage(ctx, banner, "community_banner")
 		if err != nil {
-			return nil, nil, fmt.Errorf("banner upload failed: %w", err)
+			return nil, nil, err
 		}
 		community.BannerObjectName = objName
 	}
@@ -188,7 +187,7 @@ func (s *CommunityService) Update(ctx context.Context, id, userID uint, name, de
 		community.BannerObjectName = ""
 	} else if banner != nil {
 		if community.BannerObjectName, err = s.uploadImage(ctx, banner, "community_banner"); err != nil {
-			return nil, nil, fmt.Errorf("banner upload failed: %w", err)
+			return nil, nil, err
 		}
 	}
 
