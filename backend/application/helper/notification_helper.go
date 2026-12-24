@@ -4,6 +4,8 @@ import (
 	"log"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
@@ -24,8 +26,26 @@ func HasTagAllMention(content string) bool {
 // database connections the pages need.
 var notices = make(chan struct{}, 8)
 
-func inBackground(send func() error) {
+var unsent sync.WaitGroup
+
+// FinishNotices waits for the notices of requests that were already answered.
+func FinishNotices(longest time.Duration) {
+	done := make(chan struct{})
 	go func() {
+		unsent.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(longest):
+		log.Print("stopped before every notice was saved")
+	}
+}
+
+func inBackground(send func() error) {
+	unsent.Add(1)
+	go func() {
+		defer unsent.Done()
 		notices <- struct{}{}
 		defer func() {
 			<-notices

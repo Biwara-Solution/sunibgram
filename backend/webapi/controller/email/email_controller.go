@@ -40,7 +40,7 @@ func (c *EmailController) Send(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid characters in headers"})
 	}
 
-	if err := c.emailService.QueueMail(ctx.Context(), req.To, req.Subject, req.Body); err != nil {
+	if err := c.emailService.QueueMail(ctx.UserContext(), req.To, req.Subject, req.Body); err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
 

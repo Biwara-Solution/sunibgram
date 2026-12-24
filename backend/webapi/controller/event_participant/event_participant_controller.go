@@ -20,7 +20,7 @@ func (c *EventParticipantController) Join(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.partService.Join(ctx.Context(), claims.UserID, ctx.Params("id")); err != nil {
+	if err := c.partService.Join(ctx.UserContext(), claims.UserID, ctx.Params("id")); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "joined event successfully"})

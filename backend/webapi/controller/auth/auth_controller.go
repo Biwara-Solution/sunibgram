@@ -127,7 +127,7 @@ func (c *AuthController) Register(ctx *fiber.Ctx) error {
 		input.Banner = banner
 	}
 
-	pair, err := c.authService.Register(ctx.Context(), input)
+	pair, err := c.authService.Register(ctx.UserContext(), input)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -218,7 +218,7 @@ func (c *AuthController) DeleteAccount(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	at, err := c.authService.RequestDeletion(ctx.Context(), claims.Email, req.Password)
+	at, err := c.authService.RequestDeletion(ctx.UserContext(), claims.Email, req.Password)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -231,7 +231,7 @@ func (c *AuthController) Refresh(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "sid is required"})
 	}
 
-	pair, err := c.authService.RefreshToken(ctx.Context(), req.SID)
+	pair, err := c.authService.RefreshToken(ctx.UserContext(), req.SID)
 	if err != nil {
 		switch {
 		case errors.Is(err, authsvciface.ErrSessionRevoked):
@@ -258,7 +258,7 @@ func (c *AuthController) Logout(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.authService.Logout(ctx.Context(), claims.SID); err != nil {
+	if err := c.authService.Logout(ctx.UserContext(), claims.SID); err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}
 

@@ -13,7 +13,7 @@ func (c *ThreadController) GetArchive(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.Archived(ctx.Context(), claims.UserID, ctx.Query("q"), cursor, limit)
+	page, err := c.threadService.Archived(ctx.UserContext(), claims.UserID, ctx.Query("q"), cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
@@ -46,7 +46,7 @@ func (c *ThreadController) CountOld(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	count, err := c.threadService.CountOld(ctx.Context(), claims.UserID, ctx.QueryInt("days"))
+	count, err := c.threadService.CountOld(ctx.UserContext(), claims.UserID, ctx.QueryInt("days"))
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -62,7 +62,7 @@ func (c *ThreadController) ArchiveAfter(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	if err := c.threadService.ArchiveAfter(ctx.Context(), claims.UserID, req.Days); err != nil {
+	if err := c.threadService.ArchiveAfter(ctx.UserContext(), claims.UserID, req.Days); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)

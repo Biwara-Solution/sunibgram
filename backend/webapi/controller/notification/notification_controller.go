@@ -28,7 +28,7 @@ func (c *NotificationController) GetMine(ctx *fiber.Ctx) error {
 	if micros := ctx.QueryInt("new_since"); micros != 0 {
 		newSince = time.UnixMicro(int64(micros))
 	}
-	page, err := c.notificationService.List(ctx.Context(), claims.UserID, ctx.Query("filter"), cursor, newSince, limit)
+	page, err := c.notificationService.List(ctx.UserContext(), claims.UserID, ctx.Query("filter"), cursor, newSince, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -40,7 +40,7 @@ func (c *NotificationController) CountNew(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	count, err := c.notificationService.CountNew(ctx.Context(), claims.UserID)
+	count, err := c.notificationService.CountNew(ctx.UserContext(), claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -52,7 +52,7 @@ func (c *NotificationController) MarkRead(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.notificationService.MarkRead(ctx.Context(), claims.UserID); err != nil {
+	if err := c.notificationService.MarkRead(ctx.UserContext(), claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "activity marked as read"})

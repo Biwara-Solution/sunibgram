@@ -30,7 +30,7 @@ func (c *CommunityThreadPinController) Pin(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.pinService.Pin(ctx.Context(), communityID, claims.UserID, threadID); err != nil {
+	if err := c.pinService.Pin(ctx.UserContext(), communityID, claims.UserID, threadID); err != nil {
 		return pinErrorResponse(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "thread pinned successfully"})
@@ -50,7 +50,7 @@ func (c *CommunityThreadPinController) Unpin(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.pinService.Unpin(ctx.Context(), communityID, claims.UserID, threadID); err != nil {
+	if err := c.pinService.Unpin(ctx.UserContext(), communityID, claims.UserID, threadID); err != nil {
 		return pinErrorResponse(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "thread unpinned successfully"})

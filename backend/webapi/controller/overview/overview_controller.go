@@ -17,7 +17,7 @@ func NewOverviewController(service overviewsvciface.IOverviewService) *OverviewC
 }
 
 func (c *OverviewController) Get(ctx *fiber.Ctx) error {
-	overview, err := c.service.Get(ctx.Context())
+	overview, err := c.service.Get(ctx.UserContext())
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

@@ -117,7 +117,7 @@ func (c *OwnFeedController) Remove(ctx *fiber.Ctx) error {
 func (c *OwnFeedController) Posts(ctx *fiber.Ctx) error {
 	return c.onFeed(ctx, func(viewerID, feedID uint) error {
 		cursor, limit := ctrlshared.ParseCursor(ctx)
-		page, err := c.feeds.Posts(ctx.Context(), viewerID, feedID, cursor, limit)
+		page, err := c.feeds.Posts(ctx.UserContext(), viewerID, feedID, cursor, limit)
 		return c.posts.SendPage(ctx, viewerID, page, err)
 	})
 }

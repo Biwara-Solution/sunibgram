@@ -164,11 +164,11 @@ func (c *CommunityEventController) Create(ctx *fiber.Ctx) error {
 		input.Banner = banner
 	}
 
-	event, err := c.svc.Create(ctx.Context(), communityID, claims.UserID, input)
+	event, err := c.svc.Create(ctx.UserContext(), communityID, claims.UserID, input)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	detail, err := c.svc.GetByID(ctx.Context(), event.ID, claims.UserID)
+	detail, err := c.svc.GetByID(ctx.UserContext(), event.ID, claims.UserID)
 	if err != nil {
 		return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "event created successfully", "id": event.ID})
 	}
@@ -184,7 +184,7 @@ func (c *CommunityEventController) SearchInviteeCandidates(ctx *fiber.Ctx) error
 	if !ok {
 		return nil
 	}
-	candidates, err := c.svc.SearchInviteeCandidates(ctx.Context(), communityID, claims.UserID, ctx.Query("q"))
+	candidates, err := c.svc.SearchInviteeCandidates(ctx.UserContext(), communityID, claims.UserID, ctx.Query("q"))
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -211,7 +211,7 @@ func (c *CommunityEventController) GetByCommunity(ctx *fiber.Ctx) error {
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
 
-	events, err := c.svc.GetByCommunity(ctx.Context(), communityID, claims.UserID, page, limit)
+	events, err := c.svc.GetByCommunity(ctx.UserContext(), communityID, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -231,7 +231,7 @@ func (c *CommunityEventController) GetByID(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	detail, err := c.svc.GetByID(ctx.Context(), eventID, claims.UserID)
+	detail, err := c.svc.GetByID(ctx.UserContext(), eventID, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -270,11 +270,11 @@ func (c *CommunityEventController) Update(ctx *fiber.Ctx) error {
 		input.Banner = banner
 	}
 
-	event, err := c.svc.Update(ctx.Context(), eventID, claims.UserID, input)
+	event, err := c.svc.Update(ctx.UserContext(), eventID, claims.UserID, input)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	detail, err := c.svc.GetByID(ctx.Context(), event.ID, claims.UserID)
+	detail, err := c.svc.GetByID(ctx.UserContext(), event.ID, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -290,7 +290,7 @@ func (c *CommunityEventController) Delete(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.svc.Delete(ctx.Context(), eventID, claims.UserID); err != nil {
+	if err := c.svc.Delete(ctx.UserContext(), eventID, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "event deleted successfully"})
@@ -309,7 +309,7 @@ func (c *CommunityEventController) GetComments(ctx *fiber.Ctx) error {
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
 
-	comments, err := c.svc.GetComments(ctx.Context(), eventID, claims.UserID, page, limit)
+	comments, err := c.svc.GetComments(ctx.UserContext(), eventID, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -333,7 +333,7 @@ func (c *CommunityEventController) AddComment(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctrlshared.HandleServiceError(ctx, errors.New("invalid request body"))
 	}
-	comment, err := c.svc.AddComment(ctx.Context(), eventID, claims.UserID, req.Content)
+	comment, err := c.svc.AddComment(ctx.UserContext(), eventID, claims.UserID, req.Content)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -357,7 +357,7 @@ func (c *CommunityEventController) UpdateComment(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctrlshared.HandleServiceError(ctx, errors.New("invalid request body"))
 	}
-	comment, err := c.svc.UpdateComment(ctx.Context(), eventID, commentID, claims.UserID, req.Content)
+	comment, err := c.svc.UpdateComment(ctx.UserContext(), eventID, commentID, claims.UserID, req.Content)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -377,7 +377,7 @@ func (c *CommunityEventController) DeleteComment(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.svc.DeleteComment(ctx.Context(), eventID, commentID, claims.UserID); err != nil {
+	if err := c.svc.DeleteComment(ctx.UserContext(), eventID, commentID, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "comment deleted successfully"})
@@ -396,7 +396,7 @@ func (c *CommunityEventController) PinComment(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.svc.PinComment(ctx.Context(), eventID, commentID, claims.UserID); err != nil {
+	if err := c.svc.PinComment(ctx.UserContext(), eventID, commentID, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "comment pinned successfully"})
@@ -411,7 +411,7 @@ func (c *CommunityEventController) UnpinComment(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.svc.UnpinComment(ctx.Context(), eventID, claims.UserID); err != nil {
+	if err := c.svc.UnpinComment(ctx.UserContext(), eventID, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "comment unpinned successfully"})
@@ -432,7 +432,7 @@ func (c *CommunityEventController) SetReaction(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctrlshared.HandleServiceError(ctx, errors.New("invalid request body"))
 	}
-	emoji, err := c.svc.SetReaction(ctx.Context(), eventID, claims.UserID, req.Emoji)
+	emoji, err := c.svc.SetReaction(ctx.UserContext(), eventID, claims.UserID, req.Emoji)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -448,7 +448,7 @@ func (c *CommunityEventController) RemoveReaction(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.svc.RemoveReaction(ctx.Context(), eventID, claims.UserID); err != nil {
+	if err := c.svc.RemoveReaction(ctx.UserContext(), eventID, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "reaction removed successfully"})

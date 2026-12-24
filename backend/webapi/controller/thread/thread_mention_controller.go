@@ -22,7 +22,7 @@ func (c *ThreadController) Mention(ctx *fiber.Ctx) error {
 	query = strings.TrimPrefix(query, "@")
 
 	_, limit := ctrlshared.ParsePagination(ctx)
-	users, err := c.threadService.GetMentionUsers(ctx.Context(), claims.UserID, query, limit)
+	users, err := c.threadService.GetMentionUsers(ctx.UserContext(), claims.UserID, query, limit)
 	if err != nil {
 		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
 	}

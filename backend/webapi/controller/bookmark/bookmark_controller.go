@@ -63,6 +63,6 @@ func (c *BookmarkController) GetMyBookmarks(ctx *fiber.Ctx) error {
 	}
 
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.bookmarkService.GetMyBookmarks(ctx.Context(), claims.UserID, cursor, limit)
+	page, err := c.bookmarkService.GetMyBookmarks(ctx.UserContext(), claims.UserID, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }

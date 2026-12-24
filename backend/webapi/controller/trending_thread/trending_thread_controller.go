@@ -30,7 +30,7 @@ func (c *TrendingThreadController) GetTopWeekly(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	result, err := c.service.GetTopWeekly(ctx.Context(), claims.UserID)
+	result, err := c.service.GetTopWeekly(ctx.UserContext(), claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

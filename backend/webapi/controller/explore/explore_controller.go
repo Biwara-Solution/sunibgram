@@ -38,7 +38,7 @@ func (c *ExploreController) sendPosts(ctx *fiber.Ctx, sort threadmodel.ListSort)
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+	page, err := c.exploreService.GetPosts(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{
 		Query:     ctx.Query("q"),
 		FacultyID: uint(max(ctx.QueryInt("faculty"), 0)),
 		Days:      ctx.QueryInt("days"),
@@ -54,7 +54,7 @@ func (c *ExploreController) GetPeople(ctx *fiber.Ctx) error {
 		return nil
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
-	users, err := c.exploreService.GetPeople(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
+	users, err := c.exploreService.GetPeople(ctx.UserContext(), ctx.Query("q"), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -77,7 +77,7 @@ func (c *ExploreController) GetCommunities(ctx *fiber.Ctx) error {
 		}
 		filter.CategoryID = &id
 	}
-	communities, err := c.exploreService.GetCommunities(ctx.Context(), filter, claims.UserID, page, limit)
+	communities, err := c.exploreService.GetCommunities(ctx.UserContext(), filter, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -93,7 +93,7 @@ func (c *ExploreController) GetFacultySuggestions(ctx *fiber.Ctx) error {
 
 	page, limit := ctrlshared.ParsePagination(ctx)
 
-	users, err := c.exploreService.GetFacultySuggestions(ctx.Context(), claims.UserID, page, limit)
+	users, err := c.exploreService.GetFacultySuggestions(ctx.UserContext(), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -109,7 +109,7 @@ func (c *ExploreController) GetMutualSuggestions(ctx *fiber.Ctx) error {
 
 	page, limit := ctrlshared.ParsePagination(ctx)
 
-	users, err := c.exploreService.GetMutualSuggestions(ctx.Context(), claims.UserID, page, limit)
+	users, err := c.exploreService.GetMutualSuggestions(ctx.UserContext(), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -126,7 +126,7 @@ func (c *ExploreController) GetOnboardingSuggestions(ctx *fiber.Ctx) error {
 
 	limit := ctx.QueryInt("limit", 10)
 
-	users, err := c.exploreService.GetOnboardingPeople(ctx.Context(), claims.UserID, ctx.Query("q"), limit)
+	users, err := c.exploreService.GetOnboardingPeople(ctx.UserContext(), claims.UserID, ctx.Query("q"), limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -143,7 +143,7 @@ func (c *ExploreController) GetSuggestedPeople(ctx *fiber.Ctx) error {
 
 	limit := ctx.QueryInt("limit", 10)
 
-	users, err := c.exploreService.GetSuggestedPeople(ctx.Context(), claims.UserID, limit)
+	users, err := c.exploreService.GetSuggestedPeople(ctx.UserContext(), claims.UserID, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -157,7 +157,7 @@ func (c *ExploreController) GetSuggestedPeoplePreview(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	users, err := c.exploreService.GetSuggestedPeoplePreview(ctx.Context(), claims.UserID)
+	users, err := c.exploreService.GetSuggestedPeoplePreview(ctx.UserContext(), claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

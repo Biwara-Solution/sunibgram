@@ -30,7 +30,7 @@ func (c *ShareController) RecordCopy(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	count, err := c.shareService.RecordCopy(ctx.Context(), claims.UserID, threadID)
+	count, err := c.shareService.RecordCopy(ctx.UserContext(), claims.UserID, threadID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -53,7 +53,7 @@ func (c *ShareController) ShareViaChat(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	sent, err := c.shareService.SendToUsers(ctx.Context(), claims.UserID, threadID, req.UserIDs, req.Message)
+	sent, err := c.shareService.SendToUsers(ctx.UserContext(), claims.UserID, threadID, req.UserIDs, req.Message)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -69,7 +69,7 @@ func (c *ShareController) SearchUsers(ctx *fiber.Ctx) error {
 		return nil
 	}
 	query := strings.TrimSpace(ctx.Query("q"))
-	results, err := c.shareService.SearchUsers(ctx.Context(), query, claims.UserID)
+	results, err := c.shareService.SearchUsers(ctx.UserContext(), query, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

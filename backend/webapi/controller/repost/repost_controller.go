@@ -28,7 +28,7 @@ func (c *RepostController) Repost(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.threadService.Repost(ctx.Context(), claims.UserID, threadID); err != nil {
+	if err := c.threadService.Repost(ctx.UserContext(), claims.UserID, threadID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -46,7 +46,7 @@ func (c *RepostController) Unrepost(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.threadService.Unrepost(ctx.Context(), claims.UserID, threadID); err != nil {
+	if err := c.threadService.Unrepost(ctx.UserContext(), claims.UserID, threadID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 

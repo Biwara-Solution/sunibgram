@@ -26,7 +26,7 @@ func (c *EventThreadPinController) Pin(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.pinService.Pin(ctx.Context(), eventID, claims.UserID, threadID); err != nil {
+	if err := c.pinService.Pin(ctx.UserContext(), eventID, claims.UserID, threadID); err != nil {
 		return eventThreadPinErrorResponse(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "event thread pinned successfully"})
@@ -42,7 +42,7 @@ func (c *EventThreadPinController) Unpin(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.pinService.Unpin(ctx.Context(), eventID, claims.UserID, threadID); err != nil {
+	if err := c.pinService.Unpin(ctx.UserContext(), eventID, claims.UserID, threadID); err != nil {
 		return eventThreadPinErrorResponse(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "event thread unpinned successfully"})

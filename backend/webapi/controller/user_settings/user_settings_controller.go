@@ -23,7 +23,7 @@ func (c *UserSettingsController) GetUserSettingByUserID(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	setting, err := c.settingsService.GetUserSettingByUserID(ctx.Context(), claims.UserID)
+	setting, err := c.settingsService.GetUserSettingByUserID(ctx.UserContext(), claims.UserID)
 	if err != nil {
 		if err.Error() == "user settings not found" {
 			return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
@@ -51,7 +51,7 @@ func (c *UserSettingsController) UpdateUserSetting(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	if err := c.settingsService.UpdateUserSetting(ctx.Context(), claims.UserID, req.IsPrivate); err != nil {
+	if err := c.settingsService.UpdateUserSetting(ctx.UserContext(), claims.UserID, req.IsPrivate); err != nil {
 		if err.Error() == "only the owner can update this setting" {
 			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: err.Error()})
 		}
@@ -72,7 +72,7 @@ func (c *UserSettingsController) UpdateUserTheme(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	if err := c.settingsService.UpdateUserTheme(ctx.Context(), claims.UserID, req.UserTheme); err != nil {
+	if err := c.settingsService.UpdateUserTheme(ctx.UserContext(), claims.UserID, req.UserTheme); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -90,7 +90,7 @@ func (c *UserSettingsController) SetLikeNotices(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	if err := c.settingsService.SetLikeNotices(ctx.Context(), claims.UserID, req.On); err != nil {
+	if err := c.settingsService.SetLikeNotices(ctx.UserContext(), claims.UserID, req.On); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 

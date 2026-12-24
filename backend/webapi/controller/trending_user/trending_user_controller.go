@@ -31,7 +31,7 @@ func (c *TrendingUserController) GetWeeklyTrending(ctx *fiber.Ctx) error {
 	}
 	page, limit := ctrlshared.ParsePagination(ctx)
 
-	result, err := c.service.GetWeeklyTrending(ctx.Context(), claims.UserID, page, limit)
+	result, err := c.service.GetWeeklyTrending(ctx.UserContext(), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -45,7 +45,7 @@ func (c *TrendingUserController) GetMyCurrent(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	result, err := c.service.GetMyCurrent(ctx.Context(), claims.UserID)
+	result, err := c.service.GetMyCurrent(ctx.UserContext(), claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -106,7 +106,7 @@ func (c *TrendingUserController) GetMyHistory(ctx *fiber.Ctx) error {
 		endPtr = &e
 	}
 
-	result, err := c.service.GetMyHistory(ctx.Context(), claims.UserID, startPtr, endPtr)
+	result, err := c.service.GetMyHistory(ctx.UserContext(), claims.UserID, startPtr, endPtr)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -188,7 +188,7 @@ func (c *TrendingUserController) GetUserHistory(ctx *fiber.Ctx) error {
 		endPtr = &e
 	}
 
-	result, err := c.service.GetUserHistory(ctx.Context(), claims.UserID, targetID, startPtr, endPtr)
+	result, err := c.service.GetUserHistory(ctx.UserContext(), claims.UserID, targetID, startPtr, endPtr)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -204,7 +204,7 @@ func (c *TrendingUserController) SearchMutualUsers(ctx *fiber.Ctx) error {
 	query := ctx.Query("q", "")
 	limit := ctx.QueryInt("limit", 10)
 
-	users, err := c.service.SearchMutualUsers(ctx.Context(), claims.UserID, query, limit)
+	users, err := c.service.SearchMutualUsers(ctx.UserContext(), claims.UserID, query, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -231,7 +231,7 @@ func (c *TrendingUserController) GetMySnapshot(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	r, err := c.service.GetSnapshotByID(ctx.Context(), claims.UserID, id)
+	r, err := c.service.GetSnapshotByID(ctx.UserContext(), claims.UserID, id)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

@@ -34,7 +34,7 @@ func (c *CommunityMemberController) Join(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.memberService.Join(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.memberService.Join(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -52,7 +52,7 @@ func (c *CommunityMemberController) Leave(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.memberService.Leave(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.memberService.Leave(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -75,7 +75,7 @@ func (c *CommunityMemberController) RemoveMember(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.memberService.RemoveMember(ctx.Context(), id, claims.UserID, targetID); err != nil {
+	if err := c.memberService.RemoveMember(ctx.UserContext(), id, claims.UserID, targetID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -98,7 +98,7 @@ func (c *CommunityMemberController) GetPeople(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid role"})
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
-	people, err := c.memberService.GetPeople(ctx.Context(), id, claims.UserID, role, ctx.Query("q"), page, limit)
+	people, err := c.memberService.GetPeople(ctx.UserContext(), id, claims.UserID, role, ctx.Query("q"), page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -147,7 +147,7 @@ func (c *CommunityMemberController) UpdateRole(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid role"})
 	}
 
-	if err := c.memberService.UpdateRole(ctx.Context(), id, claims.UserID, targetID, role); err != nil {
+	if err := c.memberService.UpdateRole(ctx.UserContext(), id, claims.UserID, targetID, role); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -165,7 +165,7 @@ func (c *CommunityMemberController) GetBanned(ctx *fiber.Ctx) error {
 	}
 
 	page, limit := ctrlshared.ParsePageCursor(ctx)
-	people, err := c.memberService.GetBanned(ctx.Context(), id, claims.UserID, page, limit)
+	people, err := c.memberService.GetBanned(ctx.UserContext(), id, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -196,7 +196,7 @@ func (c *CommunityMemberController) Ban(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&body); err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
-	if err := c.memberService.Ban(ctx.Context(), id, adminID, targetID, body.Reason); err != nil {
+	if err := c.memberService.Ban(ctx.UserContext(), id, adminID, targetID, body.Reason); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "person banned successfully"})
@@ -207,7 +207,7 @@ func (c *CommunityMemberController) LiftBan(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.memberService.LiftBan(ctx.Context(), id, adminID, targetID); err != nil {
+	if err := c.memberService.LiftBan(ctx.UserContext(), id, adminID, targetID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.JSON(fiber.Map{"message": "ban lifted successfully"})

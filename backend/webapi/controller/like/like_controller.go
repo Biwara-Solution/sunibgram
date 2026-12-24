@@ -59,6 +59,6 @@ func (c *LikeController) GetMyLikes(ctx *fiber.Ctx) error {
 	}
 
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.likeService.GetMyLikes(ctx.Context(), claims.UserID, cursor, limit)
+	page, err := c.likeService.GetMyLikes(ctx.UserContext(), claims.UserID, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }

@@ -30,7 +30,7 @@ func (c *CommunityRequestController) Send(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.requestService.Send(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.requestService.Send(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -48,7 +48,7 @@ func (c *CommunityRequestController) Cancel(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.requestService.Cancel(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.requestService.Cancel(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -71,7 +71,7 @@ func (c *CommunityRequestController) Approve(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.requestService.Approve(ctx.Context(), id, claims.UserID, targetID); err != nil {
+	if err := c.requestService.Approve(ctx.UserContext(), id, claims.UserID, targetID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -94,7 +94,7 @@ func (c *CommunityRequestController) Decline(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.requestService.Decline(ctx.Context(), id, claims.UserID, targetID); err != nil {
+	if err := c.requestService.Decline(ctx.UserContext(), id, claims.UserID, targetID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
@@ -112,7 +112,7 @@ func (c *CommunityRequestController) GetPending(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	requests, err := c.requestService.GetPending(ctx.Context(), id, claims.UserID)
+	requests, err := c.requestService.GetPending(ctx.UserContext(), id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

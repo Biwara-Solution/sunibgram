@@ -94,7 +94,7 @@ func (c *ReportController) UpdateStatus(ctx *fiber.Ctx) error {
 
 func (c *ReportController) RemovePost(ctx *fiber.Ctx) error {
 	return c.answer(ctx, "report_remove_post", func(id uuid.UUID, adminID uint) error {
-		return c.reportService.RemovePost(ctx.Context(), id, adminID)
+		return c.reportService.RemovePost(ctx.UserContext(), id, adminID)
 	})
 }
 

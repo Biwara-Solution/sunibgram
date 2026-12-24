@@ -151,6 +151,6 @@ func (c *BookmarkCollectionController) ListThreads(ctx *fiber.Ctx) error {
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.svc.ListThreads(ctx.Context(), claims.UserID, collectionID, cursor, limit)
+	page, err := c.svc.ListThreads(ctx.UserContext(), claims.UserID, collectionID, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }

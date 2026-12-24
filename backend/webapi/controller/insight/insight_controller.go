@@ -22,7 +22,7 @@ func (c *InsightController) Summary(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	summary, err := c.insights.Summary(ctx.Context(), claims.UserID, ctx.QueryInt("days", 30))
+	summary, err := c.insights.Summary(ctx.UserContext(), claims.UserID, ctx.QueryInt("days", 30))
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -38,7 +38,7 @@ func (c *InsightController) Post(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	post, err := c.insights.Post(ctx.Context(), claims.UserID, threadID)
+	post, err := c.insights.Post(ctx.UserContext(), claims.UserID, threadID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

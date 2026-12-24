@@ -55,7 +55,7 @@ func (c *FeedbackController) Create(ctx *fiber.Ctx) error {
 	}
 
 	if len(files) > 0 {
-		if _, err := c.mediaSvc.Upload(ctx.Context(), id, files); err != nil {
+		if _, err := c.mediaSvc.Upload(ctx.UserContext(), id, files); err != nil {
 			// Roll back the feedback so we don't leave it imageless.
 			_ = c.svc.Delete(id)
 			return ctrlshared.HandleServiceError(ctx, err)

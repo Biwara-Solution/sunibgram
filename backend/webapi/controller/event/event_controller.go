@@ -41,7 +41,7 @@ func (c *EventController) Create(ctx *fiber.Ctx) error {
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	event, err := c.eventService.Create(ctx.Context(), claims.UserID, input)
+	event, err := c.eventService.Create(ctx.UserContext(), claims.UserID, input)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -57,7 +57,7 @@ func (c *EventController) Update(ctx *fiber.Ctx) error {
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	event, err := c.eventService.Update(ctx.Context(), ctx.Params("id"), claims.UserID, input)
+	event, err := c.eventService.Update(ctx.UserContext(), ctx.Params("id"), claims.UserID, input)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -77,7 +77,7 @@ func (c *EventController) List(ctx *fiber.Ctx) error {
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
 	show := ctx.Query("show")
-	events, err := c.eventService.List(ctx.Context(), claims.UserID, threadmodel.EventFilter{
+	events, err := c.eventService.List(ctx.UserContext(), claims.UserID, threadmodel.EventFilter{
 		When:     ctx.Query("when"),
 		Query:    strings.TrimSpace(ctx.Query("q")),
 		CampusID: uint(max(ctx.QueryInt("campus"), 0)),
@@ -105,13 +105,13 @@ func (c *EventController) Get(ctx *fiber.Ctx) error {
 		return nil
 	}
 	isAdmin := claims.RoleName == rolemodel.RoleAdmin
-	event, err := c.eventService.Get(ctx.Context(), ctx.Params("id"), claims.UserID, isAdmin)
+	event, err := c.eventService.Get(ctx.UserContext(), ctx.Params("id"), claims.UserID, isAdmin)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	res := eventdto.EventDetailResponse{
 		EventResponse: c.toItemResponse(event, c.audienceMini(event.ID), claims.UserID),
-		Docs:          c.docs(ctx.Context(), &event.Event),
+		Docs:          c.docs(ctx.UserContext(), &event.Event),
 		ReviewNote:    event.ReviewNote,
 	}
 	if isAdmin {
@@ -130,7 +130,7 @@ func (c *EventController) Delete(ctx *fiber.Ctx) error {
 		return nil
 	}
 	eventID := ctx.Params("id")
-	if err := c.eventService.Delete(ctx.Context(), eventID, claims.UserID, claims.RoleName == rolemodel.RoleAdmin); err != nil {
+	if err := c.eventService.Delete(ctx.UserContext(), eventID, claims.UserID, claims.RoleName == rolemodel.RoleAdmin); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	log.Printf("AUDIT event_delete user_id=%d event_id=%s ip=%s", claims.UserID, eventID, middleware.ClientIP(ctx))
@@ -144,7 +144,7 @@ func (c *EventController) GetThreads(ctx *fiber.Ctx) error {
 	}
 	eventID := ctx.Params("id")
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.eventService.GetThreads(ctx.Context(), claims.UserID, eventID, ctx.Query("sort"), cursor, limit)
+	page, err := c.eventService.GetThreads(ctx.UserContext(), claims.UserID, eventID, ctx.Query("sort"), cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

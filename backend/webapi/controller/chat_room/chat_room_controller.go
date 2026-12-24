@@ -46,7 +46,7 @@ func (c *ChatRoomController) CreatePrivate(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid payload"})
 	}
 
-	room, err := c.chatRoomService.CreatePrivate(ctx.Context(), claims.UserID, req.TargetUserID)
+	room, err := c.chatRoomService.CreatePrivate(ctx.UserContext(), claims.UserID, req.TargetUserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -65,7 +65,7 @@ func (c *ChatRoomController) CreateGroup(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid payload"})
 	}
 
-	room, err := c.chatRoomService.CreateGroup(ctx.Context(), claims.UserID, req.Name, req.Description, req.MemberIDs)
+	room, err := c.chatRoomService.CreateGroup(ctx.UserContext(), claims.UserID, req.Name, req.Description, req.MemberIDs)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -91,7 +91,7 @@ func (c *ChatRoomController) AddMember(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid payload"})
 	}
 
-	_, alreadyMembers, err := c.chatRoomService.AddMemberToGroup(ctx.Context(), id, claims.UserID, req.UserIDs)
+	_, alreadyMembers, err := c.chatRoomService.AddMemberToGroup(ctx.UserContext(), id, claims.UserID, req.UserIDs)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -131,7 +131,7 @@ func (c *ChatRoomController) UpdateGroup(ctx *fiber.Ctx) error {
 		avatarFile = f
 	}
 
-	if err := c.chatRoomService.UpdateGroup(ctx.Context(), id, claims.UserID, name, description, avatarFile); err != nil {
+	if err := c.chatRoomService.UpdateGroup(ctx.UserContext(), id, claims.UserID, name, description, avatarFile); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	c.roomChanged(id)
@@ -149,7 +149,7 @@ func (c *ChatRoomController) GetMembers(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	members, err := c.chatRoomService.GetGroupMembers(ctx.Context(), id, claims.UserID)
+	members, err := c.chatRoomService.GetGroupMembers(ctx.UserContext(), id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -178,7 +178,7 @@ func (c *ChatRoomController) LeaveGroup(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	if err := c.chatRoomService.LeaveGroup(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.chatRoomService.LeaveGroup(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	c.hub.Send([]uint{claims.UserID}, "room:removed", fiber.Map{"room_id": id})
@@ -199,7 +199,7 @@ func (c *ChatRoomController) RemoveMember(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	if err := c.chatRoomService.RemoveMember(ctx.Context(), id, claims.UserID, userID); err != nil {
+	if err := c.chatRoomService.RemoveMember(ctx.UserContext(), id, claims.UserID, userID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	c.hub.Send([]uint{userID}, "room:removed", fiber.Map{"room_id": id})
@@ -222,7 +222,7 @@ func (c *ChatRoomController) DeleteGroup(ctx *fiber.Ctx) error {
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	if err := c.chatRoomService.DeleteGroup(ctx.Context(), id, claims.UserID); err != nil {
+	if err := c.chatRoomService.DeleteGroup(ctx.UserContext(), id, claims.UserID); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	c.hub.Send(members, "room:removed", fiber.Map{"room_id": id})
@@ -340,7 +340,7 @@ func (c *ChatRoomController) ToggleMute(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	isMuted, err := c.chatRoomService.ToggleMute(ctx.Context(), id, claims.UserID)
+	isMuted, err := c.chatRoomService.ToggleMute(ctx.UserContext(), id, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

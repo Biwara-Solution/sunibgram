@@ -29,14 +29,14 @@ func (c *TrendReportController) Create(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 
-	if err := c.service.CreateReport(ctx.Context(), claims.UserID, req.HashtagName, req.ReasonCode); err != nil {
+	if err := c.service.CreateReport(ctx.UserContext(), claims.UserID, req.HashtagName, req.ReasonCode); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "trend reported successfully"})
 }
 
 func (c *TrendReportController) ListReasons(ctx *fiber.Ctx) error {
-	reasons, err := c.service.ListReasons(ctx.Context())
+	reasons, err := c.service.ListReasons(ctx.UserContext())
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -44,7 +44,7 @@ func (c *TrendReportController) ListReasons(ctx *fiber.Ctx) error {
 }
 
 func (c *TrendReportController) Stats(ctx *fiber.Ctx) error {
-	rows, err := c.service.CountByReason(ctx.Context())
+	rows, err := c.service.CountByReason(ctx.UserContext())
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

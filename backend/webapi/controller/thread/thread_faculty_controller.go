@@ -43,7 +43,7 @@ func (c *ThreadController) GetFacultyThreads(ctx *fiber.Ctx) error {
 	}
 
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+	page, err := c.threadService.List(ctx.UserContext(), claims.UserID, threadmodel.ListFilter{
 		FacultyID: facultyID,
 		Types:     []threadmodel.ThreadType{threadmodel.ThreadTypePost, threadmodel.ThreadTypeRepost},
 	}, cursor, limit)

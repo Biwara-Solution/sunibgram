@@ -34,7 +34,7 @@ func (c *ThreadPollController) Vote(ctx *fiber.Ctx) error {
 	if err := ctx.BodyParser(&req); err != nil || req.OptionID == 0 {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "option_id is required"})
 	}
-	_, _, err := c.pollService.Vote(ctx.Context(), threadID, req.OptionID, claims.UserID)
+	_, _, err := c.pollService.Vote(ctx.UserContext(), threadID, req.OptionID, claims.UserID)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

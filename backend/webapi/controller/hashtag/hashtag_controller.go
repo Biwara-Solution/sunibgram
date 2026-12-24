@@ -17,7 +17,7 @@ func NewHashtagController(hashtagService hashtagsvciface.IHashtagService) *Hasht
 
 // GetTopics answers {"days": 1 or 7, "data": [{"name", "posts", "faculty"}]}.
 func (c *HashtagController) GetTopics(ctx *fiber.Ctx) error {
-	topics, err := c.hashtagService.Topics(ctx.Context())
+	topics, err := c.hashtagService.Topics(ctx.UserContext())
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
