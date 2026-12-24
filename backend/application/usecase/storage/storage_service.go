@@ -16,7 +16,7 @@ import (
 	storagesvciface "github.com/sunibgram/domain/service/storage"
 )
 
-// Two-bucket S3 model. Bucket name = "media" (public, CloudFront) or "private"
+// Two-bucket S3 model. Bucket name = "media" (public) or "private"
 // (presigned). Object key = "<prefix>/<uuid>.<ext>". Both bucket+prefix are
 // derived from upload type; bucket no longer leaks into the DB.
 type bucketPrefix struct {

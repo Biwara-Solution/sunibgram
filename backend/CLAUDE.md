@@ -98,7 +98,10 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **File upload** — endpoints accepting files use `ctx.FormValue` + `ctx.FormFile` (multipart). No-file endpoints use `ctx.BodyParser` (JSON).
 
-**Storage** — Two-bucket model: `media` (public, CloudFront-fronted) and `private` (presigned only). The bucket is derived from the S3 key prefix at the storage-layer (`infrastructure/storage/s3_client.go`); it is **not** stored anywhere outside that file. Upload type → prefix mapping lives in `bucketPrefixMap` in `application/usecase/storage/storage_service.go`. Storage interface (`domain/service/storage/i_service.go`) takes only `objectName` (e.g. `"avatar/<uuid>.jpg"`, `"chat/<uuid>.mp4"`) — no bucket param. The S3 client routes `chat/*` and `document-event/*` keys to the private bucket; everything else goes to the media bucket. Credentials resolve via AWS default chain: env vars → shared config/credentials file (incl. SSO via `AWS_PROFILE`) → EC2/ECS task role. **No static keys in env.** Local dev: `aws sso login --profile sunibgram-dev` + `AWS_PROFILE=sunibgram-dev`. Prod: attach IAM role to task; unset `AWS_PROFILE`. Buckets pre-provisioned via the separate `sunibgram-infra` Terraform repo (private, OAC-fronted). `S3_CDN_BASE_URL` (CloudFront domain) is the host used by `GetURL` for media-bucket keys; URL format = `<cdn>/<object>`. Presigned URLs (`GeneratePresignedURL`) sign against the S3 regional endpoint via the SDK presigner — used for sensitive content (chat, document_event).
+**Storage** — two buckets, `media` (public) and `private` (signed links only), on Tencent COS or Amazon S3. The table is under "Storage Buckets". Only `infrastructure/storage/s3_client.go` knows about buckets: it reads the bucket from the start of the key (`chat/*` and `document-event/*` are private). The storage interface takes only `objectName` (`"avatar/<uuid>.jpg"`).
+- `S3_ENDPOINT` set means a storage that speaks S3 but is not Amazon. It then gets no checksums, because Tencent refuses the ones the SDK adds.
+- The key comes from the default chain of the SDK: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, or a role on Amazon.
+- `GetURL` gives `<S3_CDN_BASE_URL>/<object>`, `GeneratePresignedURL` a link that ends.
 
 **Smaller photos** — `application/usecase/storage/small_copies.go` stores narrower JPEG copies next to a photo when it is uploaded. The name says which exist (`post/<uuid>-w320-640.jpg`), so no column is needed. Deleting a photo deletes its copies. The frontend picks one with `lib/photo.ts`. Chat photos have none.
 
@@ -195,12 +198,12 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 ## Storage Buckets
 
-Two buckets only — pre-provisioned via Terraform in the separate `sunibgram-infra` Terraform repo (private, OAC-fronted CloudFront for media; private S3-only for sensitive). Source of truth: `bucketPrefixMap` in `application/usecase/storage/storage_service.go`. The S3 client (`infrastructure/storage/s3_client.go`) routes keys with `chat/` or `document-event/` prefix to the private bucket; everything else goes to the media bucket. **Bucket is never stored in DB** — it's derived from the object key prefix.
+How to make them is in [docs/GOING_LIVE.md](../docs/GOING_LIVE.md). `bucketPrefixMap` in `application/usecase/storage/storage_service.go` decides the prefix. The bucket is never stored in the database.
 
-| Bucket | Env Var | Bucket (dev) | Access |
-|---|---|---|---|
-| media | `S3_BUCKET_MEDIA` | `sunibgram-media-dev` | CloudFront (`S3_CDN_BASE_URL`) |
-| private | `S3_BUCKET_PRIVATE` | `sunibgram-private-dev` | S3 presigned only |
+| Bucket | Env Var | Access |
+|---|---|---|
+| media | `S3_BUCKET_MEDIA` | Public, at `S3_CDN_BASE_URL` |
+| private | `S3_BUCKET_PRIVATE` | Signed links only |
 
 | Upload Type | Key Prefix | Target Bucket |
 |---|---|---|
@@ -213,8 +216,6 @@ Two buckets only — pre-provisioned via Terraform in the separate `sunibgram-in
 | `group_avatar` | `group-avatar/` | media |
 | `chat` | `chat/` | private (presigned) |
 | `document_event` | `document-event/` | private (presigned) |
-
-CloudFront single distribution fronts the media bucket only (no viewer-request function needed — keys map 1:1). `GetURL` builds `<cdn>/<object>`. `GeneratePresignedURL` signs against the S3 regional endpoint for keys in the private bucket.
 
 ---
 

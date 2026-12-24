@@ -23,9 +23,9 @@ type presignedEntry struct {
 
 const presignSafetyMargin = 5 * time.Minute
 
-// S3Storage talks to AWS S3 via aws-sdk-go-v2. Credentials are resolved via the
+// S3Storage talks to S3, or to a storage that speaks S3 (S3_ENDPOINT), via aws-sdk-go-v2. Credentials are resolved via the
 // SDK default chain (env vars → ~/.aws/credentials with SSO profile → IAM role).
-// Two buckets: media (public, CloudFront-fronted) and private (presigned only).
+// Two buckets: media (public, at S3_CDN_BASE_URL) and private (presigned only).
 // The bucket for any operation is derived from the object key's top-level prefix.
 type S3Storage struct {
 	client        *s3.Client
@@ -63,7 +63,7 @@ func NewS3Client() storagesvciface.IStorageService {
 		panic(fmt.Sprintf("failed to load AWS config: %v", err))
 	}
 
-	client := s3.NewFromConfig(cfg)
+	client := s3.NewFromConfig(cfg, withEndpoint(strings.TrimSpace(os.Getenv("S3_ENDPOINT"))))
 	return &S3Storage{
 		client:        client,
 		presigner:     s3.NewPresignClient(client),
@@ -71,6 +71,19 @@ func NewS3Client() storagesvciface.IStorageService {
 		privateBucket: privateBucket,
 		cdnBaseURL:    cdnBaseURL,
 		presignCache:  make(map[string]presignedEntry),
+	}
+}
+
+// withEndpoint points the client at another storage that speaks S3, such as Tencent COS. Those refuse
+// the checksums the SDK adds by default. An empty address is Amazon.
+func withEndpoint(address string) func(*s3.Options) {
+	return func(o *s3.Options) {
+		if address == "" {
+			return
+		}
+		o.BaseEndpoint = aws.String(address)
+		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
 	}
 }
 
