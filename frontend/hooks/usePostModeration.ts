@@ -35,7 +35,14 @@ export function useFoldPost(post: ThreadItem) {
       toast.error(errorText(error, "Couldn't save that. Try again."));
     },
     onSuccess: (_data, { kind }) => {
-      if (kind !== 'hide') void queryClient.invalidateQueries({ queryKey: ['profile', author] });
+      if (kind === 'hide') return;
+      // The same as when it is done on their profile (useAccountAction).
+      void queryClient.invalidateQueries({ queryKey: ['profile', author] });
+      void queryClient.invalidateQueries({ queryKey: [kind === 'mute' ? 'muted-users' : 'blocked-users'] });
+      if (kind === 'block') {
+        void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });
+        void queryClient.invalidateQueries({ queryKey: ['chat'] });
+      }
     },
   });
 }

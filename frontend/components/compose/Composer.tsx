@@ -57,6 +57,8 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const [draftId, setDraftId] = useState<string>();
   const [opened, setOpened] = useState<'drafts' | 'leave' | 'day'>();
   const [draftError, setDraftError] = useState('');
+  /** A community that was picked while a poll is written. */
+  const [pollWouldGo, setPollWouldGo] = useState<NonNullable<ComposeTarget['community']>>();
   const body = useRef<HTMLDivElement>(null);
 
   const username = user?.username ?? '';
@@ -152,6 +154,12 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
     setOpened(undefined);
   };
 
+  const postTo = (chosen: NonNullable<ComposeTarget['community']>) => {
+    setCommunity(chosen);
+    // Polls are only for posts to everyone.
+    setParts((list) => list.map((p) => ({ ...p, poll: undefined })));
+  };
+
   const addPart = () => {
     setParts((list) => [...list, newPart()]);
     requestAnimationFrame(() => body.current?.querySelector<HTMLElement>('.compose-part:last-of-type textarea')?.focus());
@@ -182,9 +190,9 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
             checked={community?.id === id}
             icon={community?.id === id && <Check size={18} />}
             onSelect={() => {
-              setCommunity({ id, name });
-              // Polls are only for posts to everyone.
-              setParts((list) => list.map((p) => ({ ...p, poll: undefined })));
+              const written = parts.some((p) => p.poll?.choices.some((c) => c.label.trim() || c.image));
+              if (written) setPollWouldGo({ id, name });
+              else postTo({ id, name });
             }}
           >
             <span className="menu-lines">
@@ -391,6 +399,19 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
             setOpened(undefined);
           }}
           onClose={() => setOpened(undefined)}
+        />
+      )}
+      {pollWouldGo && (
+        <Ask
+          danger
+          title="Remove the poll?"
+          text="Polls are only for posts to everyone."
+          ok="Remove the poll"
+          onOk={() => {
+            postTo(pollWouldGo);
+            setPollWouldGo(undefined);
+          }}
+          onClose={() => setPollWouldGo(undefined)}
         />
       )}
       {opened === 'leave' &&
