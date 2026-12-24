@@ -118,7 +118,7 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 	if r.cache != nil {
 		_ = r.cache.Delete(ctx,
 			fmt.Sprintf("user:exists:email:%s", user.Email),
-			fmt.Sprintf("user:exists:username:%s", user.UserName),
+			usernameKey(user.UserName),
 		)
 	}
 	return nil
@@ -132,7 +132,7 @@ func (r *UserRepository) FindByEmail(email string) (*usermodel.User, error) {
 
 func (r *UserRepository) FindByUserName(username string) (*usermodel.User, error) {
 	var user usermodel.User
-	err := r.readDB.Preload("Role").Where("user_name = ? AND delete_after IS NULL", username).First(&user).Error
+	err := r.readDB.Preload("Role").Where("lower(user_name) = lower(?) AND delete_after IS NULL", username).First(&user).Error
 	return &user, err
 }
 
@@ -157,9 +157,14 @@ func (r *UserRepository) ExistsByEmail(email string) (bool, error) {
 	return exists, err
 }
 
+func usernameKey(username string) string {
+	return "user:exists:username:" + strings.ToLower(username)
+}
+
+// ExistsByUserName does not look at capitals.
 func (r *UserRepository) ExistsByUserName(username string) (bool, error) {
 	ctx := context.Background()
-	key := fmt.Sprintf("user:exists:username:%s", username)
+	key := usernameKey(username)
 	if r.cache != nil {
 		var cached bool
 		if err := r.cache.Get(ctx, key, &cached); err == nil {
@@ -167,7 +172,7 @@ func (r *UserRepository) ExistsByUserName(username string) (bool, error) {
 		}
 	}
 	var exists bool
-	err := r.readDB.Model(&usermodel.User{}).Select("1").Where("user_name = ?", username).Limit(1).Scan(&exists).Error
+	err := r.readDB.Model(&usermodel.User{}).Select("1").Where("lower(user_name) = lower(?)", username).Limit(1).Scan(&exists).Error
 	// Only cache the terminal true state — see ExistsByEmail for why a cached
 	// false is unsafe.
 	if err == nil && exists && r.cache != nil {
@@ -187,6 +192,9 @@ func (r *UserRepository) UpdatePassword(userID uint, hashedPassword string) erro
 func (r *UserRepository) UpdateInfo(userID uint, name, username string) error {
 	if err := r.writeDB.Model(&usermodel.User{}).Where("user_id = ?", userID).
 		Updates(map[string]any{"name": name, "user_name": username}).Error; err != nil {
+		if strings.Contains(err.Error(), "SQLSTATE 23505") {
+			return errors.New("username already taken")
+		}
 		return err
 	}
 	r.invalidateUser(userID)

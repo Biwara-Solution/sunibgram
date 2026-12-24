@@ -9,6 +9,9 @@ import (
 	usermodel "github.com/sunibgram/domain/model/user"
 )
 
+// BioMax is the same number as in the app.
+const BioMax = 160
+
 type Gender string
 
 const (

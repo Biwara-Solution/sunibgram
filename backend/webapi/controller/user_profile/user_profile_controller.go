@@ -2,8 +2,7 @@ package userprofilectrl
 
 import (
 	"strconv"
-
-	webapiutils "github.com/sunibgram/webapi/utils"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -100,21 +99,25 @@ func (c *UserProfileController) GetProfile(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	var viewerID *uint
-	if claims, ok := webapiutils.Get(ctx); ok {
-		viewerID = &claims.UserID
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
 	}
-	return c.fetchAndRespond(ctx, id, viewerID)
+	return c.fetchAndRespond(ctx, id, &claims.UserID)
 }
 
 // GetUsernameHistory returns the user's username-change log for the
-// "about this account" page. Public.
+// "about this account" page.
 func (c *UserProfileController) GetUsernameHistory(ctx *fiber.Ctx) error {
 	id, ok := ctrlshared.ParseIDParam(ctx, "id", "user")
 	if !ok {
 		return nil
 	}
-	changes, err := c.profileService.UsernameHistory(id)
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	changes, err := c.profileService.UsernameHistory(claims.UserID, id)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -191,7 +194,9 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 		v := uint(lid)
 		input.FacultyLocationID = &v
 	}
-	if raw := ctx.FormValue("birthday_date"); raw != "" {
+	if ctx.FormValue("clear_birthday") == "true" {
+		input.BirthdayDate = &time.Time{}
+	} else if raw := ctx.FormValue("birthday_date"); raw != "" {
 		birthdayDate, err := ctrlshared.ParseDateField(raw, "birthday_date")
 		if err != nil {
 			return ctrlshared.HandleServiceError(ctx, err)
@@ -201,7 +206,7 @@ func (c *UserProfileController) UpdateProfile(ctx *fiber.Ctx) error {
 
 	avatarChanged := input.Avatar != nil || input.ClearAvatar
 
-	if err := c.profileService.UpdateProfile(ctx.Context(), claims.UserID, input); err != nil {
+	if err := c.profileService.UpdateProfile(ctx.UserContext(), claims.UserID, input); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 

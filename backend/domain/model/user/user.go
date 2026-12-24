@@ -23,6 +23,9 @@ func ValidateName(name string) error {
 	if utf8.RuneCountInString(name) < 2 {
 		return errors.New("name must be at least 2 characters")
 	}
+	if utf8.RuneCountInString(name) > 50 {
+		return errors.New("name must be 50 characters or less")
+	}
 	return nil
 }
 

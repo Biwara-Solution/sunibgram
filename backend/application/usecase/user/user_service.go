@@ -51,4 +51,3 @@ func (s *UserService) GetProfile(userID uint) (*usermodel.User, *userstatmodel.U
 	}
 	return user, stat, profile, nil
 }
-

@@ -144,7 +144,6 @@ var deleteAccountSQL = []string{
 // Cached posts and communities show the old numbers until they expire, five minutes later at most.
 func (r *UserRepository) DeleteAccount(ctx context.Context, userID uint) error {
 	return r.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// shortcut: messages and notices are searched by sender without an index. Add one when this gets slow.
 		if err := tx.Exec("SET LOCAL statement_timeout = '5min'").Error; err != nil {
 			return err
 		}

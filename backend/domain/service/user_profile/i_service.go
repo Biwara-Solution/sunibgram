@@ -31,30 +31,24 @@ type FullProfile struct {
 	FacultyLocationChangeAvailableAt *time.Time
 }
 
-type UpsertProfileInput struct {
-	Avatar *multipart.FileHeader
-	Banner *multipart.FileHeader
-	Bio    *string
-}
-
 type UpdateProfileInput struct {
 	Name              *string
 	Username          *string
 	Avatar            *multipart.FileHeader
 	Banner            *multipart.FileHeader
 	Bio               *string
-	BirthdayDate      *time.Time
+	BirthdayDate      *time.Time // the zero time clears it
 	FacultyLocationID *uint
 	ClearAvatar       bool
 	ClearBanner       bool
 }
 
 type IUserProfileService interface {
-	UpsertProfile(ctx context.Context, userID uint, input UpsertProfileInput) error
 	UpdateProfile(ctx context.Context, userID uint, input UpdateProfileInput) error
 	GetProfile(userID uint, viewerID *uint) (*FullProfile, error)
-	// UsernameHistory returns the user's username-change log, newest first.
-	UsernameHistory(userID uint) ([]profilefieldchangemodel.ProfileFieldChange, error)
+	// UsernameHistory returns the user's username-change log, newest first. Someone who is
+	// blocked gets the same answer as for an account that does not exist.
+	UsernameHistory(viewerID, userID uint) ([]profilefieldchangemodel.ProfileFieldChange, error)
 	CompleteOnboarding(userID uint) error
 	// OnboardingStatus reports the dynamic follow requirement (required) and the
 	// user's current following count for the first-time onboarding gate.

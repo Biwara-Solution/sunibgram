@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 	userprofilerepoiface "github.com/sunibgram/domain/repository/user_profile"
@@ -31,29 +30,12 @@ func userProfileKey(userID uint) string {
 	return fmt.Sprintf("profile:user:%d", userID)
 }
 
-func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) error {
-	if profile.ProfileID != 0 {
-		if err := r.writeDB.Model(profile).Updates(map[string]any{
-			"avatar_object_name": profile.AvatarObjectName,
-			"banner_object_name": profile.BannerObjectName,
-			"bio":                profile.Bio,
-			"gender":             profile.Gender,
-			"birthday_date":      profile.BirthdayDate,
-		}).Error; err != nil {
-			return err
-		}
-		r.invalidateUser(profile.UserID)
-		infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
-		return nil
-	}
-	if err := r.writeDB.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "user_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"avatar_object_name", "banner_object_name", "bio", "gender", "birthday_date", "updated_at"}),
-	}).Create(profile).Error; err != nil {
+func (r *UserProfileRepository) Update(userID uint, fields map[string]any) error {
+	if err := r.writeDB.Model(&userprofilemodel.UserProfile{}).Where("user_id = ?", userID).Updates(fields).Error; err != nil {
 		return err
 	}
-	r.invalidateUser(profile.UserID)
-	infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
+	r.invalidateUser(userID)
+	infrarepoShared.ForgetExploreOf(context.Background(), r.cache, userID)
 	return nil
 }
 
@@ -75,8 +57,7 @@ func (r *UserProfileRepository) FindByUserID(userID uint) (*userprofilemodel.Use
 	return &profile, nil
 }
 
-// UpdateFacultyLocation sets the user's home campus and invalidates the profile
-// cache. Separate from Upsert because Upsert writes a fixed column list.
+// UpdateFacultyLocation sets the user's home campus and invalidates the profile cache.
 func (r *UserProfileRepository) UpdateFacultyLocation(userID uint, locationID *uint) error {
 	if err := r.writeDB.Model(&userprofilemodel.UserProfile{}).
 		Where("user_id = ?", userID).

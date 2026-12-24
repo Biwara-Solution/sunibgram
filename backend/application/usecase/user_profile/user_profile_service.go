@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"mime/multipart"
 	"strconv"
 	"strings"
@@ -79,64 +80,28 @@ func (s *UserProfileService) AvatarCacheRepository() cacherepoiface.ICacheReposi
 	return s.cacheRepo
 }
 
-func (s *UserProfileService) UpsertProfile(ctx context.Context, userID uint, input userprofilesvciface.UpsertProfileInput) error {
-	if userID == 0 {
-		return errors.New("invalid user id")
-	}
-	existing, _ := s.profileRepo.FindByUserID(userID)
-	if existing == nil {
-		existing = &userprofilemodel.UserProfile{UserID: userID}
-	}
-
-	if input.Avatar != nil {
-		if err := validateProfileImage(input.Avatar, "avatar"); err != nil {
-			return err
-		}
-		if existing.AvatarObjectName != "" {
-			if err := s.storageUsecase.Delete(ctx, existing.AvatarObjectName); err != nil {
-				return fmt.Errorf("failed to delete old avatar: %w", err)
-			}
-		}
-		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Avatar, "avatar")
-		if err != nil {
-			return err
-		}
-		existing.AvatarObjectName = objectName
-	}
-
-	if input.Banner != nil {
-		if err := validateProfileImage(input.Banner, "banner"); err != nil {
-			return err
-		}
-		if existing.BannerObjectName != "" {
-			if err := s.storageUsecase.Delete(ctx, existing.BannerObjectName); err != nil {
-				return fmt.Errorf("failed to delete old banner: %w", err)
-			}
-		}
-		objectName, err := helper.UploadImage(ctx, s.storageUsecase, input.Banner, "banner")
-		if err != nil {
-			return err
-		}
-		existing.BannerObjectName = objectName
-	}
-
-	if input.Bio != nil {
-		trimmed := strings.TrimSpace(*input.Bio)
-		if utf8.RuneCountInString(trimmed) > 500 {
-			return errors.New("bio must be 500 characters or less")
-		}
-		*input.Bio = trimmed
-		existing.Bio = trimmed
-	}
-
-	if err := s.profileRepo.Upsert(existing); err != nil {
-		return err
-	}
-	s.invalidateUserProfileCaches(ctx, userID)
-	return nil
-}
-
 func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, input userprofilesvciface.UpdateProfileInput) error {
+	// Everything is checked before anything is saved.
+	if input.Bio != nil {
+		bio := strings.TrimSpace(*input.Bio)
+		if utf8.RuneCountInString(bio) > userprofilemodel.BioMax {
+			return fmt.Errorf("bio must be %d characters or less", userprofilemodel.BioMax)
+		}
+		input.Bio = &bio
+	}
+	if input.BirthdayDate != nil {
+		if err := userprofilemodel.ValidateBirthdayDate(*input.BirthdayDate); err != nil {
+			return err
+		}
+	}
+	for uploadType, header := range map[string]*multipart.FileHeader{"avatar": input.Avatar, "banner": input.Banner} {
+		if header == nil {
+			continue
+		}
+		if err := validateProfileImage(header, uploadType); err != nil {
+			return err
+		}
+	}
 	if input.Name != nil || input.Username != nil {
 		user, err := s.userRepo.FindByID(userID)
 		if err != nil {
@@ -155,7 +120,8 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 			if err := usermodel.ValidateUsername(username); err != nil {
 				return err
 			}
-			if username != user.UserName {
+			// Another case of the own name is not taken.
+			if !strings.EqualFold(username, user.UserName) {
 				taken, err := s.userRepo.ExistsByUserName(username)
 				if err != nil {
 					return err
@@ -229,52 +195,50 @@ func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, inp
 		}
 	}
 
-	if input.ClearAvatar || input.ClearBanner {
-		existing, _ := s.profileRepo.FindByUserID(userID)
-		if existing != nil {
-			if input.ClearAvatar && existing.AvatarObjectName != "" {
-				if err := s.storageUsecase.Delete(ctx, existing.AvatarObjectName); err != nil {
-					return fmt.Errorf("failed to delete avatar: %w", err)
-				}
-				existing.AvatarObjectName = ""
-			}
-			if input.ClearBanner && existing.BannerObjectName != "" {
-				if err := s.storageUsecase.Delete(ctx, existing.BannerObjectName); err != nil {
-					return fmt.Errorf("failed to delete banner: %w", err)
-				}
-				existing.BannerObjectName = ""
-			}
-			if err := s.profileRepo.Upsert(existing); err != nil {
-				return err
-			}
-			s.invalidateUserProfileCaches(ctx, userID)
-		}
+	fields := map[string]any{}
+	if input.Bio != nil {
+		fields["bio"] = *input.Bio
 	}
-
 	if input.BirthdayDate != nil {
-		if err := userprofilemodel.ValidateBirthdayDate(*input.BirthdayDate); err != nil {
+		fields["birthday_date"] = *input.BirthdayDate
+	}
+	if input.ClearAvatar {
+		fields["avatar_object_name"] = ""
+	}
+	if input.ClearBanner {
+		fields["banner_object_name"] = ""
+	}
+	var uploaded []string
+	for uploadType, header := range map[string]*multipart.FileHeader{"avatar": input.Avatar, "banner": input.Banner} {
+		if header == nil {
+			continue
+		}
+		name, err := helper.UploadImage(ctx, s.storageUsecase, header, uploadType)
+		if err != nil {
+			s.deleteFiles(ctx, uploaded)
 			return err
 		}
-		existing, _ := s.profileRepo.FindByUserID(userID)
-		if existing == nil {
-			return errors.New("profile not found")
-		}
-		existing.BirthdayDate = *input.BirthdayDate
-		if err := s.profileRepo.Upsert(existing); err != nil {
-			return err
-		}
-		s.invalidateUserProfileCaches(ctx, userID)
+		uploaded = append(uploaded, name)
+		fields[uploadType+"_object_name"] = name
 	}
-
-	mediaInput := userprofilesvciface.UpsertProfileInput{
-		Avatar: input.Avatar,
-		Banner: input.Banner,
-		Bio:    input.Bio,
+	if len(fields) == 0 {
+		return nil
 	}
-	if mediaInput.Avatar != nil || mediaInput.Banner != nil || mediaInput.Bio != nil {
-		return s.UpsertProfile(ctx, userID, mediaInput)
+	// The pictures that were there before are deleted by a job, see migration 0025.
+	if err := s.profileRepo.Update(userID, fields); err != nil {
+		s.deleteFiles(ctx, uploaded)
+		return err
 	}
+	s.invalidateUserProfileCaches(ctx, userID)
 	return nil
+}
+
+func (s *UserProfileService) deleteFiles(ctx context.Context, names []string) {
+	for _, name := range names {
+		if err := s.storageUsecase.Delete(context.WithoutCancel(ctx), name); err != nil {
+			log.Printf("profile picture %s not deleted: %v", name, err)
+		}
+	}
 }
 
 func validateProfileImage(header *multipart.FileHeader, uploadType string) error {
@@ -462,7 +426,19 @@ func (s *UserProfileService) CompleteOnboarding(userID uint) error {
 
 // UsernameHistory returns the user's username-change log, newest first, for the
 // "about this account" page.
-func (s *UserProfileService) UsernameHistory(userID uint) ([]profilefieldchangemodel.ProfileFieldChange, error) {
+func (s *UserProfileService) UsernameHistory(viewerID, userID uint) ([]profilefieldchangemodel.ProfileFieldChange, error) {
+	if user, err := s.userRepo.FindByID(userID); err != nil || user == nil {
+		return nil, errors.New("user not found")
+	}
+	if viewerID != userID {
+		blocked, err := s.blockRepo.IsBlocked(viewerID, userID)
+		if err != nil {
+			return nil, err
+		}
+		if blocked {
+			return nil, errors.New("user not found")
+		}
+	}
 	return s.pfcRepo.HistoryByUserField(userID, profilefieldchangemodel.FieldUsername)
 }
 
