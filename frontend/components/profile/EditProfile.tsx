@@ -28,7 +28,7 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
   const save = useUpdateProfile();
   const [photo, setPhoto] = useState<PickedPhoto | 'removed'>();
   const [leaving, setLeaving] = useState(false);
-  const { data: campuses = [] } = useFacultyLocations();
+  const { data: campuses = [], isError: noCampuses, refetch } = useFacultyLocations();
 
   const form = useForm<Values>({
     resolver: zodResolver(nameRules(profile).extend(fields.shape)),
@@ -69,6 +69,7 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
         username: dirtyFields.username ? values.username : undefined,
         bio: dirtyFields.bio ? values.bio : undefined,
         birthdayDate: (dirtyFields.birthdayDate && values.birthdayDate) || undefined,
+        clearBirthday: (dirtyFields.birthdayDate && !values.birthdayDate) || undefined,
         facultyLocationId: (dirtyFields.facultyLocationId && values.facultyLocationId) || undefined,
         avatar: photo && photo !== 'removed' ? photo.file : undefined,
         clearAvatar: photo === 'removed' || undefined,
@@ -137,7 +138,8 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
 
         <label className="field">
           Campus
-          <select {...register('facultyLocationId')} {...hintProps('campus-hint')} disabled={!!campusLock}>
+          {/* The key fills in the saved campus when the list arrives. */}
+          <select key={campuses.length} {...register('facultyLocationId')} {...hintProps('campus-hint')} disabled={!!campusLock}>
             {!profile.faculty_location && <option value="">Choose a campus</option>}
             {campuses.map((campus) => (
               <option key={campus.id} value={String(campus.id)}>
@@ -150,6 +152,14 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
             text={campusLock ? `You can change this again on ${campusLock}.` : 'You can change this once every 6 months.'}
           />
         </label>
+        {noCampuses && campuses.length === 0 && (
+          <p role="alert" className="error-text">
+            Couldn&apos;t load the campuses.{' '}
+            <button type="button" className="link" onClick={() => void refetch()}>
+              Try again
+            </button>
+          </p>
+        )}
 
         {profile.faculty && (
           <label className="field">

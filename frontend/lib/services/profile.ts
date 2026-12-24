@@ -94,6 +94,7 @@ export interface UpdateProfileParams {
   facultyLocationId?: number | string;
   clearAvatar?: boolean;
   birthdayDate?: string;
+  clearBirthday?: boolean;
 }
 
 function appendOptionalString(formData: FormData, key: string, value?: string | number | boolean): void {
@@ -172,6 +173,7 @@ export async function updateMyProfile(
   appendOptionalString(formData, 'faculty_location_id', params.facultyLocationId);
   appendOptionalString(formData, 'clear_avatar', params.clearAvatar);
   appendOptionalString(formData, 'birthday_date', params.birthdayDate);
+  appendOptionalString(formData, 'clear_birthday', params.clearBirthday);
 
   if (params.avatar) {
     formData.append('avatar', params.avatar);
