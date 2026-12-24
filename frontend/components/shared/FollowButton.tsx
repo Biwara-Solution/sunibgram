@@ -17,6 +17,12 @@ interface FollowButtonProps {
 
 export function FollowButton({ userId, username, initialFollowing, isPrivate, followsYou, className = 'button is-small' }: FollowButtonProps) {
   const [following, setFollowing] = useState(initialFollowing);
+  // Follows the page, so nobody has to mount the button again, which would drop the keyboard focus.
+  const [seen, setSeen] = useState(initialFollowing);
+  if (seen !== initialFollowing) {
+    setSeen(initialFollowing);
+    setFollowing(initialFollowing);
+  }
   const [asking, setAsking] = useState(false);
   const requested = useIsRequested(userId);
   const { follow, unfollow } = useFollowUser(userId);

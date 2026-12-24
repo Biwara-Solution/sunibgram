@@ -38,7 +38,7 @@ export function AuthorCard({ postId }: { postId: number }) {
       {author.id !== myId && (
         <div className="author-card-buttons">
           <FollowButton
-            key={String(author.is_following)}
+            key={author.id}
             userId={author.id}
             username={author.username}
             initialFollowing={!!author.is_following}

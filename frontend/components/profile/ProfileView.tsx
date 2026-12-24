@@ -189,7 +189,7 @@ function OtherProfile({ user }: { user: UserProfile }) {
         ) : (
           <>
             <FollowButton
-              key={String(user.is_following)}
+              key={user.id}
               userId={user.id}
               username={name}
               initialFollowing={!!user.is_following}

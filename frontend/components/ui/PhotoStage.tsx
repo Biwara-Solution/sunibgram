@@ -35,15 +35,16 @@ export function PhotoStage({ photos, start, onClose, children }: PhotoStageProps
       </button>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={url} src={url} alt={alt} width={width || undefined} height={height || undefined} />
-      {at > 0 && (
-        <button type="button" className="icon-button viewer-prev" aria-label="Previous photo" onClick={() => go(-1)}>
-          <ChevronLeft size={24} />
-        </button>
-      )}
-      {at < photos.length - 1 && (
-        <button type="button" className="icon-button viewer-next" aria-label="Next photo" onClick={() => go(1)}>
-          <ChevronRight size={24} />
-        </button>
+      {/* Both stay at the ends, so the pressed one keeps the keyboard focus and the arrow keys go on working. */}
+      {photos.length > 1 && (
+        <>
+          <button type="button" className="icon-button viewer-prev" aria-label="Previous photo" aria-disabled={at === 0} onClick={() => go(-1)}>
+            <ChevronLeft size={24} />
+          </button>
+          <button type="button" className="icon-button viewer-next" aria-label="Next photo" aria-disabled={at === photos.length - 1} onClick={() => go(1)}>
+            <ChevronRight size={24} />
+          </button>
+        </>
       )}
       {children}
     </div>

@@ -1694,6 +1694,9 @@ html:has(dialog[open]) {
   position: absolute;
   background: rgb(0 0 0 / 0.55);
 }
+.viewer-stage > [aria-disabled='true'] {
+  opacity: 0.35;
+}
 .viewer-close {
   top: 12px;
   left: 12px;
