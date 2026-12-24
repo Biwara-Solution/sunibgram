@@ -12,7 +12,7 @@ import (
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
-func (r *UserRepository) StartDeletion(userID uint, at time.Time) ([]string, error) {
+func (r *UserRepository) StartDeletion(userID uint, at time.Time, signOut func() error) ([]string, error) {
 	cancelled := []string{}
 	err := r.writeDB.Transaction(func(tx *gorm.DB) error {
 		// Locks every admin, so two admins who leave at the same moment are checked one after the other.
@@ -23,6 +23,9 @@ func (r *UserRepository) StartDeletion(userID uint, at time.Time) ([]string, err
 		}
 		if len(admins) == 1 && admins[0] == userID {
 			return errors.New("you are the only admin of the app")
+		}
+		if err := signOut(); err != nil {
+			return err
 		}
 		if err := tx.Exec("UPDATE users SET delete_after = ? WHERE user_id = ?", at, userID).Error; err != nil {
 			return err

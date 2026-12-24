@@ -98,6 +98,14 @@ func TestDeleteAccount(t *testing.T) {
 	if _, err := auth.RequestDeletion(ctx, "u1@test", "wrong"); err == nil || err.Error() != "wrong password" {
 		t.Errorf("wrong password: %v", err)
 	}
+	run("UPDATE users SET role_id = (SELECT role_id FROM roles WHERE name = 'admin') WHERE user_id = 1")
+	if _, err := auth.RequestDeletion(ctx, "u1@test", "Password1"); err == nil {
+		t.Error("the only admin of the app can leave")
+	}
+	if left, _ := c.SMembers(ctx, "user_sessions:1"); len(left) != 1 {
+		t.Error("refused, but signed out")
+	}
+	run("UPDATE users SET role_id = (SELECT role_id FROM roles WHERE name = 'user') WHERE user_id = 1")
 	at, err := auth.RequestDeletion(ctx, "u1@test", "Password1")
 	if days := time.Until(at).Hours() / 24; err != nil || days < 29.9 || days > 30.1 {
 		t.Fatalf("deleted at %v (%v)", at, err)

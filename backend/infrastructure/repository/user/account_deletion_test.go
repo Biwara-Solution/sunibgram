@@ -224,6 +224,8 @@ func everythingSeenBy(t *testing.T, db *gorm.DB, c *cache.Cache, viewer uint) ma
 	return seen
 }
 
+func stay() error { return nil }
+
 func TestLeavingHidesThePersonEverywhere(t *testing.T) {
 	db, c, users := openCampus(t)
 	before := everythingSeenBy(t, db, c, friend)
@@ -234,7 +236,7 @@ func TestLeavingHidesThePersonEverywhere(t *testing.T) {
 		}
 	}
 
-	cancelled, err := users.StartDeletion(leaver, time.Now().Add(30*24*time.Hour))
+	cancelled, err := users.StartDeletion(leaver, time.Now().Add(30*24*time.Hour), stay)
 	if err != nil || !slices.Equal(cancelled, []string{"joined"}) {
 		t.Fatalf("cancelled events: %v (%v)", cancelled, err)
 	}
@@ -271,7 +273,7 @@ func TestLeavingHidesThePersonEverywhere(t *testing.T) {
 
 func TestLeavingHandsOverCommunities(t *testing.T) {
 	db, c, users := openCampus(t)
-	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour)); err != nil {
+	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour), stay); err != nil {
 		t.Fatal(err)
 	}
 	admins := func() (ids []uint) {
@@ -298,14 +300,14 @@ func TestTheLastAdminOfTheAppStays(t *testing.T) {
 		}
 	}
 	makeAdmin(leaver)
-	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour)); err == nil || err.Error() != "you are the only admin of the app" {
+	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour), stay); err == nil || err.Error() != "you are the only admin of the app" {
 		t.Errorf("got %v", err)
 	}
 	makeAdmin(friend)
-	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour)); err != nil {
+	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour), stay); err != nil {
 		t.Error(err)
 	}
-	if _, err := users.StartDeletion(friend, time.Now().Add(time.Hour)); err == nil {
+	if _, err := users.StartDeletion(friend, time.Now().Add(time.Hour), stay); err == nil {
 		t.Error("the other admin is leaving already, so this one is the last")
 	}
 }
@@ -320,7 +322,7 @@ func TestDeleteAccount(t *testing.T) {
 		}
 		return n
 	}
-	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour)); err != nil {
+	if _, err := users.StartDeletion(leaver, time.Now().Add(time.Hour), stay); err != nil {
 		t.Fatal(err)
 	}
 	if due, err := users.DueForDeletion(ctx); err != nil || len(due) != 0 {

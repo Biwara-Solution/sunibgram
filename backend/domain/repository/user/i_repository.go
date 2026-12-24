@@ -35,7 +35,8 @@ type IUserRepository interface {
 	CountFollowablePeers(excludeUserID uint) (int64, error)
 	// StartDeletion hides the account until it is deleted at the given time. Communities without another
 	// admin get one, and events that other people joined are cancelled. It returns the ids of those events.
-	StartDeletion(userID uint, at time.Time) (cancelled []string, err error)
+	// signOut runs when nothing speaks against it any more. When it fails, nothing changes.
+	StartDeletion(userID uint, at time.Time, signOut func() error) (cancelled []string, err error)
 	// KeepAccount takes the deletion back. It reports false when the time has passed.
 	KeepAccount(userID uint) (bool, error)
 	// DueForDeletion lists accounts whose time has passed.
