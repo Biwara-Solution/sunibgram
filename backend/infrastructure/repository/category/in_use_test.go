@@ -40,7 +40,7 @@ func TestListsThatAreInUse(t *testing.T) {
 	}
 	says("a category with a community", categories.Delete(arts.ID), "still in use")
 	says("a category without", categories.Delete(career.ID), "")
-	says("a name twice", categories.Save(&categorymodel.Category{Name: "Arts"}), "name is already used")
+	says("a name twice", categories.Save(&categorymodel.Category{Name: "arts"}), "name is already used")
 	says("a faculty with a student", faculties.Delete(1), "still in use")
 	says("a faculty without", faculties.Delete(2), "")
 	if counts, err := faculties.CountStudents(); err != nil || len(counts) != 1 || counts[1] != 1 {

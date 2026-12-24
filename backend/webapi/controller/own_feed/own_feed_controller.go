@@ -73,7 +73,7 @@ func (c *OwnFeedController) SetOrder(ctx *fiber.Ctx) error {
 		return nil
 	}
 	var req ownfeeddto.FeedOrderRequest
-	if err := ctx.BodyParser(&req); err != nil {
+	if err := ctx.BodyParser(&req); err != nil || req.Order == nil {
 		return badBody(ctx)
 	}
 	if err := c.feeds.SetOrder(claims.UserID, req.Order); err != nil {
