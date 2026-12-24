@@ -1,12 +1,7 @@
 name: deploy
 
+# Runs only by hand: it still deploys to the old Amazon server.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 concurrency:

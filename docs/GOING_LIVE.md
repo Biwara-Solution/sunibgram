@@ -24,7 +24,7 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 
 `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. The first three are fixed at the build, so a change needs a new build.
 
-`.github/workflows/deploy.yml` still sends every push to `main` to the old Amazon server. Change it, or turn it off, before the first push to `main`.
+`.github/workflows/deploy.yml` still deploys to the old Amazon server, so it no longer runs on a push. Do not start it by hand before it points to the new server.
 
 ## 3. Photos and files on Tencent Cloud (COS)
 
