@@ -30,7 +30,7 @@ import { parseTime, shortCount } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore } from '@/stores/composeStore';
 
-const EditProfile = dynamic(() => import('./EditProfile').then((m) => m.EditProfile));
+const EditProfile = dynamic(() => import('./EditProfile').then((m) => m.EditProfile), { ssr: false });
 
 const TABS = [
   ['threads', 'Threads'],

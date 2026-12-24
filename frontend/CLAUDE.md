@@ -31,6 +31,8 @@ Never use: Redux, SWR, Axios, Context API for global state, NextAuth.
 
 **Hard rules:** No `any`. No raw `fetch()` in components. No `useState` for server data. Named exports everywhere. Every data page needs a skeleton.
 
+**Windows that load later:** `dynamic(() => import(...), { ssr: false })`. Without `ssr: false` the whole page disappears for a moment the first time the window opens, and the focus is lost.
+
 ### Optimistic Updates (Required)
 Apply `onMutate`/`onError` pattern on: like, bookmark, repost, follow/unfollow.
 

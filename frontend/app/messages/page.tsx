@@ -10,7 +10,7 @@ import { Empty } from '@/components/ui/Empty';
 import { Pencil } from '@/components/ui/icons';
 import { useChatStore } from '@/stores/chatStore';
 
-const NewMessage = dynamic(() => import('@/components/chat/NewMessage').then((m) => m.NewMessage));
+const NewMessage = dynamic(() => import('@/components/chat/NewMessage').then((m) => m.NewMessage), { ssr: false });
 
 function MessagesPage() {
   const router = useRouter();

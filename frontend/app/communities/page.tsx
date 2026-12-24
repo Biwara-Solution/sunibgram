@@ -11,7 +11,7 @@ import { Empty } from '@/components/ui/Empty';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useCategories, useCommunitiesToJoin, useJoinedCommunities } from '@/hooks/useCommunities';
 
-const CommunityForm = dynamic(() => import('@/components/community/CommunityForm').then((m) => m.CommunityForm));
+const CommunityForm = dynamic(() => import('@/components/community/CommunityForm').then((m) => m.CommunityForm), { ssr: false });
 
 /** How many of the reader's own communities show before "Show all". */
 const FEW = 5;

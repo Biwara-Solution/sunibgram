@@ -32,7 +32,7 @@ import type { MessageAction } from './Message';
 import { MessageField, type Working } from './MessageField';
 import { Messages } from './Messages';
 
-const GroupSettings = dynamic(() => import('./GroupSettings').then((m) => m.GroupSettings));
+const GroupSettings = dynamic(() => import('./GroupSettings').then((m) => m.GroupSettings), { ssr: false });
 
 const NOBODY: number[] = [];
 
