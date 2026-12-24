@@ -3,6 +3,7 @@ package threaduc_test
 import (
 	"context"
 	"fmt"
+	threadsvciface "github.com/sunibgram/domain/service/thread"
 	"testing"
 
 	threaduc "github.com/sunibgram/application/usecase/thread"
@@ -67,7 +68,7 @@ func TestWhoMayReply(t *testing.T) {
 		may := []uint{}
 		for person := uint(1); person <= 8; person++ {
 			parent := post.id
-			if _, err := service.Create(context.Background(), person, "hi", &parent, nil, nil, nil, false, nil, nil); err == nil {
+			if _, err := service.Create(context.Background(), person, threadsvciface.NewPost{Content: "hi", ParentID: &parent}); err == nil {
 				may = append(may, person)
 			}
 		}

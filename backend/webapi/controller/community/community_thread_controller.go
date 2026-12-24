@@ -2,19 +2,15 @@ package communityctrl
 
 import (
 	"github.com/gofiber/fiber/v2"
-	"strings"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
 	communitythreadpinsvciface "github.com/sunibgram/domain/service/community_thread_pin"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
 	threadpollsvciface "github.com/sunibgram/domain/service/thread_poll"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	threadctrl "github.com/sunibgram/webapi/controller/thread"
-	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	authdto "github.com/sunibgram/webapi/dto/auth"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 type CommunityThreadController struct {
@@ -107,54 +103,9 @@ func (c *CommunityThreadController) RemoveThread(ctx *fiber.Ctx) error {
 }
 
 func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
 	communityID, ok := ctrlshared.ParseIDParam(ctx, "communityID", "community")
 	if !ok {
 		return nil
 	}
-
-	files := threadctrl.ThreadMediaFiles(ctx)
-	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
-		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	content := ctrlshared.FormText(ctx, "content")
-	eventID, eventIDPresent, err := threadctrl.ParseOptionalEventID(ctx)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	pollInput, _, hasPoll, err := threadpollctrl.ParseCreatePollFromMultipart(ctx)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	if content == "" && !eventIDPresent && len(files) == 0 && !hasPoll {
-		var req threaddto.CreateThreadRequest
-		if err := ctx.BodyParser(&req); err != nil {
-			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
-		}
-		content = req.Content
-		eventID = req.EventID
-	}
-
-	if strings.TrimSpace(content) == "" && len(files) == 0 && !hasPoll {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
-	}
-
-	media, poll, drop, err := threadctrl.UploadParts(ctx, c.mediaService, c.pollService, files, pollInput, hasPoll)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	thread, err := c.threadService.CreateCommunityThread(ctx.UserContext(), communityID, claims.UserID, content, threadctrl.FormID(ctx, "quote_id"), eventID, media, poll)
-	if err != nil {
-		drop()
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
+	return threadctrl.CreatePost(ctx, c.threadService, c.mediaService, c.pollService, c.posts, &communityID)
 }

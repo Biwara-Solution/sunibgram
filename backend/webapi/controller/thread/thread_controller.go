@@ -10,7 +10,6 @@ import (
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
-	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	usermodel "github.com/sunibgram/domain/model/user"
 	followsvciface "github.com/sunibgram/domain/service/follow"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
@@ -40,80 +39,59 @@ func NewThreadController(threadService threadsvciface.IThreadService, mediaServi
 }
 
 func (c *ThreadController) Create(ctx *fiber.Ctx) error {
+	return CreatePost(ctx, c.threadService, c.mediaService, c.pollService, c.posts, nil)
+}
+
+// CreatePost answers a request with a new post, reply or quote. The files are stored before the
+// post is saved, and dropped again when it is refused.
+func CreatePost(ctx *fiber.Ctx, threads threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService,
+	pollService threadpollsvciface.IThreadPollService, posts ctrlshared.Posts, communityID *uint,
+) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-
-	content := ctrlshared.FormText(ctx, "content")
 	files := ThreadMediaFiles(ctx)
 	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
-
-	parentID, quoteID := FormID(ctx, "parent_id"), FormID(ctx, "quote_id")
 	eventID, _, err := ParseOptionalEventID(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-
-	var replyPermission *string
-	if raw := strings.TrimSpace(ctx.FormValue("reply_permission")); raw != "" {
-		replyPermission = &raw
-	}
-
 	pollInput, _, hasPoll, err := threadpollctrl.ParseCreatePollFromMultipart(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	if hasPoll && parentID != nil {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "polls are only allowed on post-type threads"})
-	}
-
-	if strings.TrimSpace(content) == "" && len(files) == 0 && !hasPoll {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "post is empty"})
-	}
-
-	forADay := ctx.FormValue("day") == "true"
-	if forADay && hasPoll {
-		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "a 24-hour post cannot have a poll"})
-	}
-
-	media, poll, drop, err := UploadParts(ctx, c.mediaService, c.pollService, files, pollInput, hasPoll)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	thread, err := c.threadService.Create(ctx.UserContext(), claims.UserID, content, parentID, quoteID, eventID, replyPermission, forADay, media, poll)
-	if err != nil {
-		drop()
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-
-	return c.posts.SendNew(ctx, claims.UserID, thread.ThreadID)
-}
-
-// UploadParts stores the files of a new post before the post is saved. Call drop when it is not saved.
-func UploadParts(ctx *fiber.Ctx, mediaService threadmediasvciface.IThreadMediaService, pollService threadpollsvciface.IThreadPollService,
-	files []*multipart.FileHeader, pollInput threadpollsvciface.CreatePollInput, hasPoll bool,
-) (media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll, drop func(), err error) {
-	drop = func() {
-		mediaService.Drop(ctx.UserContext(), media)
-		if poll != nil {
-			pollService.Drop(ctx.UserContext(), poll)
-		}
+	post := threadsvciface.NewPost{
+		Content:         ctrlshared.FormText(ctx, "content"),
+		CommunityID:     communityID,
+		ParentID:        FormID(ctx, "parent_id"),
+		QuoteID:         FormID(ctx, "quote_id"),
+		EventID:         eventID,
+		ReplyPermission: strings.TrimSpace(ctx.FormValue("reply_permission")),
+		ForADay:         ctx.FormValue("day") == "true",
 	}
 	if len(files) > 0 {
-		if media, err = mediaService.Upload(ctx.UserContext(), files); err != nil {
-			return nil, nil, drop, err
+		if post.Media, err = mediaService.Upload(ctx.UserContext(), files); err != nil {
+			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
 	if hasPoll {
-		if poll, err = pollService.Prepare(ctx.UserContext(), pollInput); err != nil {
-			mediaService.Drop(ctx.UserContext(), media)
-			return nil, nil, drop, err
+		if post.Poll, err = pollService.Prepare(ctx.UserContext(), pollInput); err != nil {
+			mediaService.Drop(ctx.UserContext(), post.Media)
+			return ctrlshared.HandleServiceError(ctx, err)
 		}
 	}
-	return media, poll, drop, nil
+	thread, err := threads.Create(ctx.UserContext(), claims.UserID, post)
+	if err != nil {
+		mediaService.Drop(ctx.UserContext(), post.Media)
+		if post.Poll != nil {
+			pollService.Drop(ctx.UserContext(), post.Poll)
+		}
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return posts.SendNew(ctx, claims.UserID, thread.ThreadID)
 }
 
 // GetRoots is the For you feed.

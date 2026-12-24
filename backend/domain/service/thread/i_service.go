@@ -9,9 +9,21 @@ import (
 	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 )
 
+// NewPost is what somebody wants to post. Media and Poll are stored already: drop them when Create fails.
+type NewPost struct {
+	Content string
+	// CommunityID is empty for a reply, also in a community: the reply follows its parent.
+	CommunityID       *uint
+	ParentID, QuoteID *uint
+	EventID           *string
+	ReplyPermission   string
+	ForADay           bool
+	Media             []threadmediamodel.ThreadMedia
+	Poll              *threadpollmodel.ThreadPoll
+}
+
 type IThreadService interface {
-	Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error)
-	CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error)
+	Create(ctx context.Context, userID uint, post NewPost) (*threadmodel.Thread, error)
 	UpdateReplyPermission(ctx context.Context, threadID, userID uint, replyPermission string) error
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)

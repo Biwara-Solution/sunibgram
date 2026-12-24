@@ -17,21 +17,24 @@ import (
 	communitymembermodel "github.com/sunibgram/domain/model/community_member"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadmodel "github.com/sunibgram/domain/model/thread"
-	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
-	threadpollmodel "github.com/sunibgram/domain/model/thread_poll"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
+	threadsvciface "github.com/sunibgram/domain/service/thread"
 )
 
-func (s *ThreadService) Create(ctx context.Context, userID uint, content string, parentID, quoteID *uint, eventID *string, replyPermission *string, forADay bool, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error) {
-	content = strings.TrimSpace(content)
+func (s *ThreadService) Create(ctx context.Context, userID uint, post threadsvciface.NewPost) (*threadmodel.Thread, error) {
+	parentID, forADay, communityID := post.ParentID, post.ForADay, post.CommunityID
+	content := strings.TrimSpace(post.Content)
+	if content == "" && len(post.Media) == 0 && post.Poll == nil {
+		return nil, errors.New("post is empty")
+	}
 	if utf8.RuneCountInString(content) > 500 {
 		return nil, errors.New("content must be 500 characters or less")
 	}
-	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
+	if err := s.canPostToEvent(ctx, userID, post.EventID); err != nil {
 		return nil, err
 	}
 
-	quoted, err := s.findQuoted(userID, parentID, quoteID)
+	quoted, err := s.findQuoted(userID, parentID, post.QuoteID)
 	if err != nil {
 		return nil, err
 	}
@@ -40,17 +43,37 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 	var rootID *uint
 	var parent *threadmodel.Thread
 
-	var communityID *uint
-
 	resolvedReplyPerm := threadmodel.ReplyPermissionEveryone
-	if replyPermission != nil && *replyPermission != "" {
-		if !threadmodel.IsValidReplyPermission(*replyPermission) {
+	if post.ReplyPermission != "" {
+		if !threadmodel.IsValidReplyPermission(post.ReplyPermission) {
 			return nil, errors.New("invalid reply_permission")
 		}
 		if parentID != nil {
 			return nil, errors.New("reply_permission can only be set on root threads")
 		}
-		resolvedReplyPerm = threadmodel.ReplyPermission(*replyPermission)
+		resolvedReplyPerm = threadmodel.ReplyPermission(post.ReplyPermission)
+	}
+	if post.Poll != nil && parentID != nil {
+		return nil, errors.New("polls are only allowed on post-type threads")
+	}
+	if post.Poll != nil && forADay {
+		return nil, errors.New("a 24-hour post cannot have a poll")
+	}
+	if communityID != nil {
+		switch {
+		case parentID != nil:
+			return nil, errors.New("a reply goes to the community of its post")
+		case forADay:
+			return nil, errors.New("a post in a community cannot be a 24-hour post")
+		case resolvedReplyPerm != threadmodel.ReplyPermissionEveryone:
+			return nil, errors.New("members can reply in a community")
+		}
+		if _, err := s.communityRepo.FindByID(*communityID); err != nil {
+			return nil, errors.New("community not found")
+		}
+		if _, err := s.memberRepo.FindMember(*communityID, userID); err != nil {
+			return nil, errors.New("forbidden")
+		}
 	}
 
 	if parentID != nil {
@@ -130,7 +153,7 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 		ParentID:        parentID,
 		RootID:          rootID,
 		CommunityID:     communityID,
-		EventID:         eventID,
+		EventID:         post.EventID,
 	}
 	if forADay {
 		ends, rule := time.Now().Add(threadmodel.DayPostLasts), threadmodel.ArchivedAfterDay
@@ -139,7 +162,7 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, content string,
 	if quoted != nil {
 		thread.OriginalThreadID = &quoted.ThreadID
 	}
-	if err := s.threadRepo.SaveWith(thread, media, poll); err != nil {
+	if err := s.threadRepo.SaveWith(thread, post.Media, post.Poll); err != nil {
 		return nil, err
 	}
 	s.persistThreadHashtags(ctx, thread.ThreadID, content, false)
@@ -174,42 +197,6 @@ func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
 		helper.Notify(s.notification, notificationmodel.TypeQuote, thread.UserID, thread.ThreadID, quoted.UserID)
 	}
 	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, thread.UserID, thread.ThreadID, thread.Content, told...)
-}
-
-func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, userID uint, content string, quoteID *uint, eventID *string, media []threadmediamodel.ThreadMedia, poll *threadpollmodel.ThreadPoll) (*threadmodel.Thread, error) {
-	content = strings.TrimSpace(content)
-	if utf8.RuneCountInString(content) > 500 {
-		return nil, errors.New("content must be 500 characters or less")
-	}
-	if err := s.canPostToEvent(ctx, userID, eventID); err != nil {
-		return nil, err
-	}
-	if _, err := s.communityRepo.FindByID(communityID); err != nil {
-		return nil, errors.New("community not found")
-	}
-	if _, err := s.memberRepo.FindMember(communityID, userID); err != nil {
-		return nil, errors.New("forbidden")
-	}
-	quoted, err := s.findQuoted(userID, nil, quoteID)
-	if err != nil {
-		return nil, err
-	}
-	thread := &threadmodel.Thread{
-		UserID:      userID,
-		CommunityID: &communityID,
-		Type:        threadmodel.ThreadTypePost,
-		Content:     content,
-		EventID:     eventID,
-	}
-	if quoted != nil {
-		thread.OriginalThreadID = &quoted.ThreadID
-	}
-	if err := s.threadRepo.SaveWith(thread, media, poll); err != nil {
-		return nil, err
-	}
-	s.persistThreadHashtags(ctx, thread.ThreadID, content, false)
-	s.notifyAboutPost(thread, quoted)
-	return thread, nil
 }
 
 func (s *ThreadService) Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error) {

@@ -16,13 +16,6 @@ type MentionUserResponse struct {
 	IsFollowing bool   `json:"is_following"`
 }
 
-type CreateThreadRequest struct {
-	Content         string  `json:"content"`
-	ParentID        *uint   `json:"parent_id"`
-	EventID         *string `json:"event_id"`
-	ReplyPermission *string `json:"reply_permission"`
-}
-
 type UpdateThreadRequest struct {
 	Content string  `json:"content"`
 	EventID *string `json:"event_id"`
