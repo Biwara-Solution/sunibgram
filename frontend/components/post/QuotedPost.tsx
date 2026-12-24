@@ -31,7 +31,7 @@ export function QuotedPost({ id, deleted, post, still }: QuotedPostProps) {
   return (
     <div className="post-quote" data-still={still || undefined} onClick={open}>
       <div className="post-quote-head">
-        <PostPhoto author={post.author} size={22} />
+        <PostPhoto author={post.author} post={id} size={22} />
         <PostHead id={id} author={post.author} time={shortTimeAgo(timeAgo(post.created_at))} exactTime={post.created_at} />
       </div>
       <PostText text={post.content} />

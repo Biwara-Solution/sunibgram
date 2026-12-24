@@ -90,7 +90,7 @@ function Card({
   };
 
   const photoAndName = {
-    photo: <PostPhoto author={author} canFollow={canFollow} />,
+    photo: <PostPhoto author={author} post={id} canFollow={canFollow} />,
     head: (
       <PostHead
         id={id}
@@ -164,7 +164,7 @@ function Card({
       )}
       {parent && (
         <div className="post-row" data-line>
-          <PostPhoto author={parent.author} />
+          <PostPhoto author={parent.author} post={parent.id} />
           <div className="post-parent">
             <PostHead id={parent.id} author={parent.author} time={shortTimeAgo(timeAgo(parent.created_at))} exactTime={parent.created_at} />
             <PostText text={parent.content} />

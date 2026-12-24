@@ -27,7 +27,8 @@ export const OWN_POSTS = [
   { href: '/settings/archive', label: 'Archive' },
 ];
 
-/** `/profile` is the reader's own page, so someone else's profile does not mark it. */
+/** `/profile` is the reader's own page, so someone else's profile does not mark it. Their insights belong to it. */
 export function isCurrent(pathname: string, href: string): boolean {
+  if (href === PROFILE.href && /^\/insights(\/|$)/.test(pathname)) return true;
   return pathname === href || (href !== '/' && href !== PROFILE.href && pathname.startsWith(`${href}/`));
 }

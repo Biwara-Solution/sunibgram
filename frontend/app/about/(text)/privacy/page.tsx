@@ -35,8 +35,9 @@ export default function PrivacyPage() {
           service stable and to investigate abuse.
         </li>
         <li>
-          <b>Posts you saw.</b> Which posts were on your screen in Home, how often and for how many seconds. We delete
-          each record 30 days after you last saw the post. The author sees only a total, never your name.
+          <b>Posts you saw.</b> Which posts were on your screen, how often and for how many seconds, and whether you
+          opened the profile of the author from there or followed them. We delete each record 30 days after you last
+          saw the post. The author sees only totals and where people saw the post, never your name.
         </li>
         <li><b>Posts you marked Not interested.</b> Kept until you undo it or the post is deleted.</li>
         <li>

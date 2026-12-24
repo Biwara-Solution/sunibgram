@@ -29,7 +29,7 @@ export default function HomePage() {
         </div>
       )}
       <PostList
-        seen
+        seenIn="for_you"
         name="for-you"
         query={feed}
         empty={

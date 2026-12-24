@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { errorText } from '@/lib/errorText';
+import { followedFrom } from '@/lib/openedFrom';
 import type { ExplorePerson, FoundPage } from '@/lib/services/explore';
 import { followUser, unfollowUser } from '@/lib/services/follows';
 import type { UserProfile } from '@/lib/services/profile';
@@ -10,8 +11,11 @@ import { patchPostsBy } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
 import { requestedKey } from './useFollowRequests';
 
-/** Follow and unfollow. The screen changes at once, and goes back if the server refuses. */
-export function useFollowUser(userId: number) {
+/**
+ * Follow and unfollow. The screen changes at once, and goes back if the server refuses.
+ * Give the post when the button sits on one: its author sees how many followed from there.
+ */
+export function useFollowUser(userId: number, onPost?: number) {
   const token = useAuthStore((s) => s.token);
   const myId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
@@ -61,6 +65,7 @@ export function useFollowUser(userId: number) {
       return { asks };
     },
     onSuccess: ({ requested }, _v, { asks }) => {
+      if (!requested) followedFrom(userId, onPost);
       if (requested !== asks) setFollowing(!requested);
       if (requested || asks) {
         setRequested(requested);

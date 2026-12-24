@@ -27,6 +27,7 @@ import (
 	feedbackctrl "github.com/sunibgram/webapi/controller/feedback"
 	followctrl "github.com/sunibgram/webapi/controller/follow"
 	hashtagctrl "github.com/sunibgram/webapi/controller/hashtag"
+	insightctrl "github.com/sunibgram/webapi/controller/insight"
 	likectrl "github.com/sunibgram/webapi/controller/like"
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
@@ -64,6 +65,7 @@ import (
 	facultylocationroute "github.com/sunibgram/webapi/router/faculty_location"
 	feedbackroute "github.com/sunibgram/webapi/router/feedback"
 	hashtagroute "github.com/sunibgram/webapi/router/hashtag"
+	insightroute "github.com/sunibgram/webapi/router/insight"
 	notificationroute "github.com/sunibgram/webapi/router/notification"
 	ownfeedroute "github.com/sunibgram/webapi/router/own_feed"
 	reportroute "github.com/sunibgram/webapi/router/report"
@@ -96,6 +98,7 @@ func Register(
 	bookmarkCtrl *bookmarkctrl.BookmarkController,
 	bookmarkCollectionCtrl *bookmarkcollectionctrl.BookmarkCollectionController,
 	ownFeedCtrl *ownfeedctrl.OwnFeedController,
+	insightCtrl *insightctrl.InsightController,
 	threadPinCtrl *threadpinctrl.ThreadPinController,
 	repostCtrl *repostctrl.RepostController,
 	emailCtrl *emailctrl.EmailController,
@@ -143,6 +146,7 @@ func Register(
 	threadroute.RegisterThreadRoutes(api, threadCtrl, likeCtrl, bookmarkCtrl, threadPinCtrl, repostCtrl, auth)
 	bookmarkcollectionroute.RegisterBookmarkCollectionRoutes(api, bookmarkCollectionCtrl, auth)
 	ownfeedroute.RegisterOwnFeedRoutes(api, ownFeedCtrl, auth)
+	insightroute.RegisterInsightRoutes(api, insightCtrl, auth)
 	eventroute.RegisterEventRoutes(api, eventCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
 	emailroute.RegisterEmailRoutes(api, emailCtrl, auth)
 	userroute.RegisterUserRoutes(api, followCtrl, exploreCtrl, userBlockCtrl, muteCtrl, userCtrl, auth)

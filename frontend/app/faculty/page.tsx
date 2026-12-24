@@ -16,7 +16,7 @@ function FacultyFeed({ id, name }: { id: number; name: string }) {
         Public posts by students of {name}, newest first. Your faculty comes from your account and cannot be changed here.
       </p>
       <PostList
-        seen
+        seenIn="faculty"
         name="faculty"
         query={feed}
         empty={<Empty title="No posts yet" text="Nobody in your faculty has posted. Yours can be the first." />}

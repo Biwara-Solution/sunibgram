@@ -28,6 +28,7 @@ import (
 	feedbackmediauc "github.com/sunibgram/application/usecase/feedback_media"
 	followuc "github.com/sunibgram/application/usecase/follow"
 	hashtaguc "github.com/sunibgram/application/usecase/hashtag"
+	insightuc "github.com/sunibgram/application/usecase/insight"
 	likeuc "github.com/sunibgram/application/usecase/like"
 	notificationuc "github.com/sunibgram/application/usecase/notification"
 	notificationusermuteuc "github.com/sunibgram/application/usecase/notification_user_mute"
@@ -78,6 +79,7 @@ import (
 	feedbackmediasvciface "github.com/sunibgram/domain/service/feedback_media"
 	followsvciface "github.com/sunibgram/domain/service/follow"
 	hashtagsvciface "github.com/sunibgram/domain/service/hashtag"
+	insightsvciface "github.com/sunibgram/domain/service/insight"
 	likesvciface "github.com/sunibgram/domain/service/like"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	notificationusermutesvciface "github.com/sunibgram/domain/service/notification_user_mute"
@@ -125,6 +127,7 @@ type Services struct {
 	Bookmark                    bookmarksvciface.IBookmarkService
 	BookmarkCollection          bookmarkcollectionsvciface.IBookmarkCollectionService
 	OwnFeed                     ownfeedsvciface.IOwnFeedService
+	Insight                     insightsvciface.IInsightService
 	ThreadPin                   threadpinsvciface.IThreadPinService
 	Category                    categorysvciface.ICategoryService
 	Violation                   violationsvciface.IViolationService
@@ -194,6 +197,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		Bookmark:                    bookmark,
 		BookmarkCollection:          bookmarkCollection,
 		OwnFeed:                     ownfeeduc.NewOwnFeedService(repos.OwnFeed, repos.Thread, repos.User),
+		Insight:                     insightuc.NewInsightService(repos.Insight, repos.Thread),
 		ThreadPin:                   threadpinuc.NewThreadPinService(repos.ThreadPin, repos.Thread),
 		Category:                    categoryuc.NewCategoryService(repos.Category),
 		Violation:                   violationuc.NewViolationService(repos.Violation),

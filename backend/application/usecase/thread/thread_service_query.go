@@ -124,6 +124,10 @@ func (s *ThreadService) MarkSeen(ctx context.Context, viewerID uint, seen []thre
 	return s.threadRepo.MarkSeen(ctx, viewerID, seen)
 }
 
+func (s *ThreadService) MarkVisit(ctx context.Context, viewerID, threadID uint, followed bool) error {
+	return s.threadRepo.MarkVisit(ctx, viewerID, threadID, followed)
+}
+
 func (s *ThreadService) Hide(viewerID, threadID uint) error {
 	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
 	if err != nil {

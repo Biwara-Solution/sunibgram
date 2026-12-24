@@ -118,6 +118,7 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.Bookmark,
 		ctrls.BookmarkCollection,
 		ctrls.OwnFeed,
+		ctrls.Insight,
 		ctrls.ThreadPin,
 		ctrls.Repost,
 		ctrls.Email,

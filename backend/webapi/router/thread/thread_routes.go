@@ -30,6 +30,7 @@ func RegisterThreadRoutes(
 	threadsAuth.Post("/", threadCtrl.Create)
 	threadsAuth.Get("/feed/new-count", threadCtrl.GetNewFeedCount)
 	threadsAuth.Post("/seen", threadCtrl.MarkSeen)
+	threadsAuth.Post("/:id/visit", threadCtrl.Visit)
 	threadsAuth.Post("/:id/hide", threadCtrl.Hide)
 	threadsAuth.Delete("/:id/hide", threadCtrl.Unhide)
 	threadsAuth.Get("/following", threadCtrl.GetFollowingFeed)

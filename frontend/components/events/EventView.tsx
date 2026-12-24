@@ -227,6 +227,7 @@ function Talk({ event, isMine }: { event: EventDetail; isMine: boolean }) {
       </header>
       <PostList
         name={`event-${id}`}
+        seenIn="other"
         query={query}
         card={{ inEvent: true, eventOrganiser: isMine }}
         empty={

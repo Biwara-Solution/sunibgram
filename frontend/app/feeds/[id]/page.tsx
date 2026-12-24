@@ -150,6 +150,7 @@ export default function FeedPage() {
       {isMine ? <OwnHead feed={feed} onOpen={setOpened} /> : <OthersHead feed={feed} />}
       <PostList
         name={`feed-${id}`}
+        seenIn="other"
         query={posts}
         note={(post) => whyInFeed(feed, post.author, post.content)}
         failed={failed}

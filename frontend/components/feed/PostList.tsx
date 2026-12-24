@@ -9,6 +9,7 @@ import { Empty } from '@/components/ui/Empty';
 import type { PostListQuery } from '@/hooks/usePostList';
 import { cameBack } from '@/lib/cameBack';
 import { watchPost } from '@/lib/seenPosts';
+import type { ViewPlace } from '@/lib/services/insights';
 import type { ThreadItem } from '@/lib/services/threads';
 
 /** Where the reader was in each list: the first post on the screen, and how far it had moved up. */
@@ -22,9 +23,9 @@ function useOnline() {
   );
 }
 
-function Slot({ id, seen, children }: { id: number; seen?: boolean; children: ReactNode }) {
+function Slot({ id, seenIn, children }: { id: number; seenIn?: ViewPlace; children: ReactNode }) {
   const ref = useRef<HTMLLIElement>(null);
-  useEffect(() => (seen && ref.current ? watchPost(ref.current) : undefined), [seen, id]);
+  useEffect(() => (seenIn && ref.current ? watchPost(ref.current, seenIn) : undefined), [seenIn, id]);
   return (
     <li ref={ref} className="post-slot" data-post-id={id}>
       {children}
@@ -43,14 +44,14 @@ interface PostListProps {
   failed?: ReactNode;
   /** Shown under the last post. */
   end?: ReactNode;
-  /** For You: the server is told which posts were on the screen. */
-  seen?: boolean;
+  /** Counts the posts that were on the screen as seen here. */
+  seenIn?: ViewPlace;
   card?: Omit<PostCardProps, 'post' | 'first' | 'note'>;
   /** Why a post is in this list, above it. */
   note?: (post: ThreadItem) => string | undefined;
 }
 
-export function PostList({ query, posts: chosen, name, empty, failed, end, seen, card, note }: PostListProps) {
+export function PostList({ query, posts: chosen, name, empty, failed, end, seenIn, card, note }: PostListProps) {
   const list = useRef<HTMLUListElement>(null);
   const edge = useRef<HTMLDivElement>(null);
   const online = useOnline();
@@ -128,7 +129,7 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seen,
       )}
       <ul ref={list} className="post-list">
         {posts.map((post, i) => (
-          <Slot key={post.id} id={post.id} seen={seen}>
+          <Slot key={post.id} id={post.id} seenIn={seenIn}>
             <PostCard post={post} first={i < 2} note={note?.(post)} {...card} />
           </Slot>
         ))}

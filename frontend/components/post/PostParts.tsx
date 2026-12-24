@@ -7,6 +7,7 @@ import { Avatar } from '@/components/shared/Avatar';
 import { FacultyTag } from '@/components/shared/FacultyTag';
 import { renderRichContent } from '@/components/thread/MentionText';
 import { useFollowUser } from '@/hooks/useFollowUser';
+import { openedProfileFrom } from '@/lib/openedFrom';
 import type { FeedAuthor, FeedCommunity } from '@/lib/services/threads';
 import { cn } from '@/lib/utils';
 
@@ -16,16 +17,23 @@ export const FoundWords = createContext('');
 interface PostPhotoProps {
   author: FeedAuthor;
   size?: number;
+  /** The post the photo sits on. */
+  post?: number;
   /** Shows a small plus that follows the author. */
   canFollow?: boolean;
 }
 
-export function PostPhoto({ author, size = 36, canFollow }: PostPhotoProps) {
-  const { follow } = useFollowUser(author.id);
+export function PostPhoto({ author, size = 36, post, canFollow }: PostPhotoProps) {
+  const { follow } = useFollowUser(author.id, post);
   return (
     <span className="post-photo">
       {/* The name beside it is the same link, so the keyboard and the screen reader skip this one. */}
-      <Link href={`/profile/${author.id}`} tabIndex={-1} aria-hidden="true">
+      <Link
+        href={`/profile/${author.id}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => post && openedProfileFrom(author.id, post)}
+      >
         <Avatar username={author.username} avatarUrl={author.avatar_url} size={size} />
       </Link>
       {canFollow && (
@@ -50,7 +58,7 @@ interface PostHeadProps {
 export function PostHead({ id, author, community, time, exactTime, children }: PostHeadProps) {
   return (
     <header className="post-head">
-      <Link href={`/profile/${author.id}`} className="post-name link">
+      <Link href={`/profile/${author.id}`} className="post-name link" onClick={() => openedProfileFrom(author.id, id)}>
         {author.username}
       </Link>
       <FacultyTag name={author.faculty?.faculty_name} />

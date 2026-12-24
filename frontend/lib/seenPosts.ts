@@ -1,13 +1,15 @@
+import type { ViewPlace } from '@/lib/services/insights';
 import { markSeen, type SeenPost } from '@/lib/services/threads';
 import { useAuthStore } from '@/stores/authStore';
 
 // The feed needs to know which posts were on screen and for how long, so it does not repeat them.
+// Authors see how many people saw a post, and where.
 // A post counts once per visit, and only while the app is open in front of the reader.
 const VISIT_MS = 30 * 60_000;
 const SEND_EVERY_MS = 10_000;
 const MAX_PER_REQUEST = 50;
 
-const onScreen = new Map<number, number>(); // post, since when
+const onScreen = new Map<number, { since: number; from: ViewPlace }>();
 const counted = new Map<number, number>(); // post, when it was counted
 const waiting: SeenPost[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -24,13 +26,13 @@ function send(keepalive = false) {
 }
 
 function leave(id: number) {
-  const since = onScreen.get(id);
-  if (since === undefined) return;
+  const seen = onScreen.get(id);
+  if (!seen) return;
   onScreen.delete(id);
   const now = Date.now();
   if (now - (counted.get(id) ?? 0) < VISIT_MS) return;
   counted.set(id, now);
-  waiting.push({ id, seconds: Math.floor((now - since) / 1000) });
+  waiting.push({ id, seconds: Math.floor((now - seen.since) / 1000), from: seen.from });
   timer ??= setTimeout(send, SEND_EVERY_MS);
 }
 
@@ -44,12 +46,13 @@ function getObserver() {
   observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        const id = Number((entry.target as HTMLElement).dataset.postId);
+        const { postId, seenIn } = (entry.target as HTMLElement).dataset;
+        const id = Number(postId);
         const visible =
           entry.intersectionRatio >= 0.5 ||
           entry.intersectionRect.height >= (entry.rootBounds?.height ?? Infinity) / 2;
         if (!visible) leave(id);
-        else if (!onScreen.has(id)) onScreen.set(id, Date.now());
+        else if (!onScreen.has(id)) onScreen.set(id, { since: Date.now(), from: seenIn as ViewPlace });
       }
     },
     { threshold: [0, 0.25, 0.5, 0.75, 1] }
@@ -58,7 +61,8 @@ function getObserver() {
 }
 
 /** Starts watching a post. Returns the function that stops it. */
-export function watchPost(element: HTMLElement) {
+export function watchPost(element: HTMLElement, from: ViewPlace) {
+  element.dataset.seenIn = from;
   const watcher = getObserver();
   watcher.observe(element);
   return () => {

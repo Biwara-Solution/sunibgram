@@ -44,7 +44,7 @@ var historySQL = func() string {
 		UNION ALL (SELECT original_thread_id, %d, 0, 0.0, created_at FROM threads
 			WHERE user_id = @v AND created_at > @history AND type = 'REPOST' ORDER BY created_at DESC LIMIT 1000)
 		UNION ALL (SELECT thread_id, 0, 0, CASE WHEN seconds = 0 THEN %g ELSE %g END, seen_at FROM post_seen
-			WHERE user_id = @v AND seen_at > now() - interval '7 days' AND (seconds = 0 OR seconds >= %d))
+			WHERE user_id = @v AND seen_at > now() - interval '7 days' AND times > 0 AND (seconds = 0 OR seconds >= %d))
 	), weighed AS (
 		SELECT t.thread_id, t.user_id, t.community_id, a.person * a.age AS person, a.reply, a.topic * a.age AS topic
 		FROM (SELECT *, CASE WHEN at > now() - interval '15 minutes' THEN %g WHEN at > now() - interval '1 hour' THEN %g

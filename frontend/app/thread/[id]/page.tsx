@@ -17,6 +17,7 @@ import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useCommunity } from '@/hooks/useCommunities';
 import { useThreadChain } from '@/hooks/useThread';
 import { cameBack } from '@/lib/cameBack';
+import { watchPost } from '@/lib/seenPosts';
 import type { ReplySort, ThreadItem } from '@/lib/services/threads';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -67,6 +68,7 @@ function OpenPost({ id }: { id: number }) {
   useEffect(() => {
     if (isOpen && window.location.hash === '#reply') field.current?.focus();
   }, [isOpen]);
+  useEffect(() => (isOpen && main.current ? watchPost(main.current, 'other') : undefined), [isOpen]);
 
   if (isGone) {
     return (
@@ -107,7 +109,7 @@ function OpenPost({ id }: { id: number }) {
       {ancestors.map((item) => (
         <PostCard key={item.id} post={item} line hideParent communityAdmin={communityAdmin} />
       ))}
-      <div ref={main} className="open-post-rest">
+      <div ref={main} data-post-id={id} className="open-post-rest">
         <PostCard
           post={post}
           main
@@ -168,6 +170,7 @@ function OpenPost({ id }: { id: number }) {
           query={query}
           posts={replies}
           name={`thread-${id}-${sort}`}
+          seenIn="other"
           card={{ hideParent: true, communityAdmin }}
           empty={
             chain.length > 0 || post.cannot_reply || isDay ? null : (

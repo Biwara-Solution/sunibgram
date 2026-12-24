@@ -20,7 +20,7 @@ export default function FollowingPage() {
       <FeedLinks />
       <ComposerRow />
       <PostList
-        seen
+        seenIn="following"
         name="following"
         query={feed}
         empty={

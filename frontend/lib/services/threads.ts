@@ -1,5 +1,6 @@
 import { api } from '../api';
 import type { FollowUser } from './follows';
+import type { ViewPlace } from './insights';
 
 /**
  * Max thread/reply content length, in characters (Unicode code points).
@@ -159,6 +160,7 @@ export interface SeenPost {
   id: number;
   /** 0 means scrolled past. */
   seconds: number;
+  from: ViewPlace;
 }
 
 export interface FeedItemResponse {

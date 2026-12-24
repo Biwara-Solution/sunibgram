@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Archive, Ban, Eye, EyeOff, Flag, Link2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
+import { Archive, Ban, BarChart3, Eye, EyeOff, Flag, Link2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { isDeletedWithCommunity, usePinCommunityPost, useRemoveCommunityPost } from '@/hooks/useCommunityMutations';
@@ -49,6 +50,7 @@ interface PostMenuProps {
 }
 
 export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold, onDeleted }: PostMenuProps) {
+  const router = useRouter();
   const myId = useAuthStore((s) => s.user?.id);
   const [opened, setOpened] = useState<'why' | 'report' | 'replies' | 'delete' | 'remove'>();
   const id = postIdOf(post);
@@ -106,6 +108,11 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
         {mine && !post.parent_id && !post.community && !post.ends_at && (
           <MenuItem icon={<MessageCircle size={19} />} onSelect={() => setOpened('replies')}>
             Who can reply
+          </MenuItem>
+        )}
+        {mine && (
+          <MenuItem icon={<BarChart3 size={19} />} onSelect={() => router.push(`/insights/${id}`)}>
+            Insights
           </MenuItem>
         )}
         <MenuItem icon={<Link2 size={19} />} onSelect={() => void copyLink()}>

@@ -21,7 +21,7 @@ function Panel({ post }: { post: ThreadItem }) {
     <aside className="viewer-panel" aria-label="Post and replies">
       <div className="post" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="post-row">
-          <PostPhoto author={post.author} />
+          <PostPhoto author={post.author} post={postIdOf(post)} />
           <div>
             <PostHead id={postIdOf(post)} author={post.author} time={shortTimeAgo(post.time_ago)} exactTime={post.created_at} />
             <PostText text={post.content} full />

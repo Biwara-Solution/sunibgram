@@ -296,6 +296,7 @@ function Posts({ community, sort }: { community: Community; sort: CommunitySort 
   return (
     <PostList
       name={`community-${id}-${sort}`}
+      seenIn="other"
       query={useCommunityPosts(id, sort)}
       card={{ inCommunity: true, communityAdmin: role === 'ADMIN' ? visibility : undefined }}
       empty={

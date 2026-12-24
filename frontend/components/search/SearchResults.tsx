@@ -80,6 +80,7 @@ export function Posts({ sort, q, filters }: FoundPostsProps) {
       <PostList
         query={query}
         name={`search:${sort}:${q}:${JSON.stringify(filters)}`}
+        seenIn="search"
         empty={isFiltered ? <Empty title={`Nothing for "${q}"`} text="No post fits these filters. Clear them to see more." /> : nothing(q)}
         failed={<Failed onRetry={() => void query.refetch()} />}
       />

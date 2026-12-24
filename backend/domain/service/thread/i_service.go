@@ -38,6 +38,9 @@ type IThreadService interface {
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
 	LastID(ctx context.Context) (uint, error)
 	MarkSeen(ctx context.Context, viewerID uint, seen []threadmodel.SeenPost) error
+	// MarkVisit counts once per person that they opened the author's profile from a post, or followed
+	// the author from it.
+	MarkVisit(ctx context.Context, viewerID, threadID uint, followed bool) error
 	// Hide marks a post Not interested: it leaves For you, and posts like it count less.
 	Hide(viewerID, threadID uint) error
 	Unhide(viewerID, threadID uint) error

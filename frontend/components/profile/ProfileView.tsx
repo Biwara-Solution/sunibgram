@@ -14,7 +14,7 @@ import { FacultyTag } from '@/components/shared/FacultyTag';
 import { FollowButton } from '@/components/shared/FollowButton';
 import { MediaList } from '@/components/shared/MediaList';
 import { MessageButton } from '@/components/shared/MessageButton';
-import { AlertTriangle, Ban, Camera, ChevronRight, Flag, ImageIcon, Link2, Lock, MoreHorizontal, Settings, VolumeX } from '@/components/ui/icons';
+import { AlertTriangle, Ban, BarChart3, Camera, ChevronRight, Flag, ImageIcon, Link2, Lock, MoreHorizontal, Settings, VolumeX } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { DialogShell } from '@/components/ui/Modal';
@@ -102,13 +102,22 @@ async function shareProfile(userId: number) {
 
 function OwnProfile({ user }: { user: UserProfile }) {
   const [editing, setEditing] = useState(false);
-  const settings = (
-    <Link href="/settings" aria-label="Settings" className="icon-button">
-      <Settings size={22} />
+  const insights = (
+    <Link href="/insights" aria-label="Insights" className="icon-button">
+      <BarChart3 size={22} />
     </Link>
   );
+  const links = (
+    <>
+      {insights}
+      <Link href="/settings" aria-label="Settings" className="icon-button">
+        <Settings size={22} />
+      </Link>
+    </>
+  );
   return (
-    <Page title={user.username} extra={settings} phoneExtra={settings}>
+    // The phone bar has room for one button. Settings is in the phone menu.
+    <Page title={user.username} extra={links} phoneExtra={insights}>
       <Head user={user} canOpenPeople>
         <button type="button" className="button" onClick={() => setEditing(true)}>
           Edit profile
@@ -348,6 +357,7 @@ function List({ list, user, isOwn }: { list: ProfileList; user: UserProfile; isO
   return (
     <PostList
       name={`profile-${user.id}-${list}`}
+      seenIn="profile"
       query={useProfilePosts(user.id, list)}
       card={{ onProfile: list === 'threads' }}
       empty={<Nothing list={list} user={user} isOwn={isOwn} />}

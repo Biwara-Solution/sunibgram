@@ -42,9 +42,42 @@ func (r *threadCached) MarkSeen(ctx context.Context, viewerID uint, seen []threa
 			return nil
 		}
 		// Locked in one order, so two students who saw the same posts never wait for each other.
-		return tx.Exec(`UPDATE threads SET view_count = view_count + 1 WHERE thread_id IN (
-			SELECT thread_id FROM threads WHERE thread_id IN ? ORDER BY thread_id FOR NO KEY UPDATE)`, firstTime).Error
+		if err := tx.Exec(`UPDATE threads SET view_count = view_count + 1 WHERE thread_id IN (
+			SELECT thread_id FROM threads WHERE thread_id IN ? ORDER BY thread_id FOR NO KEY UPDATE)`, firstTime).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`
+			INSERT INTO post_views (thread_id, day, place, author_id, views)
+			SELECT p.thread_id, CAST(now() AT TIME ZONE 'Asia/Jakarta' AS date), min(i."from"), p.user_id, 1
+			FROM json_to_recordset(CAST(@posts AS json)) AS i(id bigint, "from" text)
+			JOIN threads t ON t.thread_id = i.id
+			JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
+			WHERE p.thread_id IN @first
+			GROUP BY p.thread_id ORDER BY p.thread_id
+			ON CONFLICT (thread_id, day, place) DO UPDATE SET views = post_views.views + 1`,
+			sql.Named("posts", string(posts)), sql.Named("first", firstTime)).Error
 	})
+}
+
+// MarkVisit keeps what the person did in their row of post_seen. A row of someone who only opened
+// the post by its link has 0 times, so it does not count as a view in the feed.
+func (r *threadCached) MarkVisit(ctx context.Context, viewerID, threadID uint, followed bool) error {
+	did, count, allowed := "opened_profile", "profile_visits", ""
+	if followed {
+		did, count = "followed", "follows_from"
+		allowed = " AND EXISTS (SELECT 1 FROM user_relationships r WHERE r.follower_id = @v AND r.following_id = p.user_id)"
+	}
+	return r.db.writeDB.WithContext(ctx).Exec(`
+		WITH marked AS (
+			INSERT INTO post_seen (user_id, thread_id, times, `+did+`)
+			SELECT @v, p.thread_id, 0, true
+			FROM threads t JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
+			WHERE t.thread_id = @t AND p.user_id <> @v`+allowed+`
+			ON CONFLICT (user_id, thread_id) DO UPDATE SET `+did+` = true WHERE NOT post_seen.`+did+`
+			RETURNING thread_id
+		)
+		UPDATE threads SET `+count+` = `+count+` + 1 WHERE thread_id IN (SELECT thread_id FROM marked)`,
+		sql.Named("v", viewerID), sql.Named("t", threadID)).Error
 }
 
 func (r *threadCached) Hide(viewerID, threadID uint) error {

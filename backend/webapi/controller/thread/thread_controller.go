@@ -153,9 +153,25 @@ func (c *ThreadController) MarkSeen(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
 	}
 	for i := range req.Posts {
-		req.Posts[i].Seconds = min(max(req.Posts[i].Seconds, 0), 600)
+		req.Posts[i].Clean()
 	}
 	if err := c.threadService.MarkSeen(ctx.Context(), claims.UserID, req.Posts); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.SendStatus(fiber.StatusNoContent)
+}
+
+// Visit counts that the reader opened the author's profile from a post, or followed them from it.
+func (c *ThreadController) Visit(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	threadID, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	if err := c.threadService.MarkVisit(ctx.Context(), claims.UserID, threadID, ctx.QueryBool("followed")); err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.SendStatus(fiber.StatusNoContent)
