@@ -75,6 +75,8 @@ export interface CommunityFields {
   newRules: string[];
   banner?: File;
   clearBanner?: boolean;
+  /** Said yes to showing the old posts of a private community to every student. */
+  confirmPublic?: boolean;
 }
 
 const url = (id: number, rest = '') => `/api/communities/${id}${rest}`;
@@ -88,6 +90,7 @@ function toForm(fields: CommunityFields, rulesField: 'rules' | 'new_rules'): For
   fields.keepRules.forEach((id) => form.append('keep_rule_ids', String(id)));
   fields.newRules.forEach((text) => form.append(rulesField, text));
   if (fields.clearBanner) form.append('clear_banner', 'true');
+  if (fields.confirmPublic) form.append('confirm_public', 'true');
   if (fields.banner) form.append('banner', fields.banner);
   return form;
 }

@@ -43,6 +43,8 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
   const { data: categories = [], isError: noCategories, refetch } = useCategories();
   const [banner, setBanner] = useState<NewBanner>();
   const [leaving, setLeaving] = useState(false);
+  /** The values that wait for a yes before a private community becomes public. */
+  const [opening, setOpening] = useState<Values>();
   const oldRules = community?.rules ?? [];
 
   const {
@@ -67,7 +69,7 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
   const changed = isDirty || !!banner;
   const takenName = save.error instanceof ApiError && save.error.message === 'community name already taken';
 
-  const submit = ({ rules: list, ...values }: Values) => {
+  const submit = ({ rules: list, ...values }: Values, confirmPublic?: boolean) => {
     const texts = list.map(({ text }) => text).filter(Boolean);
     // The server puts new rules after the ones that stay, so everything from the first change on is new.
     const same = oldRules.findIndex((rule, i) => rule.text !== texts[i]);
@@ -75,6 +77,7 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
     save.mutate(
       {
         ...values,
+        confirmPublic,
         keepRules: oldRules.slice(0, kept).map((rule) => rule.id),
         newRules: texts.slice(kept),
         banner: banner && banner !== 'removed' ? banner.file : undefined,
@@ -119,7 +122,14 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
         </>
       }
     >
-      <form id="community-form" className="edit-profile" noValidate onSubmit={handleSubmit(submit)}>
+      <form
+        id="community-form"
+        className="edit-profile"
+        noValidate
+        onSubmit={handleSubmit((values) =>
+          community?.visibility === 'PRIVATE' && values.visibility === 'PUBLIC' ? setOpening(values) : submit(values),
+        )}
+      >
         <BannerField what="banner" saved={community?.banner_url} value={banner} onChange={setBanner} />
 
         <label className="field">
@@ -208,6 +218,19 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
           </button>
         )}
       </form>
+      {opening && (
+        <Ask
+          danger
+          title="Make this community public?"
+          text="Every student will be able to read all of its posts, the old ones too."
+          ok="Make public"
+          onOk={() => {
+            setOpening(undefined);
+            submit(opening, true);
+          }}
+          onClose={() => setOpening(undefined)}
+        />
+      )}
       {leaving && (
         <Ask
           danger
