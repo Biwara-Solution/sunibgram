@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Activity from './Activity.svelte';
+  import Activity from '#lib/features/activity/list-activity/Activity.svelte';
 </script>
 
 <Activity />

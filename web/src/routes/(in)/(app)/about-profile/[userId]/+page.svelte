@@ -1,10 +1,10 @@
 <script lang="ts" module>
   import { page } from '$app/state';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { useProfile } from '#lib/hooks/useProfile.svelte.ts';
-  import { useUsernameHistory } from '#lib/hooks/useUsernameHistory.svelte.ts';
-  import { parseTime } from '#lib/utils.ts';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { useProfile } from '#lib/features/people/show-profile/useProfile.svelte.ts';
+  import { useUsernameHistory } from '#lib/features/people/show-profile/useUsernameHistory.svelte.ts';
+  import { parseTime } from '#lib/platform/time/time.ts';
 
   const day = (time: string) =>
     parseTime(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

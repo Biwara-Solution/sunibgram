@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ForgotPassword from '#lib/components/auth/ForgotPassword.svelte';
+  import ForgotPassword from '#lib/features/auth/new-password/ForgotPassword.svelte';
 </script>
 
 <ForgotPassword />

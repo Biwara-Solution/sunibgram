@@ -2,17 +2,18 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { toast } from 'svelte-sonner';
-  import PostList from '#lib/components/feed/PostList.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import ChoosePosts from '#lib/components/saved/ChoosePosts.svelte';
-  import CollectionForm from '#lib/components/saved/CollectionForm.svelte';
-  import Ask from '#lib/components/ui/Ask.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
-  import Menu from '#lib/components/ui/Menu.svelte';
-  import MenuItem from '#lib/components/ui/MenuItem.svelte';
-  import { useCollectionPosts, useCollections, useDeleteCollection } from '#lib/hooks/useCollections.svelte.ts';
-  import { postIdOf } from '#lib/threadCache.ts';
+  import PostList from '#lib/features/posts/list/PostList.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import ChoosePosts from '#lib/features/collections/add-post/ChoosePosts.svelte';
+  import CollectionForm from '#lib/features/collections/save-collection/CollectionForm.svelte';
+  import Ask from '#lib/ui/dialog/Ask.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
+  import Menu from '#lib/ui/menu/Menu.svelte';
+  import MenuItem from '#lib/ui/menu/MenuItem.svelte';
+  import { useCollectionPosts, useCollections } from '#lib/features/collections/list-saved/useCollections.svelte.ts';
+  import { useDeleteCollection } from '#lib/features/collections/save-collection/useSaveCollection.svelte.ts';
+  import { postIdOf } from '#lib/features/posts/threadCache.ts';
 
   const id = $derived(Number(page.params.id));
   // Closed again when the address shows another collection.

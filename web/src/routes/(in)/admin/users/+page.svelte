@@ -1,13 +1,14 @@
 <script lang="ts">
-  import Head from '#lib/components/admin/Head.svelte';
-  import Label from '#lib/components/admin/Label.svelte';
-  import List from '#lib/components/admin/List.svelte';
-  import { monthOf, roleLabel } from '#lib/components/admin/parts.ts';
-  import Avatar from '#lib/components/shared/Avatar.svelte';
-  import { useAdminList, useAdminQuery } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getUsers, ROLES, type AdminUser } from '#lib/services/admin.ts';
-  import ClosedSheet from './ClosedSheet.svelte';
-  import OpenSheet from './OpenSheet.svelte';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Label from '#lib/features/admin/Label.svelte';
+  import List from '#lib/features/admin/List.svelte';
+  import { monthOf, roleLabel } from '#lib/features/admin/parts.ts';
+  import Avatar from '#lib/ui/avatar/Avatar.svelte';
+  import { useAdminList, useAdminQuery } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getUsers, type AdminUser } from '#lib/features/admin/users/api.ts';
+  import { ROLES } from '#lib/features/admin/names/api.ts';
+  import ClosedSheet from '#lib/features/admin/users/ClosedSheet.svelte';
+  import OpenSheet from '#lib/features/admin/users/OpenSheet.svelte';
 
   const list = useAdminList('users', getUsers);
   const adminQueryResult = useAdminQuery(() => ['roles'], ROLES.get);

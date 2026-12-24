@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Names from '#lib/components/admin/Names.svelte';
-  import { REPORT_TYPES } from '#lib/services/admin.ts';
+  import Names from '#lib/features/admin/names/Names.svelte';
+  import { REPORT_TYPES } from '#lib/features/admin/names/api.ts';
 </script>
 
 <Names

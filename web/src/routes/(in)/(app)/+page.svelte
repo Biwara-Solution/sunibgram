@@ -1,13 +1,13 @@
 <script lang="ts">
-  import ComposerRow from '#lib/components/feed/ComposerRow.svelte';
-  import FeedLinks from '#lib/components/feed/FeedLinks.svelte';
-  import HomeMenu from '#lib/components/feed/HomeMenu.svelte';
-  import PostList from '#lib/components/feed/PostList.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { useFeedFromTop } from '#lib/hooks/useFeedFromTop.svelte.ts';
-  import { useFeedNewCount } from '#lib/hooks/useFeedNewCount.svelte.ts';
-  import { useThreads } from '#lib/hooks/useThreads.svelte.ts';
+  import ComposerRow from '#lib/features/posts/create-post/ComposerRow.svelte';
+  import FeedLinks from '#lib/features/feeds/list-feeds/FeedLinks.svelte';
+  import HomeMenu from '#lib/features/home/for-you/HomeMenu.svelte';
+  import PostList from '#lib/features/posts/list/PostList.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { useFeedFromTop } from '#lib/features/home/for-you/useFeedFromTop.svelte.ts';
+  import { useFeedNewCount } from '#lib/features/home/for-you/useFeedNewCount.svelte.ts';
+  import { useThreads } from '#lib/features/home/for-you/useThreads.svelte.ts';
 
   const feed = useThreads();
   const newPosts = useFeedNewCount(

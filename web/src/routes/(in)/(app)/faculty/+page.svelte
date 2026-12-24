@@ -1,10 +1,10 @@
 <script lang="ts">
-  import FeedLinks from '#lib/components/feed/FeedLinks.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import PostSkeletons from '#lib/components/post/PostSkeletons.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { useMyProfile } from '#lib/hooks/useMyProfile.svelte.ts';
-  import FacultyFeed from './FacultyFeed.svelte';
+  import FeedLinks from '#lib/features/feeds/list-feeds/FeedLinks.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import PostSkeletons from '#lib/features/posts/view/PostSkeletons.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { useMyProfile } from '#lib/features/people/my-profile/useMyProfile.svelte.ts';
+  import FacultyFeed from '#lib/features/home/faculty/FacultyFeed.svelte';
 
   const me = useMyProfile();
   const faculty = $derived(me.data?.faculty);

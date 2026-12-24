@@ -1,5 +1,5 @@
 <script lang="ts">
-  import MessagesPage from './MessagesPage.svelte';
+  import MessagesPage from '#lib/features/messages/list-chats/MessagesPage.svelte';
 </script>
 
 <MessagesPage />

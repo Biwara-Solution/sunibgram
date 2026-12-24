@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
-  import SignedInFrame from '#lib/components/layout/SignedInFrame.svelte';
+  import SignedInFrame from '#lib/features/navigation/frame/SignedInFrame.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>

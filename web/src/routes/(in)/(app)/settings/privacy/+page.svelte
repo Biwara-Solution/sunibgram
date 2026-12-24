@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Page from '#lib/components/layout/Page.svelte';
-  import Loaded from '#lib/components/settings/Loaded.svelte';
-  import Ask from '#lib/components/ui/Ask.svelte';
-  import Switch from '#lib/components/ui/Switch.svelte';
-  import { errorText } from '#lib/errorText.ts';
-  import { useUpdateUserSettings, useUserSettings } from '#lib/hooks/useUserSettings.svelte.ts';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Loaded from '#lib/features/people/settings/Loaded.svelte';
+  import Ask from '#lib/ui/dialog/Ask.svelte';
+  import Switch from '#lib/ui/form/Switch.svelte';
+  import { errorText } from '#lib/platform/errors/errorText.ts';
+  import { useUpdateUserSettings, useUserSettings } from '#lib/features/people/settings/useUserSettings.svelte.ts';
 
   const settings = useUserSettings();
   const save = useUpdateUserSettings();

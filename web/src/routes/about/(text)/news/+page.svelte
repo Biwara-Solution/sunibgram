@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatNewsDate, NEWS_ITEMS } from '#lib/news.ts';
+  import { formatNewsDate, NEWS_ITEMS } from '#lib/features/about/news/news.ts';
 </script>
 
 <svelte:head>

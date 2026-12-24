@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Head from '#lib/components/admin/Head.svelte';
-  import Label from '#lib/components/admin/Label.svelte';
-  import List from '#lib/components/admin/List.svelte';
-  import { EVENT_STATUS, shortTime, statusTexts } from '#lib/components/admin/parts.ts';
-  import { useAdminList } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getEvents } from '#lib/services/admin.ts';
-  import type { EventItem } from '#lib/services/events.ts';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Label from '#lib/features/admin/Label.svelte';
+  import List from '#lib/features/admin/List.svelte';
+  import { EVENT_STATUS, shortTime, statusTexts } from '#lib/features/admin/parts.ts';
+  import { useAdminList } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getEvents } from '#lib/features/admin/events/api.ts';
+  import type { EventItem } from '#lib/features/events/event.ts';
 
   const list = useAdminList('events', getEvents);
 </script>

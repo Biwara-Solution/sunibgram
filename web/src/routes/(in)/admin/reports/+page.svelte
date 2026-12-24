@@ -1,12 +1,12 @@
 <script lang="ts" module>
-  import Head from '#lib/components/admin/Head.svelte';
-  import Label from '#lib/components/admin/Label.svelte';
-  import List from '#lib/components/admin/List.svelte';
-  import ReportSheet from '#lib/components/admin/ReportSheet.svelte';
-  import { exactTime, REPORT_STATUS, statusTexts } from '#lib/components/admin/parts.ts';
-  import { useAdminList } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getReports, type Report } from '#lib/services/admin.ts';
-  import { timeAgo } from '#lib/utils.ts';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Label from '#lib/features/admin/Label.svelte';
+  import List from '#lib/features/admin/List.svelte';
+  import ReportSheet from '#lib/features/admin/reports/ReportSheet.svelte';
+  import { exactTime, REPORT_STATUS, statusTexts } from '#lib/features/admin/parts.ts';
+  import { useAdminList } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getReports, type Report } from '#lib/features/admin/reports/api.ts';
+  import { timeAgo } from '#lib/platform/time/time.ts';
 
   const KIND = { person: 'Account', post: 'Post', reply: 'Reply' };
 

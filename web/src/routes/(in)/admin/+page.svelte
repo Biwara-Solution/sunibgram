@@ -1,11 +1,11 @@
 <script lang="ts" module>
   import { toast } from 'svelte-sonner';
-  import Failed from '#lib/components/admin/Failed.svelte';
-  import Head from '#lib/components/admin/Head.svelte';
-  import Ask from '#lib/components/ui/Ask.svelte';
-  import { errorText } from '#lib/errorText.ts';
-  import { useAdminAction, useAdminQuery } from '#lib/hooks/useAdmin.svelte.ts';
-  import { clearCopies, getOverview, type Overview } from '#lib/services/admin.ts';
+  import Failed from '#lib/features/admin/Failed.svelte';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Ask from '#lib/ui/dialog/Ask.svelte';
+  import { errorText } from '#lib/platform/errors/errorText.ts';
+  import { useAdminAction, useAdminQuery } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { clearCopies, getOverview, type Overview } from '#lib/features/admin/overview/api.ts';
 
   const WAITING: { key: keyof Overview; title: string; text: string; href: string; button: string }[] = [
     {

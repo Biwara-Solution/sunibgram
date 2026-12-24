@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import AboutHeader from '#lib/components/about/AboutHeader.svelte';
+  import AboutHeader from '#lib/features/about/home/AboutHeader.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import PostList from '#lib/components/feed/PostList.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { useMyLikes } from '#lib/hooks/useMyLikes.svelte.ts';
+  import PostList from '#lib/features/posts/list/PostList.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { useMyLikes } from '#lib/features/posts/likes/useMyLikes.svelte.ts';
 
   const likes = useMyLikes();
 </script>

@@ -1,8 +1,8 @@
 <script lang="ts" module>
-  import Page from '#lib/components/layout/Page.svelte';
-  import Loaded from '#lib/components/settings/Loaded.svelte';
-  import { useUpdateUserTheme, useUserSettings } from '#lib/hooks/useUserSettings.svelte.ts';
-  import type { UserTheme } from '#lib/services/userSettings.ts';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Loaded from '#lib/features/people/settings/Loaded.svelte';
+  import { useUpdateUserTheme, useUserSettings } from '#lib/features/people/settings/useUserSettings.svelte.ts';
+  import type { UserTheme } from '#lib/features/people/settings/userSettings.ts';
 
   const THEMES: { value: UserTheme; label: string; text?: string }[] = [
     { value: 'system', label: 'Same as your device', text: 'Changes when your phone or laptop does' },

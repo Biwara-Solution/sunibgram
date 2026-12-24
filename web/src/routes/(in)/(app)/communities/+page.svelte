@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Communities from './Communities.svelte';
+  import Communities from '#lib/features/communities/list-communities/Communities.svelte';
 </script>
 
 <Communities />

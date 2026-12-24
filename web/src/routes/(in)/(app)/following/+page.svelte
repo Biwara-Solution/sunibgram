@@ -1,11 +1,11 @@
 <script lang="ts">
-  import ComposerRow from '#lib/components/feed/ComposerRow.svelte';
-  import FeedLinks from '#lib/components/feed/FeedLinks.svelte';
-  import PostList from '#lib/components/feed/PostList.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { useFollowingThreads } from '#lib/hooks/useFollowingThreads.svelte.ts';
-  import { useMyProfile } from '#lib/hooks/useMyProfile.svelte.ts';
+  import ComposerRow from '#lib/features/posts/create-post/ComposerRow.svelte';
+  import FeedLinks from '#lib/features/feeds/list-feeds/FeedLinks.svelte';
+  import PostList from '#lib/features/posts/list/PostList.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { useFollowingThreads } from '#lib/features/home/following/useFollowingThreads.svelte.ts';
+  import { useMyProfile } from '#lib/features/people/my-profile/useMyProfile.svelte.ts';
 
   const feed = useFollowingThreads();
   const me = useMyProfile();

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import { auth } from '#lib/stores/auth.svelte.ts';
-  import Board from './Board.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import { auth } from '#lib/platform/session/auth.svelte.ts';
+  import Board from '#lib/features/columns/show-columns/Board.svelte';
 
   const isWide = new MediaQuery('(min-width: 1100px)');
 </script>

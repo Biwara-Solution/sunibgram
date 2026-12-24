@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { formatNewsDate, getNewsBySlug } from '#lib/news.ts';
+  import { formatNewsDate, getNewsBySlug } from '#lib/features/about/news/news.ts';
 
   const item = getNewsBySlug('sunibgram-enters-beta')!;
 </script>

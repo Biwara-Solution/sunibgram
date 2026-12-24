@@ -1,7 +1,7 @@
 <script lang="ts" module>
-  import Names from '#lib/components/admin/Names.svelte';
-  import { roleLabel } from '#lib/components/admin/parts.ts';
-  import { ROLES, type NamedItem } from '#lib/services/admin.ts';
+  import Names from '#lib/features/admin/names/Names.svelte';
+  import { roleLabel } from '#lib/features/admin/parts.ts';
+  import { ROLES, type NamedItem } from '#lib/features/admin/names/api.ts';
 
   const BUILT_IN: Record<string, string> = {
     admin: 'Opens this admin, checks reports, reviews events',

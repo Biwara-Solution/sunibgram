@@ -1,12 +1,12 @@
 <script lang="ts" module>
-  import Head from '#lib/components/admin/Head.svelte';
-  import Label from '#lib/components/admin/Label.svelte';
-  import List from '#lib/components/admin/List.svelte';
-  import { exactTime, FEEDBACK_STATUS, statusTexts } from '#lib/components/admin/parts.ts';
-  import { useAdminList } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getFeedback, type Feedback } from '#lib/services/admin.ts';
-  import { timeAgo } from '#lib/utils.ts';
-  import FeedbackSheet from './FeedbackSheet.svelte';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Label from '#lib/features/admin/Label.svelte';
+  import List from '#lib/features/admin/List.svelte';
+  import { exactTime, FEEDBACK_STATUS, statusTexts } from '#lib/features/admin/parts.ts';
+  import { useAdminList } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getFeedback, type Feedback } from '#lib/features/admin/feedback/api.ts';
+  import { timeAgo } from '#lib/platform/time/time.ts';
+  import FeedbackSheet from '#lib/features/admin/feedback/FeedbackSheet.svelte';
 
   const KIND = { bug: 'Bug', feature_request: 'Idea' };
 </script>

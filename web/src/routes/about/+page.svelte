@@ -1,10 +1,10 @@
 <script lang="ts" module>
-  import JoinBox from '#lib/components/about/JoinBox.svelte';
-  import JoinButton from '#lib/components/about/JoinButton.svelte';
-  import SampleChat from '#lib/components/about/SampleChat.svelte';
-  import SampleCommunities from '#lib/components/about/SampleCommunities.svelte';
-  import SampleEvents from '#lib/components/about/SampleEvents.svelte';
-  import SampleFeed from '#lib/components/about/SampleFeed.svelte';
+  import JoinBox from '#lib/features/about/home/JoinBox.svelte';
+  import JoinButton from '#lib/features/about/home/JoinButton.svelte';
+  import SampleChat from '#lib/features/about/home/SampleChat.svelte';
+  import SampleCommunities from '#lib/features/about/home/SampleCommunities.svelte';
+  import SampleEvents from '#lib/features/about/home/SampleEvents.svelte';
+  import SampleFeed from '#lib/features/about/home/SampleFeed.svelte';
 
   const PROMISES = [
     ['A BINUS email, always', 'Every account belongs to a @binus.ac.id address that we check with a code.'],

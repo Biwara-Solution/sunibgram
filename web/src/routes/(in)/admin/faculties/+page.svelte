@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Names from '#lib/components/admin/Names.svelte';
-  import { FACULTIES } from '#lib/services/admin.ts';
+  import Names from '#lib/features/admin/names/Names.svelte';
+  import { FACULTIES } from '#lib/features/admin/names/api.ts';
 </script>
 
 <Names

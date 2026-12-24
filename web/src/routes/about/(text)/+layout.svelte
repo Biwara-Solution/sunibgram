@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import TextNav from '#lib/components/about/TextNav.svelte';
+  import TextNav from '#lib/features/about/text/TextNav.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>

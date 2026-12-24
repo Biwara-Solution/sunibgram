@@ -2,13 +2,13 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
-  import PaneLink from '#lib/components/layout/PaneLink.svelte';
-  import TwoPane from '#lib/components/layout/TwoPane.svelte';
-  import CollectionForm from '#lib/components/saved/CollectionForm.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
-  import { useCollections } from '#lib/hooks/useCollections.svelte.ts';
-  import { MAX_COLLECTIONS } from '#lib/services/collections.ts';
-  import { shortCount } from '#lib/utils.ts';
+  import PaneLink from '#lib/features/navigation/page/PaneLink.svelte';
+  import TwoPane from '#lib/features/navigation/page/TwoPane.svelte';
+  import CollectionForm from '#lib/features/collections/save-collection/CollectionForm.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
+  import { useCollections } from '#lib/features/collections/list-saved/useCollections.svelte.ts';
+  import { MAX_COLLECTIONS } from '#lib/features/collections/collection.ts';
+  import { shortCount } from '#lib/ui/text/numbers.ts';
 
   const posts = (n: number) => `${shortCount(n)} ${n === 1 ? 'post' : 'posts'}`;
 </script>

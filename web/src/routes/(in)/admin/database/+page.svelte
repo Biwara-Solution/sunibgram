@@ -1,10 +1,10 @@
 <script lang="ts" module>
-  import Card from '#lib/components/admin/Card.svelte';
-  import Head from '#lib/components/admin/Head.svelte';
-  import List from '#lib/components/admin/List.svelte';
-  import Sheet from '#lib/components/admin/Sheet.svelte';
-  import { useAdminNames } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getTables, type SchemaColumn, type SchemaTable } from '#lib/services/admin.ts';
+  import Card from '#lib/features/admin/Card.svelte';
+  import Head from '#lib/features/admin/Head.svelte';
+  import List from '#lib/features/admin/List.svelte';
+  import Sheet from '#lib/features/admin/Sheet.svelte';
+  import { useAdminNames } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getTables, type SchemaColumn, type SchemaTable } from '#lib/features/admin/database/api.ts';
 
   function describe(c: SchemaColumn) {
     const parts = [c.type];

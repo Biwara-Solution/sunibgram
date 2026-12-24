@@ -1,10 +1,10 @@
 <script lang="ts" module>
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
-  import TwoPane from '#lib/components/layout/TwoPane.svelte';
-  import LogoutAsk from '#lib/components/settings/LogoutAsk.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
-  import type { IconName } from '#lib/components/ui/icons.ts';
+  import TwoPane from '#lib/features/navigation/page/TwoPane.svelte';
+  import LogoutAsk from '#lib/features/auth/logout/LogoutAsk.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
+  import type { IconName } from '#lib/ui/icon/icons.ts';
 
   const GROUPS: { title: string; links: { href: string; label: string; icon: IconName }[] }[] = [
     {

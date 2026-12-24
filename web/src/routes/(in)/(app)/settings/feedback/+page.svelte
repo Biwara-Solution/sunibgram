@@ -1,21 +1,21 @@
 <script lang="ts" module>
   import { createMutation } from '@tanstack/svelte-query';
   import { toast } from 'svelte-sonner';
-  import Attachments from '#lib/components/compose/Attachments.svelte';
-  import { MAX_FILES, prepareFiles, type Attachment } from '#lib/components/compose/parts.ts';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
-  import { errorText } from '#lib/errorText.ts';
-  import { offWhile } from '#lib/offWhile.ts';
-  import { FEEDBACK_MAX, sendFeedback, type FeedbackType } from '#lib/services/feedback.ts';
-  import { auth } from '#lib/stores/auth.svelte.ts';
+  import Attachments from '#lib/features/posts/create-post/Attachments.svelte';
+  import { MAX_FILES, prepareFiles, type Attachment } from '#lib/features/posts/create-post/parts.ts';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
+  import { errorText } from '#lib/platform/errors/errorText.ts';
+  import { offWhile } from '#lib/ui/form/offWhile.ts';
+  import { FEEDBACK_MAX, sendFeedback, type FeedbackType } from '#lib/features/feedback/send-feedback/feedback.ts';
+  import { auth } from '#lib/platform/session/auth.svelte.ts';
 
   const MAX_MB = 5;
 </script>
 
 <script lang="ts">
-  import Problem from '#lib/components/ui/Problem.svelte';
+  import Problem from '#lib/ui/state/Problem.svelte';
   let input = $state<HTMLInputElement>();
   let type = $state<FeedbackType>('bug');
   let text = $state('');

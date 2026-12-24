@@ -2,23 +2,24 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { toast } from 'svelte-sonner';
-  import { ApiError } from '#lib/api.ts';
-  import PostList from '#lib/components/feed/PostList.svelte';
-  import Page from '#lib/components/layout/Page.svelte';
-  import PostSkeletons from '#lib/components/post/PostSkeletons.svelte';
-  import Ask from '#lib/components/ui/Ask.svelte';
-  import Empty from '#lib/components/ui/Empty.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
-  import Menu from '#lib/components/ui/Menu.svelte';
-  import MenuItem from '#lib/components/ui/MenuItem.svelte';
-  import { copyLink } from '#lib/copyLink.ts';
-  import { errorText } from '#lib/errorText.ts';
-  import { whyInFeed } from '#lib/feedText.ts';
-  import { useDeleteFeed, useFeed, useFeedPosts, useSaveFeed } from '#lib/hooks/useFeeds.svelte.ts';
-  import { auth } from '#lib/stores/auth.svelte.ts';
-  import OthersHead from './OthersHead.svelte';
-  import OwnHead from './OwnHead.svelte';
-  import type { Opened } from './parts.ts';
+  import { ApiError } from '#lib/platform/api/api.ts';
+  import PostList from '#lib/features/posts/list/PostList.svelte';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import PostSkeletons from '#lib/features/posts/view/PostSkeletons.svelte';
+  import Ask from '#lib/ui/dialog/Ask.svelte';
+  import Empty from '#lib/ui/state/Empty.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
+  import Menu from '#lib/ui/menu/Menu.svelte';
+  import MenuItem from '#lib/ui/menu/MenuItem.svelte';
+  import { copyLink } from '#lib/ui/link/copyLink.ts';
+  import { errorText } from '#lib/platform/errors/errorText.ts';
+  import { whyInFeed } from '#lib/features/feeds/feedText.ts';
+  import { useDeleteFeed, useSaveFeed } from '#lib/features/feeds/save-feed/useSaveFeed.svelte.ts';
+  import { useFeed, useFeedPosts } from '#lib/features/feeds/show-feed/useFeed.svelte.ts';
+  import { auth } from '#lib/platform/session/auth.svelte.ts';
+  import OthersHead from '#lib/features/feeds/show-feed/OthersHead.svelte';
+  import OwnHead from '#lib/features/feeds/show-feed/OwnHead.svelte';
+  import type { Opened } from '#lib/features/feeds/show-feed/parts.ts';
 
   const id = $derived(Number(page.params.id));
   let opened = $state<Opened>();
@@ -106,12 +107,12 @@
       {/snippet}
     </PostList>
     {#if opened === 'edit'}
-      {#await import('#lib/components/feed/FeedForm.svelte') then { default: FeedForm }}
+      {#await import('#lib/features/feeds/save-feed/FeedForm.svelte') then { default: FeedForm }}
         <FeedForm {feed} onDelete={() => (opened = 'delete')} onClose={close} />
       {/await}
     {/if}
     {#if opened === 'order'}
-      {#await import('#lib/components/feed/FeedOrder.svelte') then { default: FeedOrder }}
+      {#await import('#lib/features/feeds/list-feeds/FeedOrder.svelte') then { default: FeedOrder }}
         <FeedOrder onClose={close} />
       {/await}
     {/if}

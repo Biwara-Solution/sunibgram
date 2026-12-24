@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ArchiveList from '#lib/components/settings/ArchiveList.svelte';
+  import ArchiveList from '#lib/features/posts/archive/ArchiveList.svelte';
 </script>
 
 <ArchiveList />

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import Members from './Members.svelte';
+  import Members from '#lib/features/communities/members/Members.svelte';
 </script>
 
 {#key page.params.id}

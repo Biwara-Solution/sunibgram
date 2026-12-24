@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Events from './Events.svelte';
+  import Events from '#lib/features/events/list-events/Events.svelte';
 </script>
 
 <Events />

@@ -6,9 +6,9 @@
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import type { Snippet } from 'svelte';
   import { Toaster } from 'svelte-sonner';
-  import { ApiError } from '#lib/api.ts';
-  import ThemeSync from '#lib/components/layout/ThemeSync.svelte';
-  import Icon from '#lib/components/ui/Icon.svelte';
+  import { ApiError } from '#lib/platform/api/api.ts';
+  import ThemeSync from '#lib/features/people/settings/ThemeSync.svelte';
+  import Icon from '#lib/ui/icon/Icon.svelte';
 
   let { children }: { children: Snippet } = $props();
 

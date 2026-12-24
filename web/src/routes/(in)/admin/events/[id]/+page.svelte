@@ -1,14 +1,14 @@
 <script lang="ts" module>
   import { page } from '$app/state';
-  import Card from '#lib/components/admin/Card.svelte';
-  import Failed from '#lib/components/admin/Failed.svelte';
-  import Head from '#lib/components/admin/Head.svelte';
-  import Label from '#lib/components/admin/Label.svelte';
-  import Loading from '#lib/components/admin/Loading.svelte';
-  import { EVENT_STATUS, exactTime } from '#lib/components/admin/parts.ts';
-  import { useAdminQuery } from '#lib/hooks/useAdmin.svelte.ts';
-  import { getEventToReview } from '#lib/services/admin.ts';
-  import Decision from './Decision.svelte';
+  import Card from '#lib/features/admin/Card.svelte';
+  import Failed from '#lib/features/admin/Failed.svelte';
+  import Head from '#lib/features/admin/Head.svelte';
+  import Label from '#lib/features/admin/Label.svelte';
+  import Loading from '#lib/features/admin/Loading.svelte';
+  import { EVENT_STATUS, exactTime } from '#lib/features/admin/parts.ts';
+  import { useAdminQuery } from '#lib/features/admin/useAdmin.svelte.ts';
+  import { getEventToReview } from '#lib/features/admin/events/api.ts';
+  import Decision from '#lib/features/admin/events/Decision.svelte';
 
   const PARENT = { href: '/admin/events', label: 'Events' };
 </script>

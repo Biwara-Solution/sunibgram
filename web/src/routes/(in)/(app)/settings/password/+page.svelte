@@ -1,13 +1,14 @@
 <script lang="ts">
   import { createMutation } from '@tanstack/svelte-query';
   import { toast } from 'svelte-sonner';
-  import NewPasswordForm from '#lib/components/auth/NewPasswordForm.svelte';
-  import { codeErrorText } from '#lib/components/auth/newPasswordForm.ts';
-  import Page from '#lib/components/layout/Page.svelte';
-  import Problem from '#lib/components/ui/Problem.svelte';
-  import { offWhile } from '#lib/offWhile.ts';
-  import { changePasswordWithOtp, sendVerification } from '#lib/services/auth.ts';
-  import { auth } from '#lib/stores/auth.svelte.ts';
+  import NewPasswordForm from '#lib/features/auth/new-password/NewPasswordForm.svelte';
+  import { codeErrorText } from '#lib/features/auth/new-password/newPasswordForm.ts';
+  import Page from '#lib/features/navigation/page/Page.svelte';
+  import Problem from '#lib/ui/state/Problem.svelte';
+  import { offWhile } from '#lib/ui/form/offWhile.ts';
+  import { changePasswordWithOtp } from '#lib/features/auth/new-password/api.ts';
+  import { sendVerification } from '#lib/features/auth/send-code/api.ts';
+  import { auth } from '#lib/platform/session/auth.svelte.ts';
 
   const send = createMutation(() => ({
     mutationFn: () => sendVerification(auth.user!.email!, 'CHANGE_PASSWORD'),

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PageError from '#lib/components/layout/PageError.svelte';
+  import PageError from '#lib/features/navigation/page/PageError.svelte';
 </script>
 
 <PageError />
