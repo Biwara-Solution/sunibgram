@@ -3,18 +3,19 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Ban, Eye, EyeOff, Flag, Link2, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
+import { Ban, Eye, EyeOff, Flag, Link2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Trash2, VolumeX, X } from '@/components/ui/icons';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { isDeletedWithCommunity, usePinCommunityPost, useRemoveCommunityPost } from '@/hooks/useCommunityMutations';
 import { usePinEventPost } from '@/hooks/useEvents';
 import type { FoldKind } from '@/hooks/usePostModeration';
 import { useCopyLink } from '@/hooks/useShareThread';
-import { useDeletePost } from '@/hooks/useThreadManagement';
+import { useDeletePost, usePinPost } from '@/hooks/useThreadManagement';
 import type { CommunityVisibility } from '@/lib/services/communities';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { useAuthStore } from '@/stores/authStore';
+import { ReplyRule } from './ReplyRule';
 import { ReportWindow } from './ReportWindow';
 
 function whyText({ reason, author, community }: ThreadItem): string {
@@ -49,14 +50,15 @@ interface PostMenuProps {
 
 export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold, onDeleted }: PostMenuProps) {
   const myId = useAuthStore((s) => s.user?.id);
-  const [opened, setOpened] = useState<'why' | 'report' | 'delete' | 'remove'>();
+  const [opened, setOpened] = useState<'why' | 'report' | 'replies' | 'delete' | 'remove'>();
   const id = postIdOf(post);
   const copyLink = useCopyLink(id);
   const remove = useDeletePost(post);
   const kind = communityAdmin ?? 'PUBLIC';
   const isAdmin = !!communityAdmin && !!post.community;
   const isLost = isDeletedWithCommunity(post, kind);
-  const pin = usePinCommunityPost(post);
+  const pin = usePinPost(post);
+  const pinInCommunity = usePinCommunityPost(post);
   const pinInEvent = usePinEventPost(post);
   const takeOut = useRemoveCommunityPost(post, kind);
   const mine = post.author.id === myId;
@@ -76,7 +78,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
         )}
       >
         {isAdmin && !post.parent_id && (
-          <MenuItem icon={post.pinned_by_admin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pin.mutate()}>
+          <MenuItem icon={post.pinned_by_admin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pinInCommunity.mutate()}>
             {post.pinned_by_admin ? 'Unpin in community' : 'Pin in community'}
           </MenuItem>
         )}
@@ -88,6 +90,16 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
         {mine && (
           <MenuItem icon={<Pencil size={19} />} onSelect={onEdit}>
             Edit
+          </MenuItem>
+        )}
+        {mine && !post.parent_id && (
+          <MenuItem icon={post.is_pin ? <PinOff size={19} /> : <Pin size={19} />} onSelect={() => pin.mutate()}>
+            {post.is_pin ? 'Unpin from profile' : 'Pin to profile'}
+          </MenuItem>
+        )}
+        {mine && !post.parent_id && !post.community && (
+          <MenuItem icon={<MessageCircle size={19} />} onSelect={() => setOpened('replies')}>
+            Who can reply
           </MenuItem>
         )}
         <MenuItem icon={<Link2 size={19} />} onSelect={() => void copyLink()}>
@@ -140,6 +152,7 @@ export function PostMenu({ post, communityAdmin, eventOrganiser, onEdit, onFold,
           </div>
         </Modal>
       )}
+      {opened === 'replies' && <ReplyRule post={post} onClose={close} />}
       {opened === 'report' && <ReportWindow target={{ post: id }} onClose={close} />}
       {opened === 'remove' && (
         <Ask

@@ -101,7 +101,7 @@ function insertPost(queryClient: QueryClient, queryKey: QueryKey, post: ThreadIt
     const first = list?.pages?.[0];
     if (!first) continue;
     const top = first.data[0];
-    const pinned = top?.is_pin || top?.pinned_by_admin || top?.pinned_by_event_admin ? 1 : 0;
+    const pinned = (key[1] === 'me' && top?.is_pin) || top?.pinned_by_admin || top?.pinned_by_event_admin ? 1 : 0;
     const at = after === undefined ? pinned : first.data.findIndex((item) => item.id === after) + 1;
     if (after !== undefined && at === 0) continue;
     const pages = [{ ...first, data: first.data.toSpliced(at, 0, post) }, ...list.pages.slice(1)];

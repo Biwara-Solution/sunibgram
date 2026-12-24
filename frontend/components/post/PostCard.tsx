@@ -32,6 +32,8 @@ export interface PostCardProps {
   inCommunity?: boolean;
   /** Set when the reader is an admin of the post's community. Says what kind it is. */
   communityAdmin?: CommunityVisibility;
+  /** The list is on a profile, where one post can be pinned. */
+  onProfile?: boolean;
   /** The list belongs to this post's event, so its name is not repeated. */
   inEvent?: boolean;
   /** The reader organises that event. */
@@ -43,7 +45,7 @@ export interface PostCardProps {
 }
 
 function Card({
-  post, main, line, hideParent, inCommunity, communityAdmin, inEvent, eventOrganiser, first, onReply, onDeleted,
+  post, main, line, hideParent, inCommunity, communityAdmin, onProfile, inEvent, eventOrganiser, first, onReply, onDeleted,
 }: PostCardProps) {
   const router = useRouter();
   const myId = useAuthStore((s) => s.user?.id);
@@ -140,7 +142,7 @@ function Card({
           </Link>
         </p>
       )}
-      {((inCommunity && post.pinned_by_admin) || (inEvent && post.pinned_by_event_admin)) && (
+      {((onProfile && post.is_pin) || (inCommunity && post.pinned_by_admin) || (inEvent && post.pinned_by_event_admin)) && (
         <p className="post-note">
           <Pin size={15} /> Pinned
         </p>

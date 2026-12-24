@@ -1,11 +1,8 @@
 package threadpinrepo
 
 import (
-	"errors"
-
 	"gorm.io/gorm"
 
-	threadpinmodel "github.com/sunibgram/domain/model/thread_pin"
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
 )
 
@@ -21,36 +18,19 @@ func NewThreadPinRepository(writeDB, readDB *gorm.DB) threadpinrepoiface.IThread
 	}
 }
 
-func (r *ThreadPinRepository) Pin(pin *threadpinmodel.ThreadPin) error {
-	if err := r.writeDB.Create(pin).Error; err != nil {
-		return err
-	}
-	return nil
+func (r *ThreadPinRepository) Pin(userID, threadID uint) error {
+	return r.writeDB.Exec(`
+		INSERT INTO thread_pins (user_id, thread_id, created_at) VALUES (?, ?, now())
+		ON CONFLICT (user_id) DO UPDATE SET thread_id = EXCLUDED.thread_id, created_at = EXCLUDED.created_at`,
+		userID, threadID).Error
 }
 
 func (r *ThreadPinRepository) Unpin(userID, threadID uint) error {
-	if err := r.writeDB.Where("user_id = ? AND thread_id = ?", userID, threadID).Delete(&threadpinmodel.ThreadPin{}).Error; err != nil {
-		return err
-	}
-	return nil
+	return r.writeDB.Exec("DELETE FROM thread_pins WHERE user_id = ? AND thread_id = ?", userID, threadID).Error
 }
 
-func (r *ThreadPinRepository) ExistsPin(userID, threadID uint) (bool, error) {
-	var count int64
-	err := r.readDB.Model(&threadpinmodel.ThreadPin{}).
-		Where("user_id = ? AND thread_id = ?", userID, threadID).
-		Count(&count).Error
-	return count > 0, err
-}
-
-func (r *ThreadPinRepository) FindPinnedByUserID(userID uint) (*threadpinmodel.ThreadPin, error) {
-	var pin threadpinmodel.ThreadPin
-	err := r.readDB.Where("user_id = ?", userID).First(&pin).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &pin, nil
+func (r *ThreadPinRepository) PinnedBy(userID uint) (uint, error) {
+	var id uint
+	err := r.readDB.Raw("SELECT thread_id FROM thread_pins WHERE user_id = ?", userID).Scan(&id).Error
+	return id, err
 }

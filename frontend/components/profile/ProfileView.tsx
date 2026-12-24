@@ -349,6 +349,7 @@ function List({ list, user, isOwn }: { list: ProfileList; user: UserProfile; isO
     <PostList
       name={`profile-${user.id}-${list}`}
       query={useProfilePosts(user.id, list)}
+      card={{ onProfile: list === 'threads' }}
       empty={<Nothing list={list} user={user} isOwn={isOwn} />}
     />
   );

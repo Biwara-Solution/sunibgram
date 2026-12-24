@@ -16,6 +16,7 @@ import { useJoinedEvents } from '@/hooks/useEvents';
 import { useMyProfile } from '@/hooks/useMyProfile';
 import { deleteDraft, saveDraft, type Draft } from '@/lib/drafts';
 import { errorText } from '@/lib/errorText';
+import { REPLY_CHOICES } from '@/lib/services/threads';
 import { shortTimeAgo } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore, type ComposeTarget } from '@/stores/composeStore';
@@ -24,12 +25,6 @@ import { canSend, forgetPreviews, hasContent, newChoice, newPart, type ChangePar
 import { PartFields } from './PartFields';
 
 const MAX_PARTS = 10;
-
-const REPLIES = [
-  { value: 'EVERYONE', label: 'Anyone can reply' },
-  { value: 'FOLLOWING', label: 'People you follow can reply' },
-  { value: 'MUTUAL', label: 'People who follow you back can reply' },
-];
 
 /** The window for a new post, a reply, or several posts in one thread. */
 export function Composer() {
@@ -51,7 +46,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
   const [mentions, setMentions] = useState(() => new Map<string, number>());
   const [community, setCommunity] = useState(target.community);
   const [event, setEvent] = useState(target.event);
-  const [replies, setReplies] = useState(REPLIES[0].value);
+  const [replies, setReplies] = useState(REPLY_CHOICES[0].value);
   const [parentId, setParentId] = useState<number>();
   const [draftId, setDraftId] = useState<string>();
   const [opened, setOpened] = useState<'drafts' | 'leave'>();
@@ -216,12 +211,12 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
           width={300}
           trigger={(props) => (
             <button {...props} className="button is-plain">
-              {REPLIES.find((r) => r.value === replies)?.label}
+              {REPLY_CHOICES.find((r) => r.value === replies)?.label}
               <ChevronDown size={17} />
             </button>
           )}
         >
-          {REPLIES.map(({ value, label }) => (
+          {REPLY_CHOICES.map(({ value, label }) => (
             <MenuItem
               key={value}
               checked={replies === value}

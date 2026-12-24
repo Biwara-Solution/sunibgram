@@ -319,6 +319,9 @@ func (s *ThreadService) UpdateReplyPermission(ctx context.Context, threadID, use
 	if thread.Type != threadmodel.ThreadTypePost {
 		return errors.New("reply_permission can only be set on root threads")
 	}
+	if thread.CommunityID != nil {
+		return errors.New("members can reply in a community")
+	}
 	return s.threadRepo.UpdateReplyPermission(threadID, threadmodel.ReplyPermission(replyPermission))
 }
 

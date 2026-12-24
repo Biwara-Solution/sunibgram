@@ -168,6 +168,7 @@ export interface FeedItemResponse {
   is_liked?: boolean;
   is_bookmarked?: boolean;
   is_reposted?: boolean;
+  /** On top of its author's profile. Only told to the author, and on that profile. */
   is_pin?: boolean;
   /** The reader follows the author. */
   is_following?: boolean;
@@ -377,6 +378,13 @@ export function deleteThread(id: number | string, token: string): Promise<Thread
   return api.delete<ThreadMessageResponse>(`/api/threads/${id}`, token);
 }
 
+/** Who can reply to a post outside a community. In a community its members can. */
+export const REPLY_CHOICES = [
+  { value: 'EVERYONE', label: 'Anyone can reply' },
+  { value: 'FOLLOWING', label: 'People you follow can reply' },
+  { value: 'MUTUAL', label: 'People who follow you back can reply' },
+];
+
 export function updateReplyPermission(
   id: number | string,
   replyPermission: string,
@@ -409,8 +417,8 @@ export function unrepostThread(id: number | string, token: string): Promise<Thre
   return api.delete<ThreadMessageResponse>(`/api/threads/${id}/unrepost`, token);
 }
 
-export function pinThread(id: number | string, token: string): Promise<ThreadMessageResponse> {
-  return api.post<ThreadMessageResponse>(`/api/threads/${id}/pin`, undefined, token);
+export function pinThread(id: number, on: boolean, token: string): Promise<ThreadMessageResponse> {
+  return on ? api.post(`/api/threads/${id}/pin`, undefined, token) : api.delete(`/api/threads/${id}/unpin`, token);
 }
 
 export function getLikes(params: CursorParams = {}, token: string): Promise<ThreadListResponse> {

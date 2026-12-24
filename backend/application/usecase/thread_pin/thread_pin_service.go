@@ -3,7 +3,7 @@ package threadpinuc
 import (
 	"errors"
 
-	threadpinmodel "github.com/sunibgram/domain/model/thread_pin"
+	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
 	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
@@ -27,34 +27,16 @@ func (s *ThreadPinService) Pin(userID, threadID uint) error {
 		return errors.New("forbidden")
 	}
 
-	pinned, err := s.threadPinRepo.FindPinnedByUserID(userID)
-	if err != nil {
-		return err
+	if thread.Type != threadmodel.ThreadTypePost {
+		return errors.New("only a post can be pinned")
 	}
-	if pinned != nil {
-		if err := s.threadPinRepo.Unpin(userID, pinned.ThreadID); err != nil {
-			return err
-		}
-	}
-
-	return s.threadPinRepo.Pin(&threadpinmodel.ThreadPin{UserID: userID, ThreadID: threadID})
+	return s.threadPinRepo.Pin(userID, threadID)
 }
 
 func (s *ThreadPinService) Unpin(userID, threadID uint) error {
-	exists, err := s.threadPinRepo.ExistsPin(userID, threadID)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return errors.New("not pinned")
-	}
 	return s.threadPinRepo.Unpin(userID, threadID)
 }
 
 func (s *ThreadPinService) PinnedThreadID(userID uint) (uint, error) {
-	pin, err := s.threadPinRepo.FindPinnedByUserID(userID)
-	if err != nil || pin == nil {
-		return 0, err
-	}
-	return pin.ThreadID, nil
+	return s.threadPinRepo.PinnedBy(userID)
 }
