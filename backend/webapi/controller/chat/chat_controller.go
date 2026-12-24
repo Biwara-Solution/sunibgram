@@ -49,7 +49,7 @@ func (c *ChatController) Send(ctx *fiber.Ctx) error {
 	}
 
 	var message *string
-	if raw := strings.TrimSpace(ctx.FormValue("message")); raw != "" {
+	if raw := strings.TrimSpace(ctrlshared.FormText(ctx, "message")); raw != "" {
 		message = &raw
 	}
 

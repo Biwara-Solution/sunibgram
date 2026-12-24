@@ -121,3 +121,9 @@ func FormatDate(t time.Time) string {
 	}
 	return t.Format("2006-01-02")
 }
+
+// FormText reads a text of several lines. A browser sends each line break in a form as two
+// characters, and then a text that just fits would count as too long.
+func FormText(ctx *fiber.Ctx, name string) string {
+	return strings.ReplaceAll(ctx.FormValue(name), "\r\n", "\n")
+}

@@ -554,7 +554,7 @@ func parseUpdateEventRequest(ctx *fiber.Ctx) (eventdto.UpdateEventRequest, *mult
 
 func fillEventRequestFromForm(ctx *fiber.Ctx, title, description, location, eventType *string, startTime, endTime *eventdto.EventTime) error {
 	*title = ctx.FormValue("title")
-	*description = ctx.FormValue("description")
+	*description = ctrlshared.FormText(ctx, "description")
 	*location = ctx.FormValue("location")
 	if eventType != nil {
 		*eventType = ctx.FormValue("type")

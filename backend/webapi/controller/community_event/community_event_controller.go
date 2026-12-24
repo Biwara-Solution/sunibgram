@@ -173,7 +173,7 @@ func (c *CommunityEventController) Create(ctx *fiber.Ctx) error {
 
 	input := communityeventsvciface.CreateCommunityEventInput{
 		Title:          ctx.FormValue("title"),
-		Description:    ctx.FormValue("description"),
+		Description:    ctrlshared.FormText(ctx, "description"),
 		Location:       ctx.FormValue("location"),
 		StartTime:      start,
 		EndTime:        end,
@@ -282,7 +282,7 @@ func (c *CommunityEventController) Update(ctx *fiber.Ctx) error {
 
 	input := communityeventsvciface.CreateCommunityEventInput{
 		Title:       ctx.FormValue("title"),
-		Description: ctx.FormValue("description"),
+		Description: ctrlshared.FormText(ctx, "description"),
 		Location:    ctx.FormValue("location"),
 		StartTime:   start,
 		EndTime:     end,

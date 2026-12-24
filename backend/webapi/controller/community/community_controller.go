@@ -41,7 +41,7 @@ func (c *CommunityController) Create(ctx *fiber.Ctx) error {
 	}
 
 	name := ctx.FormValue("name")
-	description := ctx.FormValue("description")
+	description := ctrlshared.FormText(ctx, "description")
 	rules := readRulesFromForm(ctx)
 	categoryID, ok := parseRequiredFormUUID(ctx, "category_id", "category")
 	if !ok {
@@ -78,7 +78,7 @@ func (c *CommunityController) Update(ctx *fiber.Ctx) error {
 	}
 
 	name := ctx.FormValue("name")
-	description := ctx.FormValue("description")
+	description := ctrlshared.FormText(ctx, "description")
 	keepRuleIDs, err := parseKeepRuleIDs(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)

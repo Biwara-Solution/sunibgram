@@ -40,7 +40,7 @@ func (c *ThreadController) Create(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 	files := ThreadMediaFiles(ctx)
 	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
@@ -108,7 +108,7 @@ func (c *ThreadController) CreateEventThread(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 	files := ThreadMediaFiles(ctx)
 	if err := threadmediamodel.ValidateThreadMediaCount(len(files)); err != nil {
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
@@ -316,7 +316,7 @@ func (c *ThreadController) Update(ctx *fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "poll cannot be edited"})
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 
 	if _, err := c.threadService.Update(ctx.Context(), id, claims.UserID, content); err != nil {
 		if err.Error() == "forbidden" {

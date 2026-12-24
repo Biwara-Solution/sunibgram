@@ -120,7 +120,7 @@ func (c *ChatRoomController) UpdateGroup(ctx *fiber.Ctx) error {
 	}
 
 	name := ctx.FormValue("name")
-	descStr := ctx.FormValue("description")
+	descStr := ctrlshared.FormText(ctx, "description")
 	var description *string
 	if descStr != "" {
 		description = &descStr

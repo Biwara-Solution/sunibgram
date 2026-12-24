@@ -115,7 +115,7 @@ func (c *AuthController) Register(ctx *fiber.Ctx) error {
 		User:              user,
 		Profile:           profile,
 		ConfirmPassword:   req.ConfirmPassword,
-		Bio:               ctx.FormValue("bio"),
+		Bio:               ctrlshared.FormText(ctx, "bio"),
 		FacultyID:         facultyID,
 		FacultyLocationID: &locID,
 	}

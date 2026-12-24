@@ -136,7 +136,7 @@ func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error 
 		return ctx.Status(fiber.StatusUnprocessableEntity).JSON(authdto.ErrorResponse{Message: err.Error()})
 	}
 
-	content := ctx.FormValue("content")
+	content := ctrlshared.FormText(ctx, "content")
 	eventID, eventIDPresent, err := threadctrl.ParseOptionalEventID(ctx)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
