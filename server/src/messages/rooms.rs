@@ -676,18 +676,22 @@ async fn one(State(app): State<App>, me: Me, Path(room): Path<i64>) -> Result<Js
     answers(&app, rows).await?.pop().map(Json).ok_or_else(room_not_found)
 }
 
-/// What the Messages badge needs. A muted room does not count for it, so the app gets both lists.
+/// What the Messages badge needs. A muted room does not count for it, so the app gets both lists. A chat
+/// that is closed by a block or by someone who left cannot be marked read, so it is never unread.
 async fn unread(State(app): State<App>, me: Me) -> Result<Json<Value>> {
     let rooms = sqlx::query!(
         r#"SELECT room_id AS "room_id!", is_muted AS "is_muted!", unread AS "unread!" FROM (
             SELECT m.room_id, m.is_muted, EXISTS (
                 SELECT 1 FROM chats c WHERE c.room_id = m.room_id AND c.chat_id > m.last_read_chat_id
                     AND c.deleted_at IS NULL AND c.sender_id <> $1
-            ) AND NOT EXISTS (
-                SELECT 1 FROM chat_rooms r
-                JOIN chat_room_members o ON o.room_id = r.room_id AND o.user_id <> $1
-                JOIN user_blocks b ON (b.blocker_id, b.blocked_id) IN (($1, o.user_id), (o.user_id, $1))
-                WHERE r.room_id = m.room_id AND r.type = 'private'
+            ) AND EXISTS (
+                SELECT 1 FROM chat_rooms r WHERE r.room_id = m.room_id AND (r.type = 'group' OR EXISTS (
+                    SELECT 1 FROM chat_room_members o JOIN users u ON u.user_id = o.user_id
+                    WHERE o.room_id = r.room_id AND o.user_id <> $1 AND u.delete_after IS NULL AND NOT EXISTS (
+                        SELECT 1 FROM user_blocks b
+                        WHERE (b.blocker_id, b.blocked_id) IN (($1, o.user_id), (o.user_id, $1))
+                    )
+                ))
             ) AS unread
             FROM chat_room_members m WHERE m.user_id = $1
         ) rooms WHERE unread OR is_muted"#,

@@ -140,15 +140,16 @@ async fn add_member(change: &mut PgConnection, community: i64, user: i64) -> Res
 
 /// The community must be locked. False when the person was not in.
 async fn remove_member(change: &mut PgConnection, community: i64, user: i64) -> Result<bool> {
+    // A public community can be pinned by someone who is not in it.
+    sqlx::query!("DELETE FROM user_community_pins WHERE community_id = $1 AND user_id = $2", community, user)
+        .execute(&mut *change)
+        .await?;
     let gone = sqlx::query!("DELETE FROM community_members WHERE community_id = $1 AND user_id = $2", community, user)
         .execute(&mut *change)
         .await?;
     if gone.rows_affected() == 0 {
         return Ok(false);
     }
-    sqlx::query!("DELETE FROM user_community_pins WHERE community_id = $1 AND user_id = $2", community, user)
-        .execute(&mut *change)
-        .await?;
     sqlx::query!(
         "UPDATE communities SET member_count = GREATEST(member_count - 1, 0) WHERE community_id = $1",
         community
