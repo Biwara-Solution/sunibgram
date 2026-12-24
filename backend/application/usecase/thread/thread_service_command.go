@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -27,8 +26,8 @@ func (s *ThreadService) Create(ctx context.Context, userID uint, post threadsvci
 	if content == "" && len(post.Media) == 0 && post.Poll == nil {
 		return nil, errors.New("post is empty")
 	}
-	if utf8.RuneCountInString(content) > 500 {
-		return nil, errors.New("content must be 500 characters or less")
+	if err := threadmodel.ValidateContent(content); err != nil {
+		return nil, err
 	}
 	if err := s.canPostToEvent(ctx, userID, post.EventID); err != nil {
 		return nil, err
@@ -201,8 +200,8 @@ func (s *ThreadService) notifyAboutPost(thread, quoted *threadmodel.Thread) {
 
 func (s *ThreadService) Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error) {
 	content = strings.TrimSpace(content)
-	if utf8.RuneCountInString(content) > 500 {
-		return nil, errors.New("content must be 500 characters or less")
+	if err := threadmodel.ValidateContent(content); err != nil {
+		return nil, err
 	}
 	thread, err := s.threadRepo.FindByID(id)
 	if err != nil {

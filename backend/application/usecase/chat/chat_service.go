@@ -64,8 +64,8 @@ func (s *ChatService) Send(ctx context.Context, roomID, senderID uint, message *
 		if trimmed == "" {
 			message = nil
 		} else {
-			if utf8.RuneCountInString(trimmed) > 5000 {
-				return nil, errors.New("message must be 5000 characters or less")
+			if err := chatmodel.ValidateMessage(trimmed); err != nil {
+				return nil, err
 			}
 			message = &trimmed
 		}
@@ -205,8 +205,8 @@ func (s *ChatService) UpdateMessage(ctx context.Context, chatID, senderID uint, 
 	if trimmed == "" {
 		return errors.New("message must not be empty")
 	}
-	if utf8.RuneCountInString(trimmed) > 5000 {
-		return errors.New("message must be 5000 characters or less")
+	if err := chatmodel.ValidateMessage(trimmed); err != nil {
+		return err
 	}
 
 	chat, err := s.chatRepo.FindByID(chatID)

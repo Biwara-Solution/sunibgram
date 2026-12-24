@@ -3,9 +3,9 @@ package shareuc
 import (
 	"context"
 	"errors"
+	chatmodel "github.com/sunibgram/domain/model/chat"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	storageuc "github.com/sunibgram/application/usecase/storage"
 	exploremodel "github.com/sunibgram/domain/model/explore"
@@ -81,8 +81,8 @@ func (s *ShareService) SendToUsers(ctx context.Context, senderID, threadID uint,
 	if message != nil {
 		trimmed := strings.TrimSpace(*message)
 		if trimmed != "" {
-			if utf8.RuneCountInString(trimmed) > 5000 {
-				return 0, errors.New("message must be 5000 characters or less")
+			if err := chatmodel.ValidateMessage(trimmed); err != nil {
+				return 0, err
 			}
 			trimmedMessage = &trimmed
 		}
