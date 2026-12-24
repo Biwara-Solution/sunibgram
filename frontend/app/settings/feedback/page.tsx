@@ -20,6 +20,7 @@ export default function FeedbackPage() {
   const [type, setType] = useState<FeedbackType>('bug');
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
+  const [preparing, setPreparing] = useState(false);
 
   const send = useMutation({
     mutationFn: () => sendFeedback(type, text, files.map((f) => f.file), token!),
@@ -31,7 +32,8 @@ export default function FeedbackPage() {
   });
 
   const addFiles = async (chosen: File[]) => {
-    const ready = await prepareFiles(chosen, MAX_MB);
+    setPreparing(true);
+    const ready = await prepareFiles(chosen, MAX_MB).finally(() => setPreparing(false));
     setFiles((now) => [...now, ...ready].slice(0, MAX_FILES));
   };
 
@@ -88,7 +90,7 @@ export default function FeedbackPage() {
           <button
             type="button"
             className="button"
-            disabled={files.length >= MAX_FILES}
+            {...offWhile(preparing || files.length >= MAX_FILES)}
             onClick={() => input.current?.click()}
           >
             <ImagePlus size={18} />
@@ -115,7 +117,7 @@ export default function FeedbackPage() {
         <button
           type="submit"
           className="button is-solid"
-          {...offWhile(!text.trim() || files.some((f) => f.problem) || send.isPending)}
+          {...offWhile(!text.trim() || files.some((f) => f.problem) || preparing || send.isPending)}
         >
           Send feedback
         </button>
