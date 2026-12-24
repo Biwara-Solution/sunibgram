@@ -115,7 +115,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
 - Recent lists continue after the last post seen, so new posts never shift or repeat rows.
-- Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Connections ask for a new plan per query (`infrastructure/config/db.go`).
+- Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Postgres reuses its plan of a query, so also try the slow list more than five times on one connection. Only queries with `ILIKE` or `~*` are planned again each time (`searchPool` in `infrastructure/config/db.go`).
 - Top lists rank the newest 1,000 matches. An order of 20 or more posts is shared for a minute.
 - What `List` hides for everybody (archived, ended after 24 hours, banned from the community) is SQL beside the privacy rules. A new reason to hide a post goes there, and in `WhyHidden`, which gives the page its words.
 - A quote is a post with `original_thread_id` (`IsQuote`); a repost has no text of its own. `Shown` gives the post that people see.
