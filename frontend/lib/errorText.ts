@@ -9,6 +9,7 @@ const TEXTS: Record<string, string> = {
   'you must be a member of the community to reply': 'Only members can reply here.',
   'parent thread not found': 'This post was deleted.',
   'thread not found': 'This post was deleted.',
+  'this is still being sent': 'This is still being sent. Try again in a moment.',
   "posts from private accounts can't be reposted": 'This account is private, so its posts stay there.',
   'only the author can repost a 24-hour post': 'Only the author can repost a 24-hour post.',
   'only the author can quote a 24-hour post': 'Only the author can quote a 24-hour post.',

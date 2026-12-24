@@ -25,7 +25,7 @@ export function useSendMessage(roomId: number) {
     // One after the other, so they arrive in the order they were written.
     scope: { id: `chat-${roomId}` },
     mutationFn: (m: OutgoingMessage) =>
-      sendMessage(roomId, m.message, m.files, useAuthStore.getState().token!, m.gif_url, m.reply_to?.chat_id),
+      sendMessage(roomId, m.message, m.files, useAuthStore.getState().token!, m.gif_url, m.reply_to?.chat_id, m.key),
     onMutate: (m) => {
       useChatStore
         .getState()
@@ -50,6 +50,7 @@ export function useSendMessage(roomId: number) {
     const { id, username } = useAuthStore.getState().user!;
     mutate({
       chat_id: --lastId,
+      key: crypto.randomUUID?.(), // missing on a page without https
       room_id: roomId,
       sender: { id, username },
       message: null,

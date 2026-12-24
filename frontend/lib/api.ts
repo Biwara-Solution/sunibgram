@@ -68,10 +68,12 @@ export const api = {
   get: <T>(path: string, token?: string) =>
     request<T>(path, { method: 'GET', token }),
 
-  post: <T>(path: string, body?: unknown, token?: string, keepalive?: boolean) =>
+  // The server answers a second request with the same key like the first, and does nothing again.
+  post: <T>(path: string, body?: unknown, token?: string, keepalive?: boolean, key?: string) =>
     request<T>(path, {
       method: 'POST',
       keepalive,
+      headers: key ? { 'Idempotency-Key': key } : undefined,
       body: body instanceof FormData ? body : JSON.stringify(body),
       token,
     }),

@@ -366,10 +366,11 @@ export function getQuotes(id: number, params: CursorParams, token: string): Prom
 
 export function createPost(
   { communityId, ...params }: ThreadMutationParams & { communityId?: number },
-  token: string
+  token: string,
+  key?: string
 ): Promise<ThreadItem | { id: number }> {
   const path = communityId ? `/api/communities/${communityId}/threads` : '/api/threads';
-  return api.post(path, buildThreadFormData(params), token);
+  return api.post(path, buildThreadFormData(params), token, false, key);
 }
 
 export function voteOnPoll(

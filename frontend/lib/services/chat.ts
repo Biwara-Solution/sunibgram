@@ -62,6 +62,8 @@ export interface ChatMessage {
 /** A message that the server does not have yet. Its chat_id is below zero. */
 export interface OutgoingMessage extends ChatMessage {
   files: File[];
+  /** Stays the same when it is sent again, so it never arrives twice. */
+  key?: string;
   /** Why it was not sent. */
   problem?: string;
 }
@@ -154,13 +156,14 @@ export async function sendMessage(
   token: string,
   gifUrl?: string | null,
   replyToId?: number | null,
+  key?: string,
 ): Promise<ChatMessage> {
   const form = new FormData();
   if (message) form.append('message', message);
   if (gifUrl) form.append('gif_url', gifUrl);
   if (replyToId) form.append('reply_to_id', String(replyToId));
   files.forEach((f) => form.append('files', f));
-  const res = await api.post<{ data: ChatMessage }>(`/api/chats/rooms/${roomId}/messages`, form, token);
+  const res = await api.post<{ data: ChatMessage }>(`/api/chats/rooms/${roomId}/messages`, form, token, false, key);
   return res.data;
 }
 

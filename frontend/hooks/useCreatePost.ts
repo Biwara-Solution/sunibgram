@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Part } from '@/components/compose/parts';
 import { encodeMentions } from '@/lib/mentions';
@@ -23,6 +24,8 @@ export interface NewPosts extends ComposeTarget {
 export function useCreatePost() {
   const token = useAuthStore((s) => s.token);
   const queryClient = useQueryClient();
+  // The post that was tried last. Posted again without a change it keeps its key, so it is not made twice.
+  const tried = useRef<{ what: string; key?: string }>(undefined);
 
   return useMutation({
     mutationFn: async ({ parts, mentions, replyTo, quote, community, event, replyPermission, day, parentId, onSent }: NewPosts) => {
@@ -31,6 +34,8 @@ export function useCreatePost() {
       let firstId = 0;
       for (const part of parts) {
         const isReply = aboveId !== undefined;
+        const what = JSON.stringify([aboveId, quote?.id, community?.id, event?.id, part.text, part.poll, part.files.map(({ file }) => [file.name, file.size, file.lastModified])]);
+        if (tried.current?.what !== what) tried.current = { what, key: crypto.randomUUID?.() }; // missing on a page without https
         const sent = await createPost(
           {
             content: encodeMentions(part.text.trim(), mentions),
@@ -49,7 +54,9 @@ export function useCreatePost() {
             }),
           },
           token!,
+          tried.current.key,
         );
+        tried.current = undefined;
         if ('stats' in sent) addPost(queryClient, sent, above);
         onSent?.(part, sent.id);
         firstId ||= sent.id;
