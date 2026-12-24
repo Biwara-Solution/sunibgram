@@ -164,6 +164,12 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if f.AuthorID != 0 {
 		q = q.Where("threads.user_id = ?", f.AuthorID)
 	}
+	if f.Author != "" {
+		q = q.Where("threads.user_id IN (SELECT user_id FROM users WHERE user_name ILIKE ?)", infrarepoShared.EscapeLike(f.Author))
+	}
+	if f.Days > 0 {
+		q = q.Where("threads.created_at > now() - make_interval(days => ?)", f.Days)
+	}
 	if f.NotAuthorID != 0 {
 		q = q.Where("threads.user_id <> ?", f.NotAuthorID)
 	}

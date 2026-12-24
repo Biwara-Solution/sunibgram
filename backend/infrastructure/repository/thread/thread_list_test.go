@@ -364,3 +364,31 @@ func TestFollowingIsTheSameForFewAndMany(t *testing.T) {
 	must(t, db.Exec("INSERT INTO community_members (community_id, user_id) SELECT i, 1 FROM generate_series(1000, 1600) i").Error)
 	check("many")
 }
+
+func TestSearchFilters(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2, 3)
+	word := func(p *threadmodel.Thread) { p.Content = "my thesis" }
+	old := post(t, db, 1, time.Now().Add(-72*time.Hour), word)
+	mine := post(t, db, 1, time.Now().Add(-2*time.Hour), word)
+	theirs := post(t, db, 2, time.Now().Add(-time.Hour), word)
+	post(t, db, 2, time.Now(), nil)
+	for name, test := range map[string]struct {
+		filter threadmodel.ListFilter
+		want   []uint
+	}{
+		"word":     {threadmodel.ListFilter{}, []uint{theirs, mine, old}},
+		"days":     {threadmodel.ListFilter{Days: 1}, []uint{theirs, mine}},
+		"author":   {threadmodel.ListFilter{Author: "USER1"}, []uint{mine, old}},
+		"wildcard": {threadmodel.ListFilter{Author: "user_"}, []uint{}},
+		"both":     {threadmodel.ListFilter{Author: "user1", Days: 1}, []uint{mine}},
+	} {
+		test.filter.Query = "thesis"
+		page, err := repo.List(ctx, 3, test.filter, "", 10)
+		must(t, err)
+		if got := ids(page); !slices.Equal(got, test.want) {
+			t.Errorf("%s: got %v, want %v", name, got, test.want)
+		}
+	}
+}

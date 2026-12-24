@@ -11,24 +11,22 @@ import (
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
 	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
-	hashtagsvciface "github.com/sunibgram/domain/service/hashtag"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 )
 
 type ThreadService struct {
-	threadRepo     threadrepoiface.IThreadRepository
-	hashtagRepo    hashtagrepoiface.IHashtagRepository
-	eventRepo      eventrepoiface.IEventRepository
-	eventPartRepo  eventparticipantrepoiface.IEventParticipantRepository
-	hashtagService hashtagsvciface.IHashtagService
-	communityRepo  communityrepoiface.ICommunityRepository
-	memberRepo     communitymemberrepoiface.ICommunityMemberRepository
-	settingsRepo   usersettingsrepoiface.IUserSettingsRepository
-	followRepo     followrepoiface.IFollowRepository
-	blockRepo      userblockrepoiface.IUserBlockRepository
-	notification   notificationsvciface.INotificationService
-	userRepo       userrepoiface.IUserRepository
+	threadRepo    threadrepoiface.IThreadRepository
+	hashtagRepo   hashtagrepoiface.IHashtagRepository
+	eventRepo     eventrepoiface.IEventRepository
+	eventPartRepo eventparticipantrepoiface.IEventParticipantRepository
+	communityRepo communityrepoiface.ICommunityRepository
+	memberRepo    communitymemberrepoiface.ICommunityMemberRepository
+	settingsRepo  usersettingsrepoiface.IUserSettingsRepository
+	followRepo    followrepoiface.IFollowRepository
+	blockRepo     userblockrepoiface.IUserBlockRepository
+	notification  notificationsvciface.INotificationService
+	userRepo      userrepoiface.IUserRepository
 }
 
 func NewThreadService(
@@ -36,7 +34,6 @@ func NewThreadService(
 	hashtagRepo hashtagrepoiface.IHashtagRepository,
 	eventRepo eventrepoiface.IEventRepository,
 	eventPartRepo eventparticipantrepoiface.IEventParticipantRepository,
-	hashtagService hashtagsvciface.IHashtagService,
 	communityRepo communityrepoiface.ICommunityRepository,
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	settingsRepo usersettingsrepoiface.IUserSettingsRepository,
@@ -46,17 +43,16 @@ func NewThreadService(
 	userRepo userrepoiface.IUserRepository,
 ) threadsvciface.IThreadService {
 	return &ThreadService{
-		threadRepo:     threadRepo,
-		hashtagRepo:    hashtagRepo,
-		eventRepo:      eventRepo,
-		eventPartRepo:  eventPartRepo,
-		hashtagService: hashtagService,
-		communityRepo:  communityRepo,
-		memberRepo:     memberRepo,
-		settingsRepo:   settingsRepo,
-		followRepo:     followRepo,
-		blockRepo:      blockRepo,
-		notification:   notification,
-		userRepo:       userRepo,
+		threadRepo:    threadRepo,
+		hashtagRepo:   hashtagRepo,
+		eventRepo:     eventRepo,
+		eventPartRepo: eventPartRepo,
+		communityRepo: communityRepo,
+		memberRepo:    memberRepo,
+		settingsRepo:  settingsRepo,
+		followRepo:    followRepo,
+		blockRepo:     blockRepo,
+		notification:  notification,
+		userRepo:      userRepo,
 	}
 }

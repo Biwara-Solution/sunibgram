@@ -89,6 +89,18 @@ func (c *EventController) GetTrending(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(c.toListResponses(events, c.audienceMini(collectEventIDs(events))))
 }
 
+func (c *EventController) Search(ctx *fiber.Ctx) error {
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	events, err := c.eventService.Search(ctx.Context(), ctx.Query("q"), page, limit)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	return ctx.JSON(fiber.Map{
+		"data": c.toListResponses(events, c.audienceMini(collectEventIDs(events))),
+		"meta": ctrlshared.NextPage(page, limit, len(events)),
+	})
+}
+
 func (c *EventController) GetPending(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {

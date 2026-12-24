@@ -10,7 +10,6 @@ import (
 
 	"gorm.io/gorm"
 
-	communitymodel "github.com/sunibgram/domain/model/community"
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	explorerepoiface "github.com/sunibgram/domain/repository/explore"
 	"github.com/sunibgram/infrastructure/cache"
@@ -18,10 +17,7 @@ import (
 	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 )
 
-const (
-	exploreTTL       = 60 * time.Second
-	exploreSearchTTL = 30 * time.Second
-)
+const exploreTTL = time.Minute
 
 func normalizeExplorePage(page int) int {
 	if page < 1 {
@@ -46,142 +42,91 @@ type ExploreUserRow struct {
 	Bio              string
 	AvatarObjectName string
 	IsFollowing      bool
+	FollowsYou       bool
 	FacultyName      string
 	MutualCount      int
-}
-
-type exploreThreadRow struct {
-	UserID  uint
-	Content string
-}
-
-type cachedExploreCommunities struct {
-	Communities []exploremodel.ExploreCommunityResult
-	Total       int64
 }
 
 func NewExploreRepository(readDB *gorm.DB, c *cache.Cache) explorerepoiface.IExploreRepository {
 	return &exploreRepository{readDB: readDB, cache: c, ttl: exploreTTL}
 }
 
-func (r *exploreRepository) ExploreSearch(ctx context.Context, query string, requesterID *uint, page, limit int) (*exploremodel.ExploreResult, error) {
-	if limit < 1 || limit > 100 {
-		limit = DefaultRepositoryExploreLimit
-	}
-	page = normalizeExplorePage(page)
-	offset := (page - 1) * limit
-
-	key := exploreSearchKey(query, requesterID, page, limit)
-	var result exploremodel.ExploreResult
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return &result, nil
-		}
-	}
-
-	users, err := r.exploreUsers(ctx, query, requesterID, offset, limit)
-	if err != nil {
-		return nil, err
-	}
-	threads, err := r.exploreThreads(ctx, query, requesterID, offset, limit)
-	if err != nil {
-		return nil, err
-	}
-
-	result = exploremodel.ExploreResult{Users: users, Threads: threads}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, result, exploreSearchTTL); err == nil {
-			var viewer uint
-			if requesterID != nil {
-				viewer = *requesterID
-			}
-			r.registerKey(ctx, viewer, key)
-		}
-	}
-	return &result, nil
-}
+// peopleSQL first gathers matches: people the reader follows, names that start with the words, names
+// and bios that contain them. Then it ranks them: the exact name, followed people, names that start
+// with the words, and the rest by followers.
+// shortcut: each source gives 300 matches. Raise it when people page past that for a common word.
+const peopleSQL = `WITH found AS (
+	(SELECT u.user_id FROM user_relationships r JOIN users u ON u.user_id = r.following_id
+		WHERE r.follower_id = @v AND (u.user_name ILIKE @any OR u.name ILIKE @any) LIMIT 300)
+	UNION (SELECT user_id FROM users WHERE user_name ILIKE @start OR name ILIKE @start ORDER BY length(user_name), user_id LIMIT 300)
+	UNION (SELECT user_id FROM users WHERE user_name ILIKE @any OR name ILIKE @any ORDER BY created_at DESC LIMIT 300)
+	UNION (SELECT user_id FROM user_profiles WHERE bio ILIKE @any ORDER BY user_id DESC LIMIT 300)
+), page AS (
+	SELECT users.user_id, users.name, users.user_name AS username,
+		(user_name ILIKE @exact) AS is_exact, (user_name ILIKE @start OR name ILIKE @start) AS is_start,
+		EXISTS (SELECT 1 FROM user_relationships r WHERE r.follower_id = @v AND r.following_id = users.user_id) AS is_following,
+		COALESCE((SELECT follower_count FROM user_stats WHERE user_stats.user_id = users.user_id), 0) AS followers
+	FROM users
+	WHERE users.user_id IN (SELECT user_id FROM found)
+		AND users.role_id NOT IN (SELECT role_id FROM roles WHERE name = 'admin')
+		AND NOT EXISTS (SELECT 1 FROM user_blocks b
+			WHERE (b.blocker_id = @v AND b.blocked_id = users.user_id) OR (b.blocker_id = users.user_id AND b.blocked_id = @v))
+	ORDER BY is_exact DESC, is_following DESC, is_start DESC, followers DESC, user_id
+	LIMIT @limit OFFSET @offset
+)
+SELECT users.*, COALESCE(p.bio, '') AS bio, COALESCE(p.avatar_object_name, '') AS avatar_object_name, ` + facultyNameColumn + `,
+	EXISTS (SELECT 1 FROM user_relationships r WHERE r.follower_id = users.user_id AND r.following_id = @v) AS follows_you,
+	(SELECT count(*) FROM user_relationships mine
+		JOIN user_relationships theirs ON theirs.follower_id = mine.following_id AND theirs.following_id = users.user_id
+		WHERE mine.follower_id = @v) AS mutual_count
+FROM page AS users LEFT JOIN user_profiles p ON p.user_id = users.user_id
+ORDER BY is_exact DESC, is_following DESC, is_start DESC, followers DESC, users.user_id`
 
 func (r *exploreRepository) FindPeople(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {
-	if limit < 1 || limit > 100 {
-		limit = DefaultRepositoryExploreLimit
-	}
-	page = normalizeExplorePage(page)
-	offset := (page - 1) * limit
-
+	limit, offset := clampExploreLimitOffset(limit, page)
 	key := fmt.Sprintf("explore:people:%s:viewer:%d:page:%d:limit:%d", exploreQueryHash(query), requesterID, page, limit)
-	var users []exploremodel.ExploreUserResult
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &users); err == nil {
-			return users, nil
-		}
+	if users, ok := r.getCachedSuggestions(ctx, key); ok {
+		return users, nil
 	}
-
-	users, err := r.exploreUsers(ctx, query, &requesterID, offset, limit)
-	if err != nil {
+	query = infrarepoShared.EscapeLike(query)
+	var rows []ExploreUserRow
+	if err := r.readDB.WithContext(ctx).Raw(peopleSQL, map[string]any{
+		"v": requesterID, "exact": query, "start": query + "%", "any": "%" + query + "%", "limit": limit, "offset": offset,
+	}).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, users, r.ttl); err == nil {
-			r.registerKey(ctx, requesterID, key)
-		}
-	}
+	users := mapExploreUserRows(rows)
+	r.cacheSuggestions(ctx, requesterID, key, users)
 	return users, nil
 }
 
-func (r *exploreRepository) FindCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, int64, error) {
-	if limit < 1 || limit > 100 {
-		limit = DefaultRepositoryExploreLimit
-	}
-	page = normalizeExplorePage(page)
-	offset := (page - 1) * limit
-
+// FindCommunities finds communities by name, description or category, private ones too: students can
+// ask to join them. Names that start with the words come first, then the largest.
+func (r *exploreRepository) FindCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
+	limit, offset := clampExploreLimitOffset(limit, page)
 	key := fmt.Sprintf("explore:communities:%s:viewer:%d:page:%d:limit:%d", exploreQueryHash(query), requesterID, page, limit)
-	var result cachedExploreCommunities
-	if r.cache != nil {
-		if err := r.cache.Get(ctx, key, &result); err == nil {
-			return result.Communities, result.Total, nil
-		}
-	}
-
-	pattern := infrarepoShared.LikePattern(query)
-	base := r.readDB.WithContext(ctx).
-		Model(&communitymodel.Community{}).
-		Joins("LEFT JOIN categories ON categories.id = communities.category_id").
-		Where("communities.name ILIKE ? ESCAPE '\\' OR communities.description ILIKE ? ESCAPE '\\' OR categories.name ILIKE ? ESCAPE '\\'", pattern, pattern, pattern)
-
 	var communities []exploremodel.ExploreCommunityResult
-	if err := base.
-		Select(`
-			communities.community_id,
-			communities.name,
-			communities.member_count,
-			COALESCE(communities.banner_object_name, '') AS banner_object_name,
-			(community_members.user_id IS NOT NULL) AS is_join
-		`).
-		Joins("LEFT JOIN community_members ON community_members.community_id = communities.community_id AND community_members.user_id = ?", requesterID).
-		Order("communities.member_count DESC, communities.created_at DESC").
-		Offset(offset).
-		Limit(limit + 1).
-		Scan(&communities).Error; err != nil {
-		return nil, 0, err
+	if err := r.cache.Get(ctx, key, &communities); err == nil {
+		return communities, nil
 	}
-
-	hasMore := len(communities) > limit
-	if hasMore {
-		communities = communities[:limit]
+	query = infrarepoShared.EscapeLike(query)
+	if err := r.readDB.WithContext(ctx).Raw(`SELECT c.community_id, c.name, COALESCE(c.description, '') AS description,
+			COALESCE(cat.name, '') AS category_name, c.visibility = 'PRIVATE' AS is_private, c.member_count,
+			COALESCE(c.banner_object_name, '') AS banner_object_name,
+			EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.community_id AND m.user_id = @v) AS is_join,
+			EXISTS (SELECT 1 FROM community_requests q WHERE q.community_id = c.community_id AND q.user_id = @v AND q.status = 'PENDING') AS is_requested
+		FROM communities c LEFT JOIN categories cat ON cat.id = c.category_id
+		WHERE c.name ILIKE @any OR c.description ILIKE @any OR cat.name ILIKE @any
+		ORDER BY c.name ILIKE @start DESC, c.member_count DESC, c.community_id
+		LIMIT @limit OFFSET @offset`,
+		map[string]any{"v": requesterID, "start": query + "%", "any": "%" + query + "%", "limit": limit, "offset": offset},
+	).Scan(&communities).Error; err != nil {
+		return nil, err
 	}
-	total := int64(offset + len(communities))
-	if hasMore {
-		total++
+	if err := r.cache.Set(ctx, key, communities, r.ttl); err == nil {
+		r.registerKey(ctx, requesterID, key)
 	}
-
-	result = cachedExploreCommunities{Communities: communities, Total: total}
-	if r.cache != nil {
-		if err := r.cache.Set(ctx, key, result, r.ttl); err == nil {
-			r.registerKey(ctx, requesterID, key)
-		}
-	}
-	return communities, total, nil
+	return communities, nil
 }
 
 // FindFacultySuggestions suggests people who share at least one faculty with the
@@ -324,6 +269,7 @@ func mapExploreUserRows(rows []ExploreUserRow) []exploremodel.ExploreUserResult 
 			Bio:              row.Bio,
 			AvatarObjectName: row.AvatarObjectName,
 			IsFollowing:      row.IsFollowing,
+			FollowsYou:       row.FollowsYou,
 			FacultyName:      row.FacultyName,
 			MutualCount:      row.MutualCount,
 		}
@@ -366,82 +312,6 @@ func clampExploreLimitOffset(limit, page int) (int, int) {
 }
 
 const DefaultRepositoryExploreLimit = 20
-
-func (r *exploreRepository) exploreUsers(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreUserResult, error) {
-	pattern := infrarepoShared.LikePattern(query)
-	viewerID := uint(0)
-	if requesterID != nil {
-		viewerID = *requesterID
-	}
-
-	var rows []ExploreUserRow
-	db := r.readDB.WithContext(ctx).
-		Table("users").
-		Select(`
-			users.user_id,
-			users.name,
-			users.user_name AS username,
-			COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
-			(user_relationships.following_id IS NOT NULL) AS is_following,
-			`+facultyNameColumn).
-		Joins("JOIN roles ON roles.role_id = users.role_id").
-		Joins("LEFT JOIN user_profiles ON user_profiles.user_id = users.user_id").
-		Joins("LEFT JOIN user_relationships ON user_relationships.following_id = users.user_id AND user_relationships.follower_id = ?", viewerID).
-		Where("roles.name <> ?", "admin").
-		// shortcut: ranks the newest 300 matches by name and by bio. Page past that when people need it.
-		Where(`users.user_id IN (
-			(SELECT user_id FROM users WHERE user_name ILIKE ? OR name ILIKE ? ORDER BY created_at DESC LIMIT 300)
-			UNION
-			(SELECT user_id FROM user_profiles WHERE bio ILIKE ? ORDER BY user_id DESC LIMIT 300))`, pattern, pattern, pattern)
-	if viewerID != 0 {
-		db = threadrepo.ApplyBlockFilterOnColumn(db, "users.user_id", viewerID)
-	}
-	if err := db.
-		Order("users.created_at DESC").
-		Offset(offset).
-		Limit(limit).
-		Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	return mapExploreUserRows(rows), nil
-}
-
-func (r *exploreRepository) exploreThreads(ctx context.Context, query string, requesterID *uint, offset, limit int) ([]exploremodel.ExploreThreadResult, error) {
-	pattern := infrarepoShared.LikePattern(query)
-	var rows []exploreThreadRow
-	// Only the newest matches are read: a common word is in more than 100,000 posts.
-	newest := threadrepo.ApplyThreadVisibility(r.readDB.WithContext(ctx).Table("threads"), requesterID).
-		Select("threads.user_id, threads.content, threads.created_at").
-		Where("threads.type <> 'REPOST' AND threads.content ILIKE ?", pattern).
-		Order("threads.created_at DESC, threads.thread_id DESC").Limit(200)
-	different := r.readDB.WithContext(ctx).Table("(?) AS newest", newest).
-		Select("DISTINCT ON (content) user_id, content, created_at").Order("content, created_at DESC")
-	if err := r.readDB.WithContext(ctx).Table("(?) AS different", different).
-		Order("created_at DESC").
-		Offset(offset).
-		Limit(limit).
-		Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	threads := make([]exploremodel.ExploreThreadResult, len(rows))
-	for i, row := range rows {
-		threads[i] = exploremodel.ExploreThreadResult{
-			UserID:  row.UserID,
-			Content: row.Content,
-		}
-	}
-	return threads, nil
-}
-
-func exploreSearchKey(query string, requesterID *uint, page, limit int) string {
-	viewer := "guest"
-	if requesterID != nil {
-		viewer = fmt.Sprintf("%d", *requesterID)
-	}
-	return fmt.Sprintf("explore:search:%s:%d:%d:viewer:%s", exploreQueryHash(query), page, limit, viewer)
-}
 
 func exploreSectionKey(section, query, viewer string, limit int) string {
 	sum := exploreQueryHash(query)

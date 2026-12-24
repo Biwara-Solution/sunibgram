@@ -36,7 +36,7 @@ func (r *communityRequestRepository) Save(req *communityrequestmodel.CommunityRe
 	if err := r.writeDB.Save(req).Error; err != nil {
 		return err
 	}
-	r.invalidateCommunityRequests(req.CommunityID)
+	r.forget(req.CommunityID, req.UserID)
 	return nil
 }
 
@@ -54,7 +54,7 @@ func (r *communityRequestRepository) UpdateStatus(communityID, userID uint, stat
 		UpdateColumn("status", status).Error; err != nil {
 		return err
 	}
-	r.invalidateCommunityRequests(communityID)
+	r.forget(communityID, userID)
 	return nil
 }
 
@@ -66,7 +66,7 @@ func (r *communityRequestRepository) Delete(communityID, userID uint) error {
 	if result.Error != nil {
 		return result.Error
 	}
-	r.invalidateCommunityRequests(communityID)
+	r.forget(communityID, userID)
 	return nil
 }
 
@@ -103,9 +103,12 @@ func (r *communityRequestRepository) FindPending(communityID uint, page, limit i
 	return requests, total, nil
 }
 
-func (r *communityRequestRepository) invalidateCommunityRequests(communityID uint) {
+// forget drops the request list of the community, and the search pages that tell this person whether they asked.
+func (r *communityRequestRepository) forget(communityID, userID uint) {
 	if r.cache == nil {
 		return
 	}
-	_ = r.cache.InvalidateTag(context.Background(), infrarepoShared.CommunityRequestsTag(communityID))
+	ctx := context.Background()
+	_ = r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsTag(communityID))
+	infrarepoShared.ForgetExploreOf(ctx, r.cache, userID)
 }

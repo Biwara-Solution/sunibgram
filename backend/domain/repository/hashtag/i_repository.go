@@ -10,9 +10,7 @@ import (
 
 type IHashtagRepository interface {
 	UpsertHashtags(ctx context.Context, names []string) (map[string]uuid.UUID, error)
-	LinkHashtagsToThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error
-	ReplaceHashtagsForThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error
-	UnlinkHashtagsFromThread(ctx context.Context, threadID uint) error
-	GetTrending(ctx context.Context, limit int, excludeReporterID uint) ([]hashtagmodel.TrendingHashtag, error)
-	PatchHashtagCounterByThreadID(ctx context.Context, threadID uint, column string, delta int) error
+	// SetForThread makes these the hashtags of the post. Hashtags it had before and that are not here go away.
+	SetForThread(ctx context.Context, threadID uint, hashtagIDs []uuid.UUID) error
+	Topics(ctx context.Context) (*hashtagmodel.Topics, error)
 }

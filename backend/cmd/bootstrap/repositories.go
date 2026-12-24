@@ -178,7 +178,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		Thread:                      threadRepo,
 		Event:                       eventrepo.NewEventRepository(w, r, c),
 		EventReview:                 eventreviewrepo.NewEventReviewRepository(w, r),
-		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r),
+		Hashtag:                     hashtagrepo.NewHashtagRepository(w, r, c),
 		Explore:                     explorerepo.NewExploreRepository(r, c),
 		ThreadMedia:                 threadmediarepo.NewThreadMediaRepository(w, r, c),
 		Like:                        likerepo.NewLikeRepository(w, r, c),

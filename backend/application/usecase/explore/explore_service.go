@@ -9,77 +9,28 @@ import (
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	explorerepoiface "github.com/sunibgram/domain/repository/explore"
-	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
-	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	exploresvciface "github.com/sunibgram/domain/service/explore"
 )
 
 const defaultExploreLimit = 20
 
 type ExploreService struct {
-	exploreRepo  explorerepoiface.IExploreRepository
-	threadRepo   threadrepoiface.IThreadRepository
-	settingsRepo usersettingsrepoiface.IUserSettingsRepository
-	followRepo   followrepoiface.IFollowRepository
+	exploreRepo explorerepoiface.IExploreRepository
+	threadRepo  threadrepoiface.IThreadRepository
 }
 
-func NewExploreService(exploreRepo explorerepoiface.IExploreRepository, threadRepo threadrepoiface.IThreadRepository, settingsRepo usersettingsrepoiface.IUserSettingsRepository, followRepo followrepoiface.IFollowRepository) exploresvciface.IExploreService {
-	return &ExploreService{exploreRepo: exploreRepo, threadRepo: threadRepo, settingsRepo: settingsRepo, followRepo: followRepo}
+func NewExploreService(exploreRepo explorerepoiface.IExploreRepository, threadRepo threadrepoiface.IThreadRepository) exploresvciface.IExploreService {
+	return &ExploreService{exploreRepo: exploreRepo, threadRepo: threadRepo}
 }
 
-func (s *ExploreService) ExploreSearch(ctx context.Context, query string, requesterID *uint, page, limit int) (*exploremodel.ExploreResult, error) {
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return nil, errors.New("query is required")
-	}
-	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-
-	result, err := s.exploreRepo.ExploreSearch(ctx, query, requesterID, page, limit)
-	if err != nil {
+func (s *ExploreService) GetPosts(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error) {
+	var err error
+	if filter.Query, err = normalizeExploreQuery(filter.Query); err != nil {
 		return nil, err
 	}
-
-	threads, err := s.filterPublicThreads(ctx, result.Threads)
-	if err != nil {
-		return nil, err
-	}
-	result.Threads = threads
-	return result, nil
-}
-
-func (s *ExploreService) filterPublicThreads(ctx context.Context, threads []exploremodel.ExploreThreadResult) ([]exploremodel.ExploreThreadResult, error) {
-	userIDs := make([]uint, 0, len(threads))
-	seen := make(map[uint]struct{}, len(threads))
-	for _, thread := range threads {
-		if _, ok := seen[thread.UserID]; ok {
-			continue
-		}
-		seen[thread.UserID] = struct{}{}
-		userIDs = append(userIDs, thread.UserID)
-	}
-
-	privacyMap, err := s.settingsRepo.GetPrivacyMapByUserIDs(ctx, userIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	filtered := make([]exploremodel.ExploreThreadResult, 0, len(threads))
-	for _, thread := range threads {
-		if !privacyMap[thread.UserID] {
-			filtered = append(filtered, thread)
-		}
-	}
-	return filtered, nil
-}
-
-func (s *ExploreService) GetPosts(ctx context.Context, viewerID uint, query string, mediaOnly bool, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error) {
-	query, err := normalizeExploreQuery(query)
-	if err != nil {
-		return nil, err
-	}
-	return s.threadRepo.List(ctx, viewerID, threadmodel.ListFilter{Query: query, HasMedia: mediaOnly, Sort: sort},
-		cursor, helper.NormalizeLimit(limit, defaultExploreLimit))
+	filter.Author = strings.TrimPrefix(strings.TrimSpace(filter.Author), "@")
+	return s.threadRepo.List(ctx, viewerID, filter, cursor, helper.NormalizeLimit(limit, defaultExploreLimit))
 }
 
 func (s *ExploreService) GetPeople(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {
@@ -88,13 +39,13 @@ func (s *ExploreService) GetPeople(ctx context.Context, query string, requesterI
 		return nil, err
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-	return s.exploreRepo.FindPeople(ctx, query, requesterID, page, limit)
+	return s.exploreRepo.FindPeople(ctx, strings.TrimPrefix(query, "@"), requesterID, page, limit)
 }
 
-func (s *ExploreService) GetCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, int64, error) {
+func (s *ExploreService) GetCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
 	query, err := normalizeExploreQuery(query)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
 	return s.exploreRepo.FindCommunities(ctx, query, requesterID, page, limit)

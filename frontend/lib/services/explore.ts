@@ -1,14 +1,5 @@
 import { api } from '../api';
-import type { PaginatedFeedResponse } from './threads';
-
-// Raw backend shapes
-interface RawExploreUser {
-  userId: number;
-  profile: string;
-  username: string;
-  name: string;
-  is_following: boolean;
-}
+import { cursorQuery, type CursorParams, type ThreadListResponse } from './threads';
 
 interface RawExplorePerson {
   userId: number;
@@ -17,25 +8,9 @@ interface RawExplorePerson {
   name: string;
   bio?: string;
   is_following: boolean;
+  follows_you?: boolean;
   faculty?: string;
   mutual_count?: number;
-}
-
-interface RawExploreCommunity {
-  community_id: number;
-  banner_url: string;
-  community_name: string;
-  member_count: number;
-  is_join: boolean;
-}
-
-// Frontend types
-export interface ExploreUser {
-  userId: number;
-  profile: string;
-  username: string;
-  name: string;
-  isFollowing: boolean;
 }
 
 export interface ExplorePerson {
@@ -45,22 +20,35 @@ export interface ExplorePerson {
   name: string;
   bio?: string;
   isFollowing: boolean;
+  followsYou: boolean;
   faculty: string;
   /** How many people the viewer follows who follow this person. */
   mutualCount: number;
 }
 
-export interface ExploreSearchResult {
-  users: ExploreUser[];
-  threads: { content: string }[];
+export interface FoundCommunity {
+  community_id: number;
+  community_name: string;
+  description: string;
+  category: string;
+  is_private: boolean;
+  is_join: boolean;
+  is_requested: boolean;
+  banner_url: string;
 }
 
-export interface ExploreCommunity {
-  communityId: number;
-  banner: string;
-  communityName: string;
-  memberCount: number;
-  isJoin: boolean;
+/** One page of a list. It has no next_cursor on the last page. */
+export interface FoundPage<T> {
+  data: T[];
+  meta: { next_cursor?: string };
+}
+
+export interface PostFilters {
+  /** Faculty id. */
+  faculty?: string;
+  days?: string;
+  /** Username. */
+  from?: string;
 }
 
 function mapPerson(raw: RawExplorePerson): ExplorePerson {
@@ -71,64 +59,33 @@ function mapPerson(raw: RawExplorePerson): ExplorePerson {
     name: raw.name,
     bio: raw.bio ?? '',
     isFollowing: raw.is_following,
+    followsYou: raw.follows_you ?? false,
     faculty: raw.faculty ?? '',
     mutualCount: raw.mutual_count ?? 0,
   };
 }
 
-function mapCommunity(raw: RawExploreCommunity): ExploreCommunity {
-  return {
-    communityId: raw.community_id,
-    banner: raw.banner_url ?? '',
-    communityName: raw.community_name,
-    memberCount: raw.member_count,
-    isJoin: raw.is_join,
-  };
+export function searchPosts(
+  sort: 'top' | 'latest',
+  q: string,
+  filters: PostFilters,
+  params: CursorParams,
+  token: string,
+): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/explore/${sort}${cursorQuery(params, { q, ...filters })}`, token);
 }
 
-export async function searchExplore(q: string, token: string): Promise<ExploreSearchResult> {
-  const raw = await api.get<{ users: RawExploreUser[]; threads: { content: string }[] }>(
-    `/api/explore/search?q=${encodeURIComponent(q)}`,
-    token
-  );
-  return {
-    users: raw.users.map((u) => ({
-      userId: u.userId,
-      profile: u.profile,
-      username: u.username,
-      name: u.name,
-      isFollowing: u.is_following,
-    })),
-    threads: raw.threads,
-  };
-}
-
-export function getTopPosts(q: string, token: string): Promise<PaginatedFeedResponse> {
-  return api.get<PaginatedFeedResponse>(`/api/explore/top?q=${encodeURIComponent(q)}`, token);
-}
-
-export function getLatestPosts(q: string, token: string): Promise<PaginatedFeedResponse> {
-  return api.get<PaginatedFeedResponse>(`/api/explore/latest?q=${encodeURIComponent(q)}`, token);
+export async function searchPeople(q: string, params: CursorParams, token: string): Promise<FoundPage<ExplorePerson>> {
+  const raw = await api.get<FoundPage<RawExplorePerson>>(`/api/explore/people${cursorQuery(params, { q })}`, token);
+  return { ...raw, data: raw.data.map(mapPerson) };
 }
 
 export async function getPeople(q: string, token: string): Promise<ExplorePerson[]> {
-  const raw = await api.get<{ data: RawExplorePerson[] }>(
-    `/api/explore/people?q=${encodeURIComponent(q)}`,
-    token
-  );
-  return raw.data.map(mapPerson);
+  return (await searchPeople(q, {}, token)).data;
 }
 
-export function getMediaPosts(q: string, token: string): Promise<PaginatedFeedResponse> {
-  return api.get<PaginatedFeedResponse>(`/api/explore/media?q=${encodeURIComponent(q)}`, token);
-}
-
-export async function getCommunitySearch(q: string, token: string): Promise<ExploreCommunity[]> {
-  const raw = await api.get<{ data: RawExploreCommunity[] }>(
-    `/api/explore/community?q=${encodeURIComponent(q)}`,
-    token
-  );
-  return raw.data.map(mapCommunity);
+export function searchCommunities(q: string, params: CursorParams, token: string): Promise<FoundPage<FoundCommunity>> {
+  return api.get<FoundPage<FoundCommunity>>(`/api/explore/communities${cursorQuery(params, { q })}`, token);
 }
 
 export async function getSuggestedPeople(token: string, limit = 10): Promise<ExplorePerson[]> {

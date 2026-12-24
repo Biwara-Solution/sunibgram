@@ -15,6 +15,8 @@ type IEventRepository interface {
 	// keeps only events whose audience includes that campus/region (or "All Regions").
 	FindGroupedApproved(limit int, locationID *uint, region string) ([]threadmodel.Event, []threadmodel.Event, []threadmodel.Event, []threadmodel.Event, error)
 	FindTopRunningOrFuture(limit int) ([]threadmodel.Event, error)
+	// Search finds approved events by title, place or description. Events that are not over come first.
+	Search(ctx context.Context, query string, page, limit int) ([]threadmodel.Event, error)
 	// ReplaceAudience overwrites an event's target campuses (region audience).
 	ReplaceAudience(eventID string, locationIDs []uint) error
 	// FindAudienceByEventIDs returns each event's target campuses, keyed by event id.

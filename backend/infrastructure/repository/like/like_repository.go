@@ -9,7 +9,6 @@ import (
 	likerepoiface "github.com/sunibgram/domain/repository/like"
 	"github.com/sunibgram/infrastructure/cache"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	hashtagrepo "github.com/sunibgram/infrastructure/repository/hashtag"
 )
 
 type LikeRepository struct {
@@ -28,7 +27,6 @@ func (r *LikeRepository) Save(like *likemodel.Like) error {
 		return err
 	}
 	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, like.ThreadID, "like_count", 1)
-	hashtagrepo.PatchHashtagCounterByThreadID(r.base.WriteDB, r.base.Cache, like.ThreadID, "like_count", 1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, like.ThreadID)
 	return nil
 }
@@ -39,7 +37,6 @@ func (r *LikeRepository) Delete(userID, threadID uint) error {
 		return err
 	}
 	infrarepoShared.PatchEventCounterByThreadID(r.base.WriteDB, r.base.Cache, threadID, "like_count", -1)
-	hashtagrepo.PatchHashtagCounterByThreadID(r.base.WriteDB, r.base.Cache, threadID, "like_count", -1)
 	infrarepoShared.ForgetPosts(context.Background(), r.base.Cache, threadID)
 	return nil
 }

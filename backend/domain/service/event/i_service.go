@@ -16,6 +16,7 @@ type IEventService interface {
 	GetByIDWithReviews(id string) (*threadmodel.Event, []eventreviewmodel.EventReview, error)
 	GetAll(limit int, locationID *uint, region string) ([]threadmodel.Event, []threadmodel.Event, []threadmodel.Event, []threadmodel.Event, error)
 	GetTopRunningOrFuture(limit int) ([]threadmodel.Event, error)
+	Search(ctx context.Context, query string, page, limit int) ([]threadmodel.Event, error)
 	// GetAudienceByEventIDs returns each event's target campuses, keyed by event id.
 	GetAudienceByEventIDs(eventIDs []string) (map[string][]facultylocationmodel.FacultyLocation, error)
 	GetPending(limit int) ([]threadmodel.Event, error)

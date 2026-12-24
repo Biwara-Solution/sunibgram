@@ -36,7 +36,9 @@ type ListFilter struct {
 	SeenOften      bool // only posts seen three times, without those marked Not interested
 	Types          []ThreadType
 	Query          string
-	CommunityNames bool // Query also matches the community name
+	Author         string // user name
+	Days           int    // not older than this
+	CommunityNames bool   // Query also matches the community name
 	Sort           ListSort
 }
 

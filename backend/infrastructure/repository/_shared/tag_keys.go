@@ -74,12 +74,6 @@ func FacultyListTag() string {
 	return "tag:faculty:list"
 }
 
-// TrendingHashtagsTag covers trending_hashtags:* (the trending list cache
-// family). Single tag for the family.
-func TrendingHashtagsTag() string {
-	return "tag:trending-hashtags"
-}
-
 // ReportsIDTag covers reports:id:* (paginated reports list cache).
 func ReportsIDTag() string {
 	return "tag:reports:id"

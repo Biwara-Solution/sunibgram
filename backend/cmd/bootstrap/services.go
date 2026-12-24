@@ -159,8 +159,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
 	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
-	hashtag := hashtaguc.NewHashtagService(repos.Hashtag, c)
-	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, hashtag, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
+	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.EventParticipant, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)
 	bookmark := bookmarkuc.NewBookmarkService(repos.Bookmark, repos.Thread)
 	bookmarkCollection := bookmarkcollectionuc.NewBookmarkCollectionService(repos.BookmarkCollection, repos.Bookmark, repos.Thread)
@@ -183,10 +182,10 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		Follow:                      follow,
 		UserBlock:                   userBlock,
 		NotificationUserMute:        notificationUserMute,
-		Hashtag:                     hashtag,
+		Hashtag:                     hashtaguc.NewHashtagService(repos.Hashtag),
 		Thread:                      thread,
 		Event:                       eventuc.NewEventService(repos.Event, repos.EventReview, repos.EventPin, repos.EventParticipant, ext.Storage, repos.UserSettings, repos.Follow, repos.Thread, eventActionConfirmation, repos.FacultyLocation),
-		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread, repos.UserSettings, repos.Follow),
+		Explore:                     exploreuc.NewExploreService(repos.Explore, repos.Thread),
 		ThreadMedia:                 threadmediauc.NewThreadMediaService(repos.Thread, repos.ThreadMedia, ext.Storage),
 		Like:                        like,
 		Bookmark:                    bookmark,
@@ -218,6 +217,6 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		EventThreadPin:              eventthreadpinuc.NewEventThreadPinService(repos.EventThreadPin, repos.Event, repos.Thread),
 		TrendingUser:                trendinguseruc.NewTrendingUserService(repos.TrendingUser, repos.TrendingUserSnapshot, repos.Follow),
 		TrendingThread:              trendingthreaduc.NewTrendingThreadService(repos.TrendingThread),
-		TrendReport:                 trendreportuc.NewTrendReportService(repos.TrendReport, hashtag),
+		TrendReport:                 trendreportuc.NewTrendReportService(repos.TrendReport),
 	}
 }

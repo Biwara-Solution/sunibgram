@@ -1,8 +1,9 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { errorText } from '@/lib/errorText';
+import type { ExplorePerson, FoundPage } from '@/lib/services/explore';
 import { followUser, unfollowUser } from '@/lib/services/follows';
 import type { UserProfile } from '@/lib/services/profile';
 import { patchPostsBy } from '@/lib/threadCache';
@@ -18,6 +19,15 @@ export function useFollowUser(userId: number) {
   const setFollowing = (is_following: boolean) => {
     const by = is_following ? 1 : -1;
     patchPostsBy(queryClient, userId, (post) => ({ ...post, is_following }));
+    queryClient.setQueriesData<InfiniteData<FoundPage<ExplorePerson>>>({ queryKey: ['explore', 'found', 'people'] }, (old) =>
+      old && {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.map((p) => (p.userId === userId ? { ...p, isFollowing: is_following } : p)),
+        })),
+      }
+    );
     queryClient.setQueryData<UserProfile>(['profile', userId], (old) =>
       old && { ...old, is_following, followers_count: Math.max(0, (old.followers_count ?? 0) + by) }
     );

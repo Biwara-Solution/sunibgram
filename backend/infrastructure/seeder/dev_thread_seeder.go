@@ -263,10 +263,7 @@ func seedDevThreads(db *gorm.DB, users map[string]usermodel.User, communities ma
 		for _, tag := range p.Hashtags {
 			ht := resolveDevHashtag(db, hashtagCache, tag)
 			link := hashtagmodel.ThreadHashtag{ThreadID: post.ThreadID, HashtagID: ht.ID, CreatedAt: createdAt}
-			if err := db.Create(&link).Error; err == nil {
-				db.Model(&hashtagmodel.Hashtag{}).Where("id = ?", ht.ID).
-					Update("thread_count", gorm.Expr("thread_count + 1"))
-			}
+			db.Create(&link)
 		}
 
 		// Replies (REPLY threads chained to the post).

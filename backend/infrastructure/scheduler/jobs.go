@@ -19,17 +19,12 @@ func FeedScores(db *gorm.DB) Job {
 	}}
 }
 
-// WeeklyCounters starts the week counts of events and hashtags again.
+// WeeklyCounters starts the week counts of events again.
 func WeeklyCounters(db *gorm.DB) Job {
 	return Job{Name: "weekly counters", Period: Weekly, Run: func(ctx context.Context) error {
-		for _, table := range []string{"events", "hashtags"} {
-			if err := db.WithContext(ctx).Exec(`UPDATE ` + table + `
-				SET week_thread_count = 0, week_like_count = 0, week_repost_count = 0, week_share_count = 0
-				WHERE (week_thread_count, week_like_count, week_repost_count, week_share_count) IS DISTINCT FROM (0, 0, 0, 0)`).Error; err != nil {
-				return err
-			}
-		}
-		return nil
+		return db.WithContext(ctx).Exec(`UPDATE events
+			SET week_thread_count = 0, week_like_count = 0, week_repost_count = 0, week_share_count = 0
+			WHERE (week_thread_count, week_like_count, week_repost_count, week_share_count) IS DISTINCT FROM (0, 0, 0, 0)`).Error
 	}}
 }
 

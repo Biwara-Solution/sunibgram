@@ -7,6 +7,5 @@ import (
 )
 
 type IHashtagService interface {
-	GetTrending(ctx context.Context, limit int, viewerID uint) ([]hashtagmodel.TrendingHashtag, error)
-	InvalidateTrendingCache(ctx context.Context)
+	Topics(ctx context.Context) (*hashtagmodel.Topics, error)
 }

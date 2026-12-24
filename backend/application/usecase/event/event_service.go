@@ -216,6 +216,14 @@ func (s *EventService) GetTopRunningOrFuture(limit int) ([]threadmodel.Event, er
 	return s.eventRepo.FindTopRunningOrFuture(limit)
 }
 
+func (s *EventService) Search(ctx context.Context, query string, page, limit int) ([]threadmodel.Event, error) {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil, errors.New("query is required")
+	}
+	return s.eventRepo.Search(ctx, query, page, limit)
+}
+
 func (s *EventService) GetPending(limit int) ([]threadmodel.Event, error) {
 	_, limit = helper.NormalizePageLimit(1, limit, 10)
 	return s.eventRepo.FindPending(limit)

@@ -2,6 +2,7 @@ package ctrlshared
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -30,6 +31,20 @@ type Posts struct {
 // ParseCursor reads where a list of posts continues. An empty cursor is the first page.
 func ParseCursor(ctx *fiber.Ctx) (cursor string, limit int) {
 	return ctx.Query("cursor"), ctx.QueryInt("limit", 20)
+}
+
+// ParsePageCursor is for lists that are read page by page. Their cursor is the number of the next page.
+func ParsePageCursor(ctx *fiber.Ctx) (page, limit int) {
+	page, _ = strconv.Atoi(ctx.Query("cursor"))
+	return max(page, 1), min(max(ctx.QueryInt("limit", 20), 1), 100)
+}
+
+// NextPage is the meta part of such a list. A page that is not full is the last one.
+func NextPage(page, limit, got int) fiber.Map {
+	if got < limit {
+		return fiber.Map{}
+	}
+	return fiber.Map{"next_cursor": strconv.Itoa(page + 1)}
 }
 
 // SendPage writes one page of posts, or the error that stopped it.

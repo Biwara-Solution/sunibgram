@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log"
+	"maps"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -140,19 +142,11 @@ func (s *ThreadService) createThread(ctx context.Context, userID uint, content s
 		if rootID != nil {
 			counterThreadID = *rootID
 		}
-		if s.hashtagRepo != nil {
-			if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, counterThreadID, "thread_count", 1); err != nil {
-				log.Printf("reply hashtag trending boost failed: %v", err)
-			}
-		}
 		if s.eventRepo != nil {
 			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", 1); err != nil {
 				log.Printf("reply event trending boost failed: %v", err)
 			}
 		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
 	if parent != nil {
 		helper.Notify(s.notification, notificationmodel.TypeReply, userID, thread.ThreadID, parent.UserID)
@@ -193,9 +187,6 @@ func (s *ThreadService) CreateCommunityThread(ctx context.Context, communityID, 
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, false); err != nil {
 		return nil, err
 	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	helper.NotifyMentioned(s.notification, s.userRepo, notificationmodel.TypeMention, userID, thread.ThreadID, content)
 	return thread, nil
 }
@@ -222,9 +213,6 @@ func (s *ThreadService) Update(ctx context.Context, id, userID uint, content str
 	if err := s.persistThreadHashtags(ctx, thread.ThreadID, content, true); err != nil {
 		return nil, err
 	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	return thread, nil
 }
 
@@ -236,11 +224,6 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 	if thread.UserID != userID {
 		return errors.New("forbidden")
 	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.UnlinkHashtagsFromThread(ctx, id); err != nil {
-			return err
-		}
-	}
 	if err := s.threadRepo.Delete(id); err != nil {
 		return err
 	}
@@ -251,19 +234,11 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 		} else if thread.ParentID != nil {
 			counterThreadID = *thread.ParentID
 		}
-		if s.hashtagRepo != nil {
-			if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, counterThreadID, "thread_count", -1); err != nil {
-				log.Printf("reply hashtag trending decrement failed: %v", err)
-			}
-		}
 		if s.eventRepo != nil {
 			if err := s.eventRepo.PatchEventCounterByThreadID(ctx, counterThreadID, "thread_count", -1); err != nil {
 				log.Printf("reply event trending decrement failed: %v", err)
 			}
 		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
 	return nil
 }
@@ -304,14 +279,6 @@ func (s *ThreadService) Repost(ctx context.Context, userID, threadID uint) error
 		}
 		return err
 	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, threadID, "repost_count", 1); err != nil {
-			log.Printf("repost hashtag trending boost failed: %v", err)
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
-	}
 	helper.Notify(s.notification, notificationmodel.TypeRepost, userID, threadID, original.UserID)
 	return nil
 }
@@ -326,14 +293,6 @@ func (s *ThreadService) Unrepost(ctx context.Context, userID, threadID uint) err
 	}
 	if err := s.threadRepo.DeleteRepost(userID, threadID); err != nil {
 		return err
-	}
-	if s.hashtagRepo != nil {
-		if err := s.hashtagRepo.PatchHashtagCounterByThreadID(ctx, threadID, "repost_count", -1); err != nil {
-			log.Printf("repost hashtag trending decrement failed: %v", err)
-		}
-	}
-	if s.hashtagService != nil {
-		s.hashtagService.InvalidateTrendingCache(ctx)
 	}
 	return nil
 }
@@ -439,30 +398,13 @@ func (s *ThreadService) requireEventJoined(userID uint, eventID *string) error {
 }
 
 func (s *ThreadService) persistThreadHashtags(ctx context.Context, threadID uint, content string, replace bool) error {
-	if s.hashtagRepo == nil {
-		return nil
-	}
-
 	names := helper.ExtractHashtags(content)
-	if len(names) == 0 {
-		if replace {
-			return s.hashtagRepo.ReplaceHashtagsForThread(ctx, threadID, nil)
-		}
+	if len(names) == 0 && !replace {
 		return nil
 	}
-
 	idsByName, err := s.hashtagRepo.UpsertHashtags(ctx, names)
 	if err != nil {
 		return err
 	}
-	hashtagIDs := make([]uuid.UUID, 0, len(names))
-	for _, name := range names {
-		if id, ok := idsByName[name]; ok {
-			hashtagIDs = append(hashtagIDs, id)
-		}
-	}
-	if replace {
-		return s.hashtagRepo.ReplaceHashtagsForThread(ctx, threadID, hashtagIDs)
-	}
-	return s.hashtagRepo.LinkHashtagsToThread(ctx, threadID, hashtagIDs)
+	return s.hashtagRepo.SetForThread(ctx, threadID, slices.Collect(maps.Values(idsByName)))
 }

@@ -5,7 +5,14 @@ const TOKEN_RE = /(@\[[a-zA-Z0-9_.]+\|\d+\])|(#[a-zA-Z0-9_]+)|(@all\b)/gi;
 const RICH_MENTION_RE = /^@\[([a-zA-Z0-9_.]+)\|(\d+)\]$/;
 const HASHTAG_RE = /^#[a-zA-Z0-9_]+$/;
 
-export function renderRichContent(content: string): ReactNode[] {
+/** Marks the words that the reader searched for. */
+function plain(text: string, found: string, key: number): ReactNode {
+  if (!found) return <span key={key}>{text}</span>;
+  const parts = text.split(new RegExp(`(${found.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
+  return <span key={key}>{parts.map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}</span>;
+}
+
+export function renderRichContent(content: string, found = ''): ReactNode[] {
   const out: ReactNode[] = [];
   let lastIdx = 0;
   let key = 0;
@@ -14,7 +21,7 @@ export function renderRichContent(content: string): ReactNode[] {
 
   while ((m = TOKEN_RE.exec(content)) !== null) {
     if (m.index > lastIdx) {
-      out.push(<span key={key++}>{content.slice(lastIdx, m.index)}</span>);
+      out.push(plain(content.slice(lastIdx, m.index), found, key++));
     }
     const token = m[0];
     const mention = token.match(RICH_MENTION_RE);
@@ -51,13 +58,13 @@ export function renderRichContent(content: string): ReactNode[] {
         </span>
       );
     } else {
-      out.push(<span key={key++}>{token}</span>);
+      out.push(plain(token, found, key++));
     }
     lastIdx = m.index + token.length;
   }
 
   if (lastIdx < content.length) {
-    out.push(<span key={key++}>{content.slice(lastIdx)}</span>);
+    out.push(plain(content.slice(lastIdx), found, key++));
   }
 
   return out;

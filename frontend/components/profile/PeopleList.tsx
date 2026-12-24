@@ -1,6 +1,6 @@
 'use client';
 
-import { PersonRow } from '@/components/shared/PersonRow';
+import { PeopleLoading, PersonRow } from '@/components/shared/PersonRow';
 import { AlertTriangle, Lock } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { usePeopleOf, type PeopleKind } from '@/hooks/usePeopleOf';
@@ -36,16 +36,7 @@ export function PeopleList({ userId, kind, empty }: { userId: number; kind: Peop
         </Empty>
       );
     }
-    return (
-      <div role="status" aria-label="Loading people" className="people">
-        {[130, 170, 110, 150, 120].map((width) => (
-          <div key={width} className="person-row">
-            <span className="bone" style={{ width: 36, height: 36, borderRadius: '50%' }} />
-            <span className="bone" style={{ width, height: 14 }} />
-          </div>
-        ))}
-      </div>
-    );
+    return <PeopleLoading />;
   }
 
   const people = data.pages.flatMap((page) => page.data);

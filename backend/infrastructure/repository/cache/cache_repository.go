@@ -123,14 +123,6 @@ func (r *CacheRepository) InvalidateCommunityRequests(ctx context.Context, commu
 	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsTag(communityID))
 }
 
-func (r *CacheRepository) RegisterTrendingHashtag(ctx context.Context, cacheKey string) error {
-	return r.cache.RegisterCacheKey(ctx, infrarepoShared.TrendingHashtagsTag(), cacheKey)
-}
-
-func (r *CacheRepository) InvalidateTrendingHashtags(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.TrendingHashtagsTag())
-}
-
 func (r *CacheRepository) RegisterReportsID(ctx context.Context, cacheKey string) error {
 	return r.cache.RegisterCacheKey(ctx, infrarepoShared.ReportsIDTag(), cacheKey)
 }

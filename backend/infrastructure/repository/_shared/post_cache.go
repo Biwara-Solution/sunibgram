@@ -42,5 +42,9 @@ func ForgetRecentPosts(ctx context.Context, db *gorm.DB, c *cache.Cache, where s
 
 // LikePattern matches text that contains the query, with LIKE wildcards in it taken literally.
 func LikePattern(query string) string {
-	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query) + "%"
+	return "%" + EscapeLike(query) + "%"
+}
+
+func EscapeLike(text string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text)
 }

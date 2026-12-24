@@ -11,7 +11,7 @@ import { useTrendingEvents } from '@/hooks/useEventsFeed';
 import { useSuggestedPeoplePreview } from '@/hooks/useExplore';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMyProfile } from '@/hooks/useMyProfile';
-import type { ExplorePerson } from '@/lib/services/explore';
+import { aboutPerson } from '@/lib/aboutPerson';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -28,53 +28,57 @@ export function RightPanel() {
   return fits ? <Panel /> : null;
 }
 
-function reason({ mutualCount, faculty, name }: ExplorePerson, myFaculty?: string): string {
-  if (mutualCount === 1) return '1 person you follow follows them';
-  if (mutualCount > 1) return `${mutualCount} people you follow follow them`;
-  return faculty && faculty === myFaculty ? 'In your faculty' : name;
+function PeopleYouMayKnow() {
+  const { data: me } = useMyProfile();
+  const { data: people = [] } = useSuggestedPeoplePreview();
+  if (people.length === 0) return null;
+  return (
+    <section>
+      <h2>People you may know</h2>
+      {people.map((person) => (
+        <PersonRow
+          key={person.userId}
+          userId={person.userId}
+          username={person.username}
+          avatarUrl={person.userProfilePic}
+          faculty={person.faculty}
+          isFollowing={person.isFollowing}
+          text={aboutPerson(person, me?.faculty?.faculty_name)}
+        />
+      ))}
+    </section>
+  );
 }
 
 function Panel() {
   const router = useRouter();
-  const postId = Number(/^\/thread\/(\d+)/.exec(usePathname())?.[1]);
-  const { data: me } = useMyProfile();
-  const people = useSuggestedPeoplePreview().data ?? [];
+  const path = usePathname();
+  const postId = Number(/^\/thread\/(\d+)/.exec(path)?.[1]);
+  // The search page has its own field and shows the same people.
+  const isSearch = path === '/explore';
   const { data: events = [] } = useTrendingEvents();
   const [openedAt] = useState(Date.now);
   const thisWeek = events.filter((e) => e.startTime && new Date(e.startTime).getTime() < openedAt + WEEK_MS);
 
   return (
     <aside className="right-panel" aria-label="People and events">
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = String(new FormData(e.currentTarget).get('q')).trim();
-          router.push(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
-        }}
-      >
-        <label className="search-field">
-          <Search size={19} />
-          <input name="q" aria-label="Search Sunibgram" placeholder="Search" autoComplete="off" />
-        </label>
-      </form>
-      {postId > 0 && <AuthorCard key={postId} postId={postId} />}
-      {people.length > 0 && (
-        <section>
-          <h2>People you may know</h2>
-          {people.map((person) => (
-            <PersonRow
-              key={person.userId}
-              userId={person.userId}
-              username={person.username}
-              avatarUrl={person.userProfilePic}
-              faculty={person.faculty}
-              isFollowing={person.isFollowing}
-              text={reason(person, me?.faculty?.faculty_name)}
-            />
-          ))}
-        </section>
+      {!isSearch && (
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = String(new FormData(e.currentTarget).get('q')).trim();
+            router.push(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
+          }}
+        >
+          <label className="search-field">
+            <Search size={19} />
+            <input name="q" aria-label="Search Sunibgram" placeholder="Search" autoComplete="off" />
+          </label>
+        </form>
       )}
+      {postId > 0 && <AuthorCard key={postId} postId={postId} />}
+      {!isSearch && <PeopleYouMayKnow />}
       {thisWeek.length > 0 && (
         <section>
           <h2>On campus this week</h2>

@@ -55,8 +55,6 @@ type ICacheRepository interface {
 	// Trending hashtags (read in HashtagService, written by counter
 	// patches in hashtag_repository). Tag membership keeps Set + Invalidate
 	// symmetric across packages.
-	RegisterTrendingHashtag(ctx context.Context, cacheKey string) error
-	InvalidateTrendingHashtags(ctx context.Context) error
 
 	// Reports list (admin surfaces) — tag-based wipe of reports:id:* paginated
 	// list pages.

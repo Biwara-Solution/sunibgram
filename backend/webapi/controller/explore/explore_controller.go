@@ -8,8 +8,6 @@ import (
 	exploresvciface "github.com/sunibgram/domain/service/explore"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
-	authdto "github.com/sunibgram/webapi/dto/auth"
-	webapiutils "github.com/sunibgram/webapi/utils"
 )
 
 type ExploreController struct {
@@ -21,24 +19,6 @@ type ExploreController struct {
 
 func NewExploreController(exploreService exploresvciface.IExploreService, profileService userprofilesvciface.IUserProfileService, communityService communitysvciface.ICommunityService, posts ctrlshared.Posts) *ExploreController {
 	return &ExploreController{exploreService: exploreService, profileService: profileService, communityService: communityService, posts: posts}
-}
-
-func (c *ExploreController) ExploreSearch(ctx *fiber.Ctx) error {
-	claims, ok := webapiutils.Get(ctx)
-	var requesterID *uint
-	if ok {
-		requesterID = &claims.UserID
-	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	result, err := c.exploreService.ExploreSearch(ctx.Context(), ctx.Query("q"), requesterID, page, limit)
-	if err != nil {
-		if err.Error() == "query is required" {
-			return ctrlshared.HandleServiceError(ctx, err)
-		}
-		return ctx.Status(fiber.StatusInternalServerError).JSON(authdto.ErrorResponse{Message: "internal server error"})
-	}
-	return ctx.Status(fiber.StatusOK).JSON(c.toResponse(result))
 }
 
 func (c *ExploreController) GetTop(ctx *fiber.Ctx) error {
@@ -55,7 +35,13 @@ func (c *ExploreController) sendPosts(ctx *fiber.Ctx, sort threadmodel.ListSort)
 		return nil
 	}
 	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, ctx.Query("q"), false, sort, cursor, limit)
+	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, threadmodel.ListFilter{
+		Query:     ctx.Query("q"),
+		FacultyID: uint(max(ctx.QueryInt("faculty"), 0)),
+		Days:      ctx.QueryInt("days"),
+		Author:    ctx.Query("from"),
+		Sort:      sort,
+	}, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 
@@ -64,23 +50,12 @@ func (c *ExploreController) GetPeople(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
+	page, limit := ctrlshared.ParsePageCursor(ctx)
 	users, err := c.exploreService.GetPeople(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": c.toPeopleResponses(users)})
-}
-
-func (c *ExploreController) GetMedia(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.exploreService.GetPosts(ctx.Context(), claims.UserID, ctx.Query("q"), true, threadmodel.ListRecent, cursor, limit)
-	return c.posts.SendMediaPage(ctx, page, err)
+	return ctx.JSON(fiber.Map{"data": c.toPeopleResponses(users), "meta": ctrlshared.NextPage(page, limit, len(users))})
 }
 
 func (c *ExploreController) GetCommunities(ctx *fiber.Ctx) error {
@@ -88,13 +63,12 @@ func (c *ExploreController) GetCommunities(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	communities, _, err := c.exploreService.GetCommunities(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	communities, err := c.exploreService.GetCommunities(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": c.toExploreCommunityResponses(communities)})
+	return ctx.JSON(fiber.Map{"data": c.toExploreCommunityResponses(communities), "meta": ctrlshared.NextPage(page, limit, len(communities))})
 }
 
 // GetFacultySuggestions returns people who share a faculty with the requester.

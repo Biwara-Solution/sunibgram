@@ -1,4 +1,5 @@
 import { api } from '../api';
+import type { FoundPage } from './explore';
 import { cursorQuery, type CursorParams, type PaginatedFeedResponse } from './threads';
 
 // ── Backend response shapes ──────────────────────────────────────────────────
@@ -207,6 +208,11 @@ export async function getEvents(token: string, filter?: EventFeedFilter): Promis
 export async function getTrendingEvents(token: string): Promise<EventItem[]> {
   const response = await api.get<EventListItemResponse[]>('/api/events/trending', token);
   return (response ?? []).map(mapEventItem);
+}
+
+export async function searchEvents(q: string, params: CursorParams, token: string): Promise<FoundPage<EventItem>> {
+  const raw = await api.get<FoundPage<EventListItemResponse>>(`/api/events/search${cursorQuery(params, { q })}`, token);
+  return { ...raw, data: raw.data.map(mapEventItem) };
 }
 
 export async function getEvent(id: string, token: string): Promise<EventDetail> {

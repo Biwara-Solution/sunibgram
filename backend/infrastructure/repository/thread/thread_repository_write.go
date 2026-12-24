@@ -8,7 +8,6 @@ import (
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
-	hashtagrepo "github.com/sunibgram/infrastructure/repository/hashtag"
 )
 
 func addToCount(tx *gorm.DB, threadID uint, column string, delta int) error {
@@ -143,7 +142,6 @@ func (r *threadCached) IncrementShareCount(threadID uint) error {
 		return err
 	}
 	infrarepoShared.PatchEventCounterByThreadID(r.db.writeDB, r.cache, threadID, "share_count", 1)
-	hashtagrepo.PatchHashtagCounterByThreadID(r.db.writeDB, r.cache, threadID, "share_count", 1)
 	r.forget(threadID)
 	return nil
 }

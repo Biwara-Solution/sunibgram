@@ -107,6 +107,10 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Connections ask for a new plan per query (`infrastructure/config/db.go`).
 - Top lists rank the newest 1,000 matches and share the order for a minute.
 
+**Search** — `/api/explore/top|latest|people|communities` and `/api/events/search`. Posts take the filters `faculty`, `days` and `from`. People, communities and events page with `ctrlshared.ParsePageCursor` and `ctrlshared.NextPage`; use these two for any new list that has no natural cursor.
+
+**Topics** — `GET /api/hashtags/topics` counts the hashtags of public posts when it is asked, and keeps the answer for five minutes. There are no counters to update. Only a tag used by two or more people shows.
+
 **Other lists** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.
 
 **For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts (own new posts, people you follow, your communities, liked by people you follow, your faculty, popular, new) and reads what the student did in the last 12 weeks. `for_you_rank.go` guesses what they will do with each post and orders the pool. Every number that shapes the feed is in that file, and `TestScoresMatchTheApprovedExample` holds the approved result. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first, and ends with posts already seen three times. If ranking fails the feed is newest first, never empty. `feed_score` is raw weighted engagement, written every minute by `infrastructure/scheduler/feed_score_scheduler.go`; the ranking applies the age. Private messages are never used, and no AI model.
@@ -128,7 +132,7 @@ else            → fiber.StatusBadRequest
 
 **Counters** — save or delete the record and change its number in one transaction, and only when a row was really added or removed (`InteractionRepo.Add/Remove`, `addToFollowCounts`, `addToMemberCount`). Then drop the cached copy (`ForgetPosts` for a post).
 
-**Search cache** — search pages are kept per person for a minute. After a follow, block, mute or join call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes use it.
+**Search cache** — search pages are kept per person for a minute. After a follow, block, mute, join or join request call `ForgetExploreOf` for the people involved. `InvalidateExploreCache` clears everyone's pages, so only admin changes use it.
 
 **Live events** — `hub.Send(userIDs, event, payload)` in `infrastructure/socket/hub.go` reaches people on every server through one Redis channel. Always address people, never rooms: read the members with `MemberIDs`, so someone who left gets nothing. A connection that falls 64 events behind is closed, and the app connects again and loads what it missed. Signing out closes the connection (`EndSessions`). `webapi/socket/socket.go` accepts only typing events from the app. In the frontend there is one connection, opened by `hooks/useLiveEvents.ts`; add new events there.
 

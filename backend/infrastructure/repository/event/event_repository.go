@@ -265,6 +265,16 @@ func (r *eventRepository) FindTopRunningOrFuture(limit int) ([]threadmodel.Event
 	return events, nil
 }
 
+func (r *eventRepository) Search(ctx context.Context, query string, page, limit int) ([]threadmodel.Event, error) {
+	pattern := infrarepoShared.LikePattern(query)
+	events := []threadmodel.Event{}
+	err := r.readDB.WithContext(ctx).
+		Where("status = 'approved' AND (title ILIKE ? OR location ILIKE ? OR description ILIKE ?)", pattern, pattern, pattern).
+		Order("end_time < now(), CASE WHEN end_time < now() THEN -extract(epoch FROM start_time) ELSE extract(epoch FROM start_time) END, id").
+		Offset((page - 1) * limit).Limit(limit).Find(&events).Error
+	return events, err
+}
+
 func (r *eventRepository) FindPending(limit int) ([]threadmodel.Event, error) {
 	ctx := context.Background()
 	key := eventPendingListKey(limit)

@@ -39,6 +39,8 @@ interface PostListProps {
   /** Names the list, so Back returns to the same place in it. */
   name: string;
   empty: ReactNode;
+  /** Shown when the first page did not load. */
+  failed?: ReactNode;
   /** Shown under the last post. */
   end?: ReactNode;
   /** For You: the server is told which posts were on the screen. */
@@ -46,7 +48,7 @@ interface PostListProps {
   card?: Omit<PostCardProps, 'post' | 'first'>;
 }
 
-export function PostList({ query, posts: chosen, name, empty, end, seen, card }: PostListProps) {
+export function PostList({ query, posts: chosen, name, empty, failed, end, seen, card }: PostListProps) {
   const list = useRef<HTMLUListElement>(null);
   const edge = useRef<HTMLDivElement>(null);
   const online = useOnline();
@@ -102,7 +104,7 @@ export function PostList({ query, posts: chosen, name, empty, end, seen, card }:
   if (!data) {
     if (!online) return <Empty title="You are offline" text="Posts load when the connection is back." />;
     if (query.isError) {
-      return (
+      return failed ?? (
         <Empty icon={<AlertTriangle size={26} />} title="Couldn't load posts">
           <button type="button" className="button is-solid" onClick={() => void query.refetch()}>
             Try again
