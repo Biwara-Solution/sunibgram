@@ -139,7 +139,7 @@ func (c *FollowController) sendPeople(ctx *fiber.Ctx, param string, list func(vi
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	data, err := c.toFollowUserResponses(claims.UserID, users)
+	data, err := ctrlshared.PeopleWithFollow(c.profileService, c.followService, claims.UserID, users)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -147,31 +147,4 @@ func (c *FollowController) sendPeople(ctx *fiber.Ctx, param string, list func(vi
 		Data: data,
 		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
 	})
-}
-
-func (c *FollowController) toFollowUserResponses(viewerID uint, users []usermodel.User) ([]followdto.FollowUserResponse, error) {
-	data := make([]followdto.FollowUserResponse, len(users))
-	if len(users) == 0 {
-		return data, nil
-	}
-	people, err := ctrlshared.People(c.profileService, users)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]uint, len(users))
-	for i, user := range users {
-		ids[i] = user.UserID
-	}
-	following, followers, err := c.followService.Relations(viewerID, ids)
-	if err != nil {
-		return nil, err
-	}
-	for i, person := range people {
-		data[i] = followdto.FollowUserResponse{
-			PersonResponse: person,
-			IsFollowing:    following[person.UserID],
-			FollowsYou:     followers[person.UserID],
-		}
-	}
-	return data, nil
 }

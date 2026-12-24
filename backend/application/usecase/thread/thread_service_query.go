@@ -10,6 +10,7 @@ import (
 	communitymodel "github.com/sunibgram/domain/model/community"
 	exploremodel "github.com/sunibgram/domain/model/explore"
 	threadmodel "github.com/sunibgram/domain/model/thread"
+	usermodel "github.com/sunibgram/domain/model/user"
 )
 
 // GetByID returns one post, or "thread not found" when the viewer may not see it.
@@ -46,6 +47,43 @@ func (s *ThreadService) ForYou(ctx context.Context, viewerID uint, cursor string
 
 func (s *ThreadService) ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error) {
 	return s.threadRepo.ViewerFlags(ctx, viewerID, threadIDs)
+}
+
+func (s *ThreadService) Reactions(ctx context.Context, viewerID, threadID uint, kind string, page, limit int) ([]threadmodel.Reaction, int64, error) {
+	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
+	if err != nil {
+		return nil, 0, err
+	}
+	reactions, err := s.threadRepo.Reactions(ctx, viewerID, thread.ThreadID, kind, page, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	ids := make([]uint, len(reactions))
+	for i := range reactions {
+		ids[i] = reactions[i].UserID
+	}
+	users, err := s.userRepo.FindByIDs(ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range reactions {
+		if at := slices.IndexFunc(users, func(u usermodel.User) bool { return u.UserID == reactions[i].UserID }); at >= 0 {
+			reactions[i].User = users[at]
+		}
+	}
+	if page > 1 {
+		return reactions, 0, nil
+	}
+	quotes, err := s.threadRepo.CountQuotes(ctx, viewerID, thread.ThreadID)
+	return reactions, quotes, err
+}
+
+func (s *ThreadService) Quotes(ctx context.Context, viewerID, threadID uint, cursor string, limit int) (*threadmodel.Page, error) {
+	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
+	if err != nil {
+		return nil, err
+	}
+	return s.threadRepo.List(ctx, viewerID, threadmodel.ListFilter{QuoteOf: thread.ThreadID}, cursor, helper.NormalizeLimit(limit, 20))
 }
 
 func (s *ThreadService) Quoted(viewerID uint, ids []uint) (map[uint]*threadmodel.Thread, error) {

@@ -178,6 +178,9 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if f.ParentID != 0 {
 		q = q.Where("threads.parent_id = ?", f.ParentID)
 	}
+	if f.QuoteOf != 0 {
+		q = q.Where("threads.original_thread_id = ? AND threads.type <> 'REPOST'", f.QuoteOf)
+	}
 	if f.CommunityID != 0 {
 		q = q.Where("threads.community_id = ?", f.CommunityID)
 	}

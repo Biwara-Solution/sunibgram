@@ -1,4 +1,5 @@
 import { api } from '../api';
+import type { FollowUser } from './follows';
 
 /**
  * Max thread/reply content length, in characters (Unicode code points).
@@ -111,6 +112,18 @@ export interface FeedStats {
 export interface FeedCommunity {
   id: number;
   name: string;
+}
+
+/** Someone who liked or reposted a post. */
+export interface Reaction extends FollowUser {
+  liked: boolean;
+  reposted: boolean;
+}
+
+/** `quotes` is only on the first page. */
+export interface ReactionPage {
+  data: Reaction[];
+  meta: { next_cursor?: string; quotes?: number };
 }
 
 /** The post under the words of a quote. Without `post` it is deleted, or the reader may not see it. */
@@ -363,6 +376,14 @@ export function getThreadChain(
 }
 
 /** Returns the new post, or only its id when the server could not read it back yet. */
+export function getReactions(id: number, kind: string, params: CursorParams, token: string): Promise<ReactionPage> {
+  return api.get<ReactionPage>(`/api/threads/${id}/reactions${cursorQuery(params, { kind })}`, token);
+}
+
+export function getQuotes(id: number, params: CursorParams, token: string): Promise<ThreadListResponse> {
+  return api.get<ThreadListResponse>(`/api/threads/${id}/quotes${cursorQuery(params)}`, token);
+}
+
 export function createPost(
   { communityId, ...params }: ThreadMutationParams & { communityId?: number },
   token: string

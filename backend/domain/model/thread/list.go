@@ -18,6 +18,7 @@ type ListFilter struct {
 	AuthorID      uint
 	NotAuthorID   uint
 	ParentID      uint
+	QuoteOf       uint
 	CommunityID   uint
 	FacultyID     uint
 	EventID       string

@@ -113,7 +113,7 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Follow:               followctrl.NewFollowController(svcs.Follow, svcs.UserProfile),
 		UserBlock:            userblockctrl.NewUserBlockController(svcs.UserBlock, svcs.UserProfile),
 		NotificationUserMute: notificationusermutectrl.NewNotificationUserMuteController(svcs.NotificationUserMute, svcs.UserProfile),
-		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, posts),
+		Thread:               threadctrl.NewThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPin, svcs.UserProfile, svcs.ThreadPoll, svcs.Follow, posts),
 		Event:                eventctrl.NewEventController(svcs.Event, svcs.EventThreadPin, posts),
 		EventThreadPin:       eventthreadpinctrl.NewEventThreadPinController(svcs.EventThreadPin),
 		Hashtag:              hashtagctrl.NewHashtagController(svcs.Hashtag),

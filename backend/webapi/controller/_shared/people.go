@@ -4,8 +4,10 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	usermodel "github.com/sunibgram/domain/model/user"
+	followsvciface "github.com/sunibgram/domain/service/follow"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	utils "github.com/sunibgram/webapi/dto/_shared"
+	followdto "github.com/sunibgram/webapi/dto/follow"
 )
 
 // People adds the photo and the faculty to each user.
@@ -44,6 +46,34 @@ func People(profiles userprofilesvciface.IUserProfileService, users []usermodel.
 		}
 	}
 	return people, nil
+}
+
+// PeopleWithFollow also says who follows whom, for a list with Follow buttons.
+func PeopleWithFollow(profiles userprofilesvciface.IUserProfileService, follows followsvciface.IFollowService, viewerID uint, users []usermodel.User) ([]followdto.FollowUserResponse, error) {
+	data := make([]followdto.FollowUserResponse, len(users))
+	if len(users) == 0 {
+		return data, nil
+	}
+	people, err := People(profiles, users)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uint, len(users))
+	for i, user := range users {
+		ids[i] = user.UserID
+	}
+	following, followers, err := follows.Relations(viewerID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, person := range people {
+		data[i] = followdto.FollowUserResponse{
+			PersonResponse: person,
+			IsFollowing:    following[person.UserID],
+			FollowsYou:     followers[person.UserID],
+		}
+	}
+	return data, nil
 }
 
 // SendMyPeople answers with one page of the people that the viewer blocked or muted.

@@ -10,6 +10,8 @@ import (
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
+	usermodel "github.com/sunibgram/domain/model/user"
+	followsvciface "github.com/sunibgram/domain/service/follow"
 	threadsvciface "github.com/sunibgram/domain/service/thread"
 	threadmediasvciface "github.com/sunibgram/domain/service/thread_media"
 	threadpinsvciface "github.com/sunibgram/domain/service/thread_pin"
@@ -18,6 +20,7 @@ import (
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	threadpollctrl "github.com/sunibgram/webapi/controller/thread_poll"
 	authdto "github.com/sunibgram/webapi/dto/auth"
+	followdto "github.com/sunibgram/webapi/dto/follow"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
@@ -27,11 +30,12 @@ type ThreadController struct {
 	threadPinService threadpinsvciface.IThreadPinService
 	profileService   userprofilesvciface.IUserProfileService
 	pollService      threadpollsvciface.IThreadPollService
+	followService    followsvciface.IFollowService
 	posts            ctrlshared.Posts
 }
 
-func NewThreadController(threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, threadPinService threadpinsvciface.IThreadPinService, profileService userprofilesvciface.IUserProfileService, pollService threadpollsvciface.IThreadPollService, posts ctrlshared.Posts) *ThreadController {
-	return &ThreadController{threadService: threadService, mediaService: mediaService, threadPinService: threadPinService, profileService: profileService, pollService: pollService, posts: posts}
+func NewThreadController(threadService threadsvciface.IThreadService, mediaService threadmediasvciface.IThreadMediaService, threadPinService threadpinsvciface.IThreadPinService, profileService userprofilesvciface.IUserProfileService, pollService threadpollsvciface.IThreadPollService, followService followsvciface.IFollowService, posts ctrlshared.Posts) *ThreadController {
+	return &ThreadController{threadService: threadService, mediaService: mediaService, threadPinService: threadPinService, profileService: profileService, pollService: pollService, followService: followService, posts: posts}
 }
 
 func (c *ThreadController) Create(ctx *fiber.Ctx) error {
@@ -371,6 +375,54 @@ func (c *ThreadController) sendPostsOf(ctx *fiber.Ctx, kind threadmodel.ThreadTy
 		AuthorID: userID,
 		Types:    []threadmodel.ThreadType{kind},
 	}, cursor, limit)
+	return c.posts.SendPage(ctx, claims.UserID, page, err)
+}
+
+// GetReactions answers with who liked or reposted a post. ?kind=likes|reposts, or both without it.
+func (c *ThreadController) GetReactions(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	reactions, quotes, err := c.threadService.Reactions(ctx.Context(), claims.UserID, id, ctx.Query("kind"), page, limit)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	users := make([]usermodel.User, len(reactions))
+	for i := range reactions {
+		users[i] = reactions[i].User
+	}
+	people, err := ctrlshared.PeopleWithFollow(c.profileService, c.followService, claims.UserID, users)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	data := make([]followdto.ReactionResponse, len(people))
+	for i := range people {
+		data[i] = followdto.ReactionResponse{FollowUserResponse: people[i], Liked: reactions[i].Liked, Reposted: reactions[i].Reposted}
+	}
+	meta := ctrlshared.NextPage(page, limit, len(data))
+	if page == 1 {
+		meta["quotes"] = quotes
+	}
+	return ctx.JSON(fiber.Map{"data": data, "meta": meta})
+}
+
+func (c *ThreadController) GetQuotes(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	id, ok := ctrlshared.ParseIDParam(ctx, "id", "thread")
+	if !ok {
+		return nil
+	}
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	page, err := c.threadService.Quotes(ctx.Context(), claims.UserID, id, cursor, limit)
 	return c.posts.SendPage(ctx, claims.UserID, page, err)
 }
 

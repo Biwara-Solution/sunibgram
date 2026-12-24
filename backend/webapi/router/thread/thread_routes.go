@@ -40,6 +40,8 @@ func RegisterThreadRoutes(
 	threadsAuth.Get("/user/:userID/reposts", threadCtrl.GetUserReposts)
 	threadsAuth.Get("/:id", threadCtrl.GetByID)
 	threadsAuth.Get("/:id/chain", threadCtrl.GetChain)
+	threadsAuth.Get("/:id/reactions", threadCtrl.GetReactions)
+	threadsAuth.Get("/:id/quotes", threadCtrl.GetQuotes)
 	threadsAuth.Put("/:id", threadCtrl.Update)
 	threadsAuth.Patch("/:id/reply-permission", threadCtrl.UpdateReplyPermission)
 	threadsAuth.Delete("/:id", threadCtrl.Delete)

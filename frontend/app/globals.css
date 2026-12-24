@@ -2026,11 +2026,44 @@ html:has(dialog[open]) {
 }
 .reply-sort {
   display: flex;
+  justify-content: space-between;
   padding: 2px 8px;
   border-bottom: 1px solid var(--line);
 }
 .reply-sort .button {
   min-height: 44px;
+}
+.reply-sort > :last-child {
+  color: var(--sec);
+  font-weight: 500;
+}
+.post-activity-post {
+  padding: 6px 20px 16px;
+}
+.post-activity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ter);
+  text-align: left;
+}
+.post-activity-post + .post-activity-row {
+  border-top: 1px solid var(--line);
+}
+.post-activity-row b {
+  flex: 1;
+  color: var(--text);
+  font-weight: 500;
+}
+.post-activity-row > svg:first-child {
+  color: var(--sec);
+}
+button.post-activity-row:hover {
+  background: var(--hover);
 }
 .post-chain {
   border-bottom: 1px solid var(--line);

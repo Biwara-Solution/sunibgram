@@ -466,3 +466,57 @@ func TestQuotesShowOnlyWhatTheViewerMaySee(t *testing.T) {
 		t.Error("the quote must stay when its post is deleted", err)
 	}
 }
+
+func TestReactionsAndQuotes(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2, 3, 4, 5)
+	now := time.Now()
+	p := post(t, db, 1, now, nil)
+	// 2 likes and reposts, 3 likes from a private account that 4 follows, 5 is blocked by 4.
+	for user, minutes := range map[int]int{2: 1, 3: 2, 5: 3} {
+		must(t, db.Exec("INSERT INTO likes (user_id, thread_id, created_at) VALUES (?, ?, now() + make_interval(mins => ?))", user, p, minutes).Error)
+	}
+	post(t, db, 2, now.Add(4*time.Minute), func(r *threadmodel.Thread) { r.OriginalThreadID, r.Type = &p, threadmodel.ThreadTypeRepost })
+	quote := func(user uint) uint {
+		return post(t, db, user, now, func(q *threadmodel.Thread) { q.OriginalThreadID = &p })
+	}
+	open := quote(2)
+	quote(3)
+	must(t, db.Exec("UPDATE user_settings SET is_private = true WHERE user_id = 3").Error)
+	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) VALUES (4, 3)").Error)
+	must(t, db.Exec("INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (4, 5)").Error)
+
+	for _, tc := range []struct {
+		viewer uint
+		kind   string
+		want   []uint
+	}{
+		{1, "", []uint{2, 5, 3}}, // the author sees the private account
+		{2, "", []uint{2, 5}},
+		{4, "", []uint{2, 3}},
+		{4, "reposts", []uint{2}},
+		{2, "likes", []uint{5, 2}},
+	} {
+		got, err := repo.Reactions(t.Context(), tc.viewer, p, tc.kind, 1, 20)
+		must(t, err)
+		ids := make([]uint, len(got))
+		for i, r := range got {
+			ids[i] = r.UserID
+			if r.UserID == 2 && (r.Liked != (tc.kind != "reposts") || r.Reposted != (tc.kind != "likes")) {
+				t.Errorf("viewer %d, %q: person 2 is %+v", tc.viewer, tc.kind, r)
+			}
+		}
+		if !slices.Equal(ids, tc.want) {
+			t.Errorf("viewer %d, %q: got %v, want %v", tc.viewer, tc.kind, ids, tc.want)
+		}
+	}
+
+	count, err := repo.CountQuotes(t.Context(), 2, p)
+	must(t, err)
+	page, err := repo.List(t.Context(), 2, threadmodel.ListFilter{QuoteOf: p}, "", 20)
+	must(t, err)
+	if count != 1 || len(page.Threads) != 1 || page.Threads[0].ThreadID != open {
+		t.Errorf("a stranger sees %d quotes and %d rows, want only the open one", count, len(page.Threads))
+	}
+}

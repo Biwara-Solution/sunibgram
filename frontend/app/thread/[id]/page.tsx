@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -10,13 +11,15 @@ import { Page } from '@/components/layout/Page';
 import { PostCard } from '@/components/post/PostCard';
 import { PostHidden } from '@/components/post/PostHidden';
 import { PostSkeleton, PostSkeletons } from '@/components/post/PostSkeleton';
-import { AlertTriangle, Check, ChevronDown, Lock } from '@/components/ui/icons';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Lock } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useCommunity } from '@/hooks/useCommunities';
 import { useThreadChain } from '@/hooks/useThread';
 import { cameBack } from '@/lib/cameBack';
 import type { ReplySort, ThreadItem } from '@/lib/services/threads';
+
+const PostActivity = dynamic(() => import('@/components/post/PostActivity').then((m) => m.PostActivity), { ssr: false });
 
 const SORTS: { value: ReplySort; label: string }[] = [
   { value: 'top', label: 'Top' },
@@ -36,6 +39,7 @@ export default function PostPage() {
 function OpenPost({ id }: { id: number }) {
   const router = useRouter();
   const [sort, setSort] = useState<ReplySort>('top');
+  const [showActivity, setShowActivity] = useState(false);
   const { post, ancestors, chain, replies, query, originalId, hidden, isGone, failed, retry } = useThreadChain(id, sort);
   const { data: community } = useCommunity(post?.community?.id);
   const communityAdmin = community?.role === 'ADMIN' ? community.visibility : undefined;
@@ -139,7 +143,12 @@ function OpenPost({ id }: { id: number }) {
               </MenuItem>
             ))}
           </Menu>
+          <button type="button" className="button is-plain" onClick={() => setShowActivity(true)}>
+            View activity
+            <ChevronRight size={16} />
+          </button>
         </div>
+        {showActivity && <PostActivity post={post} onClose={() => setShowActivity(false)} />}
         {chain.length > 0 && (
           <div className="post-chain">
             {chain.map((item, i) => (

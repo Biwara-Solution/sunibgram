@@ -10,15 +10,18 @@ import (
 	threadmodel "github.com/sunibgram/domain/model/thread"
 )
 
-// postVisibleSQL decides whether viewer @v may see the post in alias T. It covers the
-// author (private account, block, mute) and the community the post belongs to.
-const postVisibleSQL = `(
-	(T.user_id = @v OR (
+// authorVisibleSQL decides whether viewer @v may see what the person in alias T did: private
+// account, block, mute.
+const authorVisibleSQL = `(T.user_id = @v OR (
 		(NOT EXISTS (SELECT 1 FROM user_settings s WHERE s.user_id = T.user_id AND s.is_private)
 			OR EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = T.user_id))
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = @v AND b.blocked_id = T.user_id)
 		AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = T.user_id AND b.blocked_id = @v)
-		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)))
+		AND NOT EXISTS (SELECT 1 FROM notification_user_mutes m WHERE m.user_id = @v AND m.muted_user_id = T.user_id)))`
+
+// postVisibleSQL adds the community the post in alias T belongs to.
+const postVisibleSQL = `(
+	` + authorVisibleSQL + `
 	AND (T.community_id IS NULL
 		OR EXISTS (SELECT 1 FROM communities c WHERE c.community_id = T.community_id AND c.visibility = 'PUBLIC')
 		OR EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = T.community_id AND cm.user_id = @v)))`
