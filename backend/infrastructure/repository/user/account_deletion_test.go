@@ -72,6 +72,7 @@ func openCampus(t *testing.T) (*gorm.DB, *cache.Cache, userrepoiface.IUserReposi
 			(2, 1, 'ADMIN', now()), (3, 2, 'ADMIN', now()), (3, 1, 'MEMBER', now())`,
 		`INSERT INTO community_requests (community_id, user_id, status, created_at) VALUES (3, 3, 'PENDING', now())`,
 		`INSERT INTO community_events (id, community_id, created_by_user_id, title, start_time, end_time, comment_count) VALUES (1, 1, 1, 'Meeting', now(), now(), 2)`,
+		`INSERT INTO community_events (id, community_id, created_by_user_id, title, start_time, end_time, banner_object_name) VALUES (2, 2, 1, 'Alone meeting', now(), now(), 'event-banner/2.jpg')`,
 		`INSERT INTO community_event_comments (id, community_event_id, user_id, content, created_at) VALUES (1, 1, 1, 'goner comment', now()), (2, 1, 2, 'comment', now())`,
 		`INSERT INTO community_event_invitees (community_event_id, user_id, created_at) VALUES (1, 1, now()), (1, 2, now())`,
 		`UPDATE community_events SET pinned_comment_id = 1`,
@@ -88,6 +89,8 @@ func openCampus(t *testing.T) (*gorm.DB, *cache.Cache, userrepoiface.IUserReposi
 		`INSERT INTO feeds (feed_id, user_id, name, topics, is_public) VALUES (1, 1, 'Goner feed', '["lab"]', true)`,
 		`INSERT INTO feed_followers (user_id, feed_id) VALUES (2, 1)`,
 		`INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id, created_at) VALUES ('follow', 1, 2, 1, now()), ('like', 1, 2, 20, now())`,
+		`INSERT INTO feedbacks (id, user_id, type, body) VALUES ('00000000-0000-0000-0000-000000000004', 1, 'bug', 'x')`,
+		`INSERT INTO feedback_media (feedback_id, object_name) VALUES ('00000000-0000-0000-0000-000000000004', 'post/3.jpg')`,
 		`INSERT INTO verification_codes (email, code, type, expires_at, created_at) VALUES ('u1@test', 'x', 'CHANGE_PASSWORD', now(), now())`,
 		`INSERT INTO violations (id, name, description) VALUES ('00000000-0000-0000-0000-000000000001', 'Spam test', '') ON CONFLICT DO NOTHING`,
 		`INSERT INTO reports (id, reporter_id, reported_user_id, reported_post_id, violation_id, explanation, post_text) VALUES
@@ -343,7 +346,7 @@ func TestDeleteAccount(t *testing.T) {
 
 	files, err := users.StoredFiles(ctx, leaver)
 	slices.Sort(files)
-	want := []string{"avatar/1.jpg", "banner/1.jpg", "chat/1.jpg", "community-banner/2.jpg", "document-event/1.pdf", "event-banner/1.jpg", "group-avatar/1.jpg", "poll/1.jpg", "post/1.jpg"}
+	want := []string{"avatar/1.jpg", "banner/1.jpg", "chat/1.jpg", "community-banner/2.jpg", "document-event/1.pdf", "event-banner/1.jpg", "event-banner/2.jpg", "group-avatar/1.jpg", "poll/1.jpg", "post/1.jpg", "post/3.jpg"}
 	if err != nil || !slices.Equal(files, want) {
 		t.Errorf("files\n%v, want\n%v (%v)", files, want, err)
 	}
