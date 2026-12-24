@@ -255,3 +255,41 @@ func TestMessagePages(t *testing.T) {
 		t.Errorf("got %v, want %s", got, want)
 	}
 }
+
+// Several people add members to an almost full group at the same moment.
+func TestAGroupNeverHasMoreThanItsLimit(t *testing.T) {
+	db, c := testdb.Open(t)
+	if err := db.Exec("INSERT INTO users (user_id, name, user_name, email, password, role_id) SELECT i, 'x', 'u'||i, 'u'||i||'@test', '', (SELECT min(role_id) FROM roles) FROM generate_series(1, 110) i").Error; err != nil {
+		t.Fatal(err)
+	}
+	rooms := chatroomrepo.NewChatRoomRepository(db, db, c)
+	room := &chatroommodel.ChatRoom{Type: chatroommodel.ChatRoomTypeGroup}
+	if err := rooms.Save(room); err != nil {
+		t.Fatal(err)
+	}
+	people := func(from, to uint) (ids []uint) {
+		for id := from; id <= to; id++ {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	if err := rooms.AddMembersBulk(room.RoomID, people(1, 98)); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := range uint(6) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = rooms.AddMembersBulk(room.RoomID, people(99+2*i, 100+2*i))
+		}()
+	}
+	wg.Wait()
+	var got struct{ Members, Counted int }
+	if err := db.Raw("SELECT (SELECT count(*) FROM chat_room_members WHERE room_id = @r) AS members, member_count AS counted FROM chat_rooms WHERE room_id = @r", map[string]any{"r": room.RoomID}).Scan(&got).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.Members != 100 || got.Counted != 100 {
+		t.Errorf("%d members, counted %d, want 100", got.Members, got.Counted)
+	}
+}

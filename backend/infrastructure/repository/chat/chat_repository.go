@@ -47,17 +47,18 @@ func (r *ChatRepository) Save(chat *chatmodel.Chat, media ...chatmediamodel.Chat
 				return err
 			}
 		}
+		// Read before the room is locked, so the others in a busy room do not wait for it.
+		if err := withDetails(tx).First(chat, chat.ChatID).Error; err != nil {
+			return err
+		}
 		if err := tx.Model(&chatroommodel.ChatRoom{}).
 			Where("room_id = ?", chat.RoomID).
 			Update("updated_at", time.Now()).Error; err != nil {
 			return err
 		}
-		if err := tx.Model(&chatroommembermodel.ChatRoomMember{}).
+		return tx.Model(&chatroommembermodel.ChatRoomMember{}).
 			Where("room_id = ? AND user_id = ?", chat.RoomID, chat.SenderID).
-			UpdateColumn("last_read_chat_id", chat.ChatID).Error; err != nil {
-			return err
-		}
-		return withDetails(tx).First(chat, chat.ChatID).Error
+			UpdateColumn("last_read_chat_id", chat.ChatID).Error
 	})
 }
 

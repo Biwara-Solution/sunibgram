@@ -5,6 +5,9 @@ import (
 	"time"
 )
 
+// MaxMembers is the most people in one group.
+const MaxMembers = 100
+
 type ChatRoomType string
 
 const (

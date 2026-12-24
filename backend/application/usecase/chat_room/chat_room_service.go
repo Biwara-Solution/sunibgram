@@ -17,7 +17,7 @@ import (
 	chatroomsvciface "github.com/sunibgram/domain/service/chat_room"
 )
 
-const maxGroupMembers = 100
+const maxGroupMembers = chatroommodel.MaxMembers
 
 type ChatRoomService struct {
 	roomRepo       chatroomrepoiface.IChatRoomRepository

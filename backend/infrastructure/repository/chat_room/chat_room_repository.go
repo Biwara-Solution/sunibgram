@@ -294,8 +294,13 @@ func (r *ChatRoomRepository) AddMembersBulk(roomID uint, userIDs []uint) error {
 		if added.Error != nil {
 			return added.Error
 		}
-		return tx.Model(&chatroommodel.ChatRoom{}).Where("room_id = ?", roomID).
-			UpdateColumn("member_count", gorm.Expr("member_count + ?", added.RowsAffected)).Error
+		// Checked here again, because two people can add someone at the same moment.
+		counted := tx.Model(&chatroommodel.ChatRoom{}).Where("room_id = ? AND member_count + ? <= ?", roomID, added.RowsAffected, chatroommodel.MaxMembers).
+			UpdateColumn("member_count", gorm.Expr("member_count + ?", added.RowsAffected))
+		if counted.Error == nil && counted.RowsAffected == 0 {
+			return errors.New("group is full")
+		}
+		return counted.Error
 	})
 	if err != nil {
 		return err
