@@ -1,120 +1,80 @@
-# How Your Feed Works
+# How the feed works
 
-Your home feed isn't random. The **For You** tab is built just for you — it mixes
-posts from people you follow, the communities you've joined, and what's buzzing
-across campus right now. This page explains, in plain terms, how Sunibgram
-decides what to show you and in what order.
+For people who change the feed. The page for students is `/about/algorithm`. The code is in `backend/infrastructure/repository/thread/`: `for_you.go` gathers the posts, `for_you_rank.go` puts them in order and holds every number. When a number changes there, change this file and that page too.
 
----
+There is no AI model. For you is a formula. It never reads messages.
 
-## What goes into For You
+## 1. Which posts take part
 
-Every post in your feed is given a quiet "interest score." A few things shape it:
+Only posts of the last 7 days that the student may see. Archived posts, posts marked Not interested and posts already seen three times are left out.
 
-- **How people are reacting to it** — likes, comments, reposts, bookmarks, and shares.
-- **How fresh it is** — newer posts get a boost.
-- **Who posted it** — your own posts, people you follow, your communities, and campus-wide trending posts are all blended together.
+| Source | At most |
+|---|---|
+| The student's own posts of the last 15 minutes | 5 |
+| People they follow, up to 20 newest each | 300 |
+| Their communities, up to 100 newest each | 200 |
+| Liked in the last 3 days by people they follow | 100 |
+| Popular on campus | 240 |
+| Newest on campus | 120 |
+| Newest of their faculty, 2 days | 120 |
 
-You never have to do anything. The feed updates as posts get more reactions and
-as new ones arrive.
+The last three lists are the same for many students, so they are read once and kept for 15 seconds. Who may see a post is always checked for each student. A reply takes part only when it has a reaction. "Popular" adds up likes, 3 for a reply, 5 for a repost, 4 for a save and 2 for a share. A job does this every minute.
 
----
+## 2. The score
 
-## Not all reactions count the same
+For each post the formula guesses how likely each action is, multiplies it by what the action is worth, and adds everything up.
 
-A like is great, but some reactions say more about how much a post resonated.
-When someone reposts, bookmarks, or comments, they're putting in more effort — so
-those count for more than a plain like.
+| Action | Worth |
+|---|---|
+| Reply | 8 |
+| Repost or share | 5 |
+| Follow the author | 5 |
+| Save | 4 |
+| Open the profile | 2 |
+| Stay on the post | 2 |
+| Like | 1 |
+| Scroll past | -3 |
+| Not interested | -8 |
+| Report | -20 |
 
-| Reaction   | How much it counts |
-| ---------- | ------------------ |
-| Repost     | Counts the most    |
-| Bookmark   | Counts a lot       |
-| Comment    | Counts a lot       |
-| Share      | Counts a bit more  |
-| Like       | The baseline       |
+The guess goes up with:
 
-Replies to other posts show up too, but they're nudged down a little compared to
-original posts — your feed leans toward standalone posts over back-and-forth replies.
+- **Closeness**: how often the student replied to, reposted or liked this person. A reply counts 3, a repost 2, a like 1.
+- **Interest**: what the student did before with the same hashtags and community. Staying 10 seconds counts for the topic, scrolling past counts a little against it.
+- **Friends**: how many people they follow liked the post.
+- **Place**: the same faculty counts fully, the same campus half.
+- **Following** the author.
+- **Reactions for each view**, evened out as long as few people have seen the post.
 
----
+History goes back 12 weeks. Something from the last 15 minutes counts double, from the last month 1.25 times.
 
-## Newer posts rise, older ones fade
+## 3. Age and what was seen
 
-Sunibgram is about what's happening *now*. A post is at its strongest right after
-it's posted, then gently fades over the next several hours as it gets older. A
-buzzing post can stay near the top for a while, but a quiet older post will slip
-down to make room for fresher ones.
+- A post has half of its score after 12 hours, a third after 24.
+- Seen once leaves 35 percent of the score, seen twice 10 percent. After three times the post moves to the end of the feed.
 
-Posts older than about a week won't appear in For You at all — the feed keeps
-itself recent.
+## 4. The order
 
----
+1. The student's own post of the last 15 minutes is on top.
+2. Then the highest score.
+3. After a post, the same person waits for three others, as long as there are others.
+4. Place five is for a new voice: a post younger than 6 hours with fewer than 30 views.
+5. A post and its repost count as one.
 
-## Fresh from the last few minutes
+At most 500 posts are ranked. After them come all other posts, newest first, and at the very end the ones seen three times. So the feed does not stop for somebody who reads everything.
 
-Brand-new posts (from roughly the last 15 minutes) get a reserved spot near the
-top, newest first — even before they've had time to collect reactions. That way
-you don't miss something that just dropped. Only a couple of these "fresh" posts
-appear at a time so they don't crowd out everything else.
+The order of one visit is kept for 30 minutes, so nothing moves or repeats while scrolling. Loading the feed again makes a new order. The same posts with the same reactions give the same order: nothing is shuffled.
 
----
+## 5. A new student
 
-## You won't see the exact same feed twice
+Without history, follows or a faculty the formula still has the reactions of others, the age and the campus. So popular and new posts come first, and place five works the same.
 
-When several posts are about equally interesting, Sunibgram gently shuffles them
-so your feed feels fresh each time you open it — instead of showing the identical
-order over and over. Posts stay in roughly the right place by interest; the
-shuffle just adds variety among similar ones.
+## 6. Why a post is there
 
-Want a totally fresh mix? **Refresh** the feed and it reshuffles for you.
+"Why you see this" in the menu of a post shows the first line that is true: they reply to the author often, it is in their community, they follow the author, people they follow liked it, it is from their faculty, it is popular on campus, or it is new.
 
----
+## Other lists
 
-## Fair to everyone
-
-No single account can take over your feed. Even if someone posts a lot, only a
-handful of their posts can appear near the top, with a limit on how many show up
-overall. This keeps your feed varied and gives more voices a chance to be seen.
-
----
-
-## The "New posts" banner
-
-While you're scrolling, Sunibgram quietly checks for new posts every few minutes.
-When some arrive, a small **"N new posts"** banner appears at the top. Tap it and
-the new posts slide in on top — your current spot stays put and nothing gets
-reshuffled underneath you.
-
----
-
-## Following and Communities tabs
-
-For You is the smart, personalized feed. The other tabs are simpler on purpose:
-
-- **Following** — posts from people you follow, in time order (newest first).
-- **Communities** — posts from a community, with sort options like **Latest**, **Top**, and **Most liked** so you can browse the way you want.
-
-Use For You to discover, and the other tabs when you want a straightforward,
-predictable view.
-
----
-
-## Quick questions
-
-**Why am I seeing this post?**
-Because it's getting good reactions, it's recent, and it comes from someone you
-follow, a community you're in, or it's trending across campus.
-
-**Why did the order change when I refreshed?**
-Refreshing reshuffles posts of similar interest and pulls in the latest reactions,
-so the mix feels fresh.
-
-**Why didn't my friend's post show up?**
-It might be set to private, it could be older than a week, or you may have blocked
-or muted that account. Their posts will still appear normally on their profile and
-in your Following tab.
-
-**Do I need to set anything up?**
-No. The feed learns from who you follow, the communities you join, and what's
-popular — it adjusts on its own.
+- **Following**: the people they follow, newest first.
+- **Own feeds and columns**: the topics and people that were chosen. No score.
+- **Show new posts**: the app asks every 3 minutes how many posts came after the newest one it has. The button only shows when there are some.

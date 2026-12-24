@@ -16,13 +16,15 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `CORS_ALLOW_ORIGINS` | The address of the site, for example `https://sunibgram.com`. Not `*` |
 | `TRUSTED_PROXIES` | The addresses of the load balancer or web server in front. Without it everybody shares one address, and one person who types a wrong password can slow down the rest |
 | `SMTP_*` | The email account that sends the codes |
+| `REDIS_ADDR`, `REDIS_PASSWORD` | Start Redis with the same command as in `docker-compose.yml`. When it is full it must drop pages first, not sign-ins. It must not be open to the internet |
+| `PORT` | 8080 when empty |
 | `COS_*` | See step 3 |
 
 `POSTGRES_SHARED_BUFFERS` is read by `docker-compose.yml`, not by the backend. Put it in a file `.env` next to it, or in the settings of your database service: a quarter of the memory of the server, for example `2GB` of 8 GB.
 
 ## 2. Website settings (when it is built)
 
-`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. The first three are fixed at the build, so a change needs a new build.
+`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. It is needed at the build and again when the website runs, with the same value. The first three are fixed at the build, so a change needs a new build.
 
 `.github/workflows/deploy.yml` still deploys to the old Amazon server, so it no longer runs on a push. Do not start it by hand before it points to the new server.
 
@@ -54,8 +56,10 @@ The server does not start when one of these is missing.
 - Old keys of OpenAI, DeepSeek and Midtrans are cancelled at those companies.
 - The site is registered with Komdigi as an electronic system operator (PSE).
 - Somebody with legal knowledge has read the Terms and the Privacy page.
-- `/health` answers `200`, an email code arrives, and the log shows the real address of a visitor, not the one of the load balancer.
-- The database is copied every day, and you have restored one copy to see that it works.
+- `/health` answers `200`, an email code arrives, and the email about a new login shows your real address, not the one of the load balancer. If it does not, `TRUSTED_PROXIES` is wrong and all students share one limit.
+- The database is copied every day, and you have restored one copy to see that it works: `pg_restore` into an empty database, start a backend on it with the same `CHAT_MASTER_KEY`, log in, open an old message and a photo.
+- The buckets keep old versions of files for up to 30 days. The database copy does not hold photos.
+- A service outside the server opens `/health` every minute and writes to you when it does not answer `200`.
 - Old copies are deleted within 30 days, or deleted accounts live on in them. Say in the Privacy page how long you keep copies.
 - The Privacy page names the company that runs the server, under "Where your data is". It also says that emails go through Google. Change that when you use another company.
 
@@ -68,7 +72,7 @@ The privacy law (UU 27/2022) gives you 3 x 24 hours for most of these, counted f
 | A copy of their data | Send it in a file that a computer can read, such as CSV or JSON |
 | To correct their faculty, or to remove their birthday or gender | Change `user_faculties` or `user_profiles` in the database |
 | To delete at once, without the 30 days | They delete the account in Settings first. Then `UPDATE users SET delete_after = now() WHERE email = '...' AND delete_after IS NOT NULL;` The job does the rest within an hour |
-| (Terms) You close the account of somebody who breaks the rules | `UPDATE users SET delete_after = now() WHERE email = '...';` They cannot log in, and the job deletes the account within an hour |
+| (Terms) You close the account of somebody who breaks the rules | `UPDATE users SET delete_after = now() WHERE email = '...';` They cannot log in, and the job deletes the account within an hour. This cannot be undone, so answer an appeal first. The same BINUS email can make a new account |
 | A parent to delete the account of a child | Check who is asking, then the same |
 
 **When data leaks:** within 3 x 24 hours write to the people it is about and to the authority for personal data. Say which data, when and how it happened, and what you did.
