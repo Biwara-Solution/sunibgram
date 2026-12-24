@@ -14,6 +14,7 @@ use crate::{
 
 mod chats;
 mod crypto;
+pub mod demo;
 mod rooms;
 mod share;
 pub mod socket;
