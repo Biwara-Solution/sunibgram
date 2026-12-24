@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	notificationmodel "github.com/sunibgram/domain/model/notification"
+	sessionrepoiface "github.com/sunibgram/domain/repository/session"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	authsvciface "github.com/sunibgram/domain/service/auth"
 	emailsvciface "github.com/sunibgram/domain/service/email"
@@ -100,6 +101,10 @@ func OldNotices(db *gorm.DB) Job {
 			}
 		}
 	}}
+}
+
+func OldSessions(sessions sessionrepoiface.ISessionRepository) Job {
+	return Job{Name: "delete old sessions", Period: Every(time.Hour), Run: sessions.DeleteOld}
 }
 
 func VerificationCodes(svc verificationsvciface.IVerificationService) Job {

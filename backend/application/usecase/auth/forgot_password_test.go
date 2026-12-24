@@ -6,6 +6,7 @@ import (
 	authuc "github.com/sunibgram/application/usecase/auth"
 	verificationuc "github.com/sunibgram/application/usecase/verification"
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 	verificationrepo "github.com/sunibgram/infrastructure/repository/verification"
 	"github.com/sunibgram/infrastructure/testdb"
@@ -27,7 +28,7 @@ func TestForgotPasswordNeedsTheCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	users, codes := userrepo.NewUserRepository(db, db, c), verificationrepo.NewVerificationRepository(db, db)
-	auth := authuc.NewAuthService(users, nil, codes, nil, nil, nil, c, &hub{}, nil)
+	auth := authuc.NewAuthService(users, sessionrepo.NewSessionRepository(db, c), nil, codes, nil, nil, nil, c, &hub{}, nil)
 	verify := verificationuc.NewVerificationService(codes, users, nil, c)
 
 	if err := auth.ForgotPassword("u1@binus.ac.id", "246810", "Newpassword1"); err == nil {

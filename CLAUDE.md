@@ -82,7 +82,8 @@ There is no example file. The backend reads `backend/.env` (`backend/.env.docker
 | `DB_MAX_CONNS` | Optional: connections of one server. All servers together must stay below the limit of Postgres |
 | `REDIS_ADDR`, `REDIS_PASSWORD` | Redis |
 | `JWT_SECRET`, `OTP_HMAC_SECRET`, `CHAT_MASTER_KEY` | Secrets. Messages cannot be read again when `CHAT_MASTER_KEY` changes |
-| `JWT_ACCESS_TOKEN_DURATION`, `JWT_SESSION_DURATION` | Optional |
+| `JWT_ACCESS_TOKEN_DURATION`, `JWT_SESSION_DURATION` | Optional: how long a token (1 hour) and a login that is not used (7 days) last. Every login ends after 90 days |
+| `CODES_PER_DAY` | Optional: codes that the app sends by email in a day, for all people together. 1800 when empty |
 | `COS_REGION`, `COS_BUCKET_MEDIA`, `COS_BUCKET_PRIVATE`, `COS_CDN_BASE_URL`, `COS_SECRET_ID`, `COS_SECRET_KEY` | Photos and documents on Tencent COS |
 | `POSTGRES_SHARED_BUFFERS` | Read by `docker-compose.yml`, not by the backend. 512MB when empty |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |

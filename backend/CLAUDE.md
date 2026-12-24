@@ -196,7 +196,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Uploads** — `webapi/middleware/uploads.go` starts a request before its body has arrived, so sign-in is checked first. Limits: 25 MB for files, 1 MB for the rest.
 
-**Redis** — it also holds sessions, login limits and the email queue. Never flush it: use `ClearExcept`, as the admin button does. Give every cached page a time limit, because Redis drops what ends soonest when it is full.
+**Redis** — it also holds login limits and the email queue. Sessions are in the table `sessions`, with a copy in Redis for five minutes. Never flush it: use `ClearExcept`, as the admin button does. Give every cached page a time limit, because Redis drops what ends soonest when it is full.
 
 **Application helpers** — reusable logic in `application/helper/`. Use `pagination.go` for limit/offset validation, `hashtag_extractor.go` for parsing. Never put these in domain or webapi.
 

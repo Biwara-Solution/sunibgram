@@ -16,6 +16,7 @@ import (
 	emailsvciface "github.com/sunibgram/domain/service/email"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	storagesvciface "github.com/sunibgram/domain/service/storage"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 	"github.com/sunibgram/infrastructure/testdb"
 )
@@ -79,7 +80,7 @@ func TestDeleteAccount(t *testing.T) {
 	run("INSERT INTO event_participants (event_id, user_id, joined_at) VALUES ('party', 2, now())")
 
 	h, m, n, f := &hub{}, &mail{}, &notices{about: make(chan string, 1)}, &files{}
-	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, nil, nil, storageuc.NewStorageUsecase(f), m, c, h, n)
+	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), sessionrepo.NewSessionRepository(db, c), nil, nil, nil, storageuc.NewStorageUsecase(f), m, c, h, n)
 	login := func() (bool, error) {
 		pair, err := auth.Login("u1@test", "Password1", authsvciface.LoginMeta{IP: "1"})
 		return pair.Kept, err
@@ -87,6 +88,13 @@ func TestDeleteAccount(t *testing.T) {
 	accounts := func() (count int) {
 		t.Helper()
 		if err := db.Raw("SELECT count(*) FROM users").Scan(&count).Error; err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	signedIn := func() (count int) {
+		t.Helper()
+		if err := db.Raw("SELECT count(*) FROM sessions WHERE user_id = 1").Scan(&count).Error; err != nil {
 			t.Fatal(err)
 		}
 		return count
@@ -102,7 +110,7 @@ func TestDeleteAccount(t *testing.T) {
 	if _, err := auth.RequestDeletion(ctx, "u1@test", "Password1"); err == nil {
 		t.Error("the only admin of the app can leave")
 	}
-	if left, _ := c.SMembers(ctx, "user_sessions:1"); len(left) != 1 {
+	if signedIn() != 1 {
 		t.Error("refused, but signed out")
 	}
 	run("UPDATE users SET role_id = (SELECT role_id FROM roles WHERE name = 'user') WHERE user_id = 1")
@@ -110,8 +118,8 @@ func TestDeleteAccount(t *testing.T) {
 	if days := time.Until(at).Hours() / 24; err != nil || days < 29.9 || days > 30.1 {
 		t.Fatalf("deleted at %v (%v)", at, err)
 	}
-	if left, _ := c.SMembers(ctx, "user_sessions:1"); len(left) != 0 || len(h.ended) != 1 {
-		t.Errorf("sessions left %v, connections closed %v", left, h.ended)
+	if left := signedIn(); left != 0 || len(h.ended) != 1 {
+		t.Errorf("sessions left %d, connections closed %v", left, h.ended)
 	}
 	if want := []string{"u1@test " + at.Format(time.DateOnly)}; !slices.Equal(m.sent, want) {
 		t.Errorf("emails %v, want %v", m.sent, want)
@@ -164,7 +172,7 @@ func TestDeletionStopsGuessing(t *testing.T) {
 	if err := db.Exec("INSERT INTO users (user_id, name, user_name, email, password, role_id) VALUES (1, 'u1', 'u1', 'u1@test', 'x', 1)").Error; err != nil {
 		t.Fatal(err)
 	}
-	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, nil, nil, nil, &mail{}, c, &hub{}, nil)
+	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), sessionrepo.NewSessionRepository(db, c), nil, nil, nil, nil, &mail{}, c, &hub{}, nil)
 	for i := 1; ; i++ {
 		_, err := auth.RequestDeletion(context.Background(), "u1@test", "guess")
 		if err != nil && strings.HasPrefix(err.Error(), "try again in") {

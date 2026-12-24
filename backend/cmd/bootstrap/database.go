@@ -1,12 +1,12 @@
 package bootstrap
 
 import (
-
 	"gorm.io/gorm"
 
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/config"
 	"github.com/sunibgram/infrastructure/migration"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	"github.com/sunibgram/infrastructure/scheduler"
 	"github.com/sunibgram/webapi/middleware"
 	webapisocket "github.com/sunibgram/webapi/socket"
@@ -24,9 +24,9 @@ func NewDatabase() *Database {
 	return &Database{Write: write, Read: read}
 }
 
-func NewCache() *cache.Cache {
+func NewCache(db *Database) *cache.Cache {
 	c := cache.New()
-	middleware.Init(c)
+	middleware.Init(c, sessionrepo.NewSessionRepository(db.Write, c))
 	webapisocket.InitRateLimiter(c)
 	return c
 }
@@ -41,6 +41,7 @@ func Jobs(db *Database, repos *Repositories, svcs *Services, ext *External) []sc
 		scheduler.DeletedFiles(db.Write, ext.Storage),
 		scheduler.VerificationCodes(svcs.Verification),
 		scheduler.OldNotices(db.Write),
+		scheduler.OldSessions(repos.Session),
 		scheduler.EmailsAgain(ext.Email),
 		// scheduler.Leaderboard is out until its page is back: it saves a row a week for every active student.
 	}

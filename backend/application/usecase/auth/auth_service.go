@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -28,6 +27,7 @@ import (
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
+	sessionrepoiface "github.com/sunibgram/domain/repository/session"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	usersettingsrepoiface "github.com/sunibgram/domain/repository/user_settings"
 	verificationrepoiface "github.com/sunibgram/domain/repository/verification"
@@ -63,6 +63,7 @@ const kindAccess tokenKind = "access"
 
 type AuthService struct {
 	userRepo         userrepoiface.IUserRepository
+	sessions         sessionrepoiface.ISessionRepository
 	roleRepo         rolerepoiface.IRoleRepository
 	verificationRepo verificationrepoiface.IVerificationRepository
 	userSettingsRepo usersettingsrepoiface.IUserSettingsRepository
@@ -78,6 +79,7 @@ type AuthService struct {
 
 func NewAuthService(
 	userRepo userrepoiface.IUserRepository,
+	sessions sessionrepoiface.ISessionRepository,
 	roleRepo rolerepoiface.IRoleRepository,
 	verificationRepo verificationrepoiface.IVerificationRepository,
 	userSettingsRepo usersettingsrepoiface.IUserSettingsRepository,
@@ -89,6 +91,7 @@ func NewAuthService(
 ) authsvciface.IAuthService {
 	return &AuthService{
 		userRepo:         userRepo,
+		sessions:         sessions,
 		roleRepo:         roleRepo,
 		verificationRepo: verificationRepo,
 		userSettingsRepo: userSettingsRepo,
@@ -105,16 +108,15 @@ func NewAuthService(
 
 const refreshResultTTL = 3 * time.Second
 
-func refreshResultKey(sid string) string {
-	return fmt.Sprintf("refresh:result:%s", sid)
+func refreshResultKey(sessionID string) string {
+	return fmt.Sprintf("refresh:result:%s", sessionID)
 }
 
-func sessionKey(sid string) string {
-	return fmt.Sprintf("session:%s", sid)
-}
-
-func userSessionsKey(userID uint) string {
-	return fmt.Sprintf("user_sessions:%d", userID)
+// sessionID is what the app keeps and puts in the access token. Only the device knows the sid itself,
+// so a stolen access token ends within the hour and cannot be renewed.
+func sessionID(sid string) string {
+	sum := sha256.Sum256([]byte(sid))
+	return hex.EncodeToString(sum[:])
 }
 
 // IsUsernameAvailable reports whether a username is free. Public (used by the
@@ -331,23 +333,18 @@ func (s *AuthService) ForgotPassword(email, code, newPassword string) error {
 
 var errSignOutFailed = errors.New("could not sign out your other devices, try again in a moment")
 
-// revokeSessions signs the user out everywhere, but not in the session keepSID. Call it before the
+// revokeSessions signs the user out everywhere, but not in the session keepID. Call it before the
 // change it belongs to: when it fails, nothing may say that the other devices are signed out.
-func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepSID string) error {
-	sids, err := s.cache.SMembers(ctx, userSessionsKey(userID))
+func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepID string) error {
+	ended, err := s.sessions.EndAll(ctx, userID, keepID)
 	if err != nil {
 		log.Printf("sign out everywhere: %v", err)
 		return errSignOutFailed
 	}
-	sids = slices.DeleteFunc(sids, func(sid string) bool { return sid == keepSID })
-	for _, sid := range sids {
-		if err := s.cache.Delete(ctx, sessionKey(sid), refreshResultKey(sid)); err != nil {
-			log.Printf("sign out everywhere: %v", err)
-			return errSignOutFailed
-		}
-		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
+	for _, id := range ended {
+		_ = s.cache.Delete(ctx, refreshResultKey(id))
 	}
-	s.hub.EndSessions(sids...)
+	s.hub.EndSessions(ended...)
 	return nil
 }
 
@@ -398,13 +395,7 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 
 func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, error) {
 	sid := uuid.NewString()
-	ctx := context.Background()
-	dur := sessionDuration()
-	if err := s.cache.Set(ctx, sessionKey(sid), user.UserID, dur); err != nil {
-		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
-	}
-	// Without this the session could not be found again to sign it out.
-	if err := s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur); err != nil {
+	if err := s.sessions.Open(context.Background(), sessionID(sid), user.UserID, sessionDuration()); err != nil {
 		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
 	}
 	return generateTokenPair(user, sid)
@@ -439,21 +430,25 @@ func (s *AuthService) RefreshToken(ctx context.Context, sid string) (usermodel.T
 		return usermodel.TokenPair{}, errors.New("sid is required")
 	}
 
+	id := sessionID(sid)
+
 	// Idempotent response cache — spam within window returns same pair.
 	var cached usermodel.TokenPair
-	if err := s.cache.Get(ctx, refreshResultKey(sid), &cached); err == nil {
+	if err := s.cache.Get(ctx, refreshResultKey(id), &cached); err == nil {
+		cached.SID = sid
 		return cached, nil
 	}
 
-	if err := s.refreshLimiter.Allow(sid); err != nil {
+	if err := s.refreshLimiter.Allow(id); err != nil {
 		return usermodel.TokenPair{}, authsvciface.ErrRefreshRateLimited
 	}
 
-	var userID uint
-	if err := s.cache.Get(ctx, sessionKey(sid), &userID); err != nil {
-		if s.cache.Miss(err) {
-			return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
-		}
+	userID, err := s.sessions.Renew(ctx, id, sessionDuration())
+	if errors.Is(err, sessionrepoiface.ErrNone) {
+		return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
+	}
+	if err != nil {
+		log.Printf("refresh: %v", err)
 		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
 	}
 
@@ -467,37 +462,26 @@ func (s *AuthService) RefreshToken(ctx context.Context, sid string) (usermodel.T
 		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
 	}
 
-	dur := sessionDuration()
-	if err := s.cache.SAdd(ctx, userSessionsKey(userID), sid, dur); err != nil {
-		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
-	}
-	// Signed out since the read above: it must stay signed out.
-	if open, err := s.cache.Extend(ctx, sessionKey(sid), dur); err != nil {
-		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
-	} else if !open {
-		return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
-	}
-
 	pair, err := generateTokenPair(user, sid)
 	if err != nil {
 		return usermodel.TokenPair{}, err
 	}
 
-	_ = s.cache.Set(ctx, refreshResultKey(sid), pair, refreshResultTTL)
+	kept := pair
+	kept.SID = "" // the secret of the device is stored nowhere
+	_ = s.cache.Set(ctx, refreshResultKey(id), kept, refreshResultTTL)
 	return pair, nil
 }
 
-func (s *AuthService) Logout(ctx context.Context, sid string) error {
-	if sid == "" {
+// Logout takes the session id of the access token.
+func (s *AuthService) Logout(ctx context.Context, id string) error {
+	if id == "" {
 		return errors.New("invalid session")
 	}
-	var userID uint
-	if err := s.cache.Get(ctx, sessionKey(sid), &userID); err == nil {
-		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
-	}
 	// First the session, so the live connection cannot open again in between.
-	err := s.cache.Delete(ctx, sessionKey(sid), refreshResultKey(sid))
-	s.hub.EndSessions(sid)
+	err := s.sessions.End(ctx, id)
+	_ = s.cache.Delete(ctx, refreshResultKey(id))
+	s.hub.EndSessions(id)
 	return err
 }
 
@@ -508,7 +492,7 @@ func generateTokenPair(user *usermodel.User, sid string) (usermodel.TokenPair, e
 
 	accessToken, err := signToken(jwt.MapClaims{
 		"kind":      string(kindAccess),
-		"sid":       sid,
+		"sid":       sessionID(sid),
 		"user_id":   user.UserID,
 		"username":  user.UserName,
 		"email":     user.Email,

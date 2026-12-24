@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"os"
 	"strconv"
@@ -14,6 +13,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	rolemodel "github.com/sunibgram/domain/model/role"
+	sessionrepoiface "github.com/sunibgram/domain/repository/session"
 	"github.com/sunibgram/infrastructure/cache"
 	"github.com/sunibgram/infrastructure/ratelimit"
 )
@@ -26,14 +26,14 @@ const (
 )
 
 var (
-	sessionCache    *cache.Cache
+	sessions        sessionrepoiface.ISessionRepository
 	cachedJWTSecret []byte
 	writeLimiter    *ratelimit.RateLimiter
 	uploadLimiter   *ratelimit.RateLimiter
 )
 
-func Init(c *cache.Cache) {
-	sessionCache = c
+func Init(c *cache.Cache, s sessionrepoiface.ISessionRepository) {
+	sessions = s
 	writeLimiter = ratelimit.New(c, "user_write", 240, time.Minute)
 	uploadLimiter = ratelimit.New(c, "user_upload", uploadsPerDay, 24*time.Hour)
 	secret := os.Getenv("JWT_SECRET")
@@ -57,16 +57,12 @@ func Auth() fiber.Handler {
 		}
 
 		sid, _ := claims["sid"].(string)
-		if sid != "" && sessionCache != nil {
-			var uid uint
-			if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil {
-				// Signed out, or signed out on every device.
-				if sessionCache.Miss(err) {
-					return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": "session expired or revoked"})
-				}
-				// Redis is down. The token is signed and short-lived, so keep the app usable.
-				log.Printf("auth: session check skipped, redis unavailable: %v", err)
-			}
+		if err := signedIn(c.UserContext(), sid); errors.Is(err, sessionrepoiface.ErrNone) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": err.Error()})
+		} else if err != nil {
+			// The app signs people out for 401, and nobody knows here whether they are.
+			log.Printf("auth: session not checked: %v", err)
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"message": "try again in a moment"})
 		}
 
 		if c.Method() != fiber.MethodGet && writeLimiter != nil {
@@ -84,6 +80,19 @@ func Auth() fiber.Handler {
 		c.Locals(LocalClaims, claims)
 		return c.Next()
 	}
+}
+
+func signedIn(ctx context.Context, sessionID string) error {
+	if sessionID == "" {
+		return sessionrepoiface.ErrNone
+	}
+	_, err := sessions.Find(ctx, sessionID)
+	return err
+}
+
+// SignedOut is false when the database does not answer: then nobody knows.
+func SignedOut(ctx context.Context, sessionID string) bool {
+	return errors.Is(signedIn(ctx, sessionID), sessionrepoiface.ErrNone)
 }
 
 func AdminOnly() fiber.Handler {

@@ -16,10 +16,10 @@ func NewCacheRepository(c *cache.Cache) cacherepoiface.ICacheRepository {
 	return &CacheRepository{cache: c}
 }
 
-// ClearAll keeps what is not a copy of the database: without it everyone is signed out, waiting
-// emails are lost and login limits start again.
+// ClearAll keeps what is not a copy of the database: without it waiting emails
+// are lost and login limits start again.
 func (r *CacheRepository) ClearAll() error {
-	return r.cache.ClearExcept(context.Background(), "session:", "user_sessions:", "refresh:", "ratelimit:", "email:")
+	return r.cache.ClearExcept(context.Background(), "session:", "refresh:", "ratelimit:", "email:")
 }
 
 func (r *CacheRepository) Get(ctx context.Context, key string, dest any) error {

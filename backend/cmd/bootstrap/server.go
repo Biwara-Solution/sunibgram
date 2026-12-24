@@ -64,7 +64,7 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 		MaxAge:           int((2 * time.Hour).Seconds()),
 	}))
 	app.Use(middleware.Uploads)
-	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom, c)
+	webapisocket.Mount(app, ext.SocketHub, svcs.ChatRoom)
 	registerRoutes(app, ctrls, c)
 	return app
 }

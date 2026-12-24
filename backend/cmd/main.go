@@ -20,7 +20,7 @@ func main() {
 
 	bootstrap.CheckSettings()
 	db := bootstrap.NewDatabase()
-	redisCache := bootstrap.NewCache()
+	redisCache := bootstrap.NewCache(db)
 	ext := bootstrap.NewExternal(ctx, redisCache)
 	repos := bootstrap.NewRepositories(db, redisCache)
 	svcs := bootstrap.NewServices(repos, ext, redisCache)

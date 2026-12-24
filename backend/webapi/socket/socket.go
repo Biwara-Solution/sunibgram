@@ -37,13 +37,13 @@ const (
 	userAttr    = "user_id"
 )
 
-func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IChatRoomService, sessionCache *cache.Cache) {
+func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IChatRoomService) {
 	app.Use("/ws", func(c *fiber.Ctx) error {
 		if !websocket.IsWebSocketUpgrade(c) {
 			return fiber.ErrUpgradeRequired
 		}
 
-		userID, sessionID, err := authenticateSocket(c, sessionCache)
+		userID, sessionID, err := authenticateSocket(c)
 		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": err.Error()})
 		}
@@ -68,22 +68,12 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IC
 		go func() {
 			defer close(written)
 			defer conn.Close() // ends the reading below
-			write(conn, messages, func() bool { return !signedOut(sessionCache, sessionID) })
+			write(conn, messages, func() bool { return !middleware.SignedOut(context.Background(), sessionID) })
 		}()
 		read(conn, userID, hub, rooms)
 		disconnect()
 		<-written
 	}))
-}
-
-// signedOut is false when Redis does not answer: then nobody knows.
-func signedOut(sessionCache *cache.Cache, sessionID string) bool {
-	if sessionID == "" || sessionCache == nil {
-		return false
-	}
-	var userID uint
-	err := sessionCache.Get(context.Background(), "session:"+sessionID, &userID)
-	return err != nil && sessionCache.Miss(err)
 }
 
 func write(conn *websocket.Conn, messages <-chan []byte, stillOpen func() bool) {
@@ -169,17 +159,17 @@ func subprotocolToken(header string) (string, string) {
 	return "", ""
 }
 
-func authenticateSocket(c *fiber.Ctx, sessionCache *cache.Cache) (uint, string, error) {
+func authenticateSocket(c *fiber.Ctx) (uint, string, error) {
 	tokenStr := bearerToken(c.Get("Authorization"))
 	if tokenStr == "" {
 		if _, token := subprotocolToken(c.Get("Sec-WebSocket-Protocol")); token != "" {
 			tokenStr = token
 		}
 	}
-	return validateToken(tokenStr, sessionCache)
+	return validateToken(tokenStr)
 }
 
-func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, string, error) {
+func validateToken(tokenStr string) (uint, string, error) {
 	if tokenStr == "" {
 		return 0, "", errors.New("missing token")
 	}
@@ -190,7 +180,7 @@ func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, string, er
 	}
 
 	sid, _ := claims["sid"].(string)
-	if signedOut(sessionCache, sid) {
+	if middleware.SignedOut(context.Background(), sid) {
 		return 0, "", errors.New("session expired or revoked")
 	}
 

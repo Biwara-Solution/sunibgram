@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/golang-jwt/jwt/v5"
+
 	authuc "github.com/sunibgram/application/usecase/auth"
 	verificationuc "github.com/sunibgram/application/usecase/verification"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -12,8 +14,8 @@ import (
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
 	authsvciface "github.com/sunibgram/domain/service/auth"
 	emailsvciface "github.com/sunibgram/domain/service/email"
-	"github.com/sunibgram/infrastructure/cache"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 	verificationrepo "github.com/sunibgram/infrastructure/repository/verification"
 	"github.com/sunibgram/infrastructure/testdb"
@@ -43,10 +45,7 @@ func TestSignUpLogInAndReset(t *testing.T) {
 	mail, h := &inbox{}, &hub{}
 	users, codes := userrepo.NewUserRepository(db, db, c), verificationrepo.NewVerificationRepository(db, db)
 	verify := verificationuc.NewVerificationService(codes, users, mail, c)
-	with := func(c *cache.Cache) authsvciface.IAuthService {
-		return authuc.NewAuthService(users, rolerepo.NewRoleRepository(db, db), codes, nil, nil, mail, c, h, nil)
-	}
-	auth := with(c)
+	auth := authuc.NewAuthService(users, sessionrepo.NewSessionRepository(db, c), rolerepo.NewRoleRepository(db, db), codes, nil, nil, mail, c, h, nil)
 	const email = "ana.new@binus.ac.id"
 	const register, forgot = verificationcodemodel.VerificationTypeRegister, verificationcodemodel.VerificationTypeForgotPassword
 
@@ -93,7 +92,15 @@ func TestSignUpLogInAndReset(t *testing.T) {
 	if _, err := auth.RefreshToken(ctx, pair.SID); err != nil {
 		t.Errorf("a signed-in student is sent away: %v", err)
 	}
-	must(auth.Logout(ctx, pair.SID))
+	// The token must not hold what renews it.
+	claims := jwt.MapClaims{}
+	_, _, err = jwt.NewParser().ParseUnverified(pair.AccessToken, claims)
+	must(err)
+	id, _ := claims["sid"].(string)
+	if _, err := auth.RefreshToken(ctx, id); id == "" || !errors.Is(err, authsvciface.ErrSessionRevoked) {
+		t.Errorf("the token renews itself: %v", err)
+	}
+	must(auth.Logout(ctx, id))
 	if _, err := auth.RefreshToken(ctx, pair.SID); !errors.Is(err, authsvciface.ErrSessionRevoked) {
 		t.Errorf("signed out, but refresh says %v", err)
 	}
@@ -103,14 +110,6 @@ func TestSignUpLogInAndReset(t *testing.T) {
 	must(verify.SendCode(email, forgot))
 	must(verify.VerifyCode(email, mail.code, forgot))
 
-	// Without Redis nobody can be signed out, so the password must not change either.
-	t.Setenv("REDIS_ADDR", "127.0.0.1:1")
-	if err := with(cache.New()).ForgotPassword(email, mail.code, "Password999"); err == nil {
-		t.Error("it said the password was reset, but the other devices stayed signed in")
-	}
-	if _, err := auth.Login(email, "Password123", phone); err != nil {
-		t.Errorf("the password changed after all: %v", err)
-	}
 	must(auth.ForgotPassword(email, mail.code, "Password999"))
 	if _, err := auth.RefreshToken(ctx, pair.SID); !errors.Is(err, authsvciface.ErrSessionRevoked) {
 		t.Errorf("a reset leaves the old device signed in: %v", err)

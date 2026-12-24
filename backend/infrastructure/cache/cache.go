@@ -73,11 +73,6 @@ func (c *Cache) Ping(ctx context.Context) error {
 	return c.client.Ping(ctx).Err()
 }
 
-// Extend moves the end of a key. It says false when the key is gone, and does not make it again.
-func (c *Cache) Extend(ctx context.Context, key string, ttl time.Duration) (bool, error) {
-	return c.client.Expire(ctx, key, ttl).Result()
-}
-
 // SetNX sets the key only if it does not already exist, with the given TTL.
 // Returns true if the key was created (caller holds the lock), false if it
 // already existed. Used for webhook idempotency and similar one-shot guards.
@@ -327,14 +322,6 @@ func (c *Cache) MSet(ctx context.Context, entries map[string]any, ttl time.Durat
 	}
 	_, err := pipe.Exec(ctx)
 	return err
-}
-
-func (c *Cache) SMembers(ctx context.Context, key string) ([]string, error) {
-	return c.client.SMembers(ctx, key).Result()
-}
-
-func (c *Cache) SRem(ctx context.Context, key string, member string) error {
-	return c.client.SRem(ctx, key, member).Err()
 }
 
 // SIsMember reports whether a single member exists in the set.

@@ -8,6 +8,7 @@ import (
 
 	authuc "github.com/sunibgram/application/usecase/auth"
 	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	userrepo "github.com/sunibgram/infrastructure/repository/user"
 	verificationrepo "github.com/sunibgram/infrastructure/repository/verification"
 	"github.com/sunibgram/infrastructure/testdb"
@@ -32,25 +33,26 @@ func TestChangePasswordKeepsThisDevice(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	sessions := sessionrepo.NewSessionRepository(db, c)
 	for _, sid := range []string{"phone", "laptop"} {
-		_ = c.Set(ctx, "session:"+sid, 1, time.Minute)
-		_ = c.SAdd(ctx, "user_sessions:1", sid, time.Minute)
+		if err := sessions.Open(ctx, sid, 1, time.Minute); err != nil {
+			t.Fatal(err)
+		}
 	}
 	h := &hub{}
-	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), nil, verificationrepo.NewVerificationRepository(db, db), nil, nil, nil, c, h, nil)
+	auth := authuc.NewAuthService(userrepo.NewUserRepository(db, db, c), sessions, nil, verificationrepo.NewVerificationRepository(db, db), nil, nil, nil, c, h, nil)
 
 	if err := auth.ChangePassword(1, "u1@test", "Newpassword1", "phone"); err != nil {
 		t.Fatal(err)
 	}
-	var uid uint
-	if err := c.Get(ctx, "session:phone", &uid); err != nil {
+	if _, err := sessions.Find(ctx, "phone"); err != nil {
 		t.Error("this device was signed out")
 	}
-	if err := c.Get(ctx, "session:laptop", &uid); err == nil {
+	if _, err := sessions.Find(ctx, "laptop"); err == nil {
 		t.Error("the other device is still signed in")
 	}
-	if left, _ := c.SMembers(ctx, "user_sessions:1"); !slices.Equal(left, []string{"phone"}) || !slices.Equal(h.ended, []string{"laptop"}) {
-		t.Errorf("sessions left %v, connections closed %v", left, h.ended)
+	if !slices.Equal(h.ended, []string{"laptop"}) {
+		t.Errorf("connections closed %v", h.ended)
 	}
 	if err := auth.ChangePassword(1, "u1@test", "Newpassword2", "phone"); err == nil {
 		t.Error("one code changed the password twice")

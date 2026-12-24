@@ -39,6 +39,7 @@ import (
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
 	schemarepoiface "github.com/sunibgram/domain/repository/schema"
+	sessionrepoiface "github.com/sunibgram/domain/repository/session"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	threadmediarepoiface "github.com/sunibgram/domain/repository/thread_media"
 	threadpinrepoiface "github.com/sunibgram/domain/repository/thread_pin"
@@ -93,6 +94,7 @@ import (
 	reportrepo "github.com/sunibgram/infrastructure/repository/report"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
 	schemarepo "github.com/sunibgram/infrastructure/repository/schema"
+	sessionrepo "github.com/sunibgram/infrastructure/repository/session"
 	threadrepo "github.com/sunibgram/infrastructure/repository/thread"
 	threadmediarepo "github.com/sunibgram/infrastructure/repository/thread_media"
 	threadpinrepo "github.com/sunibgram/infrastructure/repository/thread_pin"
@@ -161,6 +163,7 @@ type Repositories struct {
 	ThreadPoll                  threadpollrepoiface.IThreadPollRepository
 	EventThreadPin              eventthreadpinrepoiface.IEventThreadPinRepository
 	TrendingUser                trendinguserrepoiface.ITrendingUserRepository
+	Session                     sessionrepoiface.ISessionRepository
 	TrendingUserSnapshot        trendingusersnapshotrepoiface.ITrendingUserSnapshotRepository
 	TrendingThread              trendingthreadrepoiface.ITrendingThreadRepository
 	TrendReport                 trendreportrepoiface.ITrendReportRepository
@@ -220,6 +223,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		ThreadPoll:                  threadpollrepo.NewThreadPollRepository(w, r, c),
 		EventThreadPin:              eventthreadpinrepo.NewEventThreadPinRepository(w, r, c),
 		TrendingUser:                trendinguserrepo.NewTrendingUserRepository(r, c),
+		Session:                     sessionrepo.NewSessionRepository(w, c),
 		TrendingUserSnapshot:        trendingusersnapshotrepo.NewTrendingUserSnapshotRepository(w, r, c),
 		TrendingThread:              trendingthreadrepo.NewTrendingThreadRepository(r, c),
 		TrendReport:                 trendreportrepo.NewTrendReportRepository(w, r),

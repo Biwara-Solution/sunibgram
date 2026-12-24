@@ -12,7 +12,7 @@ import (
 func TestClearAllKeepsPeopleSignedIn(t *testing.T) {
 	_, c := testdb.Open(t)
 	ctx := context.Background()
-	kept := []string{"session:a", "user_sessions:1", "ratelimit:login_fail:x", "email:queue"}
+	kept := []string{"session:a", "ratelimit:login_fail:x", "email:queue"}
 	for _, key := range append([]string{"thread:id:1", "tag:explore:global"}, kept...) {
 		if err := c.Set(ctx, key, 1, time.Minute); err != nil {
 			t.Fatal(err)
