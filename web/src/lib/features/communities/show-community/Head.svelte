@@ -24,7 +24,6 @@
   const join = useJoin(
     () => id,
     () => isPrivate,
-    () => community.is_requested,
   );
   let opened = $state<'edit' | 'leave'>();
   const members = $derived(`${shortCount(member_count)} ${member_count === 1 ? 'member' : 'members'}`);
@@ -84,7 +83,7 @@
           type="button"
           class={community.is_requested ? 'button' : 'button is-solid'}
           {...offWhile(join.isPending)}
-          onclick={() => join.mutate()}
+          onclick={() => join.mutate(community.is_requested)}
         >
           {community.is_requested ? 'Requested. Cancel?' : isPrivate ? 'Ask to join' : 'Join community'}
         </button>

@@ -75,7 +75,7 @@
       {
         onSuccess: (saved) => {
           onClose();
-          if (!feed) void goto(`/feeds/${saved.id}`);
+          if (!start) void goto(`/feeds/${saved.id}`);
         },
       },
     );

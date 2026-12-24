@@ -21,14 +21,16 @@
   const change = useChangeComments(() => event.id);
   let opened = $state<'edit' | 'delete'>();
   const close = () => (opened = undefined);
-  const pin = () =>
+  const pin = () => {
+    const on = !isPinned;
     change.mutate(
-      { pin: comment, on: !isPinned },
+      { pin: comment, on },
       {
-        onSuccess: () => toast(isPinned ? 'Unpinned' : 'Pinned'),
+        onSuccess: () => toast(on ? 'Pinned' : 'Unpinned'),
         onError: (error) => toastError(error, "Couldn't change the pin."),
       },
     );
+  };
 </script>
 
 <article class="post comment">

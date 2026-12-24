@@ -7,8 +7,11 @@ import { toastError } from '#lib/platform/errors/toastError.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { cancelCommunityJoinRequest, joinCommunity, leaveCommunity, requestToJoinCommunity } from './api.ts';
 
-/** Joins, asks to join, or takes the question back. The button changes at once. */
-export function useJoin(id: () => number, isPrivate: () => boolean, isRequested: () => boolean) {
+/**
+ * Joins, asks to join, or takes the question back. The button changes at once.
+ * Give what the button showed: by the time the request is sent, the page already shows the new state.
+ */
+export function useJoin(id: () => number, isPrivate: () => boolean) {
   const queryClient = useQueryClient();
   const show = (isJoined: boolean, requested: boolean) => {
     queryClient.setQueriesData<InfiniteData<ListPage<FoundCommunity>>>({ queryKey: ['communities'] }, (old) =>
@@ -30,14 +33,16 @@ export function useJoin(id: () => number, isPrivate: () => boolean, isRequested:
     );
   };
   const mutation = createMutation(() => ({
-    mutationFn: () => {
+    mutationFn: (wasRequested: boolean) => {
       if (!isPrivate()) return joinCommunity(id(), auth.token!);
-      return isRequested() ? cancelCommunityJoinRequest(id(), auth.token!) : requestToJoinCommunity(id(), auth.token!);
+      return wasRequested ? cancelCommunityJoinRequest(id(), auth.token!) : requestToJoinCommunity(id(), auth.token!);
     },
-    onMutate: () => show(!isPrivate(), isPrivate() && !isRequested()),
-    onError: (error) => {
-      show(false, isRequested());
-      toastError(error, isRequested() ? "Couldn't cancel the request." : "Couldn't join.", () => mutation.mutate());
+    onMutate: (wasRequested) => show(!isPrivate(), isPrivate() && !wasRequested),
+    onError: (error, wasRequested) => {
+      show(false, wasRequested);
+      toastError(error, wasRequested ? "Couldn't cancel the request." : "Couldn't join.", () =>
+        mutation.mutate(wasRequested),
+      );
     },
     onSettled: () => refresh(queryClient, id()),
   }));

@@ -19,7 +19,6 @@
   const join = useJoin(
     () => community_id,
     () => is_private,
-    () => is_requested,
   );
   const href = $derived(`/communities/${community_id}`);
   const label = $derived(is_requested ? 'Requested. Cancel?' : is_private ? 'Ask to join' : 'Join');
@@ -49,7 +48,7 @@
       class={is_private ? 'button is-small' : 'button is-solid is-small'}
       aria-label={`${label}, ${name}`}
       {...offWhile(join.isPending)}
-      onclick={() => join.mutate()}
+      onclick={() => join.mutate(is_requested)}
     >
       {label}
     </button>

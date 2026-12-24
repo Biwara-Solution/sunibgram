@@ -13,7 +13,7 @@ test('two people do not find each other while one blocks the other', async ({ br
   const blocked = devin.getByText('You blocked this account');
   await expect(blocked).toBeVisible();
   await devin.goto(eko);
-  await expect(devin.getByText('Nobody found')).toBeVisible();
+  await expect(devin.getByText('Nothing for "eko"')).toBeVisible();
   await octa.goto(eko);
   await expect(octa.locator('main').getByRole('link', { name: /eko/i }).first()).toBeVisible();
 

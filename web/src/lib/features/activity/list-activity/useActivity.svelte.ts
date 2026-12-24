@@ -130,11 +130,15 @@ export function useActivityActions(item: () => ActivityItem) {
     );
   const reload = () => void queryClient.invalidateQueries({ queryKey: listsKey });
   const remove = createMutation(() => ({
-    mutationFn: () => removeActivity(item().id, token),
-    onMutate: () => update(() => null),
-    onError: (error) => {
+    mutationFn: (id: ActivityItem['id']) => removeActivity(id, token),
+    onMutate: (id) =>
+      update(
+        () => null,
+        (other) => other.id === id,
+      ),
+    onError: (error, id) => {
       reload();
-      toastError(error, "Couldn't remove it.", () => remove.mutate());
+      toastError(error, "Couldn't remove it.", () => remove.mutate(id));
     },
   }));
   const answer = createMutation(() => ({
@@ -167,7 +171,7 @@ export function useActivityActions(item: () => ActivityItem) {
       (other) => other.actor.user_id === item().actor.user_id,
     );
   return {
-    remove: remove.mutate,
+    remove: () => remove.mutate(item().id),
     answer: answer.mutate,
     get isAnswering() {
       return answer.isPending;

@@ -109,8 +109,8 @@
         { userId, role: question.to },
         {
           onSuccess: () => {
-            asking = undefined;
             toast(question.done);
+            asking = undefined;
           },
         },
       )}
