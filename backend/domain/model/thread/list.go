@@ -2,8 +2,6 @@ package threadmodel
 
 import (
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type ListSort string
@@ -17,29 +15,26 @@ const (
 // ListFilter says which posts a list shows. A zero field does not filter. Privacy, blocks and
 // community access are always applied on top.
 type ListFilter struct {
-	AuthorID       uint
-	NotAuthorID    uint
-	ParentID       uint
-	CommunityID    uint
-	FacultyID      uint
-	EventID        string
-	EventOfficial  *bool
-	Following      bool
-	MyCommunities  bool
-	AnyCommunity   bool
-	CategoryID     *uuid.UUID
-	LikedByViewer  bool
-	SavedByViewer  bool
-	CollectionID   uint
-	HasMedia       bool
-	Wanted         bool // without posts marked Not interested or seen three times
-	SeenOften      bool // only posts seen three times, without those marked Not interested
-	Types          []ThreadType
-	Query          string
-	Author         string // user name
-	Days           int    // not older than this
-	CommunityNames bool   // Query also matches the community name
-	Sort           ListSort
+	AuthorID      uint
+	NotAuthorID   uint
+	ParentID      uint
+	CommunityID   uint
+	FacultyID     uint
+	EventID       string
+	EventOfficial *bool
+	Following     bool
+	MyCommunities bool
+	LikedByViewer bool
+	SavedByViewer bool
+	CollectionID  uint
+	HasMedia      bool
+	Wanted        bool // without posts marked Not interested or seen three times
+	SeenOften     bool // only posts seen three times, without those marked Not interested
+	Types         []ThreadType
+	Query         string
+	Author        string // user name
+	Days          int    // not older than this
+	Sort          ListSort
 }
 
 // Page is one part of a list. Parents[i] is the post Threads[i] answers, or nil. ActionAt[i] is

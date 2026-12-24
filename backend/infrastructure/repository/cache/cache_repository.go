@@ -94,43 +94,10 @@ func (r *CacheRepository) InvalidateEventLists(ctx context.Context) error {
 	return r.cache.InvalidateTag(ctx, infrarepoShared.EventListsTag())
 }
 
-func (r *CacheRepository) InvalidateCommunityMembersGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityMembersGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityListsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsGlobalTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityListsByUser(ctx context.Context, userID uint) error {
-	if userID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityListsByUserTag(userID))
-}
-
-func (r *CacheRepository) InvalidateCommunityMembers(ctx context.Context, communityID uint) error {
-	if communityID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityMembersTag(communityID))
-}
-
-func (r *CacheRepository) InvalidateCommunityRequests(ctx context.Context, communityID uint) error {
-	if communityID == 0 {
-		return nil
-	}
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsTag(communityID))
-}
-
 func (r *CacheRepository) RegisterReportsID(ctx context.Context, cacheKey string) error {
 	return r.cache.RegisterCacheKey(ctx, infrarepoShared.ReportsIDTag(), cacheKey)
 }
 
 func (r *CacheRepository) InvalidateReportsID(ctx context.Context) error {
 	return r.cache.InvalidateTag(ctx, infrarepoShared.ReportsIDTag())
-}
-
-func (r *CacheRepository) InvalidateCommunityRequestsGlobal(ctx context.Context) error {
-	return r.cache.InvalidateTag(ctx, infrarepoShared.CommunityRequestsGlobalTag())
 }

@@ -9,10 +9,8 @@ import (
 	communitymembersvciface "github.com/sunibgram/domain/service/community_member"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
-	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
 	communitymemberdto "github.com/sunibgram/webapi/dto/community_member"
-	threaddto "github.com/sunibgram/webapi/dto/thread"
 )
 
 type CommunityMemberController struct {
@@ -60,29 +58,6 @@ func (c *CommunityMemberController) Leave(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "left community successfully"})
 }
 
-func (c *CommunityMemberController) GetMembers(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	id, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
-	if !ok {
-		return nil
-	}
-
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	members, total, err := c.memberService.GetMembers(claims.UserID, id, page, limit)
-	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(communitymemberdto.PaginatedCommunityMemberResponse{
-		Data: c.toMemberResponses(members),
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
 func (c *CommunityMemberController) RemoveMember(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
@@ -100,16 +75,13 @@ func (c *CommunityMemberController) RemoveMember(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.memberService.RemoveMember(ctx.Context(), id, claims.UserID, targetID); err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "member removed successfully"})
 }
 
-func (c *CommunityMemberController) GetCommunityUsers(ctx *fiber.Ctx) error {
+func (c *CommunityMemberController) GetPeople(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
@@ -120,64 +92,30 @@ func (c *CommunityMemberController) GetCommunityUsers(ctx *fiber.Ctx) error {
 		return nil
 	}
 
-	var rolePtr *communitymembermodel.CommunityMemberRole
-	if raw := strings.TrimSpace(ctx.Query("role")); raw != "" {
-		role := communitymembermodel.CommunityMemberRole(strings.ToUpper(raw))
-		if role != communitymembermodel.CommunityMemberRoleAdmin && role != communitymembermodel.CommunityMemberRoleMember {
-			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid role"})
-		}
-		rolePtr = &role
+	role := communitymembermodel.CommunityMemberRole(strings.ToUpper(ctx.Query("role")))
+	if role != "" && role != communitymembermodel.CommunityMemberRoleAdmin && role != communitymembermodel.CommunityMemberRoleMember {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid role"})
 	}
-	query := strings.TrimSpace(ctx.Query("query"))
-	page, limit := ctrlshared.ParsePagination(ctx)
-
-	items, total, err := c.memberService.GetCommunityUsers(ctx.Context(), id, claims.UserID, rolePtr, query, page, limit)
+	page, limit := ctrlshared.ParsePageCursor(ctx)
+	people, err := c.memberService.GetPeople(ctx.Context(), id, claims.UserID, role, ctx.Query("q"), page, limit)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: err.Error()})
-	}
-
-	data := make([]communitymemberdto.CommunityUserResponse, len(items))
-	for i, item := range items {
-		data[i] = communitymemberdto.CommunityUserResponse{
-			UserID:      item.UserID,
-			Username:    item.Username,
-			Name:        item.Name,
-			UserAvatar:  ctrlshared.BuildMediaURL(item.AvatarObjectName, c.profileService.GetURL),
-			Role:        string(item.Role),
-			IsFollowing: item.IsFollowing,
-		}
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(communitymemberdto.PaginatedCommunityUserResponse{
-		Data: data,
-		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
-	})
-}
-
-func (c *CommunityMemberController) Kick(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-
-	id, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
-	if !ok {
-		return nil
-	}
-
-	targetID, ok := ctrlshared.ParseIDParam(ctx, "userId", "user")
-	if !ok {
-		return nil
-	}
-
-	if err := c.memberService.RemoveMember(ctx.Context(), id, claims.UserID, targetID); err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "member kicked successfully"})
+	data := make([]communitymemberdto.CommunityPersonResponse, len(people))
+	for i, p := range people {
+		data[i] = communitymemberdto.CommunityPersonResponse{
+			UserID:      p.UserID,
+			Username:    p.Username,
+			Name:        p.Name,
+			AvatarURL:   ctrlshared.BuildMediaURL(p.AvatarObjectName, c.profileService.GetURL),
+			Faculty:     p.FacultyName,
+			Role:        string(p.Role),
+			IsFollowing: p.IsFollowing,
+			CanManage:   p.CanManage,
+		}
+	}
+	return ctx.JSON(fiber.Map{"data": data, "meta": ctrlshared.NextPage(page, limit, len(people))})
 }
 
 func (c *CommunityMemberController) UpdateRole(ctx *fiber.Ctx) error {
@@ -209,34 +147,8 @@ func (c *CommunityMemberController) UpdateRole(ctx *fiber.Ctx) error {
 	}
 
 	if err := c.memberService.UpdateRole(ctx.Context(), id, claims.UserID, targetID, role); err != nil {
-		if err.Error() == "forbidden" {
-			return ctx.Status(fiber.StatusForbidden).JSON(authdto.ErrorResponse{Message: "forbidden"})
-		}
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "role updated successfully"})
-}
-
-func (c *CommunityMemberController) toMemberResponse(m *communitymembermodel.CommunityMember) communitymemberdto.CommunityMemberResponse {
-	avatarURL := ""
-	if m.Profile != nil {
-		avatarURL = ctrlshared.BuildMediaURL(m.Profile.AvatarObjectName, c.profileService.GetURL)
-	}
-	return communitymemberdto.CommunityMemberResponse{
-		CommunityID: m.CommunityID,
-		UserID:      m.UserID,
-		Username:    m.User.UserName,
-		AvatarURL:   avatarURL,
-		Role:        string(m.Role),
-		JoinedAt:    utils.Wrap(m.JoinedAt),
-	}
-}
-
-func (c *CommunityMemberController) toMemberResponses(members []communitymembermodel.CommunityMember) []communitymemberdto.CommunityMemberResponse {
-	out := make([]communitymemberdto.CommunityMemberResponse, len(members))
-	for i := range members {
-		out[i] = c.toMemberResponse(&members[i])
-	}
-	return out
 }

@@ -46,11 +46,6 @@ type ICacheRepository interface {
 	// the internal tag namespace. Implementations route to InvalidateTag with
 	// the matching builder in infrastructure/repository/tag_keys.go.
 	InvalidateEventLists(ctx context.Context) error
-	InvalidateCommunityMembersGlobal(ctx context.Context) error
-	InvalidateCommunityListsGlobal(ctx context.Context) error
-	InvalidateCommunityListsByUser(ctx context.Context, userID uint) error
-	InvalidateCommunityMembers(ctx context.Context, communityID uint) error
-	InvalidateCommunityRequests(ctx context.Context, communityID uint) error
 
 	// Trending hashtags (read in HashtagService, written by counter
 	// patches in hashtag_repository). Tag membership keeps Set + Invalidate
@@ -60,6 +55,4 @@ type ICacheRepository interface {
 	// list pages.
 	RegisterReportsID(ctx context.Context, cacheKey string) error
 	InvalidateReportsID(ctx context.Context) error
-
-	InvalidateCommunityRequestsGlobal(ctx context.Context) error
 }

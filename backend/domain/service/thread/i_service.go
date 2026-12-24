@@ -15,6 +15,7 @@ type IThreadService interface {
 	GetByID(viewerID, id uint) (*threadmodel.Thread, error)
 	Update(ctx context.Context, id, userID uint, content string) (*threadmodel.Thread, error)
 	Delete(ctx context.Context, id, userID uint) error
+	RemoveFromCommunity(ctx context.Context, communityID, adminID, threadID uint) error
 	Repost(ctx context.Context, userID, threadID uint) error
 	Unrepost(ctx context.Context, userID, threadID uint) error
 	CanViewUserThreads(ctx context.Context, requesterID, targetUserID uint) error

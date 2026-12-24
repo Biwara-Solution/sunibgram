@@ -2,7 +2,6 @@ package communityctrl
 
 import (
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	threadmediamodel "github.com/sunibgram/domain/model/thread_media"
@@ -86,38 +85,24 @@ func (c *CommunityThreadController) GetCommunityThreadMedia(ctx *fiber.Ctx) erro
 	return c.posts.SendMediaPage(ctx, page, err)
 }
 
-func (c *CommunityThreadController) GetMyCommunityThreads(ctx *fiber.Ctx) error {
+// RemoveThread lets an admin take a post out of the community.
+func (c *CommunityThreadController) RemoveThread(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, threadmodel.ListFilter{MyCommunities: true}, cursor, limit)
-	return c.posts.SendPage(ctx, claims.UserID, page, err)
-}
-
-// GetAllCommunityThreads lists posts from every community the viewer may read. A query also
-// matches the name of the community.
-func (c *CommunityThreadController) GetAllCommunityThreads(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
+	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
 	if !ok {
 		return nil
 	}
-	sort, ok := parseSort(ctx)
+	threadID, ok := ctrlshared.ParseIDParam(ctx, "threadId", "thread")
 	if !ok {
 		return nil
 	}
-	filter := threadmodel.ListFilter{AnyCommunity: true, CommunityNames: true, Query: ctx.Query("query"), Sort: sort}
-	if raw := ctx.Query("category"); raw != "" {
-		id, err := uuid.Parse(raw)
-		if err != nil {
-			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid category id"})
-		}
-		filter.CategoryID = &id
+	if err := c.threadService.RemoveFromCommunity(ctx.Context(), communityID, claims.UserID, threadID); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
 	}
-	cursor, limit := ctrlshared.ParseCursor(ctx)
-	page, err := c.threadService.List(ctx.Context(), claims.UserID, filter, cursor, limit)
-	return c.posts.SendPage(ctx, claims.UserID, page, err)
+	return ctx.JSON(fiber.Map{"message": "thread removed from community successfully"})
 }
 
 func (c *CommunityThreadController) CreateCommunityThread(ctx *fiber.Ctx) error {

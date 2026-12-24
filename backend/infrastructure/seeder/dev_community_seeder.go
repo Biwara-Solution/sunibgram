@@ -172,6 +172,9 @@ func seedDevCommunities(db *gorm.DB, users map[string]usermodel.User) map[string
 				Role:        role,
 				JoinedAt:    time.Now().Add(-time.Duration(72-i*3) * time.Hour),
 			}
+			if member.IsAdmin() {
+				member.AdminSince = &member.JoinedAt
+			}
 			if err := db.Create(&member).Error; err != nil {
 				log.Printf("dev seeder: add member %d to %s failed: %v", mu.UserID, c.Name, err)
 			}

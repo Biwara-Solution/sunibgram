@@ -43,14 +43,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 			return err
 		}
 		r.invalidateUser(profile.UserID)
-		ctx := context.Background()
-		infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
-		if r.cache != nil {
-			_ = r.cache.InvalidateTags(ctx,
-				infrarepoShared.CommunityMembersGlobalTag(),
-				infrarepoShared.CommunityIDGlobalTag(),
-			)
-		}
+		infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
 		return nil
 	}
 	if err := r.writeDB.Clauses(clause.OnConflict{
@@ -60,14 +53,7 @@ func (r *UserProfileRepository) Upsert(profile *userprofilemodel.UserProfile) er
 		return err
 	}
 	r.invalidateUser(profile.UserID)
-	ctx := context.Background()
-	infrarepoShared.ForgetExploreOf(ctx, r.cache, profile.UserID)
-	if r.cache != nil {
-		_ = r.cache.InvalidateTags(ctx,
-			infrarepoShared.CommunityMembersGlobalTag(),
-			infrarepoShared.CommunityIDGlobalTag(),
-		)
-	}
+	infrarepoShared.ForgetExploreOf(context.Background(), r.cache, profile.UserID)
 	return nil
 }
 

@@ -37,6 +37,7 @@ func (c *ExploreController) toExploreCommunityResponses(communities []exploremod
 			IsPrivate:     comm.IsPrivate,
 			MemberCount:   comm.MemberCount,
 			IsJoin:        comm.IsJoin,
+			IsPinned:      comm.IsPinned,
 			IsRequested:   comm.IsRequested,
 			BannerURL:     ctrlshared.BuildMediaURL(comm.BannerObjectName, c.communityService.GetURL),
 		}

@@ -17,18 +17,6 @@ func NewCommunityActionConfirmationService(repo communityactionconfirmationrepoi
 	return &CommunityActionConfirmationService{repo: repo}
 }
 
-func (s *CommunityActionConfirmationService) RecordAdminTransfer(_ context.Context, communityID, fromUserID, toUserID uint) error {
-	target := toUserID
-	rec := &communityactionconfirmationmodel.CommunityActionConfirmation{
-		CommunityID:  communityID,
-		ActorUserID:  fromUserID,
-		TargetUserID: &target,
-		Type:         communityactionconfirmationmodel.ActionAdminTransfer,
-		CreatedAt:    time.Now(),
-	}
-	return s.repo.Save(rec)
-}
-
 func (s *CommunityActionConfirmationService) RecordCommunityDeletion(_ context.Context, communityID, actorUserID uint, communityName string) error {
 	rec := &communityactionconfirmationmodel.CommunityActionConfirmation{
 		CommunityID:   communityID,

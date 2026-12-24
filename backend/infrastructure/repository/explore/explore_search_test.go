@@ -6,6 +6,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/google/uuid"
+
+	exploremodel "github.com/sunibgram/domain/model/explore"
 	explorerepo "github.com/sunibgram/infrastructure/repository/explore"
 	"github.com/sunibgram/infrastructure/testdb"
 )
@@ -67,7 +70,7 @@ func TestSearch(t *testing.T) {
 		t.Errorf("_ must match only itself, got %v", got)
 	}
 
-	communities, err := repo.FindCommunities(ctx, "chess", 1, 1, 20)
+	communities, err := repo.FindCommunities(ctx, exploremodel.CommunityFilter{Query: "chess"}, 1, 1, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,5 +79,34 @@ func TestSearch(t *testing.T) {
 	}
 	if !communities[0].IsPrivate || !communities[0].IsRequested || communities[1].IsPrivate || communities[1].IsRequested {
 		t.Errorf("private and requested are wrong: %+v", communities)
+	}
+
+	exec("INSERT INTO categories (id, name) VALUES ('00000000-0000-0000-0000-000000000001', 'Games')")
+	exec("UPDATE communities SET category_id = '00000000-0000-0000-0000-000000000001' WHERE community_id = 3")
+	exec("INSERT INTO communities (community_id, user_id, name, member_count) VALUES (4, 2, 'Film', 2)")
+	exec("INSERT INTO community_members (community_id, user_id, joined_at) VALUES (1, 1, now() - interval '2 days'), (3, 1, now()), (4, 1, now() - interval '3 days')")
+	exec("INSERT INTO user_community_pins (user_id, community_id, created_at) VALUES (1, 4, now())")
+	games := uuid.MustParse("00000000-0000-0000-0000-000000000001")
+	for _, list := range []struct {
+		name   string
+		filter exploremodel.CommunityFilter
+		want   []uint
+	}{
+		{"all, largest first", exploremodel.CommunityFilter{}, []uint{1, 3, 2, 4}},
+		{"joined: pinned, then the last joined", exploremodel.CommunityFilter{Membership: exploremodel.CommunitiesJoined}, []uint{4, 3, 1}},
+		{"not joined", exploremodel.CommunityFilter{Membership: exploremodel.CommunitiesNotJoined}, []uint{2}},
+		{"one category", exploremodel.CommunityFilter{CategoryID: &games}, []uint{3}},
+	} {
+		found, err := repo.FindCommunities(ctx, list.filter, 1, 1, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []uint{}
+		for _, community := range found {
+			got = append(got, community.CommunityID)
+		}
+		if !reflect.DeepEqual(got, list.want) {
+			t.Errorf("%s: got %v, want %v", list.name, got, list.want)
+		}
 	}
 }

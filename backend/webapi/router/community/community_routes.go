@@ -27,27 +27,16 @@ func RegisterCommunityRoutes(
 
 	//communities
 	communities.Post("/", communityCtrl.Create)
-	communities.Get("/discover", communityCtrl.Discover)
-	communities.Get("/me", communityCtrl.GetMyCreated)
-	communities.Get("/joined", communityCtrl.GetMyJoined)
-	communities.Get("/pins/me", communityPinCtrl.GetMyPins)
-
-	//community threads (static paths before /:id wildcard)
-	communities.Get("/me/threads", communityThreadCtrl.GetMyCommunityThreads)
-	communities.Get("/threads", communityThreadCtrl.GetAllCommunityThreads)
 
 	communities.Get("/:id", communityCtrl.GetByID)
-	communities.Get("/:id/about", communityCtrl.GetAbout)
 	communities.Put("/:id", communityCtrl.Update)
 	communities.Delete("/:id", communityCtrl.Delete)
 
 	//community members
 	communities.Post("/:id/join", memberCtrl.Join)
 	communities.Delete("/:id/leave", memberCtrl.Leave)
-	communities.Get("/:id/members", memberCtrl.GetMembers)
-	communities.Get("/:id/users", memberCtrl.GetCommunityUsers)
+	communities.Get("/:id/members", memberCtrl.GetPeople)
 	communities.Delete("/:id/members/:userId", memberCtrl.RemoveMember)
-	communities.Post("/:id/members/:userId/kick", memberCtrl.Kick)
 	communities.Patch("/:id/members/:userId/role", memberCtrl.UpdateRole)
 
 	//community join requests
@@ -59,6 +48,7 @@ func RegisterCommunityRoutes(
 	communities.Post("/:communityID/threads", communityThreadCtrl.CreateCommunityThread)
 	communities.Get("/:id/threads", communityThreadCtrl.GetCommunityThreads)
 	communities.Get("/:id/threads/media", communityThreadCtrl.GetCommunityThreadMedia)
+	communities.Delete("/:id/threads/:threadId", communityThreadCtrl.RemoveThread)
 
 	//community thread pin
 	communities.Post("/:id/threads/:threadId/pin", pinCtrl.Pin)

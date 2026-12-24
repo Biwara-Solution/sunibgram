@@ -1,11 +1,17 @@
 package communityrequestrepoiface
 
-import communityrequestmodel "github.com/sunibgram/domain/model/community_request"
+import (
+	"context"
+
+	communityrequestmodel "github.com/sunibgram/domain/model/community_request"
+)
 
 type ICommunityRequestRepository interface {
-	Save(req *communityrequestmodel.CommunityRequest) error
-	FindRequest(communityID, userID uint) (*communityrequestmodel.CommunityRequest, error)
-	UpdateStatus(communityID, userID uint, status communityrequestmodel.CommunityRequestStatus) error
-	Delete(communityID, userID uint) error
-	FindPending(communityID uint, page, limit int) ([]communityrequestmodel.CommunityRequest, int64, error)
+	// Ask saves a request. Someone who was declined before can ask again.
+	Ask(communityID, userID uint) error
+	IsPending(communityID, userID uint) (bool, error)
+	Decline(communityID, userID uint) error
+	Cancel(communityID, userID uint) error
+	// FindPending lists the newest requests that wait for an answer.
+	FindPending(ctx context.Context, communityID uint) ([]communityrequestmodel.PendingRequest, error)
 }

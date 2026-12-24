@@ -188,12 +188,6 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if f.MyCommunities {
 		q = q.Where("threads.community_id IN (SELECT community_id FROM community_members WHERE user_id = ?)", viewerID)
 	}
-	if f.AnyCommunity {
-		q = q.Where("threads.community_id IS NOT NULL")
-	}
-	if f.CategoryID != nil {
-		q = q.Where("threads.community_id IN (SELECT community_id FROM communities WHERE category_id = ?)", *f.CategoryID)
-	}
 	if f.EventID != "" {
 		// Posts of the event, plus replies to them and reposts of them.
 		tagged := db.Table("thread_events").Select("thread_id").Where("event_id = ?", f.EventID)
@@ -220,19 +214,7 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	}
 	if f.Query != "" {
 		q = q.Where("threads.type <> 'REPOST'")
-		pattern := infrarepoShared.LikePattern(f.Query)
-		var communityIDs []uint
-		if f.CommunityNames {
-			if err := db.Table("communities").Where("name ILIKE ?", pattern).
-				Order("member_count DESC").Limit(50).Pluck("community_id", &communityIDs).Error; err != nil {
-				return nil, "", err
-			}
-		}
-		if len(communityIDs) > 0 {
-			q = q.Where("(threads.content ILIKE ? OR threads.community_id IN ?)", pattern, communityIDs)
-		} else {
-			q = q.Where("threads.content ILIKE ?", pattern)
-		}
+		q = q.Where("threads.content ILIKE ?", infrarepoShared.LikePattern(f.Query))
 	}
 	return q, at, nil
 }

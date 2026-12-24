@@ -11,6 +11,8 @@ type IThreadRepository interface {
 	Update(thread *threadmodel.Thread) error
 	UpdateReplyPermission(threadID uint, replyPermission threadmodel.ReplyPermission) error
 	Delete(id uint) error
+	// LeaveCommunity takes a post, its replies and its reposts out of their community.
+	LeaveCommunity(id uint) error
 	IncrementShareCount(threadID uint) error
 
 	// These two do not check who may see the post.

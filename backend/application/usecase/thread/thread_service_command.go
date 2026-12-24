@@ -224,6 +224,32 @@ func (s *ThreadService) Delete(ctx context.Context, id, userID uint) error {
 	if thread.UserID != userID {
 		return errors.New("forbidden")
 	}
+	return s.delete(ctx, thread)
+}
+
+// RemoveFromCommunity takes a post out of the community and leaves it on the profile of its author.
+// A post from a private community would then be public, and a reply has no place of its own, so
+// these are deleted.
+func (s *ThreadService) RemoveFromCommunity(ctx context.Context, communityID, adminID, threadID uint) error {
+	community, err := s.communityRepo.FindByID(communityID)
+	if err != nil {
+		return errors.New("community not found")
+	}
+	if admin, err := s.memberRepo.FindMember(communityID, adminID); err != nil || !admin.IsAdmin() {
+		return errors.New("forbidden")
+	}
+	thread, err := s.threadRepo.FindByID(threadID)
+	if err != nil || thread.CommunityID == nil || *thread.CommunityID != communityID {
+		return errors.New("thread not found")
+	}
+	if community.Visibility == communitymodel.CommunityVisibilityPrivate || thread.ParentID != nil {
+		return s.delete(ctx, thread)
+	}
+	return s.threadRepo.LeaveCommunity(threadID)
+}
+
+func (s *ThreadService) delete(ctx context.Context, thread *threadmodel.Thread) error {
+	id := thread.ThreadID
 	if err := s.threadRepo.Delete(id); err != nil {
 		return err
 	}

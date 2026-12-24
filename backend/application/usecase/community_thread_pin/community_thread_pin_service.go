@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	communityuc "github.com/sunibgram/application/usecase/community"
 	communitythreadpinmodel "github.com/sunibgram/domain/model/community_thread_pin"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
@@ -39,7 +38,7 @@ func (s *CommunityThreadPinService) Pin(ctx context.Context, communityID, actorU
 		return errors.New("community not found")
 	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(actor.Role) {
+	if err != nil || !actor.IsAdmin() {
 		return errors.New("forbidden")
 	}
 	thread, err := s.threadRepo.FindByID(threadID)
@@ -71,7 +70,7 @@ func (s *CommunityThreadPinService) Unpin(ctx context.Context, communityID, acto
 		return errors.New("community not found")
 	}
 	actor, err := s.memberRepo.FindMember(communityID, actorUserID)
-	if err != nil || !communityuc.IsCommunityAdmin(actor.Role) {
+	if err != nil || !actor.IsAdmin() {
 		return errors.New("forbidden")
 	}
 	exists, err := s.pinRepo.Exists(communityID, threadID)

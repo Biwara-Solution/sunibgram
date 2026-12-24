@@ -135,21 +135,17 @@ func (s *CommunityEventService) SearchInviteeCandidates(ctx context.Context, com
 	query = strings.TrimSpace(query)
 
 	if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		members, _, mErr := s.memberRepo.FindCommunityUsers(communityID, nil, query, 1, 10)
+		members, mErr := s.memberRepo.FindPeople(ctx, communityID, requesterID, "", query, false, 1, 10)
 		if mErr != nil {
 			return nil, mErr
 		}
 		out := make([]communityeventsvciface.InviteeCandidate, 0, len(members))
 		for _, m := range members {
-			avatar := ""
-			if m.Profile != nil {
-				avatar = m.Profile.AvatarObjectName
-			}
 			out = append(out, communityeventsvciface.InviteeCandidate{
 				UserID:           m.UserID,
-				Username:         m.User.UserName,
-				Name:             m.User.Name,
-				AvatarObjectName: avatar,
+				Username:         m.Username,
+				Name:             m.Name,
+				AvatarObjectName: m.AvatarObjectName,
 			})
 		}
 		return out, nil

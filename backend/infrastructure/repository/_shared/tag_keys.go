@@ -32,32 +32,8 @@ func FollowListGlobalTag() string {
 	return "tag:follows:user:global"
 }
 
-// CommunityMembersTag covers community:members:<cid>:*, community:users:<cid>:*,
-// community:about:<cid>:*, community:about:topmembers:<cid>:* for one
-// community. All four families invalidate together on member join/leave/role
-// change.
-func CommunityMembersTag(communityID uint) string {
-	return fmt.Sprintf("tag:community:members:%d", communityID)
-}
-
-// CommunityMembersGlobalTag covers community user listings across ALL
-// communities. Used by follow/unfollow which changes is_following on every
-// community's user listing the followed user appears in. Coarser than
-// enumerating affected communities; correctness == broader blast radius.
-func CommunityMembersGlobalTag() string {
-	return "tag:community:members:global"
-}
-
-// CommunityListsGlobalTag covers community:joined:* + community:created:*
-// across all users. Used on community delete which invalidates every user's
-// lists.
-func CommunityListsGlobalTag() string {
-	return "tag:community:lists:global"
-}
-
-// CommunityIDGlobalTag covers community:id:v2:* (every cached community
-// detail). Used by user_profile_repository when avatar/profile changes affect
-// embedded creator/member profiles snapshotted in cached community details.
+// CommunityIDGlobalTag covers community:id:v2:* (every cached community), for a category that is
+// renamed.
 func CommunityIDGlobalTag() string {
 	return "tag:community:id:global"
 }
@@ -79,13 +55,6 @@ func ReportsIDTag() string {
 	return "tag:reports:id"
 }
 
-// CommunityRequestsGlobalTag covers community:requests:* across all communities.
-// Used by user_profile_service for blanket
-// invalidation when enumerating affected communities is impractical.
-func CommunityRequestsGlobalTag() string {
-	return "tag:community:requests:global"
-}
-
 // ExploreGlobalTag covers every explore:* cache key (search, top, latest,
 // people, communities, suggested_people). One tag for the family.
 func ExploreGlobalTag() string {
@@ -95,24 +64,6 @@ func ExploreGlobalTag() string {
 // ExploreViewerTag covers the explore:* keys of one person.
 func ExploreViewerTag(viewerID uint) string {
 	return fmt.Sprintf("tag:explore:viewer:%d", viewerID)
-}
-
-// CommunityListsByUserTag covers community:created:<uid>:* and
-// community:joined:<uid>:* for one user's community membership listings.
-func CommunityListsByUserTag(userID uint) string {
-	return fmt.Sprintf("tag:community:lists:user:%d", userID)
-}
-
-// CommunityRequestsTag covers community:requests:<cid>:* for one community's
-// pending-join-request list.
-func CommunityRequestsTag(communityID uint) string {
-	return fmt.Sprintf("tag:community:requests:%d", communityID)
-}
-
-// CommunityPinsUserTag covers community:pins:user:<uid>:* for one user's
-// pinned-communities list.
-func CommunityPinsUserTag(userID uint) string {
-	return fmt.Sprintf("tag:community:pins:user:%d", userID)
 }
 
 // EventJoinedUserTag covers event:joined:user:<uid>:* for one user's

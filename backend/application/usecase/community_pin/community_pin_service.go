@@ -3,7 +3,6 @@ package communitypinuc
 import (
 	"errors"
 
-	"github.com/sunibgram/application/helper"
 	communitymodel "github.com/sunibgram/domain/model/community"
 	communitypinmodel "github.com/sunibgram/domain/model/community_pin"
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
@@ -64,9 +63,4 @@ func (s *CommunityPinService) Unpin(userID, communityID uint) error {
 		return errors.New("not pinned")
 	}
 	return s.pinRepo.Unpin(userID, communityID)
-}
-
-func (s *CommunityPinService) GetMyPins(userID uint, page, limit int) ([]communitymodel.Community, int64, error) {
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.pinRepo.FindMyPins(userID, page, limit)
 }

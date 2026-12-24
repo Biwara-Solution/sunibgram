@@ -125,6 +125,11 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - A deleted message stays in the list as an empty row with `deleted_at`, also where it was answered.
 - Rooms and messages page by cursor. In the frontend, change cached chats only through `hooks/chat/chatCache.ts`.
 
+**Communities** — one list: `/api/explore/communities`, with `q`, `category` and `membership` (`joined` or `not_joined`), all optional. `GET /communities/:id` also says what the viewer is there (`role`, `is_requested`).
+- An admin manages members and those who became an admin later (`CommunityMember.CanManage`, `admin_since`). A community always keeps one admin: `keepAnAdmin` checks it inside the transaction.
+- Only members see who is in a private community, but its admins are visible to everyone.
+- An admin takes a post out of a community with `DELETE /communities/:id/threads/:threadId`. It stays on the profile of its author. In a private community, and for a reply, it is deleted, because it would become public or have no place.
+
 **Error handling:**
 ```go
 "forbidden"     → fiber.StatusForbidden

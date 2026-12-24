@@ -42,13 +42,10 @@ func (s *ExploreService) GetPeople(ctx context.Context, query string, requesterI
 	return s.exploreRepo.FindPeople(ctx, strings.TrimPrefix(query, "@"), requesterID, page, limit)
 }
 
-func (s *ExploreService) GetCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
-	query, err := normalizeExploreQuery(query)
-	if err != nil {
-		return nil, err
-	}
+func (s *ExploreService) GetCommunities(ctx context.Context, filter exploremodel.CommunityFilter, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
+	filter.Query = strings.TrimSpace(filter.Query)
 	page, limit = helper.NormalizePageLimit(page, limit, defaultExploreLimit)
-	return s.exploreRepo.FindCommunities(ctx, query, requesterID, page, limit)
+	return s.exploreRepo.FindCommunities(ctx, filter, requesterID, page, limit)
 }
 
 func (s *ExploreService) GetFacultySuggestions(ctx context.Context, requesterID uint, page, limit int) ([]exploremodel.ExploreUserResult, error) {

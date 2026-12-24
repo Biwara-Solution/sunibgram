@@ -392,3 +392,36 @@ func TestSearchFilters(t *testing.T) {
 		}
 	}
 }
+
+func TestLeaveCommunity(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2)
+	must(t, db.Exec("INSERT INTO communities (community_id, user_id, name) VALUES (1, 1, 'c')").Error)
+	in := uint(1)
+	now := time.Now()
+	root := post(t, db, 1, now, func(p *threadmodel.Thread) { p.CommunityID = &in })
+	reply := post(t, db, 2, now, func(p *threadmodel.Thread) { p.CommunityID, p.ParentID, p.RootID = &in, &root, &root })
+	repost := post(t, db, 2, now, func(p *threadmodel.Thread) {
+		p.CommunityID, p.OriginalThreadID, p.Type = &in, &reply, threadmodel.ThreadTypeRepost
+	})
+	other := post(t, db, 1, now, func(p *threadmodel.Thread) { p.CommunityID = &in })
+	must(t, db.Exec("INSERT INTO community_thread_pins (community_id, thread_id, created_at) VALUES (1, ?, now())", root).Error)
+	if _, err := repo.FindByID(root); err != nil { // now it is in the cache
+		t.Fatal(err)
+	}
+
+	must(t, repo.LeaveCommunity(root))
+	for _, id := range []uint{root, reply, repost, other} {
+		p, err := repo.FindByID(id)
+		must(t, err)
+		if stays := id == other; (p.CommunityID != nil) != stays {
+			t.Errorf("post %d: community %v, should stay: %v", id, p.CommunityID, stays)
+		}
+	}
+	var pins int64
+	must(t, db.Table("community_thread_pins").Count(&pins).Error)
+	if pins != 0 {
+		t.Error("the post is still pinned in the community")
+	}
+}

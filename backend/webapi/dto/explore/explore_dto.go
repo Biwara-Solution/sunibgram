@@ -20,6 +20,7 @@ type ExploreCommunityResponse struct {
 	IsPrivate     bool   `json:"is_private"`
 	MemberCount   int    `json:"member_count"`
 	IsJoin        bool   `json:"is_join"`
+	IsPinned      bool   `json:"is_pinned"`
 	IsRequested   bool   `json:"is_requested"`
 	BannerURL     string `json:"banner_url"`
 }

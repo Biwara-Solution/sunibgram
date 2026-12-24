@@ -74,7 +74,7 @@ const peopleSQL = `WITH found AS (
 	ORDER BY is_exact DESC, is_following DESC, is_start DESC, followers DESC, user_id
 	LIMIT @limit OFFSET @offset
 )
-SELECT users.*, COALESCE(p.bio, '') AS bio, COALESCE(p.avatar_object_name, '') AS avatar_object_name, ` + facultyNameColumn + `,
+SELECT users.*, COALESCE(p.bio, '') AS bio, COALESCE(p.avatar_object_name, '') AS avatar_object_name, ` + infrarepoShared.FacultyNameColumn + `,
 	EXISTS (SELECT 1 FROM user_relationships r WHERE r.follower_id = users.user_id AND r.following_id = @v) AS follows_you,
 	(SELECT count(*) FROM user_relationships mine
 		JOIN user_relationships theirs ON theirs.follower_id = mine.following_id AND theirs.following_id = users.user_id
@@ -100,26 +100,47 @@ func (r *exploreRepository) FindPeople(ctx context.Context, query string, reques
 	return users, nil
 }
 
-// FindCommunities finds communities by name, description or category, private ones too: students can
-// ask to join them. Names that start with the words come first, then the largest.
-func (r *exploreRepository) FindCommunities(ctx context.Context, query string, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
+// FindCommunities lists communities, private ones too: students can ask to join them. A search puts
+// names that start with the words first. Your own communities start with the pinned ones, then the
+// ones you joined last. The rest is sorted by size.
+func (r *exploreRepository) FindCommunities(ctx context.Context, filter exploremodel.CommunityFilter, requesterID uint, page, limit int) ([]exploremodel.ExploreCommunityResult, error) {
 	limit, offset := clampExploreLimitOffset(limit, page)
-	key := fmt.Sprintf("explore:communities:%s:viewer:%d:page:%d:limit:%d", exploreQueryHash(query), requesterID, page, limit)
+	category := ""
+	if filter.CategoryID != nil {
+		category = filter.CategoryID.String()
+	}
+	key := fmt.Sprintf("explore:communities:%s:%s:%s:viewer:%d:page:%d:limit:%d", exploreQueryHash(filter.Query), category, filter.Membership, requesterID, page, limit)
 	var communities []exploremodel.ExploreCommunityResult
 	if err := r.cache.Get(ctx, key, &communities); err == nil {
 		return communities, nil
 	}
-	query = infrarepoShared.EscapeLike(query)
+	where, order := "TRUE", ""
+	if filter.Query != "" {
+		where += " AND (c.name ILIKE @any OR c.description ILIKE @any OR cat.name ILIKE @any)"
+		order = "c.name ILIKE @start DESC, "
+	}
+	if filter.CategoryID != nil {
+		where += " AND c.category_id = @category"
+	}
+	switch filter.Membership {
+	case exploremodel.CommunitiesJoined:
+		where += " AND m.user_id IS NOT NULL"
+		order += "is_pinned DESC, m.joined_at DESC, "
+	case exploremodel.CommunitiesNotJoined:
+		where += " AND m.user_id IS NULL"
+	}
+	query := infrarepoShared.EscapeLike(filter.Query)
 	if err := r.readDB.WithContext(ctx).Raw(`SELECT c.community_id, c.name, COALESCE(c.description, '') AS description,
 			COALESCE(cat.name, '') AS category_name, c.visibility = 'PRIVATE' AS is_private, c.member_count,
 			COALESCE(c.banner_object_name, '') AS banner_object_name,
-			EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.community_id AND m.user_id = @v) AS is_join,
+			m.user_id IS NOT NULL AS is_join,
+			EXISTS (SELECT 1 FROM user_community_pins p WHERE p.community_id = c.community_id AND p.user_id = @v) AS is_pinned,
 			EXISTS (SELECT 1 FROM community_requests q WHERE q.community_id = c.community_id AND q.user_id = @v AND q.status = 'PENDING') AS is_requested
 		FROM communities c LEFT JOIN categories cat ON cat.id = c.category_id
-		WHERE c.name ILIKE @any OR c.description ILIKE @any OR cat.name ILIKE @any
-		ORDER BY c.name ILIKE @start DESC, c.member_count DESC, c.community_id
+		LEFT JOIN community_members m ON m.community_id = c.community_id AND m.user_id = @v
+		WHERE `+where+` ORDER BY `+order+`c.member_count DESC, c.community_id
 		LIMIT @limit OFFSET @offset`,
-		map[string]any{"v": requesterID, "start": query + "%", "any": "%" + query + "%", "limit": limit, "offset": offset},
+		map[string]any{"v": requesterID, "start": query + "%", "any": "%" + query + "%", "category": category, "limit": limit, "offset": offset},
 	).Scan(&communities).Error; err != nil {
 		return nil, err
 	}
@@ -250,12 +271,7 @@ const suggestionSelectColumns = `
 	COALESCE(user_profiles.bio, '') AS bio,
 	COALESCE(user_profiles.avatar_object_name, '') AS avatar_object_name,
 	FALSE AS is_following,
-	` + facultyNameColumn
-
-// facultyNameColumn gives one faculty per person, also when someone has two.
-const facultyNameColumn = `COALESCE((SELECT f.faculty_name FROM user_faculties uf
-	JOIN faculties f ON f.faculty_id = uf.faculty_id
-	WHERE uf.user_id = users.user_id ORDER BY f.faculty_id LIMIT 1), '') AS faculty_name`
+	` + infrarepoShared.FacultyNameColumn
 
 const suggestionGroupColumns = "users.user_id, users.name, users.user_name, users.created_at, user_profiles.bio, user_profiles.avatar_object_name"
 

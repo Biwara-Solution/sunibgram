@@ -2,12 +2,15 @@ package explorectrl
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 
+	exploremodel "github.com/sunibgram/domain/model/explore"
 	threadmodel "github.com/sunibgram/domain/model/thread"
 	communitysvciface "github.com/sunibgram/domain/service/community"
 	exploresvciface "github.com/sunibgram/domain/service/explore"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
+	authdto "github.com/sunibgram/webapi/dto/auth"
 )
 
 type ExploreController struct {
@@ -58,13 +61,23 @@ func (c *ExploreController) GetPeople(ctx *fiber.Ctx) error {
 	return ctx.JSON(fiber.Map{"data": c.toPeopleResponses(users), "meta": ctrlshared.NextPage(page, limit, len(users))})
 }
 
+// GetCommunities lists communities. Every part of the query is optional: q, category and membership
+// (joined or not_joined).
 func (c *ExploreController) GetCommunities(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
 	page, limit := ctrlshared.ParsePageCursor(ctx)
-	communities, err := c.exploreService.GetCommunities(ctx.Context(), ctx.Query("q"), claims.UserID, page, limit)
+	filter := exploremodel.CommunityFilter{Query: ctx.Query("q"), Membership: exploremodel.CommunityMembership(ctx.Query("membership"))}
+	if raw := ctx.Query("category"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid category id"})
+		}
+		filter.CategoryID = &id
+	}
+	communities, err := c.exploreService.GetCommunities(ctx.Context(), filter, claims.UserID, page, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}

@@ -303,11 +303,7 @@ func (s *UserProfileService) invalidateUserProfileCaches(ctx context.Context, us
 		fmt.Sprintf("userfaculty:user:%d", userID),
 	)
 	_ = s.cacheRepo.Delete(ctx, "reports:all")
-	// community:users:* (member listings showing is_following etc) →
-	// communityMembersGlobalTag drops every community's user list.
-	_ = s.cacheRepo.InvalidateCommunityMembersGlobal(ctx)
 	_ = s.cacheRepo.InvalidateReportsID(ctx)
-	_ = s.cacheRepo.InvalidateCommunityRequestsGlobal(ctx)
 }
 
 func (s *UserProfileService) GetProfile(userID uint, viewerID *uint) (*userprofilesvciface.FullProfile, error) {
