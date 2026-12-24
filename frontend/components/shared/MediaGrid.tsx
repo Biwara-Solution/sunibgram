@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Images, Play } from '@/components/ui/icons';
+import { photoSizes } from '@/lib/photo';
 
 export interface MediaThreadItem {
   id: number;
@@ -21,7 +22,15 @@ export function MediaGrid({ threads }: { threads: MediaThreadItem[] }) {
                 <video src={media[0].url} muted playsInline preload="metadata" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={media[0].url} alt="" width={206} height={206} loading="lazy" />
+                <img
+                  src={media[0].url}
+                  srcSet={photoSizes(media[0].url)}
+                  sizes="(max-width: 639px) 33vw, 206px"
+                  alt=""
+                  width={206}
+                  height={206}
+                  loading="lazy"
+                />
               )}
               {(video || media.length > 1) && (
                 <span className="media-grid-mark">{video ? <Play size={16} /> : <Images size={16} />}</span>

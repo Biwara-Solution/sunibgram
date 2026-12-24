@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { photoSizes } from '@/lib/photo';
 import type { ThreadMediaResponse } from '@/lib/services/threads';
 
 const TALLEST = 430;
@@ -42,6 +43,11 @@ export function PostMedia({ media, author, first, onOpen }: PostMediaProps) {
   if (media.length === 0) return null;
   const only = media.length === 1 ? media[0] : undefined;
   const shape = only?.width && only.height ? only.width / only.height : 4 / 3;
+  // The text column is 530 px wide. Several photos lie two next to each other.
+  const sizes = (i: number) => {
+    if (only) return `(max-width: 639px) 85vw, ${Math.min(530, only.width || Infinity, Math.round(TALLEST * shape))}px`;
+    return media.length === 3 && i === 0 ? '(max-width: 639px) 85vw, 530px' : '(max-width: 639px) 43vw, 265px';
+  };
 
   return (
     <div
@@ -63,6 +69,8 @@ export function PostMedia({ media, author, first, onOpen }: PostMediaProps) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={item.url}
+              srcSet={photoSizes(item.url, item.width)}
+              sizes={sizes(i)}
               alt=""
               width={item.width || undefined}
               height={item.height || undefined}

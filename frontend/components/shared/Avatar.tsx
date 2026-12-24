@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@/components/ui/avatar';
+import { smallPhoto } from '@/lib/photo';
 
 const SIZE_MAP = { sm: 32, md: 40, lg: 84 } as const;
 // Dark enough for white letters in both themes. The first letter picks the shade, so a person keeps theirs.
@@ -21,7 +22,7 @@ export function Avatar({ username, avatarUrl, size = 'md', className, style }: A
 
   return (
     <AvatarRoot aria-hidden="true" className={className} style={{ width: px, height: px, ...style }}>
-      {avatarUrl?.trim() && <AvatarImage src={avatarUrl} alt="" width={px} height={px} />}
+      {avatarUrl?.trim() && <AvatarImage src={smallPhoto(avatarUrl, px)} alt="" width={px} height={px} />}
       <AvatarFallback
         style={{
           background: SHADES[(username.charCodeAt(0) || 0) % SHADES.length],

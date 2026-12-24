@@ -28,6 +28,7 @@ import { useAnswerJoinRequest, useDeleteCommunity, useJoin, useKeepOnTop, useLea
 import { ApiError } from '@/lib/api';
 import { copyLink } from '@/lib/copyLink';
 import { errorText } from '@/lib/errorText';
+import { photoSizes } from '@/lib/photo';
 import type { Community, CommunitySort } from '@/lib/services/communities';
 import { shortCount, timeAgo } from '@/lib/utils';
 import { useComposeStore } from '@/stores/composeStore';
@@ -117,7 +118,16 @@ function Head({ community }: { community: Community }) {
     <section>
       {banner_url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={banner_url} alt="" width={640} height={132} fetchPriority="high" className="community-banner" />
+        <img
+          src={banner_url}
+          srcSet={photoSizes(banner_url)}
+          sizes="(max-width: 639px) 100vw, 620px"
+          alt=""
+          width={640}
+          height={132}
+          fetchPriority="high"
+          className="community-banner"
+        />
       )}
       <div className="community-head">
         <h2>{name}</h2>
@@ -252,7 +262,7 @@ function Options({ community }: { community: Community }) {
           ok="Delete community"
           typeToConfirm={name}
           busy={remove.isPending}
-          error={remove.isError ? "Couldn't delete it. Try again." : undefined}
+          error={remove.isError ? errorText(remove.error, "Couldn't delete it. Try again.") : undefined}
           onOk={() =>
             remove.mutate(undefined, {
               onSuccess: () => {

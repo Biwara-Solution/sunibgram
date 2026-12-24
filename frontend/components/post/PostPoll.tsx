@@ -3,6 +3,7 @@
 import { Check } from '@/components/ui/icons';
 import { getPollOptionMedia } from '@/components/thread/threadUtils';
 import { useVotePoll } from '@/hooks/useVotePoll';
+import { smallPhoto } from '@/lib/photo';
 import type { ThreadItem } from '@/lib/services/threads';
 import { parseTime, shortCount } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
@@ -48,7 +49,7 @@ export function PostPoll({ post }: { post: ThreadItem }) {
             {showResults && <span className="poll-bar" style={{ width: `${percent}%` }} />}
             {photos[i] && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photos[i].url} alt="" width={44} height={44} loading="lazy" />
+              <img src={smallPhoto(photos[i].url, 44)} alt="" width={44} height={44} loading="lazy" />
             )}
             <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}</span>
             {isChosen && <Check size={16} aria-label="Your vote" />}

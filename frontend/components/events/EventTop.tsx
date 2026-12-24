@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CalendarDays, FileText, MapPin } from '@/components/ui/icons';
 import { PostText } from '@/components/post/PostParts';
 import { whenLines } from '@/lib/eventTime';
+import { photoSizes } from '@/lib/photo';
 
 interface EventRowProps {
   icon: ReactNode;
@@ -45,7 +46,16 @@ export function EventTop({ event, by, notice, campus, docs = [], facts, children
     <section>
       {event.banner_url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={event.banner_url} alt="" width={640} height={190} fetchPriority="high" className="event-poster" />
+        <img
+          src={event.banner_url}
+          srcSet={photoSizes(event.banner_url)}
+          sizes="(max-width: 639px) 100vw, 620px"
+          alt=""
+          width={640}
+          height={190}
+          fetchPriority="high"
+          className="event-poster"
+        />
       )}
       <div className="event-head">
         <h2>{event.title}</h2>
