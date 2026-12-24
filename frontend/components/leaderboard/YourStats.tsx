@@ -477,7 +477,7 @@ export function YourStats() {
                 <StatCell label="Comments" value={current.received.comments} />
                 <StatCell label="Bookmarks" value={current.received.bookmarks} />
                 <StatCell label="Reposts" value={current.received.reposts} />
-                <StatCell label="Threads" value={current.received.threadCount} />
+                <StatCell label="Posts" value={current.received.threadCount} />
               </div>
             </div>
 

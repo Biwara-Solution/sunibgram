@@ -34,7 +34,7 @@ import { offWhile } from '@/lib/offWhile';
 const EditProfile = dynamic(() => import('./EditProfile').then((m) => m.EditProfile), { ssr: false });
 
 const TABS = [
-  ['threads', 'Threads'],
+  ['threads', 'Posts'],
   ['replies', 'Replies'],
   ['media', 'Media'],
   ['reposts', 'Reposts'],

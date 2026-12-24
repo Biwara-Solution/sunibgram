@@ -148,7 +148,7 @@ export function UserStatsPanel({ user, rank }: UserStatsPanelProps) {
           <StatCell label="Comments" value={user.received.comments} />
           <StatCell label="Bookmarks" value={user.received.bookmarks} />
           <StatCell label="Reposts" value={user.received.reposts} />
-          <StatCell label="Threads" value={user.received.threadCount} />
+          <StatCell label="Posts" value={user.received.threadCount} />
         </div>
       </div>
 

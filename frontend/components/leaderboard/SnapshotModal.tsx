@@ -275,7 +275,7 @@ export function SnapshotModal({ snapshotId, ownerHint, onClose }: SnapshotModalP
                 <StatCell label="Comments" value={data.received.comments} />
                 <StatCell label="Bookmarks" value={data.received.bookmarks} />
                 <StatCell label="Reposts" value={data.received.reposts} />
-                <StatCell label="Threads" value={data.received.threadCount} />
+                <StatCell label="Posts" value={data.received.threadCount} />
               </div>
             </div>
 
