@@ -178,6 +178,10 @@ h1[tabindex='-1']:focus {
 .side-item.is-feed {
   font-weight: 400;
 }
+/* Saved and Liked as icons, where the menu has no names. */
+.side-item.is-narrow {
+  display: none;
+}
 .side-item:hover,
 .side-item[aria-current='page'] {
   background: var(--hover);
@@ -304,6 +308,9 @@ h1[tabindex='-1']:focus {
   .is-columns .side-label,
   .is-columns .side-feeds {
     display: none;
+  }
+  .is-columns .side-item.is-narrow {
+    display: flex;
   }
   .is-columns .side .count-badge {
     position: absolute;
@@ -502,6 +509,9 @@ h1[tabindex='-1']:focus {
   .side-label,
   .side-feeds {
     display: none !important;
+  }
+  .side-item.is-narrow {
+    display: flex;
   }
   .side .count-badge {
     position: absolute;

@@ -8,7 +8,7 @@ import { Logo } from '@/components/ui/Logo';
 import { useFeedLinks } from '@/hooks/useFeeds';
 import { useComposeStore } from '@/stores/composeStore';
 import { MainMenu } from './MainMenu';
-import { isCurrent, MAIN_NAV, OWN_POSTS } from './navItems';
+import { isCurrent, LIKED, MAIN_NAV, OWN_POSTS, SAVED } from './navItems';
 import { NavLink } from './NavLink';
 
 export function Sidebar() {
@@ -26,6 +26,9 @@ export function Sidebar() {
       </div>
       {MAIN_NAV.map((item) => (
         <NavLink key={item.href} item={item} size={21} className="side-item" showLabel />
+      ))}
+      {[SAVED, LIKED].map((item) => (
+        <NavLink key={item.href} item={item} size={21} className="side-item is-narrow" />
       ))}
       <div className="side-feeds">
         <h2>Your feeds</h2>
