@@ -11,8 +11,8 @@ use axum::{
     body::Body,
     extract::{Request, State},
     http::{HeaderName, HeaderValue, Method, StatusCode, header},
-    middleware::{from_fn, from_fn_with_state},
-    response::{IntoResponse, Response},
+    middleware::{from_fn, from_fn_with_state, map_request},
+    response::{IntoResponse, Redirect, Response},
     routing::get,
 };
 use hyper::body::Incoming;
@@ -194,12 +194,29 @@ pub fn router(app: &App) -> Router {
         .layer(fixed(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
         .layer(fixed(header::X_FRAME_OPTIONS, "DENY"))
         .layer(fixed(header::REFERRER_POLICY, "strict-origin-when-cross-origin"))
-        .layer(fixed(header::STRICT_TRANSPORT_SECURITY, "max-age=31536000; includeSubDomains; preload"))
+        .layer(fixed(header::STRICT_TRANSPORT_SECURITY, "max-age=31536000"))
 }
 
 fn fixed(name: HeaderName, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
     SetResponseHeaderLayer::if_not_present(name, HeaderValue::from_static(value))
 }
+
+/// Pages that became parts of others, or went away. Old links keep working.
+const MOVED: [(&str, &str); 13] = [
+    ("/about/mission", "/about"),
+    ("/about/company", "/about"),
+    ("/about/use-cases", "/about"),
+    ("/about/threads", "/about"),
+    ("/about/communities", "/about"),
+    ("/about/messages", "/about"),
+    ("/about/events", "/about"),
+    ("/about/leaderboard", "/about"),
+    ("/about/fox", "/about"),
+    ("/about/hermes", "/about"),
+    ("/leaderboard", "/"),
+    ("/connect", "/explore"),
+    ("/admin/trending-reports", "/admin/reports"),
+];
 
 /// The built website. A page that is not a file is one that the app shows itself.
 fn website(router: Router, folder: &str) -> Router {
@@ -214,9 +231,32 @@ fn website(router: Router, folder: &str) -> Router {
         .precompressed_br()
         .precompressed_gzip()
         .fallback(ServeFile::new(format!("{folder}/200.html")));
-    router
+    let pages = Router::new()
+        .fallback_service(pages)
+        .layer(map_request(to_file))
+        .layer(fixed(header::CACHE_CONTROL, "no-cache"))
+        .layer(fixed(header::CONTENT_SECURITY_POLICY, "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"))
+        // Only voice notes may use the microphone.
+        .layer(fixed(PERMISSIONS, "camera=(), geolocation=(), microphone=(self)"));
+    MOVED
+        .into_iter()
+        .fold(router, |router, (old, new)| router.route(old, get(async move || Redirect::temporary(new))))
         .nest_service("/_app/immutable", kept)
-        .fallback_service(Router::new().fallback_service(pages).layer(fixed(header::CACHE_CONTROL, "no-cache")))
+        .fallback_service(pages)
+}
+
+const PERMISSIONS: HeaderName = HeaderName::from_static("permissions-policy");
+
+/// The pages of /about are files made at build time: /about/help is about/help.html.
+async fn to_file(mut request: Request) -> Request {
+    let path = request.uri().path().trim_end_matches('/');
+    if (path == "/about" || path.starts_with("/about/"))
+        && !path.contains('.')
+        && let Ok(file) = format!("{path}.html").parse()
+    {
+        *request.uri_mut() = file;
+    }
+    request
 }
 
 /// 503 when this server cannot work, so the load balancer sends people elsewhere. Without Redis the app

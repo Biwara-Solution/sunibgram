@@ -46,11 +46,11 @@ pub fn time_ago(at: DateTime<Utc>) -> String {
     let seconds = (Utc::now() - at).num_seconds().max(1);
     let (amount, unit) = match seconds {
         ..60 => (seconds, "second"),
-        ..3_600 => (seconds / 60, "minute"),
-        ..86_400 => (seconds / 3_600, "hour"),
-        ..604_800 => (seconds / 86_400, "day"),
-        ..2_592_000 => (seconds / 604_800, "week"),
-        ..31_536_000 => (seconds / 2_592_000, "month"),
+        60..3_600 => (seconds / 60, "minute"),
+        3_600..86_400 => (seconds / 3_600, "hour"),
+        86_400..604_800 => (seconds / 86_400, "day"),
+        604_800..2_592_000 => (seconds / 604_800, "week"),
+        2_592_000..31_536_000 => (seconds / 2_592_000, "month"),
         _ => (seconds / 31_536_000, "year"),
     };
     format!("{amount} {unit}{} ago", if amount == 1 { "" } else { "s" })
