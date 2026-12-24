@@ -27,6 +27,7 @@
 </script>
 
 <script lang="ts">
+  import Problem from '#lib/components/ui/Problem.svelte';
   interface ReportSheetProps {
     report: Report;
     /** Opens the next report that waits. Missing when there is none. */
@@ -88,9 +89,9 @@
     {#if report}
       {#if report.status === 'pending'}
         {#if problem}
-          <p role="alert" class="error-text">
+          <Problem>
             {problem}
-          </p>
+          </Problem>
         {/if}
         <button type="button" class="button" {...offWhile(close.isPending)} onclick={() => closeWith('rejected')}>
           Reject report

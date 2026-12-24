@@ -1,6 +1,5 @@
 import { useQueryClient, type InfiniteData, type QueryClient, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   answerCommunityJoinRequest,
   banFromCommunity,
@@ -28,6 +27,7 @@ import type { FoundCommunity, FoundPage } from '#lib/services/explore.ts';
 import type { ThreadItem } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { addToCount, patchPost, postIdOf, removePost, takeOutOfCommunity } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 import { joinedKey } from './useCommunities.svelte.ts';
 
 /** The page of the community loads again. A list of communities does so when it opens, so no row moves under a finger. */
@@ -60,7 +60,7 @@ export function useJoin(id: () => number, isPrivate: () => boolean, isRequested:
       (old) => old && { ...old, role: isJoined ? 'MEMBER' : '', is_requested: requested },
     );
   };
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: () => {
       if (!isPrivate()) return joinCommunity(id(), auth.token!);
       return isRequested() ? cancelCommunityJoinRequest(id(), auth.token!) : requestToJoinCommunity(id(), auth.token!);
@@ -68,12 +68,11 @@ export function useJoin(id: () => number, isPrivate: () => boolean, isRequested:
     onMutate: () => show(!isPrivate(), isPrivate() && !isRequested()),
     onError: (error) => {
       show(false, isRequested());
-      toast.error(
-        errorText(error, isRequested() ? "Couldn't cancel the request. Try again." : "Couldn't join. Try again."),
-      );
+      toastError(error, isRequested() ? "Couldn't cancel the request." : "Couldn't join.", () => mutation.mutate());
     },
     onSettled: () => refresh(queryClient, id()),
   }));
+  return mutation;
 }
 
 export function useLeaveCommunity(options: () => Community) {
@@ -118,7 +117,7 @@ export function useDeleteCommunity(id: () => number) {
 export function useAnswerJoinRequest(id: () => number) {
   const queryClient = useQueryClient();
   const key = $derived(['community', id(), 'requests']);
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: ({ person, accept }: { person: JoinRequest; accept: boolean }) =>
       answerCommunityJoinRequest(id(), person.user_id, accept, auth.token!),
     onMutate: ({ person }) =>
@@ -131,11 +130,12 @@ export function useAnswerJoinRequest(id: () => number) {
       refresh(queryClient, id());
       void queryClient.invalidateQueries({ queryKey: ['activity', 'list'], refetchType: 'none' });
     },
-    onError: (error) => {
+    onError: (error, answer) => {
       void queryClient.invalidateQueries({ queryKey: key });
-      toast.error(errorText(error, "Couldn't save your answer. Try again."));
+      toastError(error, "Couldn't save your answer.", () => mutation.mutate(answer));
     },
   }));
+  return mutation;
 }
 
 /** Gives a member another role, or removes them when there is no role. */
@@ -165,31 +165,33 @@ export function useLiftBan(id: () => number) {
   const banAgainMutation = createMutation(() => ({
     mutationFn: ({ user_id, reason }: BannedPerson) => banFromCommunity(id(), user_id, reason, auth.token!),
     onSuccess: () => refresh(queryClient, id()),
-    onError: (error) => toast.error(errorText(error, "Couldn't ban them again. Try again.")),
+    onError: (error, person) => toastError(error, "Couldn't ban them again.", () => banAgainMutation.mutate(person)),
   }));
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: ({ user_id }: BannedPerson) => liftCommunityBan(id(), user_id, auth.token!),
     onSuccess: (_data, person) => {
       refresh(queryClient, id());
       toast('Ban lifted', { action: { label: 'Undo', onClick: () => banAgainMutation.mutate(person) } });
     },
-    onError: (error) => {
+    onError: (error, person) => {
       refresh(queryClient, id());
-      toast.error(errorText(error, "Couldn't lift the ban. Try again."));
+      toastError(error, "Couldn't lift the ban.", () => mutation.mutate(person));
     },
   }));
+  return mutation;
 }
 
 export function useKeepOnTop(id: () => number) {
   const queryClient = useQueryClient();
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: (on: boolean) => keepCommunityOnTop(id(), on, auth.token!),
     onSuccess: (_data, on) => {
       void queryClient.invalidateQueries({ queryKey: joinedKey });
       toast(on ? 'On top of your communities' : 'Not on top any more');
     },
-    onError: (error) => toast.error(errorText(error, "Couldn't change your list. Try again.")),
+    onError: (error, on) => toastError(error, "Couldn't change your list.", () => mutation.mutate(on)),
   }));
+  return mutation;
 }
 
 export function usePinCommunityPost(post: () => ThreadItem) {
@@ -204,7 +206,7 @@ export function usePinCommunityPost(post: () => ThreadItem) {
       void queryClient.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
       toast(on ? 'Pinned in the community' : 'Unpinned');
     },
-    onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
+    onError: (error) => toastError(error, "Couldn't change the pin."),
   }));
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useReplyPermission } from '#lib/hooks/useThreadManagement.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import { REPLY_CHOICES, type ThreadItem } from '#lib/services/threads.ts';
@@ -41,7 +42,7 @@
       {/each}
     </fieldset>
     {#if save.isError}
-      <p role="alert" class="error-text">Couldn't save. Try again.</p>
+      <Problem>Couldn't save. Try again.</Problem>
     {/if}
   </div>
 </Modal>

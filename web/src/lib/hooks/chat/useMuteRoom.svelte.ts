@@ -1,8 +1,7 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import { toggleMuteRoom } from '#lib/services/chat.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
+import { toastError } from '#lib/toastError.ts';
 import { unreadKey, updateRoom } from './chatCache.ts';
 
 export function useMuteRoom() {
@@ -13,7 +12,7 @@ export function useMuteRoom() {
     onMutate: ({ roomId }) => flip(roomId),
     onError: (error, { roomId }) => {
       flip(roomId);
-      toast.error(errorText(error, "Couldn't save that. Try again."));
+      toastError(error, "Couldn't save that.");
     },
     onSuccess: (data, { roomId }) => {
       updateRoom(queryClient, roomId, (room) => ({ ...room, is_muted: data.is_muted }));

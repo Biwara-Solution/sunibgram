@@ -179,9 +179,11 @@ h1[tabindex='-1']:focus {
 .side-item.is-feed {
   font-weight: 400;
 }
-/* Saved and Liked as icons, where the menu has no names. */
-.side-item.is-narrow {
-  display: none;
+/* In line with the names above it: the icon and its gap are 34 px. */
+.side-item.is-more {
+  padding-left: 46px;
+  color: var(--ter);
+  font-weight: 400;
 }
 .side-item:hover,
 .side-item[aria-current='page'] {
@@ -189,6 +191,15 @@ h1[tabindex='-1']:focus {
 }
 .side-item[aria-current='page'] {
   font-weight: 600;
+}
+/* Stays in sight when the feeds are longer than the screen. */
+.side-new {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  margin-top: auto;
+  /* Covers the rows that scroll behind it. */
+  box-shadow: 0 10px 0 10px var(--bg);
 }
 .side-feeds {
   display: flex;
@@ -322,11 +333,9 @@ html[data-going]::after {
     min-height: 44px;
   }
   .is-columns .side-label,
+  .is-columns .side-item.is-wide,
   .is-columns .side-feeds {
     display: none;
-  }
-  .is-columns .side-item.is-narrow {
-    display: flex;
   }
   .is-columns .side .count-badge {
     position: absolute;
@@ -523,11 +532,9 @@ html[data-going]::after {
     min-height: 44px;
   }
   .side-label,
+  .side-item.is-wide,
   .side-feeds {
     display: none !important;
-  }
-  .side-item.is-narrow {
-    display: flex;
   }
   .side .count-badge {
     position: absolute;
@@ -1233,14 +1240,42 @@ html:has(dialog[open]) {
   gap: 10px;
   margin-top: 18px;
 }
-.error-text,
-.ask > .error-text {
+.error-text {
   margin-top: 10px;
   color: var(--danger);
   font-size: 14px;
 }
 .error-text button {
   text-decoration: underline;
+}
+/* A form, window or list that failed. In a row of buttons it takes its own line above them. */
+.problem {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.problem > svg {
+  margin-top: 1px;
+}
+.problem > p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.problem button {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.dialog-foot > .problem {
+  flex: 1 1 100%;
+}
+:is(.dialog-foot, .pick-foot, .stack, .edit-profile, .feed-form) > .problem {
+  margin: 0;
 }
 
 .field {
@@ -2157,13 +2192,6 @@ html:has(dialog[open]) {
 .compose-note {
   color: var(--sec);
   font-weight: 500;
-}
-.compose-failed {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--danger);
-  font-size: 14px;
 }
 .mention-field {
   display: block;
@@ -3705,9 +3733,6 @@ html:has(.message-field) [data-sonner-toaster] {
   gap: 12px;
   min-width: 0;
 }
-.pick-foot > .error-text {
-  margin: 0;
-}
 
 .setting-row {
   display: flex;
@@ -3945,9 +3970,6 @@ html:has(.message-field) [data-sonner-toaster] {
   flex-direction: column;
   gap: 18px;
 }
-.stack > .error-text {
-  margin: 0;
-}
 .auth-page .stack > .button.is-solid,
 .auth-foot .button {
   width: 100%;
@@ -3987,20 +4009,6 @@ html:has(.message-field) [data-sonner-toaster] {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.auth-alert {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  border: 1px solid var(--danger);
-  border-radius: 8px;
-  color: var(--danger);
-  font-size: 14.5px;
-  line-height: 21px;
-}
-.auth-alert svg {
-  flex: none;
-}
 .auth-progress {
   appearance: none;
   display: block;
@@ -4027,7 +4035,10 @@ html:has(.message-field) [data-sonner-toaster] {
   padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
 }
-.auth-foot .error-text {
+.auth-page main > .problem {
+  margin: 0 0 18px;
+}
+.auth-foot .problem {
   margin: 0 0 10px;
 }
 .password-rules {
@@ -4491,6 +4502,14 @@ html:has(.message-field) [data-sonner-toaster] {
   }
 }
 
+/* As wide as its text. */
+[data-sonner-toaster][data-x-position='center'] [data-sonner-toast][data-styled='true'] {
+  right: 0;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
 [data-sonner-toast] [data-close-button],
 [data-sonner-toast] [data-close-button]:hover {
   border-color: var(--ctl);

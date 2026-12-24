@@ -6,6 +6,7 @@
   import { isCode } from '#lib/api.ts';
   import FieldProblem from '#lib/components/shared/FieldProblem.svelte';
   import { problemProps } from '#lib/components/shared/fieldProblem.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { offWhile } from '#lib/offWhile.ts';
   import { sendVerification, verifyVerification, type VerificationType } from '#lib/services/auth.ts';
   import NewPasswordFields from './NewPasswordFields.svelte';
@@ -109,9 +110,9 @@
   </form.Field>
   <NewPasswordFields {form} label="New password" againLabel="New password again" sent={sent.current} />
   {#if failed}
-    <p role="alert" class="error-text">
+    <Problem>
       {codeErrorText(failed, failed === resend.error ? "Couldn't send the code. Try again." : 'Not saved. Try again.')}
-    </p>
+    </Problem>
   {/if}
   <div class="form-buttons">
     <button type="submit" class="button is-solid" {...offWhile(busy)}>Change password</button>

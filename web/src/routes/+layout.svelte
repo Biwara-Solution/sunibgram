@@ -8,6 +8,7 @@
   import { Toaster } from 'svelte-sonner';
   import { ApiError } from '#lib/api.ts';
   import ThemeSync from '#lib/components/layout/ThemeSync.svelte';
+  import Icon from '#lib/components/ui/Icon.svelte';
 
   let { children }: { children: Snippet } = $props();
 
@@ -32,7 +33,7 @@
 
   /** The colours of the page, the other way round. */
   const TOAST_LOOK =
-    '--normal-bg: var(--text); --normal-text: var(--bg); --normal-border: var(--text); --border-radius: 12px; font-family: inherit';
+    '--normal-bg: var(--text); --normal-text: var(--bg); --normal-border: var(--text); --border-radius: 8px; font-family: inherit';
   /** In the admin a message is one more box at the bottom right. */
   const ADMIN_TOAST_LOOK =
     '--normal-bg: var(--raise); --normal-text: var(--text); --normal-border: var(--line); --border-radius: 6px; font-family: inherit';
@@ -53,5 +54,7 @@
     duration={isAdmin ? 5000 : undefined}
     mobileOffset={isAdmin ? undefined : { bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
     style={isAdmin ? ADMIN_TOAST_LOOK : TOAST_LOOK}
-  />
+  >
+    {#snippet errorIcon()}<Icon name="AlertTriangle" size={18} />{/snippet}
+  </Toaster>
 </QueryClientProvider>

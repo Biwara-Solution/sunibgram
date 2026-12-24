@@ -1,15 +1,14 @@
 <script lang="ts">
-  import { toast } from 'svelte-sonner';
   import { goto } from '$app/navigation';
   import Avatar from '#lib/components/shared/Avatar.svelte';
   import FacultyTag from '#lib/components/shared/FacultyTag.svelte';
   import Empty from '#lib/components/ui/Empty.svelte';
-  import { errorText } from '#lib/errorText.ts';
   import { useCreatePrivateRoom } from '#lib/hooks/chat/useCreateChatRoom.svelte.ts';
   import { usePeopleHints } from '#lib/hooks/useSearch.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import type { ChatRoom } from '#lib/services/chat.ts';
   import { auth } from '#lib/stores/auth.svelte.ts';
+  import { toastError } from '#lib/toastError.ts';
   import RowsLoading from './RowsLoading.svelte';
 
   /** Someone found by the search. A conversation that exists already opens again. */
@@ -41,7 +40,7 @@
       onclick={() =>
         open.mutate(p.userId, {
           onSuccess: ({ room_id }) => void goto(`/messages?room=${room_id}`, { replace: !!openId }),
-          onError: (error) => toast.error(errorText(error, "Couldn't open the conversation.")),
+          onError: (error) => toastError(error, "Couldn't open the conversation."),
         })}
     >
       <Avatar username={p.username} avatarUrl={p.userProfilePic} size={44} />

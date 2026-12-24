@@ -13,6 +13,7 @@
   import FieldHint from '#lib/components/shared/FieldHint.svelte';
   import FieldProblem from '#lib/components/shared/FieldProblem.svelte';
   import { hintProps, problemProps } from '#lib/components/shared/fieldProblem.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useFacultyLocations } from '#lib/hooks/useFacultyLocations.svelte.ts';
   import { useFaculties } from '#lib/hooks/useSearch.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -345,18 +346,12 @@
         onRemove={() => (photo = undefined)}
       />
       {#if faculties.isError || campuses.isError}
-        <p role="alert" class="error-text">
-          Couldn't load the faculties and campuses.
-          <button
-            type="button"
-            onclick={() => {
+        <Problem retry={() => {
               void faculties.refetch();
               void campuses.refetch();
-            }}
-          >
-            Try again
-          </button>
-        </p>
+            }}>
+          Couldn't load the faculties and campuses.
+        </Problem>
       {/if}
       <form.Field name="facultyId" validators={{ onChange: rules.facultyId }}>
         {#snippet children(field)}
@@ -434,12 +429,12 @@
       </form.Field>
     {/if}
     {#if failed && !isAtField}
-      <p role="alert" class="error-text">
+      <Problem>
         {codeErrorText(
           failed,
           failed === send.error ? "Couldn't send the code. Try again." : "Couldn't create the account. Try again.",
         )}
-      </p>
+      </Problem>
     {/if}
     <button type="submit" class="button is-solid" {...offWhile(busy)}>
       {create.isPending || create.isSuccess

@@ -9,6 +9,7 @@
   import { hintProps, problemProps } from '#lib/components/shared/fieldProblem.ts';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import Switch from '#lib/components/ui/Switch.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { cleanTopic } from '#lib/feedText.ts';
@@ -87,9 +88,9 @@
       <button type="button" class="button is-danger" onclick={onDelete}>Delete feed</button>
     {/if}
     {#if save.isError && !nameTaken}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(save.error, "Couldn't save the feed. Try again.")}
-      </p>
+      </Problem>
     {:else if !isReady}
       <p class="feed-form-note">Add a name and one topic or person</p>
     {/if}

@@ -3,6 +3,7 @@
   import Avatar from '#lib/components/shared/Avatar.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useChatRooms } from '#lib/hooks/chat/useChatRooms.svelte.ts';
   import { useSearchShareUsers } from '#lib/hooks/useSearchShareUsers.svelte.ts';
   import { useCopyLink, useShareViaChat } from '#lib/hooks/useShareThread.svelte.ts';
@@ -81,7 +82,7 @@
       </p>
     {/if}
     {#if send.isError}
-      <p role="alert" class="error-text">Couldn't send the post. Try again.</p>
+      <Problem>Couldn't send the post. Try again.</Problem>
     {/if}
     <div class="send-to">
       {#each shown as person (person.user_id)}
@@ -106,12 +107,9 @@
       {/each}
     </div>
     {#if failed}
-      <p role="alert" class="error-text">
+      <Problem retry={() => void (searching ? search.refetch() : loadRooms())}>
         Couldn't load people.
-        <button type="button" class="link" onclick={() => void (searching ? search.refetch() : loadRooms())}>
-          Try again
-        </button>
-      </p>
+      </Problem>
     {/if}
     {#if !failed && shown.length === 0}
       <p style:padding="20px 0" style:text-align="center" style:color="var(--sec)">

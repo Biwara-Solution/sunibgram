@@ -1,6 +1,7 @@
 <script lang="ts">
   import { peopleCount } from '#lib/chatText.ts';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useAddGroupMembers } from '#lib/hooks/chat/useCreateChatRoom.svelte.ts';
   import { useGroupMembers } from '#lib/hooks/chat/useGroupMembers.svelte.ts';
@@ -20,9 +21,9 @@
   {#snippet footer()}
     <div class="pick-foot">
       {#if add.isError}
-        <p role="alert" class="error-text">
+        <Problem>
           {errorText(add.error, "Couldn't add them. Try again.")}
-        </p>
+        </Problem>
       {/if}
       <button
         type="button"

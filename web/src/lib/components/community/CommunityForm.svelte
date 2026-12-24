@@ -11,6 +11,7 @@
   import Ask from '#lib/components/ui/Ask.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useCategories } from '#lib/hooks/useCommunities.svelte.ts';
   import { useSaveCommunity } from '#lib/hooks/useCommunityMutations.svelte.ts';
@@ -115,12 +116,12 @@
 >
   {#snippet footer()}
     {#if save.isError && !takenName}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(
           save.error,
           community ? 'Your changes were not saved. Try again.' : 'The community was not created. Try again.',
         )}
-      </p>
+      </Problem>
     {/if}
     <button
       type="submit"
@@ -174,10 +175,9 @@
       {/snippet}
     </form.Field>
     {#if categoryList.isError && categories.length === 0}
-      <p class="error-text">
+      <Problem retry={() => void categoryList.refetch()}>
         Couldn't load the categories.
-        <button type="button" class="link" onclick={() => void categoryList.refetch()}>Try again</button>
-      </p>
+      </Problem>
     {/if}
     <form.Field name="description" validators={{ onChange: rules.description }}>
       {#snippet children(field)}

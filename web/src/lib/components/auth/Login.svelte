@@ -8,7 +8,7 @@
   import { nextPage } from '#lib/auth/nextPage.ts';
   import FieldProblem from '#lib/components/shared/FieldProblem.svelte';
   import { problemProps } from '#lib/components/shared/fieldProblem.ts';
-  import Icon from '#lib/components/ui/Icon.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import { login } from '#lib/services/auth.ts';
@@ -51,10 +51,7 @@
   text={auth.ended ? 'You were logged out because your session ended.' : 'Use your BINUS email.'}
 >
   {#if enter.isError}
-    <p role="alert" class="auth-alert">
-      <Icon name="AlertTriangle" size={20} />
-      <span>{problem(enter.error)}</span>
-    </p>
+    <Problem>{problem(enter.error)}</Problem>
   {/if}
   <!-- "post" keeps the password out of the address if the browser ever sends the form itself. -->
   <form

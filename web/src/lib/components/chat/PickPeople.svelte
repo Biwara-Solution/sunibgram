@@ -3,6 +3,7 @@
   import Avatar from '#lib/components/shared/Avatar.svelte';
   import FacultyTag from '#lib/components/shared/FacultyTag.svelte';
   import PeopleLoading from '#lib/components/shared/PeopleLoading.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useCommunityPeople } from '#lib/hooks/useCommunities.svelte.ts';
   import { usePeopleOf } from '#lib/hooks/usePeopleOf.svelte.ts';
   import { useFoundPeople } from '#lib/hooks/useSearch.svelte.ts';
@@ -102,10 +103,9 @@
   {#if query.isLoading}
     <PeopleLoading />
   {:else if query.isError}
-    <p role="alert" class="error-text">
+    <Problem retry={() => void query.refetch()}>
       Couldn't load people.
-      <button type="button" onclick={() => void query.refetch()}> Try again</button>
-    </p>
+    </Problem>
   {:else if shown.length === 0}
     <p role="status" class="pick-note">
       {words.current ? 'No one with that name' : 'Search for someone by name or username.'}

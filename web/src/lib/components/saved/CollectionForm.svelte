@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useSaveCollection } from '#lib/hooks/useCollections.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -22,9 +23,9 @@
 <Modal title={collection ? 'Edit collection' : 'New collection'} closeLabel="Cancel" width={440} {onClose}>
   {#snippet footer()}
     {#if save.isError}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(save.error, 'The collection was not saved. Try again.')}
-      </p>
+      </Problem>
     {/if}
     <button type="submit" form={id} class="button is-solid" {...offWhile(!name.trim() || save.isPending)}>
       {collection ? 'Save changes' : 'Create collection'}

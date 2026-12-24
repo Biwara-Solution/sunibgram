@@ -6,6 +6,7 @@
   import { isCode } from '#lib/api.ts';
   import FieldProblem from '#lib/components/shared/FieldProblem.svelte';
   import { problemProps } from '#lib/components/shared/fieldProblem.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { offWhile } from '#lib/offWhile.ts';
   import { forgotPassword, sendVerification } from '#lib/services/auth.ts';
   import AuthPage from './AuthPage.svelte';
@@ -85,9 +86,9 @@
         {/snippet}
       </form.Field>
       {#if send.isError && typed.current !== unknown}
-        <p role="alert" class="error-text">
+        <Problem>
           {codeErrorText(send.error, "Couldn't send the code. Try again.")}
-        </p>
+        </Problem>
       {/if}
       <button type="submit" class="button is-solid" {...offWhile(send.isPending)}>Send the code</button>
     </form>

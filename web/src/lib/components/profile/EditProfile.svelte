@@ -8,6 +8,7 @@
   import { hintProps } from '#lib/components/shared/fieldProblem.ts';
   import Ask from '#lib/components/ui/Ask.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useFacultyLocations } from '#lib/hooks/useFacultyLocations.svelte.ts';
   import { useUpdateProfile } from '#lib/hooks/useUpdateProfile.svelte.ts';
@@ -99,9 +100,9 @@
 <Modal title="Edit profile" closeLabel="Cancel" width={480} onClose={close}>
   {#snippet footer()}
     {#if save.isError && !isTaken}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(save.error, 'Your changes were not saved. Try again.')}
-      </p>
+      </Problem>
     {/if}
     <button
       type="submit"
@@ -170,10 +171,9 @@
       {/snippet}
     </form.Field>
     {#if campusList.isError && campuses.length === 0}
-      <p role="alert" class="error-text">
+      <Problem retry={() => void campusList.refetch()}>
         Couldn't load the campuses.
-        <button type="button" class="link" onclick={() => void campusList.refetch()}>Try again</button>
-      </p>
+      </Problem>
     {/if}
     {#if profile.faculty}
       <label class="field">

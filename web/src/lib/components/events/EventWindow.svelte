@@ -8,6 +8,7 @@
   import { problemProps } from '#lib/components/shared/fieldProblem.ts';
   import Ask from '#lib/components/ui/Ask.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { toField } from '#lib/eventTime.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import { rules, endProblem, type Values, type EventBasics } from './eventWindow.ts';
@@ -77,9 +78,9 @@
 >
   {#snippet footer()}
     {#if error}
-      <p role="alert" class="error-text">
+      <Problem>
         {error}
-      </p>
+      </Problem>
     {:else if note}
       <p class="compose-note">{note}</p>
     {/if}

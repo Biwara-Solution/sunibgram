@@ -4,6 +4,7 @@
   import NewPasswordForm from '#lib/components/auth/NewPasswordForm.svelte';
   import { codeErrorText } from '#lib/components/auth/newPasswordForm.ts';
   import Page from '#lib/components/layout/Page.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { offWhile } from '#lib/offWhile.ts';
   import { changePasswordWithOtp, sendVerification } from '#lib/services/auth.ts';
   import { auth } from '#lib/stores/auth.svelte.ts';
@@ -32,9 +33,9 @@
       />
     {:else}
       {#if send.isError}
-        <p role="alert" class="error-text">
+        <Problem>
           {codeErrorText(send.error, "Couldn't send the code. Try again.")}
-        </p>
+        </Problem>
       {/if}
       <button
         type="button"

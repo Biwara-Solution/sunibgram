@@ -14,6 +14,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
 
   interface EventFormProps {
     /** The event to change. Without it the window makes a new one. */
@@ -113,10 +114,9 @@
       {/each}
     </div>
     {#if noCampuses}
-      <p class="error-text">
+      <Problem retry={() => void refetch()}>
         Couldn't load the campuses.
-        <button type="button" class="link" onclick={() => void refetch()}>Try again</button>
-      </p>
+      </Problem>
     {/if}
   </fieldset>
   <div class="event-document">

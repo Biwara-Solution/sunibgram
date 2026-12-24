@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { whatIsInFeed } from '#lib/feedText.ts';
   import { useAddFeed } from '#lib/hooks/useFeeds.svelte.ts';
@@ -21,8 +22,8 @@
     {feed.added ? 'Remove from your feeds' : 'Add to your feeds'}
   </button>
   {#if add.isError}
-    <p role="alert" class="error-text">
+    <Problem>
       {errorText(add.error, "Couldn't change your feeds. Try again.")}
-    </p>
+    </Problem>
   {/if}
 </div>

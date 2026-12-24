@@ -1,12 +1,11 @@
 import { useQueryClient, type InfiniteData, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import { followedFrom } from '#lib/openedFrom.ts';
 import type { ExplorePerson, FoundPage } from '#lib/services/explore.ts';
 import { followUser, unfollowUser } from '#lib/services/follows.ts';
 import type { UserProfile } from '#lib/services/profile.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { patchPostsBy } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 import { requestedKey } from './useFollowRequests.svelte.ts';
 
 /**
@@ -72,7 +71,7 @@ export function useFollowUser(userId: () => number, onPost: () => number | undef
     onError: (error, _v, context) => {
       if (context?.asks) setRequested(false);
       else setFollowing(false);
-      toast.error(errorText(error, "Couldn't follow. Try again."));
+      toastError(error, "Couldn't follow.", () => follow.mutate());
     },
   }));
   /** Also takes back a request that nobody answered yet. */
@@ -85,10 +84,10 @@ export function useFollowUser(userId: () => number, onPost: () => number | undef
       return { asked };
     },
     onSuccess: refresh,
-    onError: (_error, _v, context) => {
+    onError: (error, _v, context) => {
       if (context?.asked) setRequested(true);
       else setFollowing(true);
-      toast.error(context?.asked ? "Couldn't cancel the request. Try again." : "Couldn't unfollow. Try again.");
+      toastError(error, context?.asked ? "Couldn't cancel the request." : "Couldn't unfollow.", () => unfollow.mutate());
     },
   }));
   return { follow, unfollow };

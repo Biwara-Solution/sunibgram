@@ -46,7 +46,7 @@
 >
   <Icon name={item.icon} {size} fill={current && item.fills ? 'currentColor' : 'none'} />
   {#if showLabel}
-    <span class="side-label">{item.label}</span>
+    <span class="side-label truncate">{item.label}</span>
   {/if}
   {#if badge.current > 0}
     <span class="count-badge">{badge.current > 99 ? '99+' : badge.current}</span>

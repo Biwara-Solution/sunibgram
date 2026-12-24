@@ -3,6 +3,7 @@
   import ImageCropModal from '#lib/components/profile/ImageCropModal.svelte';
   import Avatar from '#lib/components/shared/Avatar.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useUpdateGroupRoom } from '#lib/hooks/chat/useCreateChatRoom.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -72,9 +73,9 @@
       />
     </label>
     {#if update.isError}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(update.error, "Couldn't save the group. Try again.")}
-      </p>
+      </Problem>
     {/if}
   </form>
   {#if crop}

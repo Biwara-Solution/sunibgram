@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { offWhile } from '#lib/offWhile.ts';
   import DialogShell from './DialogShell.svelte';
 
@@ -47,7 +48,7 @@
         <input bind:value={typed} autocomplete="off" />
       </label>
     {/if}
-    {#if error}<p role="alert" class="error-text">{error}</p>{/if}
+    {#if error}<Problem>{error}</Problem>{/if}
     <div class="ask-buttons">
       <button type="button" class="button" onclick={onClose}>{no}</button>
       {#if other}<button type="button" class="button" onclick={other.onClick}>{other.label}</button>{/if}

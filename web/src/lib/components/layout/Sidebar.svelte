@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { page } from '$app/state';
   import NewFeedButton from '#lib/components/feed/NewFeedButton.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Logo from '#lib/components/ui/Logo.svelte';
@@ -7,9 +6,13 @@
   import { compose } from '#lib/stores/compose.svelte.ts';
   import MainMenu from './MainMenu.svelte';
   import NavLink from './NavLink.svelte';
-  import { isCurrent, LIKED, MAIN_NAV, OWN_POSTS, SAVED } from './navItems.ts';
+  import { MAIN_NAV, OWN_POSTS } from './navItems.ts';
 
+  /** Following, My faculty and five more. */
+  const FIRST = 7;
   const feeds = useFeedLinks();
+  let all = $state(false);
+  const shown = $derived(all ? feeds.current : feeds.current.slice(0, FIRST));
 </script>
 
 <nav aria-label="Main" class="side">
@@ -22,29 +25,26 @@
   {#each MAIN_NAV as item (item.href)}
     <NavLink {item} size={21} class="side-item" showLabel />
   {/each}
-  {#each [SAVED, LIKED] as item (item.href)}
-    <NavLink {item} size={21} class="side-item is-narrow" />
-  {/each}
   <div class="side-feeds">
     <h2>Your feeds</h2>
     <NewFeedButton />
   </div>
-  {#each [...feeds.current, ...OWN_POSTS] as feed (feed.href)}
-    <a
-      href={feed.href}
-      aria-current={isCurrent(page.url.pathname, feed.href) ? 'page' : undefined}
-      class="side-item is-feed side-label"
-    >
-      <span class="truncate">{feed.label}</span>
-    </a>
+  {#each shown as item (item.href)}
+    <NavLink {item} size={21} class="side-item is-feed is-wide" showLabel />
+  {/each}
+  {#if feeds.current.length > FIRST}
+    <button type="button" class="side-item is-more is-wide" aria-expanded={all} onclick={() => (all = !all)}>
+      {all ? 'Show less' : 'Show more'}
+    </button>
+  {/if}
+  {#each OWN_POSTS as item (item.href)}
+    <NavLink {item} size={21} class="side-item is-feed" showLabel />
   {/each}
   <button
     type="button"
-    class="button is-solid"
+    class="button is-solid side-new"
     aria-label="New post"
     onclick={() => compose.open()}
-    style:flex="none"
-    style:margin-top="auto"
   >
     <Icon name="Plus" size={20} />
     <span class="side-label">New post</span>

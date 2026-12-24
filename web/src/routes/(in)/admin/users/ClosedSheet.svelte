@@ -3,6 +3,7 @@
   import Card from '#lib/components/admin/Card.svelte';
   import Sheet from '#lib/components/admin/Sheet.svelte';
   import { exactTime } from '#lib/components/admin/parts.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useAdminAction } from '#lib/hooks/useAdmin.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -19,9 +20,9 @@
 <Sheet title="User" text="This account is closed" {onClose}>
   {#snippet footer()}
     {#if open.error}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(open.error, "Couldn't open the account. Try again.")}
-      </p>
+      </Problem>
     {/if}
     <button
       type="button"

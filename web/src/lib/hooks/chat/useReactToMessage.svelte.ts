@@ -1,7 +1,7 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
 import { addReaction, removeReaction, type ChatMessage } from '#lib/services/chat.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
+import { toastError } from '#lib/toastError.ts';
 import { messagesKey, updateMessage, withReaction, withoutReaction } from './chatCache.ts';
 
 function useReaction<Vars extends { chatId: number }>(
@@ -16,8 +16,8 @@ function useReaction<Vars extends { chatId: number }>(
       await queryClient.cancelQueries({ queryKey: messagesKey(roomId()) });
       updateMessage(queryClient, roomId(), vars.chatId, (m) => change(m, vars, auth.user!.id));
     },
-    onError: () => {
-      toast.error("Couldn't save your reaction. Try again.");
+    onError: (error) => {
+      toastError(error, "Couldn't save your reaction.");
       void queryClient.invalidateQueries({ queryKey: messagesKey(roomId()) });
     },
   }));

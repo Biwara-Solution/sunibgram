@@ -2,6 +2,7 @@
   import { flushSync, untrack } from 'svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useFeedLinks, useSaveFeedOrder } from '#lib/hooks/useFeeds.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -43,9 +44,9 @@
     </button>
   {/snippet}
   {#if save.isError}
-    <p role="alert" class="error-text" style:margin="12px 20px">
+    <Problem style="margin: 12px 20px">
       {errorText(save.error, "Couldn't save the order. Try again.")}
-    </p>
+    </Problem>
   {/if}
   <ol class="feed-order">
     {#each feeds as feed, i (feed.key)}

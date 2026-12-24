@@ -7,6 +7,7 @@
   import { useUsernameFree } from '#lib/components/profile/nameFields.svelte.ts';
   import FieldHint from '#lib/components/shared/FieldHint.svelte';
   import { hintProps } from '#lib/components/shared/fieldProblem.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useUpdateProfile } from '#lib/hooks/useUpdateProfile.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -77,9 +78,9 @@
     <FieldHint id="email-hint" text="Verified. It cannot be changed." />
   </label>
   {#if save.isError && !isTaken}
-    <p role="alert" class="error-text">
+    <Problem>
       {errorText(save.error, 'Your changes were not saved. Try again.')}
-    </p>
+    </Problem>
   {/if}
   <button type="submit" class="button is-solid" {...offWhile(!isDirty || save.isPending || available.data === false)}>
     Save changes

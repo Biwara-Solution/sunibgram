@@ -7,7 +7,6 @@ import {
 } from '@tanstack/svelte-query';
 import { onMount, untrack } from 'svelte';
 import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import { answerCommunityJoinRequest } from '#lib/services/communities.ts';
 import { answerFollowRequest } from '#lib/services/follows.ts';
 import {
@@ -21,6 +20,7 @@ import {
 } from '#lib/services/notifications.ts';
 import { setLikeNotices, type UserSettings } from '#lib/services/userSettings.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
+import { toastError } from '#lib/toastError.ts';
 import { reloadFromTop, usePostList } from './usePostList.svelte.ts';
 
 const listsKey = ['activity', 'list'];
@@ -132,9 +132,9 @@ export function useActivityActions(item: () => ActivityItem) {
   const remove = createMutation(() => ({
     mutationFn: () => removeActivity(item().id, token),
     onMutate: () => update(() => null),
-    onError: () => {
+    onError: (error) => {
       reload();
-      toast.error("Couldn't remove it. Try again.");
+      toastError(error, "Couldn't remove it.", () => remove.mutate());
     },
   }));
   const answer = createMutation(() => ({
@@ -155,9 +155,9 @@ export function useActivityActions(item: () => ActivityItem) {
       void queryClient.invalidateQueries({ queryKey: ['community', item().reference_id] });
       if (accept) toast(`${item().actor.username} joined ${item().title}`);
     },
-    onError: (error) => {
+    onError: (error, accept) => {
       reload();
-      toast.error(errorText(error, "Couldn't save your answer. Try again."));
+      toastError(error, "Couldn't save your answer.", () => answer.mutate(accept));
     },
   }));
   /** Their rows leave with them. */
@@ -189,7 +189,7 @@ export function useLikeNotices() {
         on ? undefined : { action: { label: 'Undo', onClick: () => mutation.mutate(true) } },
       );
     },
-    onError: () => toast.error("Couldn't save that. Try again."),
+    onError: (error, on) => toastError(error, "Couldn't save that.", () => mutation.mutate(on)),
   }));
   return mutation.mutate;
 }

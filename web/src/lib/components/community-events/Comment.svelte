@@ -10,6 +10,7 @@
   import { useChangeComments } from '#lib/hooks/useCommunityEvents.svelte.ts';
   import type { CommunityEvent, CommunityEventComment } from '#lib/services/communityEvents.ts';
   import { auth } from '#lib/stores/auth.svelte.ts';
+  import { toastError } from '#lib/toastError.ts';
   import { shortTimeAgo, timeAgo } from '#lib/utils.ts';
   import CommentField from './CommentField.svelte';
 
@@ -25,7 +26,7 @@
       { pin: comment, on: !isPinned },
       {
         onSuccess: () => toast(isPinned ? 'Unpinned' : 'Pinned'),
-        onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
+        onError: (error) => toastError(error, "Couldn't change the pin."),
       },
     );
 </script>

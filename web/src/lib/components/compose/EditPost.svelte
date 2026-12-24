@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { isVideo } from '#lib/components/post/postMedia.ts';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useEditPost } from '#lib/hooks/useThreadManagement.svelte.ts';
   import { decodeMentionsForEditing, encodeMentions } from '#lib/mentions.ts';
@@ -47,9 +48,9 @@
     {/snippet}
   </PartFields>
   {#if edit.isError}
-    <p role="alert" class="error-text">
+    <Problem>
       Not saved. {errorText(edit.error)}
-    </p>
+    </Problem>
   {/if}
   <div class="ask-buttons">
     <button type="button" class="button" {...offWhile(edit.isPending)} onclick={close}> Cancel</button>

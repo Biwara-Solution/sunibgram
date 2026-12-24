@@ -1,5 +1,6 @@
 <script lang="ts">
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useCreateGroupRoom, useCreatePrivateRoom } from '#lib/hooks/chat/useCreateChatRoom.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -50,9 +51,9 @@
         </label>
       {/if}
       {#if error}
-        <p role="alert" class="error-text">
+        <Problem>
           {errorText(error, isGroup ? "Couldn't start the group. Try again." : "Couldn't open the conversation.")}
-        </p>
+        </Problem>
       {/if}
       <button
         type="submit"

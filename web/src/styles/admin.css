@@ -825,8 +825,9 @@
   margin: 0;
   color: var(--sec);
 }
-.adm-sheet footer > .error-text {
-  color: var(--danger);
+.adm-sheet footer > .problem {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 /* Search window */

@@ -14,6 +14,7 @@
   import { offWhile } from '#lib/offWhile.ts';
   import type { ThreadItem } from '#lib/services/threads.ts';
   import { compose } from '#lib/stores/compose.svelte.ts';
+  import { toastError } from '#lib/toastError.ts';
 
   const RULES = { author: 'Archived by you', age: 'Archived by its age', day: '24-hour post' };
 </script>
@@ -26,7 +27,7 @@ let deleting = $state(false);
 const putBack = () =>
     restore.mutate(undefined, {
       onSuccess: () => toast('Post restored', { action: { label: 'View', onClick: () => goto(`/thread/${post.id}`) } }),
-      onError: () => toast.error("Couldn't restore", { action: { label: 'Try again', onClick: putBack } }),
+      onError: (error) => toastError(error, "Couldn't restore it.", putBack),
     });
 const photos = $derived(post.media.length);
 const isDay = $derived(post.archive_rule === 'day');
@@ -35,13 +36,13 @@ const postAgain = async () => {
       const { text, mentionMap } = decodeMentionsForEditing(post.content);
       const files = await prepareFiles(await Promise.all(post.media.map((m) => fetchFile(m.url))));
       compose.open({ again: { part: { ...newPart(text), files }, mentions: mentionMap } });
-    } catch {
-      toast.error("Couldn't load the photos", { action: { label: 'Try again', onClick: () => void postAgain() } });
+    } catch (error) {
+      toastError(error, "Couldn't load the photos.", () => void postAgain());
     }
   };
 const download = () =>
-    Promise.all(post.media.map((m) => downloadFile(m.url))).catch(() =>
-      toast.error("Couldn't download", { action: { label: 'Try again', onClick: () => void download() } }),
+    Promise.all(post.media.map((m) => downloadFile(m.url))).catch((error: unknown) =>
+      toastError(error, "Couldn't download it.", () => void download()),
     );
 const about = $derived([dayMonth(post.created_at), post.archive_rule && RULES[post.archive_rule]]);
 </script>

@@ -13,7 +13,7 @@
 </script>
 
 {#if page.status === 404}
-  <Empty title="This page does not exist">
+  <Empty title="This page does not exist" text="The link is wrong, or the page is gone.">
     <a href="/" class="button is-solid">Go to Home</a>
   </Empty>
 {:else}

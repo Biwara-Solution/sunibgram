@@ -1,9 +1,8 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import { voteOnPoll, type PollResponse, type ThreadItem } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { patchPost, postIdOf } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 
 function withVote(poll: PollResponse, optionId: number): PollResponse {
   const before = poll.user_voted_option_id;
@@ -25,16 +24,17 @@ export function useVotePoll(post: () => ThreadItem) {
   const id = $derived(postIdOf(post()));
   const setPoll = (change: (poll: PollResponse) => PollResponse) =>
     patchPost(queryClient, id, (item) => (item.poll ? { ...item, poll: change(item.poll) } : item));
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: (optionId: number) => voteOnPoll(id, optionId, auth.token!),
     onMutate: (optionId) => {
       const before = post().poll!;
       setPoll((poll) => withVote(poll, optionId));
       return before;
     },
-    onError: (error, _optionId, before) => {
+    onError: (error, optionId, before) => {
       if (before) setPoll(() => before);
-      toast.error(errorText(error, 'Vote was not counted. Try again.'));
+      toastError(error, 'Vote was not counted.', () => mutation.mutate(optionId));
     },
   }));
+  return mutation;
 }

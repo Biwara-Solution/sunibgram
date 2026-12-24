@@ -1,6 +1,4 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   bookmarkThread,
   likeThread,
@@ -12,6 +10,7 @@ import {
 } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { patchPost, postIdOf } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 
 const ACTIONS = {
   like: {
@@ -19,21 +18,21 @@ const ACTIONS = {
     count: 'likes',
     on: likeThread,
     off: unlikeThread,
-    failed: 'Like was not saved. Try again.',
+    failed: 'Like was not saved.',
   },
   save: {
     flag: 'is_bookmarked',
     count: 'bookmarks',
     on: bookmarkThread,
     off: unbookmarkThread,
-    failed: 'Post was not saved. Try again.',
+    failed: 'Post was not saved.',
   },
   repost: {
     flag: 'is_reposted',
     count: 'reposts',
     on: repostThread,
     off: unrepostThread,
-    failed: 'Repost was not sent. Try again.',
+    failed: 'Repost was not sent.',
   },
 } as const;
 
@@ -59,7 +58,7 @@ export function useThreadActions(post: () => ThreadItem) {
     onMutate: ({ action, on }) => set(action, on),
     onError: (error, { action, on }) => {
       set(action, !on);
-      toast.error(errorText(error, ACTIONS[action].failed));
+      toastError(error, ACTIONS[action].failed, () => mutation.mutate({ action, on }));
     },
     onSuccess: (_data, { action }) => {
       const list = { like: ['likes', 'me'], save: ['bookmarks', 'me'], repost: ['threads', 'me', 'reposts'] }[action];

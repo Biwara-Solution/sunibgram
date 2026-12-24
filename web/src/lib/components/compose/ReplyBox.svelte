@@ -1,6 +1,7 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
   import Avatar from '#lib/components/shared/Avatar.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useCreatePost } from '#lib/hooks/useCreatePost.svelte.ts';
   import { useMyProfile } from '#lib/hooks/useMyProfile.svelte.ts';
@@ -64,9 +65,9 @@
       {/snippet}
     </PartFields>
     {#if create.isError}
-      <p role="alert" class="error-text">
+      <Problem>
         Not sent. {errorText(create.error)}
-      </p>
+      </Problem>
     {/if}
   </div>
 </div>

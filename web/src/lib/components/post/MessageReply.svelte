@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { toast } from 'svelte-sonner';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useShareViaChat } from '#lib/hooks/useShareThread.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -45,9 +46,9 @@
       ></textarea>
     </label>
     {#if send.isError}
-      <p role="alert" class="error-text">
+      <Problem>
         Not sent. {errorText(send.error, 'Try again.')}
-      </p>
+      </Problem>
     {/if}
   </div>
 </Modal>

@@ -1,6 +1,4 @@
 import { useQueryClient, createQuery, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   addToCollection,
   createCollection,
@@ -15,6 +13,7 @@ import {
 import { getBookmarks } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { patchPost } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 import { usePostList } from './usePostList.svelte.ts';
 
 export const collectionsKey = ['collections', 'list'];
@@ -74,14 +73,14 @@ export function useInCollection() {
       [...collectionsKey, postId],
       (list) => list && { ...list, data: list.data.map((c) => (c.id === collectionId ? { ...c, has_post: on } : c)) },
     );
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     scope: { id: 'collections' },
     mutationFn: ({ collectionId, postId, on }: InCollection) =>
       (on ? addToCollection : removeFromCollection)(collectionId, postId, auth.token!),
     onMutate: mark,
     onError: (error, change) => {
       mark({ ...change, on: !change.on });
-      toast.error(errorText(error, "Couldn't save that. Try again."));
+      toastError(error, "Couldn't save that.", () => mutation.mutate(change));
     },
     onSuccess: (_data, { collectionId, postId, on }) => {
       if (on) patchPost(queryClient, postId, (post) => (post.is_bookmarked ? post : { ...post, is_bookmarked: true }));
@@ -90,4 +89,5 @@ export function useInCollection() {
       void queryClient.invalidateQueries({ queryKey: ['collections', 'posts', collectionId] });
     },
   }));
+  return mutation;
 }

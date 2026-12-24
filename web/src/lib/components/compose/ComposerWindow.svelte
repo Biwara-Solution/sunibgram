@@ -14,6 +14,7 @@
   import Menu from '#lib/components/ui/Menu.svelte';
   import MenuItem from '#lib/components/ui/MenuItem.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import Switch from '#lib/components/ui/Switch.svelte';
   import { deleteDraft, saveDraft, type Draft } from '#lib/drafts.ts';
   import { errorText } from '#lib/errorText.ts';
@@ -232,11 +233,10 @@
 
 {#snippet footer()}
   {#if create.isError}
-    <p role="alert" class="compose-failed">
-      <Icon name="AlertTriangle" size={18} />
+    <Problem>
       {isRest ? 'Only a part was sent.' : 'Not sent.'}
       {errorText(create.error, 'Try again.')}
-    </p>
+    </Problem>
   {:else if replyTo || isRest}
     <!-- The choice was made with the first post. -->
   {:else if day}

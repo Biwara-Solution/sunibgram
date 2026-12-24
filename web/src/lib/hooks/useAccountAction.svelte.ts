@@ -1,11 +1,11 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import { blockUser, unblockUser } from '#lib/services/blocks.ts';
 import { muteUser, unmuteUser } from '#lib/services/mutes.ts';
 import type { UserProfile } from '#lib/services/profile.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { removePostsBy } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 
 const ACTIONS = {
   mute: { flag: 'is_muted', list: 'muted-users', on: muteUser, off: unmuteUser, done: ['Muted', 'Unmuted'] },
@@ -26,7 +26,7 @@ export function useAccountAction(userId: () => number, username: () => string) {
     },
     onError: (error, { kind, on }) => {
       set(kind, !on);
-      toast.error(errorText(error, "Couldn't save that. Try again."));
+      toastError(error, "Couldn't save that.", () => mutation.mutate({ kind, on }));
     },
     onSuccess: (_data, { kind, on }) => {
       if (kind === 'block') {

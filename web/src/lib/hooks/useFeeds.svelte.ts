@@ -1,5 +1,6 @@
 import { useQueryClient, createQuery, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
+import type { NavItem } from '#lib/components/layout/navItems.ts';
 import {
   addFeed,
   deleteFeed,
@@ -29,20 +30,23 @@ function useFeedList() {
   }));
 }
 
-export interface FeedLink {
+export interface FeedLink extends NavItem {
   key: string;
-  href: string;
-  label: string;
 }
 
 /** Following, My faculty and the feeds the student made or added, in the order they chose. */
 export function useFeedLinks() {
   const feedListResult = useFeedList();
   const { data } = $derived(feedListResult);
-  const links = $derived([
-    { key: 'following', href: '/following', label: 'Following' },
-    { key: 'faculty', href: '/faculty', label: 'My faculty' },
-    ...(data?.data ?? []).map((f) => ({ key: String(f.id), href: `/feeds/${f.id}`, label: f.name })),
+  const links = $derived<FeedLink[]>([
+    { key: 'following', href: '/following', label: 'Following', icon: 'UserCheck' },
+    { key: 'faculty', href: '/faculty', label: 'My faculty', icon: 'GraduationCap' },
+    ...(data?.data ?? []).map((f) => ({
+      key: String(f.id),
+      href: `/feeds/${f.id}`,
+      label: f.name,
+      icon: 'List' as const,
+    })),
   ]);
   const place = ({ key }: FeedLink) => {
     const at = data?.order.indexOf(key) ?? -1;

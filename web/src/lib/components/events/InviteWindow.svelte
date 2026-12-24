@@ -4,6 +4,7 @@
   import PickPeople from '#lib/components/chat/PickPeople.svelte';
   import type { Person } from '#lib/components/chat/pickPeople.ts';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { clock, longDay } from '#lib/eventTime.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import { createPrivateRoom, sendMessage } from '#lib/services/chat.ts';
@@ -43,9 +44,9 @@
 <Modal title="Invite people" width={460} {onClose}>
   {#snippet footer()}
     {#if missed}
-      <p role="alert" class="error-text">
+      <Problem>
         Couldn't send it to {missed}.
-      </p>
+      </Problem>
     {/if}
     <button
       type="button"

@@ -4,6 +4,7 @@
   import FacultyTag from '#lib/components/shared/FacultyTag.svelte';
   import PeopleLoading from '#lib/components/shared/PeopleLoading.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useAddGroupMembers, useRemoveGroupMember } from '#lib/hooks/chat/useCreateChatRoom.svelte.ts';
   import { useGroupMembers } from '#lib/hooks/chat/useGroupMembers.svelte.ts';
@@ -34,18 +35,17 @@
     <button type="button" class="button is-solid is-small" onclick={onAdd}> Add</button>
   {/snippet}
   {#if isError && !members}
-    <p role="alert" class="error-text" style:padding="20px">
+    <Problem retry={() => void refetch()} style="margin: 20px">
       Couldn't load people.
-      <button type="button" onclick={() => void refetch()}> Try again</button>
-    </p>
+    </Problem>
   {:else if !members}
     <PeopleLoading />
   {:else}
     <div class="people">
       {#if failed}
-        <p role="alert" class="error-text" style:margin="12px 20px">
+        <Problem style="margin: 12px 20px">
           {errorText(failed, "Couldn't change the group. Try again.")}
-        </p>
+        </Problem>
       {/if}
       {#each [...members, ...gone] as m (m.user_id)}
         <div class="person-row">

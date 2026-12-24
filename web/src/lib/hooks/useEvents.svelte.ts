@@ -1,6 +1,5 @@
 import { useQueryClient, type InfiniteData, createQuery, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   deleteEvent,
   findEvents,
@@ -18,6 +17,7 @@ import type { FoundPage } from '#lib/services/explore.ts';
 import type { ThreadItem } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { patchPost, postIdOf } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 import { usePostList } from './usePostList.svelte.ts';
 
 export function useEvents(filters: () => EventFilters) {
@@ -89,15 +89,16 @@ export function useJoinEvent(id: () => string) {
     );
     queryClient.setQueryData<EventDetail>(['event', id()], (old) => old && { ...old, is_joined: isJoined });
   };
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: (on: boolean) => joinEvent(id(), on, auth.token!),
     onMutate: show,
     onError: (error, on) => {
       show(!on);
-      toast.error(errorText(error, on ? "Couldn't join. Try again." : "Couldn't leave. Try again."));
+      toastError(error, on ? "Couldn't join." : "Couldn't leave.", () => mutation.mutate(on));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['events'], refetchType: 'none' }),
   }));
+  return mutation;
 }
 
 /** Creates an event, or changes the one with this id. */
@@ -132,6 +133,6 @@ export function usePinEventPost(post: () => ThreadItem) {
       void queryClient.invalidateQueries({ queryKey: ['event', eventId, 'threads'] });
       toast(on ? 'Pinned in the event' : 'Unpinned');
     },
-    onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
+    onError: (error) => toastError(error, "Couldn't change the pin."),
   }));
 }

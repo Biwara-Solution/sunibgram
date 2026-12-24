@@ -8,6 +8,7 @@
   import Menu from '#lib/components/ui/Menu.svelte';
   import MenuItem from '#lib/components/ui/MenuItem.svelte';
   import PhotoStage from '#lib/components/ui/PhotoStage.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useAdminAction } from '#lib/hooks/useAdmin.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -29,9 +30,9 @@
 <Sheet title={item.type === 'bug' ? 'Bug' : 'Idea'} text="Opened from the list" {onClose}>
   {#snippet footer()}
     {#if change.isError}
-      <p role="alert" class="error-text">
+      <Problem>
         {errorText(change.error, "Couldn't save. Try again.")}
-      </p>
+      </Problem>
     {/if}
     <Menu label="Status" width={200}>
       {#snippet trigger(props)}

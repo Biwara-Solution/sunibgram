@@ -3,6 +3,7 @@
   import Avatar from '#lib/components/shared/Avatar.svelte';
   import FacultyTag from '#lib/components/shared/FacultyTag.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import Switch from '#lib/components/ui/Switch.svelte';
   import { useMyProfile } from '#lib/hooks/useMyProfile.svelte.ts';
   import { useUpdateUserTheme, useUserSettings } from '#lib/hooks/useUserSettings.svelte.ts';
@@ -84,7 +85,7 @@
     </div>
     <!-- The message of the hook lies behind this drawer. -->
     {#if updateTheme.isError}
-      <p role="alert" class="error-text" style:padding="0 10px">Couldn't save the theme. Try again.</p>
+      <Problem style="margin: 0 10px">Couldn't save the theme. Try again.</Problem>
     {/if}
   </div>
 </dialog>

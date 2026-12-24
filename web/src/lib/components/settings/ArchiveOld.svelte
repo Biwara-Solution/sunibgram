@@ -3,6 +3,7 @@
   import { toast } from 'svelte-sonner';
   import Ask from '#lib/components/ui/Ask.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useArchiveAfter, useCountOldPosts } from '#lib/hooks/useArchive.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
   import { ARCHIVE_AFTER } from './archiveOld.ts';
@@ -65,7 +66,7 @@
       </fieldset>
       <p style:margin-top="6px" style:color="var(--ter)" style:font-size="13.5px">Pinned posts stay.</p>
       {#if save.isError}
-        <p role="alert" class="error-text">Couldn't save. Try again.</p>
+        <Problem>Couldn't save. Try again.</Problem>
       {/if}
     </div>
   </Modal>

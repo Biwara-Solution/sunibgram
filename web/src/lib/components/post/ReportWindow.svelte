@@ -1,6 +1,7 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useReportPost, useReportUser, useViolations } from '#lib/hooks/useReports.svelte.ts';
   import { offWhile } from '#lib/offWhile.ts';
 
@@ -39,10 +40,9 @@
         <span class="bone" style:height="220px"></span>
       {/if}
       {#if reasons.isError}
-        <p role="alert" class="error-text">
+        <Problem retry={() => void reasons.refetch()}>
           Couldn't load the list.
-          <button type="button" class="link" onclick={() => void reasons.refetch()}>Try again</button>
-        </p>
+        </Problem>
       {/if}
       {#each reasons.data?.data ?? [] as v (v.id)}
         <label class="choice">
@@ -58,7 +58,7 @@
       </label>
     {/if}
     {#if failed}
-      <p role="alert" class="error-text">Couldn't send the report. Try again.</p>
+      <Problem>Couldn't send the report. Try again.</Problem>
     {/if}
   </div>
 </Modal>

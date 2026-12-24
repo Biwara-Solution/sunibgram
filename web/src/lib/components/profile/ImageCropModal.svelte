@@ -1,6 +1,7 @@
 <script lang="ts">
   import Cropper, { type CropArea } from 'svelte-easy-crop';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { compressImage, IMAGE_MAX_BYTES } from '#lib/compressImage.ts';
   import { getCroppedFile } from '#lib/cropImage.ts';
   import { offWhile } from '#lib/offWhile.ts';
@@ -86,8 +87,8 @@
     />
   </label>
   {#if problem}
-    <p role="alert" class="error-text" style:padding="0 20px 16px">
+    <Problem style="margin: 0 20px 16px">
       {problem}
-    </p>
+    </Problem>
   {/if}
 </Modal>

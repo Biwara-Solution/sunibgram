@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+  import Problem from '#lib/components/ui/Problem.svelte';
   let input = $state<HTMLInputElement>();
   let type = $state<FeedbackType>('bug');
   let text = $state('');
@@ -106,9 +107,9 @@
         <small>Up to {MAX_FILES} pictures.</small>
       </div>
       {#if send.isError}
-        <p role="alert" class="error-text">
+        <Problem>
           {errorText(send.error, 'Not sent. Your text is still here. Try again.')}
-        </p>
+        </Problem>
       {/if}
       <button
         type="submit"

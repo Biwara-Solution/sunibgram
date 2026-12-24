@@ -1,6 +1,4 @@
 import { useQueryClient, type InfiniteData, createQuery, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   addCommunityEventComment,
   createCommunityEvent,
@@ -19,6 +17,7 @@ import {
 } from '#lib/services/communityEvents.ts';
 import type { FoundPage } from '#lib/services/explore.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
+import { toastError } from '#lib/toastError.ts';
 import { usePostList } from './usePostList.svelte.ts';
 
 export function useCommunityEvents(communityId: () => number) {
@@ -83,7 +82,7 @@ export function useReactToCommunityEvent(options: () => CommunityEvent) {
     },
     onError: (error, _emoji, before) => {
       queryClient.setQueryData(key, before);
-      toast.error(errorText(error, "Couldn't react. Try again."));
+      toastError(error, "Couldn't react.");
     },
   }));
 }

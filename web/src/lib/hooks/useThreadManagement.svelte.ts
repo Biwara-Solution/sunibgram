@@ -1,6 +1,5 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   archiveThread,
   deleteThread,
@@ -13,6 +12,7 @@ import {
 } from '#lib/services/threads.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
 import { addToCount, patchPost, patchPostsBy, postIdOf, removePost } from '#lib/threadCache.ts';
+import { toastError } from '#lib/toastError.ts';
 
 export function useEditPost(post: () => ThreadItem) {
   const queryClient = useQueryClient();
@@ -63,11 +63,11 @@ export function useArchivePost(post: () => ThreadItem) {
             putBack();
             reload();
           },
-          () => toast.error("Couldn't restore", { action: { label: 'Try again', onClick: undo } }),
+          (error: unknown) => toastError(error, "Couldn't restore it.", undo),
         );
       toast('Post archived', { action: { label: 'Undo', onClick: undo } });
     },
-    onError: (error) => toast.error(errorText(error, "Couldn't archive the post")),
+    onError: (error) => toastError(error, "Couldn't archive the post."),
   }));
 }
 
@@ -105,7 +105,7 @@ export function usePinPost(post: () => ThreadItem) {
       void queryClient.invalidateQueries({ queryKey: ['threads', 'me'], exact: true });
       toast(on ? 'Pinned to your profile' : 'Unpinned');
     },
-    onError: (error) => toast.error(errorText(error, "Couldn't change the pin")),
+    onError: (error) => toastError(error, "Couldn't change the pin."),
   }));
 }
 

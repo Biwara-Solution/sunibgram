@@ -1,6 +1,4 @@
 import { useQueryClient, createQuery, createMutation } from '@tanstack/svelte-query';
-import { toast } from 'svelte-sonner';
-import { errorText } from '#lib/errorText.ts';
 import {
   getMyUserSettings,
   updateMyUserSettings,
@@ -9,6 +7,7 @@ import {
   type UserTheme,
 } from '#lib/services/userSettings.ts';
 import { auth } from '#lib/stores/auth.svelte.ts';
+import { toastError } from '#lib/toastError.ts';
 
 /** The script in app.html reads it before the first paint. */
 export const THEME_STORAGE_KEY = 'sunibgram-theme';
@@ -50,7 +49,7 @@ export function useUpdateUserSettings() {
 
 export function useUpdateUserTheme() {
   const queryClient = useQueryClient();
-  return createMutation(() => ({
+  const mutation = createMutation(() => ({
     mutationFn: (params: { user_theme: UserTheme }) => updateMyUserTheme(params, auth.token!),
     onMutate: async (params) => {
       await queryClient.cancelQueries({ queryKey: ['user-settings', 'me'] });
@@ -63,14 +62,15 @@ export function useUpdateUserTheme() {
       }
       return { previous };
     },
-    onError: (error, _params, ctx) => {
+    onError: (error, params, ctx) => {
       if (ctx?.previous) {
         queryClient.setQueryData(['user-settings', 'me'], ctx.previous);
       }
-      toast.error(errorText(error, "Couldn't save the theme. Try again."));
+      toastError(error, "Couldn't save the theme.", () => mutation.mutate(params));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['user-settings', 'me'] });
     },
   }));
+  return mutation;
 }

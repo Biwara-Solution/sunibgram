@@ -2,6 +2,7 @@
   import CollectionForm from '#lib/components/saved/CollectionForm.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
   import Modal from '#lib/components/ui/Modal.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { useCollections, useInCollection } from '#lib/hooks/useCollections.svelte.ts';
   import { MAX_COLLECTIONS } from '#lib/services/collections.ts';
 
@@ -18,10 +19,9 @@
       <span class="bone" style:height="132px"></span>
     {/if}
     {#if list.isError}
-      <p role="alert" class="error-text">
+      <Problem retry={() => void list.refetch()}>
         Couldn't load your collections.
-        <button type="button" onclick={() => void list.refetch()}>Try again</button>
-      </p>
+      </Problem>
     {/if}
     {#each collections as c (c.id)}
       <label class="choice" style:min-height="52px">

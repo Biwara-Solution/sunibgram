@@ -11,6 +11,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
 
   interface CommentFieldProps {
     label: string;
@@ -78,10 +79,10 @@
   {#if showEmoji}
     <EmojiPanel onEmoji={(emoji) => field?.insert(emoji)} />
   {/if}
-  {#if isTooLong || error}
-    <p role="alert" class="error-text">
-      {isTooLong ? 'A comment can have 2,000 characters at most.' : error}
-    </p>
+  {#if isTooLong}
+    <p role="alert" class="error-text">A comment can have 2,000 characters at most.</p>
+  {:else if error}
+    <Problem>{error}</Problem>
   {:else if hint}
     <p class="comment-hint">{hint}</p>
   {/if}

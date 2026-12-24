@@ -5,6 +5,7 @@
   import PersonRow from '#lib/components/shared/PersonRow.svelte';
   import Empty from '#lib/components/ui/Empty.svelte';
   import Icon from '#lib/components/ui/Icon.svelte';
+  import Problem from '#lib/components/ui/Problem.svelte';
   import { errorText } from '#lib/errorText.ts';
   import { useCompleteOnboarding } from '#lib/hooks/useCompleteOnboarding.svelte.ts';
   import { useOnboardingPeople } from '#lib/hooks/useExplore.svelte.ts';
@@ -31,9 +32,9 @@
 
 {#snippet open(label: string)}
   {#if complete.isError}
-    <p role="alert" class="error-text">
+    <Problem>
       {errorText(complete.error, "Couldn't open your feed. Try again.")}
-    </p>
+    </Problem>
   {/if}
   <button
     type="button"
@@ -100,10 +101,9 @@
     {/if}
     <div class="auth-foot">
       {#if status.isError}
-        <p role="alert" class="error-text">
+        <Problem retry={() => void status.refetch()}>
           {errorText(status.error, "Couldn't count who you follow.")}
-          <button type="button" onclick={() => void status.refetch()}> Try again</button>
-        </p>
+        </Problem>
       {:else}
         {@render open(left ? `Follow ${left} more to continue` : 'Open my feed')}
       {/if}

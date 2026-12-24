@@ -29,11 +29,7 @@ export const LIKED: NavItem = { href: '/liked', label: 'Liked', icon: 'Heart' };
 export const MAIN_NAV = [HOME, SEARCH, MESSAGES, ACTIVITY, COMMUNITIES, EVENTS, PROFILE];
 
 /** Under the feeds that the student can put in order. */
-export const OWN_POSTS = [
-  { href: SAVED.href, label: SAVED.label },
-  { href: LIKED.href, label: LIKED.label },
-  { href: '/settings/archive', label: 'Archive' },
-];
+export const OWN_POSTS: NavItem[] = [SAVED, LIKED, { href: '/settings/archive', label: 'Archive', icon: 'Archive' }];
 
 /** `/profile` is the reader's own page, so someone else's profile does not mark it. Their insights belong to it. */
 export function isCurrent(pathname: string, href: string): boolean {

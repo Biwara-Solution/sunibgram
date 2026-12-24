@@ -46,10 +46,11 @@ Colours are CSS variables. Never write a colour in a component.
 
 - **Computer:** left menu 252 px, one column of at most 620 px, right column 308 px.
 - **Under 1160 px:** the right column goes away and must not load its data.
-- **Under 1000 px:** the left menu shows icons only. Feed tabs appear above the feed.
+- **Under 1000 px:** the left menu shows icons only, without the feeds of the student. Feed tabs appear above the feed.
 - **Under 640 px:** one column, top bar, and a bottom bar with Home, Messages, New post, Activity, Profile.
 - **Left menu order:** For you, Search, Messages, Activity, Communities, Events, Profile. Under it "Your feeds": Following, My faculty, own feeds, Saved, Liked, Archive.
-- The menu button sits beside the logo: Appearance, Settings, Send feedback, Log out. **New post** stays at the bottom left.
+- Every row has an icon of 21 px, and all names start on one line. After five own feeds the rest sits behind "Show more".
+- The menu button sits beside the logo: Appearance, Settings, Send feedback, Log out. **New post** stays at the bottom left, also when the list is longer than the screen.
 - Rows are 36 px high for a mouse and at least 44 px for touch.
 - The column title says where you are. No tabs above the feed on a computer.
 - **Saved and Settings:** list on the left, content on the right. On a phone, one at a time.
@@ -118,6 +119,24 @@ This is the most important part of the app. Test it on a phone before you finish
 - Dark and light, 390 px, 820 px and 1440 px wide, without sideways scrolling.
 - Keyboard use with a visible blue ring, a name on every button, a label on every field.
 - Text contrast of at least 4.5 to 1, and 3 to 1 for borders of controls.
+
+## Messages and errors
+
+One look for each case, so a student knows at once what kind of message it is.
+
+| Case | Look | Part |
+|---|---|---|
+| Done | Short box at the bottom centre in the opposite colour, as wide as its text, no icon, 4 seconds | `toast` |
+| An action failed | The same box with the warning icon, 6 seconds. "Try again" only when the same try can work later | `toastError` |
+| A field is wrong | Red border and the reason under the field | `FieldProblem` |
+| A form or window failed | Red bordered box with the warning icon, on its own line above the buttons. What was typed stays | `Problem` |
+| A list or page failed | Warning icon, title, one button | `Empty` |
+| More of a list failed | One line and "Try again" under the posts already there | `.list-note` |
+| Before something is lost | Window with the question. The red button says what it does | `Ask` |
+| No internet | One line at the bottom | `.offline-note` |
+
+- An error is never only red: it always has words, and an icon when it stands alone.
+- "Try again" is not for a refusal: the same answer would come back. It is also not for an action that switches something over, because the first try may have arrived.
 
 ## Words
 
