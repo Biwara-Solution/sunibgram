@@ -63,13 +63,16 @@ export function Menu({ label, trigger, children, align = 'end', width, className
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) close(false);
     };
-    const moved = () => close(false);
+    // Only a part of the page that has the button in it moves the menu away from it.
+    const moved = (e: Event) => {
+      if (e.type === 'resize' || (e.target as Node).contains(root.current)) close(false);
+    };
     document.addEventListener('pointerdown', outside);
-    window.addEventListener('scroll', moved);
+    window.addEventListener('scroll', moved, true);
     window.addEventListener('resize', moved);
     return () => {
       document.removeEventListener('pointerdown', outside);
-      window.removeEventListener('scroll', moved);
+      window.removeEventListener('scroll', moved, true);
       window.removeEventListener('resize', moved);
     };
   }, [open, close]);
@@ -132,16 +135,18 @@ interface MenuItemProps {
   danger?: boolean;
   /** For a choice out of a few, such as the theme. */
   checked?: boolean;
+  /** A choice that is on or off by itself. */
+  role?: 'menuitemcheckbox';
   keepOpen?: boolean;
   onSelect: () => void;
 }
 
-export function MenuItem({ children, icon, danger, checked, keepOpen, onSelect }: MenuItemProps) {
+export function MenuItem({ children, icon, danger, checked, role, keepOpen, onSelect }: MenuItemProps) {
   const close = useContext(CloseMenu);
   return (
     <button
       type="button"
-      role={checked === undefined ? 'menuitem' : 'menuitemradio'}
+      role={role ?? (checked === undefined ? 'menuitem' : 'menuitemradio')}
       aria-checked={checked}
       className={`menu-item${danger ? ' is-danger' : ''}`}
       onClick={() => {

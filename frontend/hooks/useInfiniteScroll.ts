@@ -37,7 +37,7 @@ export function useInfiniteScroll({
           onLoadMore();
         }
       },
-      { root: root?.current, rootMargin: '240px 0px' }
+      { root: root?.current ?? target.closest('.board-scroll'), rootMargin: '240px 0px' }
     );
 
     observer.observe(target);

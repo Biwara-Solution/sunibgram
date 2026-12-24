@@ -37,6 +37,7 @@ export function MainWrapper({ children }: { children: ReactNode }) {
   if (isUnder(pathname, ['/admin'])) return <AuthGuard>{children}</AuthGuard>;
 
   const wide = isUnder(pathname, WIDE);
+  const columns = pathname === '/columns';
   return (
     <AuthGuard>
       <LiveEvents />
@@ -45,13 +46,13 @@ export function MainWrapper({ children }: { children: ReactNode }) {
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <div className="shell">
+        <div className={`shell${columns ? ' is-columns' : ''}`}>
           <Sidebar />
           <div className="shell-main">
             <main id="main" className={`app-main${wide ? ' is-wide' : ''}`}>
               {children}
             </main>
-            {!wide && <RightPanel />}
+            {!wide && !columns && <RightPanel />}
           </div>
         </div>
         <BottomBar />

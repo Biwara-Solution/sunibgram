@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ComposerRow } from '@/components/feed/ComposerRow';
 import { FeedLinks } from '@/components/feed/FeedLinks';
+import { HomeMenu } from '@/components/feed/HomeMenu';
 import { PostList } from '@/components/feed/PostList';
 import { Page } from '@/components/layout/Page';
 import { Users } from '@/components/ui/icons';
@@ -17,7 +18,7 @@ export default function HomePage() {
   const showNew = useFeedFromTop();
 
   return (
-    <Page title="For you">
+    <Page title="For you" extra={<HomeMenu />}>
       <FeedLinks />
       <ComposerRow />
       {newPosts > 0 && (

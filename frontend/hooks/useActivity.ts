@@ -83,7 +83,8 @@ export function activityFromTop(queryClient: QueryClient) {
 /** Something new came in. A reader who scrolled down keeps their place and sees the number. */
 export function activityChanged(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: countKey });
-  if (window.scrollY < 100 && document.visibilityState === 'visible') activityFromTop(queryClient);
+  const isAtTop = window.scrollY < 100 && (document.querySelector('.board-scroll:has(.activity-age)')?.scrollTop ?? 0) < 100;
+  if (isAtTop && document.visibilityState === 'visible') activityFromTop(queryClient);
 }
 
 export function useActivityActions(item: ActivityItem) {
