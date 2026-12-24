@@ -31,7 +31,7 @@ type demoEventComment struct {
 var demoCommunityEvents = []demoCommunityEvent{
 	{
 		Community: "BNCC", Creator: "Octa.hi",
-		Title:       "BNCC Web Dev Bootcamp — Day 1",
+		Title:       "BNCC Web Dev Bootcamp, Day 1",
 		Description: "Hands-on intro to modern web development. Bring your laptop. Snacks provided 🍕",
 		Location:    "Anggrek Campus, Lab 7", DaysAhead: 4,
 		Invitees: []string{"devin.hi", "irfan.hi", "aldi.hi", "hana.hi"},
@@ -42,7 +42,7 @@ var demoCommunityEvents = []demoCommunityEvent{
 	},
 	{
 		Community: "Binus Basketball Club", Creator: "caesar.hi",
-		Title:       "Inter-Faculty Tournament — Round 1",
+		Title:       "Inter-Faculty Tournament, Round 1",
 		Description: "First round vs Faculty of Engineering. Come support the team! 🏀",
 		Location:    "Binus Sports Hall", DaysAhead: 6,
 		Invitees: []string{"eko.hi", "gilang.hi", "aldi.hi"},
@@ -52,7 +52,7 @@ var demoCommunityEvents = []demoCommunityEvent{
 	},
 	{
 		Community: "Klik! Photography Club", Creator: "gilang.hi",
-		Title:       "Campus After Dark — Photo Walk",
+		Title:       "Campus After Dark: Photo Walk",
 		Description: "Evening photo walk around Kemanggisan. Tripods recommended. Theme: long exposure 📷",
 		Location:    "Meet at Anggrek lobby, 6PM", DaysAhead: 9,
 		Invitees: []string{"dina.hi", "chermiese", "hana.hi"},

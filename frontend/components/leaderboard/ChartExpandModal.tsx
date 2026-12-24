@@ -241,7 +241,7 @@ export function ChartExpandModal({ currentUserName, onClose }: ChartExpandModalP
             All-Time History
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>
-            Weekly Score — {currentUserName}
+            Weekly score of {currentUserName}
           </div>
         </div>
 

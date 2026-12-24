@@ -29,7 +29,7 @@ type demoCommunity struct {
 var realBinusUKM = []demoCommunity{
 	{
 		Name: "BNCC", Slug: "bncc",
-		Description: "Bina Nusantara Computer Club — the largest IT student organization at Binus. Bootcamps, competitive programming, and tech talks.",
+		Description: "Bina Nusantara Computer Club, the largest IT student organization at Binus. Bootcamps, competitive programming, and tech talks.",
 		Category:    "Technology", Creator: "Octa.hi",
 		Members: []string{"devin.hi", "irfan.hi", "aldi.hi", "hana.hi"},
 		Rules:   []string{"Be respectful to fellow members.", "No spam or self-promotion.", "Share knowledge, help juniors."},
@@ -39,7 +39,7 @@ var realBinusUKM = []demoCommunity{
 		Description: "Binus social movement empowering communities through education. Volunteer, teach, and make an impact.",
 		Category:    "Volunteering", Creator: "fira.hi",
 		Members: []string{"bella.hi", "jihan.hi", "dina.hi"},
-		Rules:   []string{"Commitment matters — show up for the kids.", "Kindness first."},
+		Rules:   []string{"Commitment matters: show up for the kids.", "Kindness first."},
 	},
 	{
 		Name: "Binus Basketball Club", Slug: "basketball",
@@ -50,7 +50,7 @@ var realBinusUKM = []demoCommunity{
 	},
 	{
 		Name: "HIMTI", Slug: "himti",
-		Description: "Himpunan Mahasiswa Teknik Informatika — the Informatics student association. Academic events, study groups, and networking.",
+		Description: "Himpunan Mahasiswa Teknik Informatika, the Informatics student association. Academic events, study groups, and networking.",
 		Category:    "Academic", Creator: "irfan.hi",
 		Members: []string{"Octa.hi", "devin.hi", "hana.hi"},
 		Rules:   []string{"Academic integrity always.", "Help organize, don't just attend."},
@@ -60,7 +60,7 @@ var realBinusUKM = []demoCommunity{
 		Description: "Practice English through debates, public speaking, and casual conversation nights.",
 		Category:    "Student Life", Creator: "fira.hi",
 		Members: []string{"bella.hi", "jihan.hi", "chermiese"},
-		Rules:   []string{"English only during sessions.", "No judgment — everyone is learning."},
+		Rules:   []string{"English only during sessions.", "No judgment, everyone is learning."},
 	},
 	{
 		Name: "Binus Gaming & Esports", Slug: "esports",
@@ -74,7 +74,7 @@ var realBinusUKM = []demoCommunity{
 		Description: "Build, pitch, and grow. Workshops with founders and a campus startup community.",
 		Category:    "Career", Creator: "jihan.hi",
 		Members: []string{"bella.hi", "caesar.hi"},
-		Rules:   []string{"Idea-friendly zone — no mocking pitches.", "Give before you take."},
+		Rules:   []string{"Idea-friendly zone: no mocking pitches.", "Give before you take."},
 	},
 	{
 		Name: "Klik! Photography Club", Slug: "photography",
@@ -92,7 +92,7 @@ var realBinusUKM = []demoCommunity{
 	},
 	{
 		Name: "Nippon Club", Slug: "nippon",
-		Description: "Japanese language and culture — anime nights, JLPT study, and bunkasai events.",
+		Description: "Japanese language and culture: anime nights, JLPT study, and bunkasai events.",
 		Category:    "Social", Creator: "aldi.hi",
 		Members: []string{"irfan.hi", "hana.hi", "eko.hi"},
 		Rules:   []string{"日本語 practice encouraged.", "Be welcoming to beginners."},
