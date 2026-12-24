@@ -22,14 +22,13 @@ interface PageProps {
   extra?: ReactNode;
   /** Replaces the search button at the right of the phone bar. */
   phoneExtra?: ReactNode;
-  /** The list beside a page. That page names the window and has the h1. On a phone the list is a page of its own. */
+  /** The list beside a page. That page names the window and has the h1. In a small window the list is a page of its own. */
   isList?: boolean;
   children: ReactNode;
 }
 
 /** The title above the column on a computer, the top bar on a phone, and the column itself. */
 export function Page({ title, tabTitle = title, back, beside, extra, phoneExtra, isList, children }: PageProps) {
-  const Title = isList ? 'h2' : 'h1';
   const router = useRouter();
   const titles = useRef<(HTMLHeadingElement | null)[]>([]);
 
@@ -73,9 +72,10 @@ export function Page({ title, tabTitle = title, back, beside, extra, phoneExtra,
       {beside && <div className="phone-beside">{beside}</div>}
       <header className={`column-head${back ? ' has-back' : ''}`}>
         {backButton}
-        <Title ref={(h) => void (titles.current[1] = h)} tabIndex={-1}>
+        <h1 ref={(h) => void (titles.current[1] = h)} tabIndex={-1}>
           {title}
-        </Title>
+        </h1>
+        {isList && <h2>{title}</h2>}
         {beside}
         {extra && <div style={{ display: 'flex', marginLeft: 'auto' }}>{extra}</div>}
       </header>

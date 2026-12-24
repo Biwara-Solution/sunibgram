@@ -243,6 +243,10 @@ h1[tabindex='-1']:focus {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A list beside a page has both: the h2 shows next to the page, the h1 when the list stands alone. */
+.column-head h1:has(+ h2) {
+  display: none;
+}
 /* The round corners of the column stay in place while the posts move under them. */
 .column-head::after {
   content: '';
@@ -457,6 +461,12 @@ h1[tabindex='-1']:focus {
     position: static;
     height: auto;
     overflow: visible;
+  }
+  .two-pane .column-head h1:has(+ h2) {
+    display: block;
+  }
+  .two-pane .column-head h2 {
+    display: none;
   }
   .two-pane[data-show='list'] > div,
   .two-pane[data-show='page'] > section {
