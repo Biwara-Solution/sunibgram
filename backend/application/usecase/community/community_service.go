@@ -3,6 +3,7 @@ package communityuc
 import (
 	"context"
 	"errors"
+	"log"
 	"mime/multipart"
 	"strings"
 	"unicode/utf8"
@@ -251,7 +252,9 @@ func (s *CommunityService) Delete(ctx context.Context, id, userID uint) error {
 		return err
 	}
 	if s.auditSvc != nil {
-		_ = s.auditSvc.RecordCommunityDeletion(ctx, id, userID, community.Name)
+		if err := s.auditSvc.RecordCommunityDeletion(ctx, id, userID, community.Name); err != nil {
+			log.Printf("community %d deleted by %d, but not recorded: %v", id, userID, err)
+		}
 	}
 	return nil
 }

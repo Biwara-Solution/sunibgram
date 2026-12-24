@@ -82,7 +82,8 @@ func newPostgres(role string) *gorm.DB {
 	}
 	conns := maxConns()
 	if role == "write" {
-		conns = max(conns/3, 2)
+		// Two jobs can run at once. Each holds one connection and works on another.
+		conns = max(conns/3, 4)
 	} else {
 		conns = max(conns-conns/3, 2)
 	}

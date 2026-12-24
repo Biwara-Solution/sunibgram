@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"log"
 	"net/netip"
 	"os"
 	"strings"
@@ -17,6 +18,8 @@ var proxyNetworks = sync.OnceValue(func() []netip.Prefix {
 			out = append(out, prefix)
 		} else if addr, err := netip.ParseAddr(raw); err == nil {
 			out = append(out, netip.PrefixFrom(addr, addr.BitLen()))
+		} else if raw != "" {
+			log.Printf("TRUSTED_PROXIES: %q is not an address and is skipped, so visitors behind it count as one", raw)
 		}
 	}
 	return out

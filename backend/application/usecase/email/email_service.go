@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"log"
+	"runtime/debug"
 	"time"
 
 	emailsvciface "github.com/sunibgram/domain/service/email"
@@ -61,6 +62,12 @@ func (s *EmailService) queueCode(to, subject, body string) error {
 
 // StartWorker sends emails until ctx ends.
 func (s *EmailService) StartWorker(ctx context.Context) {
+	defer func() {
+		if p := recover(); p != nil {
+			log.Printf("email worker panic: %v\n%s", p, debug.Stack())
+			s.StartWorker(ctx) // without this one email at a time less, until nothing is sent
+		}
+	}()
 	for ctx.Err() == nil {
 		// A short wait, not cancelled half way: an email taken from the queue would be lost.
 		payload, err := s.cache.BLPop(context.WithoutCancel(ctx), 2*time.Second, codeQueueKey, emailQueueKey)
