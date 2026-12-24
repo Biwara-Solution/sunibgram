@@ -5,6 +5,7 @@ import (
 
 	cachectrl "github.com/sunibgram/webapi/controller/cache"
 	categoryctrl "github.com/sunibgram/webapi/controller/category"
+	facultyctrl "github.com/sunibgram/webapi/controller/faculty"
 	overviewctrl "github.com/sunibgram/webapi/controller/overview"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
 	schemactrl "github.com/sunibgram/webapi/controller/schema"
@@ -12,11 +13,12 @@ import (
 	"github.com/sunibgram/webapi/middleware"
 )
 
-func RegisterAdminRoutes(api fiber.Router, roleCtrl *rolectrl.RoleController, userCtrl *userctrl.UserController, cacheCtrl *cachectrl.CacheController, schemaCtrl *schemactrl.SchemaController, overviewCtrl *overviewctrl.OverviewController, categoryCtrl *categoryctrl.CategoryController) {
+func RegisterAdminRoutes(api fiber.Router, roleCtrl *rolectrl.RoleController, userCtrl *userctrl.UserController, cacheCtrl *cachectrl.CacheController, schemaCtrl *schemactrl.SchemaController, overviewCtrl *overviewctrl.OverviewController, categoryCtrl *categoryctrl.CategoryController, facultyCtrl *facultyctrl.FacultyController) {
 	admin := api.Group("/admin", middleware.Auth(), middleware.AdminOnly())
 
 	admin.Get("/overview", overviewCtrl.Get)
 	admin.Get("/categories", categoryCtrl.ListForAdmin)
+	admin.Get("/faculties", facultyCtrl.ListForAdmin)
 
 	roles := admin.Group("/roles")
 	roles.Post("/", roleCtrl.Create)

@@ -62,7 +62,7 @@ func (r *facultyRepository) FindAll(page, limit int) ([]facultymodel.Faculty, in
 	var total int64
 	r.readDB.Model(&facultymodel.Faculty{}).Count(&total)
 	offset := (page - 1) * limit
-	if err := r.readDB.Offset(offset).Limit(limit).Find(&faculties).Error; err != nil {
+	if err := r.readDB.Order("faculty_name").Offset(offset).Limit(limit).Find(&faculties).Error; err != nil {
 		return nil, 0, err
 	}
 	if r.cache != nil {
@@ -119,20 +119,19 @@ func (r *facultyRepository) Delete(id uint) error {
 	return nil
 }
 
-func (r *facultyRepository) UpdateTotalUsers(facultyID uint, delta int) error {
-	var expr interface{}
-	if delta >= 0 {
-		expr = gorm.Expr("total_users + ?", delta)
-	} else {
-		expr = gorm.Expr("GREATEST(total_users + ?, 0)", delta)
+func (r *facultyRepository) CountStudents() (map[uint]int, error) {
+	var rows []struct {
+		FacultyID uint
+		Count     int
 	}
-	if err := r.writeDB.Model(&facultymodel.Faculty{}).
-		Where("faculty_id = ?", facultyID).
-		UpdateColumn("total_users", expr).Error; err != nil {
-		return err
+	if err := r.readDB.Table("user_faculties").Select("faculty_id, count(*) AS count").Group("faculty_id").Scan(&rows).Error; err != nil {
+		return nil, err
 	}
-	r.invalidateFacultyUpdate(facultyID)
-	return nil
+	counts := make(map[uint]int, len(rows))
+	for _, row := range rows {
+		counts[row.FacultyID] = row.Count
+	}
+	return counts, nil
 }
 
 func (r *facultyRepository) invalidateFacultyList() {

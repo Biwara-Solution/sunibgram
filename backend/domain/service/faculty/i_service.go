@@ -11,6 +11,7 @@ type IFacultyService interface {
 	GetByID(id uint) (*facultymodel.Faculty, error)
 	Update(id uint, name string) error
 	Delete(id uint) error
+	CountStudents() (map[uint]int, error)
 	SetUserFaculty(userID uint, facultyID *uint) error
 	GetUserFaculty(userID uint) (*usermodel.UserFaculty, error)
 }

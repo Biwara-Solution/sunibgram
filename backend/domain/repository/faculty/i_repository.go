@@ -8,5 +8,6 @@ type IFacultyRepository interface {
 	FindByID(id uint) (*facultymodel.Faculty, error)
 	Update(faculty *facultymodel.Faculty) error
 	Delete(id uint) error
-	UpdateTotalUsers(facultyID uint, delta int) error
+	// CountStudents leaves out faculties without students.
+	CountStudents() (map[uint]int, error)
 }

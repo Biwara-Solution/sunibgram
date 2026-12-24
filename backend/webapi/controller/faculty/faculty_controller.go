@@ -40,13 +40,29 @@ func (c *FacultyController) GetAll(ctx *fiber.Ctx) error {
 		data[i] = facultydto.FacultyResponse{
 			FacultyID:   f.FacultyID,
 			FacultyName: f.FacultyName,
-			TotalUsers:  f.TotalUsers,
 		}
 	}
 	return ctx.JSON(facultydto.PaginatedFacultyResponse{
 		Data: data,
 		Meta: threaddto.FeedMeta{Total: total, Page: page, Limit: limit},
 	})
+}
+
+func (c *FacultyController) ListForAdmin(ctx *fiber.Ctx) error {
+	faculties, _, err := c.facultyService.GetAll(1, 100)
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	counts, err := c.facultyService.CountStudents()
+	if err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	data := make([]facultydto.FacultyResponse, len(faculties))
+	for i, f := range faculties {
+		count := counts[f.FacultyID]
+		data[i] = facultydto.FacultyResponse{FacultyID: f.FacultyID, FacultyName: f.FacultyName, StudentCount: &count}
+	}
+	return ctx.JSON(fiber.Map{"data": data})
 }
 
 func (c *FacultyController) GetByID(ctx *fiber.Ctx) error {
@@ -61,7 +77,6 @@ func (c *FacultyController) GetByID(ctx *fiber.Ctx) error {
 	return ctx.JSON(facultydto.FacultyResponse{
 		FacultyID:   faculty.FacultyID,
 		FacultyName: faculty.FacultyName,
-		TotalUsers:  faculty.TotalUsers,
 	})
 }
 

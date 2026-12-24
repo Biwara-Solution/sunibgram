@@ -52,7 +52,6 @@ func (c *UserProfileController) GetMyFaculty(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(facultydto.MyFacultyResponse{
 		FacultyID:   uf.Faculty.FacultyID,
 		FacultyName: uf.Faculty.FacultyName,
-		TotalUsers:  uf.Faculty.TotalUsers,
 	})
 }
 

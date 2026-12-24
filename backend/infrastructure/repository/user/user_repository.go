@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm"
 
 	exploremodel "github.com/sunibgram/domain/model/explore"
-	facultymodel "github.com/sunibgram/domain/model/faculty"
 	usermodel "github.com/sunibgram/domain/model/user"
 	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
@@ -111,14 +110,7 @@ func (r *UserRepository) RegisterAccount(user *usermodel.User, profile *userprof
 		if facultyID != nil {
 			// Omit associations so GORM persists only the join row, not the
 			// zero-value embedded User/Faculty structs.
-			if err := tx.Omit("User", "Faculty").Create(&usermodel.UserFaculty{UserID: user.UserID, FacultyID: *facultyID}).Error; err != nil {
-				return err
-			}
-			if err := tx.Model(&facultymodel.Faculty{}).
-				Where("faculty_id = ?", *facultyID).
-				UpdateColumn("total_users", gorm.Expr("total_users + 1")).Error; err != nil {
-				return err
-			}
+			return tx.Omit("User", "Faculty").Create(&usermodel.UserFaculty{UserID: user.UserID, FacultyID: *facultyID}).Error
 		}
 		return nil
 	}); err != nil {

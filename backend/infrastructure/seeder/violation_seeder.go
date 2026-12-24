@@ -9,14 +9,14 @@ import (
 )
 
 var violationSeeds = []violationmodel.Violation{
-	{Name: "Spam", Description: "Repetitive, misleading, or unwanted promotional content."},
-	{Name: "Harassment", Description: "Bullying, intimidation, threats, or targeted abusive behavior."},
-	{Name: "Hate Speech", Description: "Content attacking people based on protected characteristics."},
-	{Name: "Misinformation", Description: "False or misleading information that may cause harm."},
-	{Name: "Nudity/Sexual Content", Description: "Explicit sexual content, nudity, or sexually suggestive material."},
-	{Name: "Violence", Description: "Graphic violence, threats, or content encouraging physical harm."},
-	{Name: "Copyright Infringement", Description: "Content that appears to violate intellectual property rights."},
-	{Name: "Other", Description: "Other policy violations not covered by the listed categories."},
+	{Name: "Spam", Description: "The same thing again and again, or an ad"},
+	{Name: "Harassment", Description: "Attacks or bullies someone"},
+	{Name: "Hate Speech", Description: "Attacks people for who they are"},
+	{Name: "Misinformation", Description: "Says something false as if it were true"},
+	{Name: "Nudity/Sexual Content", Description: "Shows nudity or sex"},
+	{Name: "Violence", Description: "Threatens or shows harm"},
+	{Name: "Copyright Infringement", Description: "Uses work that belongs to someone else"},
+	{Name: "Other", Description: "None of these"},
 }
 
 func SeedViolation(db *gorm.DB) {

@@ -84,19 +84,13 @@ func (r *SchemaRepository) GetSchema() ([]schemamodel.Table, error) {
 
 	var fks []fkRow
 	if err := r.readDB.Raw(`
-		SELECT tc.table_name AS table_name,
-		       kcu.column_name AS column_name,
-		       ccu.table_name AS foreign_table_name,
-		       ccu.column_name AS foreign_column
-		FROM information_schema.table_constraints tc
-		JOIN information_schema.key_column_usage kcu
-		  ON tc.constraint_name = kcu.constraint_name
-		 AND tc.table_schema = kcu.table_schema
-		JOIN information_schema.constraint_column_usage ccu
-		  ON tc.constraint_name = ccu.constraint_name
-		 AND tc.table_schema = ccu.table_schema
-		WHERE tc.table_schema = 'public'
-		  AND tc.constraint_type = 'FOREIGN KEY'
+		SELECT c.conrelid::regclass::text AS table_name, a.attname AS column_name,
+		       c.confrelid::regclass::text AS foreign_table_name, f.attname AS foreign_column
+		FROM pg_constraint c
+		CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS pair(here, there)
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = pair.here
+		JOIN pg_attribute f ON f.attrelid = c.confrelid AND f.attnum = pair.there
+		WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace
 	`).Scan(&fks).Error; err != nil {
 		return nil, err
 	}

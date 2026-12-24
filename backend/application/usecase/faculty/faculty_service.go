@@ -69,6 +69,10 @@ func (s *FacultyService) Delete(id uint) error {
 	return s.facultyRepo.Delete(id)
 }
 
+func (s *FacultyService) CountStudents() (map[uint]int, error) {
+	return s.facultyRepo.CountStudents()
+}
+
 func (s *FacultyService) GetUserFaculty(userID uint) (*usermodel.UserFaculty, error) {
 	uf, err := s.userFacultyRepo.FindByUserID(userID)
 	if err != nil {
@@ -84,10 +88,7 @@ func (s *FacultyService) SetUserFaculty(userID uint, facultyID *uint) error {
 		if existing == nil {
 			return nil
 		}
-		if err := s.userFacultyRepo.Delete(userID, existing.FacultyID); err != nil {
-			return err
-		}
-		return s.facultyRepo.UpdateTotalUsers(existing.FacultyID, -1)
+		return s.userFacultyRepo.Delete(userID, existing.FacultyID)
 	}
 
 	if _, err := s.facultyRepo.FindByID(*facultyID); err != nil {
@@ -101,11 +102,7 @@ func (s *FacultyService) SetUserFaculty(userID uint, facultyID *uint) error {
 		if err := s.userFacultyRepo.Delete(userID, existing.FacultyID); err != nil {
 			return err
 		}
-		_ = s.facultyRepo.UpdateTotalUsers(existing.FacultyID, -1)
 	}
 
-	if err := s.userFacultyRepo.Save(&usermodel.UserFaculty{UserID: userID, FacultyID: *facultyID}); err != nil {
-		return err
-	}
-	return s.facultyRepo.UpdateTotalUsers(*facultyID, 1)
+	return s.userFacultyRepo.Save(&usermodel.UserFaculty{UserID: userID, FacultyID: *facultyID})
 }
