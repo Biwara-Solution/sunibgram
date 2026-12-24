@@ -5,6 +5,11 @@ edition = "2024"
 rust-version = "1.101"
 publish = false
 
+# One program for all tests: it builds faster than one for each file.
+[[test]]
+name = "all"
+path = "tests/main.rs"
+
 [dependencies]
 aes-gcm = "0.11.1"
 aws-sdk-s3 = { version = "1.167.0", default-features = false, features = ["behavior-version-latest", "default-https-client", "rt-tokio"] }
@@ -46,6 +51,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The check of every query against the database runs in these while building.
+[profile.dev.build-override]
+opt-level = 3
 
 [profile.release]
 lto = "thin"
