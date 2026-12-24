@@ -2,6 +2,7 @@
 
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ImagePlus, PollBars, Smile } from '@/components/ui/icons';
+import { fetchFile } from '@/lib/fetchFile';
 import { Attachments } from './Attachments';
 import { EmojiPanel } from './EmojiPanel';
 import { MentionField, type MentionFieldHandle } from './MentionField';
@@ -41,23 +42,33 @@ export function PartFields({
     [],
   );
   const left = charsLeft(part.text);
-  const room = MAX_FILES - keptFiles - part.files.length;
+  const preparing = part.preparing ?? 0;
+  const room = MAX_FILES - keptFiles - part.files.length - preparing;
+
+  /** Files on their way already take their places, and the post waits for them. */
+  const attach = async (count: number, load: () => Promise<File[]>) => {
+    const count_ = (by: number) => onChange((p) => ({ ...p, preparing: Math.max(0, (p.preparing ?? 0) + by) }));
+    count_(count);
+    try {
+      const files = await prepareFiles(await load());
+      onChange((p) => ({ ...p, files: [...p.files, ...files] }));
+    } finally {
+      count_(-count);
+    }
+  };
 
   const addFiles = async (chosen: File[]) => {
     setNote(chosen.length > room ? `Up to ${MAX_FILES} photos or videos.` : '');
     if (room <= 0 || chosen.length === 0) return;
-    setNote('Preparing photos');
-    const files = await prepareFiles(chosen.slice(0, room));
-    setNote(chosen.length > room ? `Up to ${MAX_FILES} photos or videos.` : '');
-    onChange((p) => ({ ...p, files: [...p.files, ...files] }));
+    const taken = chosen.slice(0, room);
+    await attach(taken.length, async () => taken);
   };
 
   const addGif = async (url: string) => {
     setShowEmoji(false);
+    setNote('');
     try {
-      const blob = await fetch(url).then((res) => res.blob());
-      const type = blob.type || 'image/gif';
-      await addFiles([new File([blob], `gif.${type.split('/')[1]}`, { type })]);
+      await attach(1, async () => [await fetchFile(url)]);
     } catch {
       setNote("Couldn't add that GIF.");
     }
@@ -95,9 +106,9 @@ export function PartFields({
           onRemove={() => onChange((p) => ({ ...p, poll: undefined }))}
         />
       )}
-      {note && (
+      {(preparing > 0 || note) && (
         <p role="status" className="part-note">
-          {note}
+          {preparing > 0 ? 'Preparing photos' : note}
         </p>
       )}
       <div className="part-tools">
@@ -136,7 +147,7 @@ export function PartFields({
         >
           <Smile size={21} />
         </button>
-        {allowPoll && part.files.length === 0 && !part.poll && (
+        {allowPoll && part.files.length === 0 && preparing === 0 && !part.poll && (
           <button
             type="button"
             className="icon-button"

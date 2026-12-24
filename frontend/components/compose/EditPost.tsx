@@ -18,7 +18,8 @@ export function EditPost({ post, onClose }: { post: ThreadItem; onClose: () => v
   const [kept, setKept] = useState(post.media);
 
   const isEmpty = !part.text.trim() && kept.length === 0 && part.files.length === 0 && !post.poll;
-  const ready = !isEmpty && charsLeft(part.text) >= 0 && !part.files.some((f) => f.problem) && !edit.isPending;
+  const ready =
+    !isEmpty && !part.preparing && charsLeft(part.text) >= 0 && !part.files.some((f) => f.problem) && !edit.isPending;
   const close = () => {
     forgetPreviews(part);
     onClose();

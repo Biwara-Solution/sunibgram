@@ -2,7 +2,7 @@ import { compressImage } from '@/lib/compressImage';
 import { THREAD_CONTENT_MAX } from '@/lib/services/threads';
 
 export const MAX_FILES = 4;
-const POST_MB = 25;
+const POST_MB = 5;
 const FILE_TYPES = /\.(jpe?g|png|webp|gif|mp4|mov|avi)$/i;
 
 export interface Attachment {
@@ -32,6 +32,8 @@ export interface Part {
   text: string;
   files: Attachment[];
   poll?: PollDraft;
+  /** Files still being made ready. */
+  preparing?: number;
 }
 
 export type ChangePart = (change: (part: Part) => Part) => void;
@@ -45,8 +47,8 @@ export const newChoice = (label = ''): PollChoice => ({ id: newId(), label });
 /** Negative when the text is too long. The server counts the same way. */
 export const charsLeft = (text: string) => THREAD_CONTENT_MAX - [...text.trim()].length;
 
-export const hasContent = ({ text, files, poll }: Part) =>
-  !!text.trim() || files.length > 0 || !!poll?.choices.some((c) => c.label.trim());
+export const hasContent = ({ text, files, poll, preparing }: Part) =>
+  !!text.trim() || files.length > 0 || !!preparing || !!poll?.choices.some((c) => c.label.trim());
 
 export function pollProblem(poll: PollDraft): string | undefined {
   if (poll.choices.some((c) => !c.label.trim())) return 'Fill in every choice.';
@@ -56,6 +58,7 @@ export function pollProblem(poll: PollDraft): string | undefined {
 }
 
 export const canSend = (part: Part) =>
+  !part.preparing &&
   charsLeft(part.text) >= 0 &&
   (part.poll
     ? !pollProblem(part.poll)

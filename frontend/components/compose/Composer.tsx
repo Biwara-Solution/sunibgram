@@ -407,7 +407,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
           <Ask
             title="Save to drafts?"
             text={
-              parts.some((p) => p.files.length > 0 || p.poll?.choices.some((c) => c.image))
+              parts.some((p) => p.files.length > 0 || p.preparing || p.poll?.choices.some((c) => c.image))
                 ? 'You can finish this post later. The photos are not saved.'
                 : 'You can finish this post later.'
             }

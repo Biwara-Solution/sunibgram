@@ -36,6 +36,8 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
   const [files, setFiles] = useState<Attachment[]>([]);
   const [showEmoji, setShowEmoji] = useState(false);
   const [note, setNote] = useState('');
+  /** Files still being made ready. The message waits for them. */
+  const [preparing, setPreparing] = useState(0);
   const edit = useEditMessage(roomId);
   const voice = useRecorder(setNote);
   const editing = working?.on === 'edit' ? working.message : undefined;
@@ -84,8 +86,8 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
   const words = text.trim();
   const tooLong = [...words].length - MAX_LENGTH;
   const broken = files.some((f) => f.problem);
-  const isEmpty = !words && files.length === 0;
-  const canSend = !isEmpty && tooLong <= 0 && !broken && !edit.isPending;
+  const isEmpty = !words && files.length === 0 && preparing === 0;
+  const canSend = !isEmpty && tooLong <= 0 && !broken && !edit.isPending && (!!editing || preparing === 0);
 
   const send = () => {
     if (!canSend) return;
@@ -109,14 +111,19 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
   };
 
   const addFiles = async (chosen: File[]) => {
-    const room = MAX_FILES - files.length;
+    const room = MAX_FILES - files.length - preparing;
     const tooMany = chosen.length > room ? `Up to ${MAX_FILES} photos or videos.` : '';
     if (chosen.length === 0) return;
-    setNote(room > 0 ? 'Preparing photos' : tooMany);
-    if (room <= 0) return;
-    const ready = await prepareFiles(chosen.slice(0, room), MAX_MB);
     setNote(tooMany);
-    setFiles((now) => [...now, ...ready]);
+    if (room <= 0) return;
+    const taken = chosen.slice(0, room);
+    setPreparing((n) => n + taken.length);
+    try {
+      const ready = await prepareFiles(taken, MAX_MB);
+      setFiles((now) => [...now, ...ready]);
+    } finally {
+      setPreparing((n) => n - taken.length);
+    }
     field.current?.focus();
   };
 
@@ -188,9 +195,9 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
           setFiles(files.filter((f) => f.id !== id));
         }}
       />
-      {(note || tooLong > 0) && (
+      {(note || preparing > 0 || tooLong > 0) && (
         <p id={noteId} role="status" className={tooLong > 0 ? 'error-text' : 'part-note'}>
-          {tooLong > 0 ? `${tooLong} over the limit` : note}
+          {tooLong > 0 ? `${tooLong} over the limit` : preparing > 0 ? 'Preparing photos' : note}
         </p>
       )}
       <form
@@ -236,7 +243,7 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
           rows={1}
           value={text}
           aria-label={`Message ${name}`}
-          aria-describedby={note || tooLong > 0 ? noteId : undefined}
+          aria-describedby={note || preparing > 0 || tooLong > 0 ? noteId : undefined}
           placeholder={`Message ${name}`}
           enterKeyHint="send"
           onChange={(e) => {
