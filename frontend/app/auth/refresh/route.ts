@@ -83,6 +83,5 @@ export async function GET() {
   return NextResponse.json({
     authenticated: true,
     access_token: data.access_token,
-    sid: data.sid,
   });
 }

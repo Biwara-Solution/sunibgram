@@ -7,7 +7,7 @@ export async function renewSession(): Promise<RefreshResult> {
   const result = await refreshOnce();
   const { setToken, setInitialized, logout, user } = useAuthStore.getState();
   if (result.status === 'ok') {
-    setToken(result.accessToken, result.sid);
+    setToken(result.accessToken);
     setInitialized(true);
   } else if (result.status === 'revoked') {
     logout(!!user); // AuthGuard then clears cached data and opens the login page
@@ -23,5 +23,5 @@ export async function startSession({ access_token, sid }: AuthSessionResponse): 
     body: JSON.stringify({ sid }),
   });
   if (!saved.ok) throw new Error('session not saved');
-  useAuthStore.getState().setToken(access_token, sid);
+  useAuthStore.getState().setToken(access_token);
 }

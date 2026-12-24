@@ -11,13 +11,12 @@ export interface AuthUser {
 
 interface AuthState {
   token: string | null;
-  sid: string | null;
   user: AuthUser | null;
   isAuthenticated: boolean;
   initialized: boolean;
   /** Logged out by the server, not by the person. */
   ended: boolean;
-  setToken: (token: string, sid: string | null) => void;
+  setToken: (token: string) => void;
   setInitialized: (value: boolean) => void;
   logout: (ended?: boolean) => void;
 }
@@ -64,18 +63,17 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
-      sid: null,
       user: null,
       isAuthenticated: false,
       initialized: false,
       ended: false,
-      setToken: (token: string, sid: string | null) => {
+      setToken: (token: string) => {
         const user = decodeJwtUser(token);
-        set({ token, sid, user, isAuthenticated: token !== null, ended: false });
+        set({ token, user, isAuthenticated: token !== null, ended: false });
       },
       setInitialized: (value: boolean) => set({ initialized: value }),
       logout: (ended = false) =>
-        set({ token: null, sid: null, user: null, isAuthenticated: false, initialized: true, ended }),
+        set({ token: null, user: null, isAuthenticated: false, initialized: true, ended }),
     }),
     {
       name: 'auth-store',

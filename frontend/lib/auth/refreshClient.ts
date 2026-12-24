@@ -1,7 +1,6 @@
 export interface RefreshOk {
   status: "ok";
   accessToken: string;
-  sid: string;
 }
 
 export interface RefreshRevoked {
@@ -18,7 +17,6 @@ export type RefreshResult = RefreshOk | RefreshRevoked | RefreshTransient;
 interface RefreshPayload {
   authenticated?: boolean;
   access_token?: string;
-  sid?: string;
   revoked?: boolean;
   transient?: boolean;
   retry_after?: number;
@@ -49,12 +47,8 @@ async function doRefresh(): Promise<RefreshResult> {
     return { status: "transient" };
   }
 
-  if (
-    data.authenticated &&
-    typeof data.access_token === "string" &&
-    typeof data.sid === "string"
-  ) {
-    return { status: "ok", accessToken: data.access_token, sid: data.sid };
+  if (data.authenticated && typeof data.access_token === "string") {
+    return { status: "ok", accessToken: data.access_token };
   }
 
   if (data.revoked === true) {
