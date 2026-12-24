@@ -36,8 +36,14 @@ export default function PrivacyPage() {
           <b>What you make</b>: posts, replies, polls, events, communities, messages, photos and other files.
         </li>
         <li>
-          <b>What you do</b>: likes, saves, reposts, votes, follows, blocks, the communities and events you join, and your
+          <b>What you do</b>: likes, saves, reposts, votes, follows, blocks, mutes, the communities and events you join, and your
           own feeds.
+        </li>
+        <li>
+          <b>When you read a conversation.</b> The others in it can see how far you read.
+        </li>
+        <li>
+          <b>Changes to your profile</b>: your old and new name, username and campus, with the date.
         </li>
         <li>
           <b>Posts you saw.</b> Which posts were on your screen, how often and for how many seconds, and whether you
