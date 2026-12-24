@@ -14,11 +14,13 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:browser": "playwright test",
     "size": "node scripts/size.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-static": "^4.0.2",
     "@sveltejs/kit": "^3.7.0",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

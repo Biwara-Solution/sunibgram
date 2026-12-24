@@ -42,7 +42,9 @@ test('routes only put features together', () => {
 test('a test lies in the folder of what it tests', () => {
   const folders = new Set(source.map((f) => dirname(f).replace(/^src\/lib\/(features\/)?/, '')));
   wrong(
-    files('tests').filter((f) => dirname(f) !== 'tests' && !folders.has(dirname(f).slice(6))),
+    files('tests').filter(
+      (f) => dirname(f) !== 'tests' && !f.startsWith('tests/browser/') && !folders.has(dirname(f).slice(6)),
+    ),
     'There is no such feature or use case',
   );
 });

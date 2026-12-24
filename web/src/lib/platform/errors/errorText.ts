@@ -3,6 +3,7 @@ import { ApiError } from '#lib/platform/api/api.ts';
 // The words for each code of the server. A code that is not here gets the text of the place that
 // failed, so a technical message never reaches the screen.
 const TEXTS: Record<string, string> = {
+  try_again: 'Sunibgram is busy right now. Try again in a moment.',
   blocked: 'You cannot do this with this account.',
   account_private: 'This account is private. Follow them first.',
   cannot_reply: 'Only some people can reply to this post.',

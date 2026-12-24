@@ -7,12 +7,15 @@ export class ApiError extends Error {
   /** The name of the problem. It never changes, unlike the message. */
   readonly code: string;
   readonly body?: unknown;
+  /** How many seconds a busy server asks to wait. */
+  readonly retryAfter: number;
 
-  constructor(message: string, status: number, body?: unknown) {
+  constructor(message: string, status: number, body?: unknown, retryAfter = 0) {
     super(message);
     this.status = status;
     this.code = (body as { code?: string } | null | undefined)?.code ?? '';
     this.body = body;
+    this.retryAfter = retryAfter;
     this.name = 'ApiError';
   }
 }
@@ -64,7 +67,7 @@ async function request<T>(
 
   if (!res.ok) {
     const error = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(error?.message ?? 'Request failed', res.status, error);
+    throw new ApiError(error?.message ?? 'Request failed', res.status, error, Number(res.headers.get('Retry-After')) || 0);
   }
 
   if (res.status === 204) {

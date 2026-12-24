@@ -6,7 +6,7 @@
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import type { Snippet } from 'svelte';
   import { Toaster } from 'svelte-sonner';
-  import { ApiError } from '#lib/platform/api/api.ts';
+  import { retryDelay, shouldRetry } from '#lib/platform/api/retry.ts';
   import ThemeSync from '#lib/features/people/settings/ThemeSync.svelte';
   import Icon from '#lib/ui/icon/Icon.svelte';
 
@@ -15,9 +15,8 @@
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        // Asking again does not change a "not found" or a "not allowed".
-        retry: (failures, error) =>
-          failures < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+        retry: shouldRetry,
+        retryDelay,
       },
       // Without internet a save fails at once and says so. The default waits in silence.
       mutations: { networkMode: 'always' },

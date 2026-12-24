@@ -1,10 +1,10 @@
 <script lang="ts" module>
   import { ApiError } from '#lib/platform/api/api.ts';
-  import PeopleLoading from '#lib/ui/state/PeopleLoading.svelte';
   import PersonRow from '#lib/features/people/PersonRow.svelte';
+  import EndlessList from '#lib/ui/list/EndlessList.svelte';
   import Empty from '#lib/ui/state/Empty.svelte';
-  import { useInfiniteScroll } from '#lib/ui/list/useInfiniteScroll.svelte.ts';
-  import { usePeopleOf, type PeopleKind } from './usePeopleOf.svelte.ts';
+  import type { PeopleKind } from './api.ts';
+  import { usePeopleOf } from './usePeopleOf.svelte.ts';
   import type { FollowUser } from '#lib/features/people/person.ts';
 
   function relation({ is_following, follows_you, name, username }: FollowUser): string {
@@ -15,53 +15,28 @@
 
 <script lang="ts">
   /** The followers of someone, or the people they follow. */
-  let { userId, kind, empty }: { userId: number; kind: PeopleKind; empty: string } = $props();
-  const peopleOfResult = usePeopleOf(
+  let { userId, kind, empty: nobody }: { userId: number; kind: PeopleKind; empty: string } = $props();
+  const query = usePeopleOf(
     () => userId,
     () => kind,
   );
-  const { data, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = $derived(peopleOfResult);
-  const edge = useInfiniteScroll(() => ({
-    enabled: !!data && !error,
-    hasNextPage,
-    isFetchingNextPage,
-    onLoadMore: () => void fetchNextPage(),
-  }));
-  const people = $derived(data?.pages.flatMap((page) => page.data) ?? []);
+  const isPrivate = $derived(query.error instanceof ApiError && query.error.status === 403);
 </script>
 
-{#if !data}
-  {#if error instanceof ApiError && error.status === 403}
-    <Empty icon="Lock" title="This account is private" text="Only their followers can see this list." />
-  {:else if error}
-    <Empty icon="AlertTriangle" title="Couldn't load this list">
-      <button type="button" class="button is-solid" onclick={() => void refetch()}>Try again</button>
-    </Empty>
-  {:else}
-    <PeopleLoading />
-  {/if}
-{:else if people.length === 0}
-  <Empty title={empty} />
-{:else}
-  <ul class="people">
-    {#each people as person (person.user_id)}
-      <li>
-        <PersonRow
-          userId={person.user_id}
-          username={person.username}
-          avatarUrl={person.avatar_url}
-          faculty={person.faculty_name}
-          isFollowing={person.is_following}
-          text={relation(person)}
-        />
-      </li>
-    {/each}
-  </ul>
-  <div {@attach edge}></div>
-  {#if error}
-    <p role="alert" class="list-note">
-      Couldn't load more.
-      <button type="button" class="link" onclick={() => void fetchNextPage()}> Try again</button>
-    </p>
-  {/if}
-{/if}
+{#snippet failed()}
+  <Empty icon="Lock" title="This account is private" text="Only their followers can see this list." />
+{/snippet}
+
+<EndlessList {query} id={(person) => person.user_id} class="people" failed={isPrivate ? failed : undefined}>
+  {#snippet row(person)}
+    <PersonRow
+      userId={person.user_id}
+      username={person.username}
+      avatarUrl={person.avatar_url}
+      faculty={person.faculty_name}
+      isFollowing={person.is_following}
+      text={relation(person)}
+    />
+  {/snippet}
+  {#snippet empty()}<Empty title={nobody} />{/snippet}
+</EndlessList>
