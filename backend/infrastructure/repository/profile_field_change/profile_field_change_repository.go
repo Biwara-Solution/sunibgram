@@ -26,11 +26,6 @@ func historyKey(userID uint, field profilefieldchangemodel.Field) string {
 	return fmt.Sprintf("pfc:history:%s:%d", field, userID)
 }
 
-// profileHistoryTTL: the change log is append-only and is explicitly invalidated
-// in Record on every rename, so it can live far longer than DefaultTTL — the TTL
-// is only a backstop. Mirrors OnboardingTTL.
-const profileHistoryTTL = 720 * time.Hour // 30 days
-
 func NewProfileFieldChangeRepository(writeDB *gorm.DB, readDB *gorm.DB, c ...*cache.Cache) profilefieldchangerepoiface.IProfileFieldChangeRepository {
 	var redisCache *cache.Cache
 	if len(c) > 0 {
@@ -73,7 +68,7 @@ func (r *ProfileFieldChangeRepository) HistoryByUserField(userID uint, field pro
 		return nil, err
 	}
 	if r.cache != nil {
-		r.cache.Set(ctx, key, rows, profileHistoryTTL)
+		r.cache.Set(ctx, key, rows, cache.DefaultTTL)
 	}
 	return rows, nil
 }

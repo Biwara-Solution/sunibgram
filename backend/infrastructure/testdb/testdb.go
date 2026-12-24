@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +24,10 @@ func Open(t *testing.T) (*gorm.DB, *cache.Cache) {
 	dsn, redisAddr := os.Getenv("TEST_DATABASE_URL"), os.Getenv("TEST_REDIS_ADDR")
 	if dsn == "" || redisAddr == "" {
 		t.Skip("TEST_DATABASE_URL and TEST_REDIS_ADDR are not set")
+	}
+	// 6379 is the Redis of the app itself.
+	if strings.HasSuffix(redisAddr, ":6379") {
+		t.Fatal("TEST_REDIS_ADDR must be a Redis made for testing on another port: the tests empty it")
 	}
 	quiet := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}
 	admin, err := gorm.Open(postgres.Open(dsn), quiet)

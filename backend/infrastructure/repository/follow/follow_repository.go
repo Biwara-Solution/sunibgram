@@ -186,11 +186,13 @@ func (r *followRepository) Exists(followerID, followingID uint) (bool, error) {
 	if err := r.cache.Get(ctx, key, &exists); err == nil {
 		return exists, nil
 	}
-	r.readDB.Model(&userrelationshipmodel.UserRelationship{}).
-		Select("1").
+	if err := r.readDB.Model(&userrelationshipmodel.UserRelationship{}).
+		Select("true").
 		Where("follower_id = ? AND following_id = ?", followerID, followingID).
 		Limit(1).
-		Scan(&exists)
+		Scan(&exists).Error; err != nil {
+		return false, err
+	}
 	r.cache.Set(ctx, key, exists, r.ttl)
 	return exists, nil
 }
@@ -422,7 +424,7 @@ func (r *followRepository) GetStat(userID uint) (*userstatmodel.UserStat, error)
 	key := userStatKey(userID)
 	var stat userstatmodel.UserStat
 	if err := r.cache.Get(ctx, key, &stat); err != nil {
-		if err := r.writeDB.FirstOrCreate(&stat, userstatmodel.UserStat{UserID: userID}).Error; err != nil {
+		if err := r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).FirstOrCreate(&stat, userstatmodel.UserStat{UserID: userID}).Error; err != nil {
 			return nil, err
 		}
 		r.cache.Set(ctx, key, stat, r.ttl)

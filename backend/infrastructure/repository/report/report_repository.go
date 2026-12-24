@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	reportmodel "github.com/sunibgram/domain/model/report"
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
@@ -21,7 +22,8 @@ func NewReportRepository(writeDB, readDB *gorm.DB) reportrepoiface.IReportReposi
 }
 
 func (r *reportRepository) Save(report *reportmodel.Report) error {
-	return r.writeDB.Create(report).Error
+	// Two taps at the same moment make one report.
+	return r.writeDB.Clauses(clause.OnConflict{DoNothing: true}).Create(report).Error
 }
 
 func (r *reportRepository) IsOpen(report *reportmodel.Report) (bool, error) {
@@ -39,12 +41,12 @@ func (r *reportRepository) IsOpen(report *reportmodel.Report) (bool, error) {
 func items(db *gorm.DB) *gorm.DB {
 	return db.Table("reports").
 		Joins("JOIN violations ON violations.id = reports.violation_id").
-		Joins("JOIN users reporter ON reporter.user_id = reports.reporter_id").
+		Joins("LEFT JOIN users reporter ON reporter.user_id = reports.reporter_id").
 		Joins("LEFT JOIN users person ON person.user_id = reports.reported_user_id").
 		Joins("LEFT JOIN users closer ON closer.user_id = reports.closed_by")
 }
 
-const itemColumns = `reports.*, violations.name AS violation_name, reporter.user_name AS reporter_name,
+const itemColumns = `reports.*, violations.name AS violation_name, COALESCE(reporter.user_name, '') AS reporter_name,
 	person.user_name AS person_name, closer.user_name AS closed_by_name,
 	(SELECT p.avatar_object_name FROM user_profiles p WHERE p.user_id = reports.reported_user_id) AS person_avatar,
 	EXISTS (SELECT 1 FROM thread_media m WHERE m.thread_id = reports.reported_post_id) AS has_media`

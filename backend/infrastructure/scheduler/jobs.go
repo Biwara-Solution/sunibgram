@@ -2,8 +2,10 @@ package scheduler
 
 import (
 	"context"
+	"fmt"
 	"time"
 
+	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
@@ -51,6 +53,30 @@ func SeenPosts(db *gorm.DB) Job {
 // looks every hour, so a file that could not be deleted is tried again soon.
 func DeletedAccounts(svc authsvciface.IAuthService) Job {
 	return Job{Name: "delete accounts", Period: Every(time.Hour), Run: svc.DeleteDueAccounts}
+}
+
+// DeletedFiles deletes the files that migration 0025 lists. One that fails is tried after the others.
+func DeletedFiles(db *gorm.DB, storage interface {
+	Delete(ctx context.Context, objectName string) error
+}) Job {
+	return Job{Name: "delete files", Period: Every(time.Minute), Run: func(ctx context.Context) error {
+		var names []string
+		if err := db.WithContext(ctx).Raw("SELECT object_name FROM deleted_files ORDER BY tries, created_at LIMIT 500").Scan(&names).Error; err != nil {
+			return err
+		}
+		var group errgroup.Group
+		group.SetLimit(4)
+		for _, name := range names {
+			group.Go(func() error {
+				if err := storage.Delete(ctx, name); err != nil {
+					_ = db.WithContext(ctx).Exec("UPDATE deleted_files SET tries = tries + 1 WHERE object_name = ?", name).Error
+					return fmt.Errorf("%s: %w", name, err)
+				}
+				return db.WithContext(ctx).Exec("DELETE FROM deleted_files WHERE object_name = ?", name).Error
+			})
+		}
+		return group.Wait()
+	}}
 }
 
 func VerificationCodes(svc verificationsvciface.IVerificationService) Job {

@@ -18,8 +18,14 @@ func NewCommunityThreadPinRepository(writeDB, readDB *gorm.DB) communitythreadpi
 	return &CommunityThreadPinRepository{writeDB: writeDB, readDB: readDB}
 }
 
+// Pin takes the place of the post that was pinned before.
 func (r *CommunityThreadPinRepository) Pin(pin *communitythreadpinmodel.CommunityThreadPin) error {
-	return r.writeDB.Create(pin).Error
+	return r.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("community_id = ?", pin.CommunityID).Delete(&communitythreadpinmodel.CommunityThreadPin{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(pin).Error
+	})
 }
 
 func (r *CommunityThreadPinRepository) Unpin(communityID, threadID uint) error {

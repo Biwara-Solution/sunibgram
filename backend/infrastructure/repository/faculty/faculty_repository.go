@@ -60,7 +60,9 @@ func (r *facultyRepository) FindAll(page, limit int) ([]facultymodel.Faculty, in
 
 	var faculties []facultymodel.Faculty
 	var total int64
-	r.readDB.Model(&facultymodel.Faculty{}).Count(&total)
+	if err := r.readDB.Model(&facultymodel.Faculty{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
 	offset := (page - 1) * limit
 	if err := r.readDB.Order("faculty_name").Offset(offset).Limit(limit).Find(&faculties).Error; err != nil {
 		return nil, 0, err

@@ -26,8 +26,14 @@ func eventThreadPinKey(eventID string) string {
 	return fmt.Sprintf("event:thread_pin:%s", eventID)
 }
 
+// Pin takes the place of the post that was pinned before.
 func (r *EventThreadPinRepository) Pin(pin *eventthreadpinmodel.EventThreadPin) error {
-	if err := r.writeDB.Create(pin).Error; err != nil {
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("event_id = ?", pin.EventID).Delete(&eventthreadpinmodel.EventThreadPin{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(pin).Error
+	}); err != nil {
 		return err
 	}
 	r.invalidate(pin.EventID)

@@ -2,7 +2,9 @@ package scheduler
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"runtime/debug"
 	"time"
 
 	"gorm.io/gorm"
@@ -29,15 +31,22 @@ func Weekly(now time.Time) time.Time {
 	return time.Date(now.Year(), now.Month(), now.Day()-sinceMonday, 0, 0, 0, 0, campusTime)
 }
 
+// Each running job holds one connection and works on another. More than two at once could take all
+// connections of a small pool and then wait for each other for ever.
+const atOnce = 2
+
 func Start(ctx context.Context, db *gorm.DB, jobs ...Job) {
+	free := make(chan struct{}, atOnce)
 	for _, job := range jobs {
 		go func() {
 			ticker := time.NewTicker(time.Minute)
 			defer ticker.Stop()
 			for {
+				free <- struct{}{}
 				if _, err := runOnce(ctx, db, job, time.Now()); err != nil && ctx.Err() == nil {
 					log.Printf("job %s failed: %v", job.Name, err)
 				}
+				<-free
 				select {
 				case <-ctx.Done():
 					return
@@ -51,6 +60,11 @@ func Start(ctx context.Context, db *gorm.DB, jobs ...Job) {
 // runOnce holds the lock and the record in one transaction: when the job fails or the server
 // stops, both are undone and another server can take over.
 func runOnce(ctx context.Context, db *gorm.DB, job Job, now time.Time) (ran bool, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			ran, err = false, fmt.Errorf("panic: %v\n%s", p, debug.Stack())
+		}
+	}()
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// The job works on its own connections, so this one waits.
 		if err := tx.Exec("SET LOCAL idle_in_transaction_session_timeout = 0").Error; err != nil {

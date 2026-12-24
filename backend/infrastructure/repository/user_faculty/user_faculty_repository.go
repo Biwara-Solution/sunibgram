@@ -28,8 +28,14 @@ func userFacultyKey(userID uint) string {
 	return fmt.Sprintf("userfaculty:user:%d", userID)
 }
 
+// Save takes the place of the faculty the person had.
 func (r *userFacultyRepository) Save(uf *usermodel.UserFaculty) error {
-	if err := r.writeDB.Create(uf).Error; err != nil {
+	if err := r.writeDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_id = ?", uf.UserID).Delete(&usermodel.UserFaculty{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(uf).Error
+	}); err != nil {
 		return err
 	}
 	r.invalidateUser(uf.UserID)

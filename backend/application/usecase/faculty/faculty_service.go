@@ -95,13 +95,8 @@ func (s *FacultyService) SetUserFaculty(userID uint, facultyID *uint) error {
 		return errors.New("faculty not found")
 	}
 
-	if existing != nil {
-		if existing.FacultyID == *facultyID {
-			return nil
-		}
-		if err := s.userFacultyRepo.Delete(userID, existing.FacultyID); err != nil {
-			return err
-		}
+	if existing != nil && existing.FacultyID == *facultyID {
+		return nil
 	}
 
 	return s.userFacultyRepo.Save(&usermodel.UserFaculty{UserID: userID, FacultyID: *facultyID})

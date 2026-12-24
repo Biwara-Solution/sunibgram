@@ -53,13 +53,8 @@ func (s *CommunityThreadPinService) Pin(ctx context.Context, communityID, actorU
 	if err != nil {
 		return err
 	}
-	if existing != nil {
-		if existing.ThreadID == threadID {
-			return errors.New("already pinned")
-		}
-		if err := s.pinRepo.Unpin(communityID, existing.ThreadID); err != nil {
-			return err
-		}
+	if existing != nil && existing.ThreadID == threadID {
+		return errors.New("already pinned")
 	}
 
 	return s.pinRepo.Pin(&communitythreadpinmodel.CommunityThreadPin{CommunityID: communityID, ThreadID: threadID})
