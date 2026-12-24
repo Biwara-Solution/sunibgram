@@ -241,6 +241,50 @@ impl Site {
         self.post(&format!("/api/users/{}/follow", whom.id), who, Value::Null).await.ok();
     }
 
+    pub async fn block(&self, who: &Person, whom: &Person) {
+        self.post(&format!("/api/users/{}/block", whom.id), who, Value::Null).await.ok();
+    }
+
+    /// Hides an account as when its owner asks to delete it, or an admin closes it.
+    pub async fn leaves(&self, who: &Person) {
+        self.run(&format!("UPDATE users SET delete_after = now() + interval '30 days' WHERE user_id = {}", who.id))
+            .await;
+        self.app.cache.forget(&[format!("person:{}", who.id)]).await;
+        self.app.cache.forget_tags(&["people:found".to_owned()]).await;
+    }
+
+    /// SQL that prepares what no request can.
+    pub async fn run(&self, sql: &str) {
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_owned())).execute(self.db()).await.unwrap();
+    }
+
+    /// One number from the database, to check what an answer does not show.
+    pub async fn number(&self, sql: &str) -> i64 {
+        sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_owned())).fetch_one(self.db()).await.unwrap()
+    }
+
+    /// Makes a community and returns its id. `visibility` is PUBLIC or PRIVATE.
+    pub async fn community(&self, admin: &Person, name: &str, visibility: &str) -> i64 {
+        let category: uuid::Uuid =
+            sqlx::query_scalar("SELECT id FROM categories LIMIT 1").fetch_one(self.db()).await.unwrap();
+        let category = category.to_string();
+        let fields = [("name", name), ("category_id", category.as_str()), ("visibility", visibility)];
+        let answer = self.form(Method::POST, "/api/communities", Some(admin), &fields, &[]).await.ok();
+        answer["community_id"].as_i64().unwrap()
+    }
+
+    /// Joins a public community, or asks a private one whose admin lets them in.
+    pub async fn join(&self, community: i64, admin: &Person, who: &Person) {
+        let answer = self.post(&format!("/api/communities/{community}/join"), who, Value::Null).await;
+        if answer.body["code"] == "community_private" {
+            self.post(&format!("/api/communities/{community}/requests"), who, Value::Null).await.ok();
+            let approve = format!("/api/communities/{community}/requests/{}/approve", who.id);
+            self.post(&approve, admin, Value::Null).await.ok();
+        } else {
+            answer.ok();
+        }
+    }
+
     /// Waits for what goes on after an answer, such as notices.
     pub async fn settled(&self) {
         self.app.tasks.close();
@@ -249,6 +293,15 @@ impl Site {
             .expect("the work after an answer ends");
         self.app.tasks.reopen();
     }
+}
+
+/// The `field` of each entry of a list, such as the ids in `data`.
+pub fn ids(list: &Value, field: &str) -> Vec<i64> {
+    list.as_array()
+        .unwrap_or_else(|| panic!("no list: {list}"))
+        .iter()
+        .map(|entry| entry[field].as_i64().unwrap())
+        .collect()
 }
 
 /// The id in the answer to a new post.
