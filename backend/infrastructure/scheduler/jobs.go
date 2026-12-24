@@ -8,8 +8,10 @@ import (
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	threadrepoiface "github.com/sunibgram/domain/repository/thread"
 	authsvciface "github.com/sunibgram/domain/service/auth"
+	emailsvciface "github.com/sunibgram/domain/service/email"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	verificationsvciface "github.com/sunibgram/domain/service/verification"
 )
@@ -79,6 +81,24 @@ func DeletedFiles(db *gorm.DB, storage interface {
 			})
 		}
 		return group.Wait()
+	}}
+}
+
+func EmailsAgain(svc emailsvciface.IEmailService) Job {
+	return Job{Name: "send emails again", Period: Every(time.Hour), Run: svc.RetryLater}
+}
+
+// OldNotices deletes notices after half a year. Requests stay, because they wait for an answer.
+func OldNotices(db *gorm.DB) Job {
+	return Job{Name: "delete old notices", Period: Every(24 * time.Hour), Run: func(ctx context.Context) error {
+		for {
+			res := db.WithContext(ctx).Exec(`DELETE FROM notifications WHERE id = ANY(ARRAY(
+				SELECT id FROM notifications WHERE created_at < now() - interval '180 days' AND type NOT IN (?, ?) LIMIT 10000))`,
+				notificationmodel.TypeFollowRequest, notificationmodel.TypeCommunityRequest)
+			if res.Error != nil || res.RowsAffected < 10000 {
+				return res.Error
+			}
+		}
 	}}
 }
 

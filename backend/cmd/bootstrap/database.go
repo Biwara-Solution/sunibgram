@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"context"
 
 	"gorm.io/gorm"
 
@@ -32,8 +31,8 @@ func NewCache() *cache.Cache {
 	return c
 }
 
-func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Services, ext *External) {
-	scheduler.Start(ctx, db.Write,
+func Jobs(db *Database, repos *Repositories, svcs *Services, ext *External) []scheduler.Job {
+	return []scheduler.Job{
 		scheduler.FeedScores(db.Write),
 		scheduler.ArchiveOldPosts(repos.Thread),
 		scheduler.EventReminders(svcs.Notification),
@@ -41,6 +40,8 @@ func StartJobs(ctx context.Context, db *Database, repos *Repositories, svcs *Ser
 		scheduler.DeletedAccounts(svcs.Auth),
 		scheduler.DeletedFiles(db.Write, ext.Storage),
 		scheduler.VerificationCodes(svcs.Verification),
-		scheduler.Leaderboard(repos.TrendingUser, repos.TrendingUserSnapshot),
-	)
+		scheduler.OldNotices(db.Write),
+		scheduler.EmailsAgain(ext.Email),
+		// scheduler.Leaderboard is out until its page is back: it saves a row a week for every active student.
+	}
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/sunibgram/application/helper"
 	"github.com/sunibgram/cmd/bootstrap"
+	"github.com/sunibgram/infrastructure/scheduler"
 )
 
 func main() {
@@ -24,9 +25,10 @@ func main() {
 	repos := bootstrap.NewRepositories(db, redisCache)
 	svcs := bootstrap.NewServices(repos, ext, redisCache)
 	ctrls := bootstrap.NewControllers(svcs, ext, redisCache)
-	app := bootstrap.NewServer(ctx, db, ctrls, svcs, ext, redisCache)
+	jobs := bootstrap.Jobs(db, repos, svcs, ext)
+	app := bootstrap.NewServer(ctx, db, ctrls, svcs, ext, redisCache, jobs)
 
-	bootstrap.StartJobs(ctx, db, repos, svcs, ext)
+	scheduler.Start(ctx, db.Write, jobs...)
 	emailsSent := bootstrap.StartEmailWorkers(ctx, ext.Email)
 
 	err := bootstrap.Serve(ctx, app)

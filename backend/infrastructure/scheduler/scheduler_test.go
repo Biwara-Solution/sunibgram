@@ -3,6 +3,7 @@ package scheduler
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -24,6 +25,21 @@ func TestWeeklyStartsOnMondayCampusTime(t *testing.T) {
 	}
 	if got := Weekly(monday.Add(-time.Second)); !got.Equal(monday.AddDate(0, 0, -7)) {
 		t.Errorf("Sunday evening belongs to the week before, got %s", got)
+	}
+}
+
+func TestLateNamesJobsThatStoppedWorking(t *testing.T) {
+	db, _ := testdb.Open(t)
+	now := time.Date(2026, 12, 24, 10, 30, 0, 0, time.UTC)
+	jobs := []Job{{Name: "fresh", Period: Every(time.Hour)}, {Name: "stuck", Period: Every(time.Hour)}, {Name: "never", Period: Every(time.Hour)}}
+	if err := db.Exec("INSERT INTO job_runs (name, ran_for) VALUES ('fresh', ?), ('stuck', ?)", now.Add(-90*time.Minute), now.Add(-4*time.Hour)).Error; err != nil {
+		t.Fatal(err)
+	}
+	if late, err := Late(context.Background(), db, jobs, time.Hour, now); err != nil || !slices.Equal(late, []string{"stuck", "never"}) {
+		t.Errorf("late %v (%v)", late, err)
+	}
+	if late, err := Late(context.Background(), db, jobs, time.Minute, now); err != nil || late != nil {
+		t.Errorf("just started, but late %v (%v)", late, err)
 	}
 }
 

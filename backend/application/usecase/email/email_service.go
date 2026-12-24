@@ -19,7 +19,10 @@ const (
 	// Codes go first: people wait for them, and they stop working after ten minutes.
 	codeQueueKey  = "email:codes"
 	emailQueueKey = "email:queue"
+	laterQueueKey = "email:later"
 	codeLife      = 10 * time.Minute
+	// An outage or a used-up daily limit of the mailbox passes. Codes are of no use by then.
+	otherLife = 3 * 24 * time.Hour
 	// About ten minutes in all.
 	emailMaxTries = 24
 	emailMaxPause = 30 * time.Second
@@ -35,6 +38,8 @@ type emailJob struct {
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
 	Tries   int    `json:"tries,omitempty"`
+	// Since is empty for a code.
+	Since time.Time `json:"since,omitzero"`
 	// Until is when the email is of no use any more.
 	Until time.Time `json:"until,omitzero"`
 }
@@ -53,11 +58,20 @@ func (s *EmailService) SendMail(to, subject, body string) error {
 }
 
 func (s *EmailService) QueueMail(ctx context.Context, to, subject, body string) error {
-	return s.cache.RPush(ctx, emailQueueKey, emailJob{To: to, Subject: subject, Body: body})
+	return s.cache.RPush(ctx, emailQueueKey, emailJob{To: to, Subject: subject, Body: body, Since: time.Now()})
 }
 
 func (s *EmailService) queueCode(to, subject, body string) error {
 	return s.cache.RPush(context.Background(), codeQueueKey, emailJob{To: to, Subject: subject, Body: body, Until: time.Now().Add(codeLife)})
+}
+
+func (s *EmailService) Waiting(ctx context.Context) (int64, error) {
+	return s.cache.Length(ctx, codeQueueKey, emailQueueKey, laterQueueKey)
+}
+
+// RetryLater tries again what could not be sent.
+func (s *EmailService) RetryLater(ctx context.Context) error {
+	return s.cache.MoveAll(ctx, laterQueueKey, emailQueueKey)
 }
 
 // StartWorker sends emails until ctx ends.
@@ -92,8 +106,16 @@ func (s *EmailService) StartWorker(ctx context.Context) {
 		if err := s.SendMail(job.To, job.Subject, job.Body); err != nil {
 			job.Tries++
 			log.Printf("email worker send error try=%d: %v", job.Tries, err)
-			if errors.Is(err, email.ErrNoSuchPerson) || job.Tries >= emailMaxTries {
+			late := job.Tries >= emailMaxTries
+			if errors.Is(err, email.ErrNoSuchPerson) || late && time.Since(job.Since) > otherLife {
 				log.Printf("email given up: %q", job.Subject)
+				continue
+			}
+			if late {
+				job.Tries = 0
+				if err := s.cache.RPush(context.WithoutCancel(ctx), laterQueueKey, job); err != nil {
+					log.Printf("email worker requeue error: %v", err)
+				}
 				continue
 			}
 			// Back in the queue after a pause that doubles: 2, 4, 8, 16, then 30 seconds.

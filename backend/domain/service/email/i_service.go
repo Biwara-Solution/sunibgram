@@ -9,6 +9,9 @@ type IEmailService interface {
 	SendMail(to, subject, body string) error
 	QueueMail(ctx context.Context, to, subject, body string) error
 	StartWorker(ctx context.Context)
+	RetryLater(ctx context.Context) error
+	// Waiting counts the emails that are not sent yet.
+	Waiting(ctx context.Context) (int64, error)
 	SendWelcomeOTP(to, code string) error
 	SendPasswordResetOTP(to, code string) error
 	SendLoginAlert(to, device, ip string) error

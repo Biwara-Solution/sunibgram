@@ -97,6 +97,30 @@ func (c *Cache) RPush(ctx context.Context, key string, value any) error {
 	return c.client.RPush(ctx, key, b).Err()
 }
 
+// Length counts what waits in lists.
+func (c *Cache) Length(ctx context.Context, lists ...string) (n int64, err error) {
+	for _, list := range lists {
+		more, err := c.client.LLen(ctx, list).Result()
+		if err != nil {
+			return 0, err
+		}
+		n += more
+	}
+	return n, nil
+}
+
+// MoveAll puts what is in one list now at the end of another.
+func (c *Cache) MoveAll(ctx context.Context, from, to string) error {
+	n, err := c.client.LLen(ctx, from).Result()
+	for ; err == nil && n > 0; n-- {
+		err = c.client.LMove(ctx, from, to, "LEFT", "RIGHT").Err()
+	}
+	if c.Miss(err) {
+		return nil
+	}
+	return err
+}
+
 func (c *Cache) BLPop(ctx context.Context, timeout time.Duration, keys ...string) (string, error) {
 	values, err := c.client.BLPop(ctx, timeout, keys...).Result()
 	if err != nil {

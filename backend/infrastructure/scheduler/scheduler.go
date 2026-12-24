@@ -57,6 +57,33 @@ func Start(ctx context.Context, db *gorm.DB, jobs ...Job) {
 	}
 }
 
+// Late names the jobs that no server finished for more than two of their periods.
+func Late(ctx context.Context, db *gorm.DB, jobs []Job, running time.Duration, now time.Time) ([]string, error) {
+	var runs []struct {
+		Name   string
+		RanFor time.Time
+	}
+	if err := db.WithContext(ctx).Raw("SELECT name, ran_for FROM job_runs").Scan(&runs).Error; err != nil {
+		return nil, err
+	}
+	ranFor := map[string]time.Time{}
+	for _, run := range runs {
+		ranFor[run.Name] = run.RanFor
+	}
+	var late []string
+	for _, job := range jobs {
+		due := now
+		for range 3 {
+			due = job.Period(due.Add(-time.Nanosecond))
+		}
+		// After a stop or a first start the jobs get ten minutes to catch up.
+		if running > 10*time.Minute && ranFor[job.Name].Before(due) {
+			late = append(late, job.Name)
+		}
+	}
+	return late, nil
+}
+
 // runOnce holds the lock and the record in one transaction: when the job fails or the server
 // stops, both are undone and another server can take over.
 func runOnce(ctx context.Context, db *gorm.DB, job Job, now time.Time) (ran bool, err error) {

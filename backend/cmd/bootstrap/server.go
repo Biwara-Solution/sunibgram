@@ -13,18 +13,21 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/helmet"
 	"github.com/gofiber/fiber/v2/middleware/recover"
-	"github.com/gofiber/helmet/v2"
+	"github.com/gofiber/fiber/v2/middleware/requestid"
+	"github.com/gofiber/fiber/v2/utils"
 	"gorm.io/gorm"
 
 	"github.com/sunibgram/application/helper"
 	"github.com/sunibgram/infrastructure/cache"
+	"github.com/sunibgram/infrastructure/scheduler"
 	"github.com/sunibgram/webapi/middleware"
 	"github.com/sunibgram/webapi/router"
 	webapisocket "github.com/sunibgram/webapi/socket"
 )
 
-func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache) *fiber.App {
+func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache, jobs []scheduler.Job) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler:                 answerError,
 		StreamRequestBody:            true, // see middleware.Uploads
@@ -33,12 +36,13 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 		WriteTimeout:                 30 * time.Second,
 		IdleTimeout:                  60 * time.Second,
 	})
-	app.Get("/health", health(db, c))
+	app.Get("/health", health(db, c, ext, jobs))
+	app.Use(requestid.New(requestid.Config{Generator: utils.UUIDv4})) // the log of an error has the same id
 	numbers := middleware.NewNumbers()
 	go numbers.Log(ctx, func() string { return cacheAndDatabase(db, c) })
 	app.Use(numbers.Count)
 	app.Use(recover.New(recover.Config{EnableStackTrace: true, StackTraceHandler: func(ctx *fiber.Ctx, e any) {
-		log.Printf("panic on %s %s: %v\n%s", ctx.Method(), ctx.Path(), e, debug.Stack())
+		log.Printf("panic on %s %s [%s]: %v\n%s", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), e, debug.Stack())
 	}}))
 	app.Use(helmet.New(helmet.Config{
 		ContentSecurityPolicy: "default-src 'self'",
@@ -71,7 +75,7 @@ func answerError(ctx *fiber.Ctx, err error) error {
 	if errors.As(err, &known) {
 		return ctx.Status(known.Code).JSON(fiber.Map{"message": known.Message})
 	}
-	log.Printf("error on %s %s: %v", ctx.Method(), ctx.Path(), err)
+	log.Printf("error on %s %s [%s]: %v", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), err)
 	return ctx.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "internal error"})
 }
 
@@ -99,12 +103,13 @@ func corsAllowOrigins() string {
 }
 
 // health answers 503 when this server cannot work, so the load balancer sends people elsewhere.
-// Without Redis the app is slower but works, so that is only reported.
-func health(db *Database, c *cache.Cache) fiber.Handler {
+// Without Redis the app is slower but works, so that is only reported, like jobs and emails that are late.
+func health(db *Database, c *cache.Cache, ext *External, jobs []scheduler.Job) fiber.Handler {
+	started := time.Now()
 	return func(ctx *fiber.Ctx) error {
 		wait, cancel := context.WithTimeout(ctx.UserContext(), 2*time.Second)
 		defer cancel()
-		status, state := fiber.StatusOK, fiber.Map{"database": "up", "cache": "up"}
+		status, state := fiber.StatusOK, fiber.Map{"database": "up", "cache": "up", "jobs": "up", "email": "up"}
 		for _, conn := range []*gorm.DB{db.Write, db.Read} {
 			if pool, err := conn.DB(); err != nil || pool.PingContext(wait) != nil {
 				status, state["database"] = fiber.StatusServiceUnavailable, "down"
@@ -112,6 +117,14 @@ func health(db *Database, c *cache.Cache) fiber.Handler {
 		}
 		if c.Ping(wait) != nil {
 			state["cache"] = "down"
+		}
+		if late, err := scheduler.Late(wait, db.Read, jobs, time.Since(started), time.Now()); err != nil || len(late) > 0 {
+			state["jobs"] = "late"
+			log.Printf("health: late jobs %v (%v)", late, err)
+		}
+		// A few wait now and then. This many means that the mailbox does not take them.
+		if waiting, err := ext.Email.Waiting(wait); err != nil || waiting > 50 {
+			state["email"] = "late"
 		}
 		return ctx.Status(status).JSON(state)
 	}

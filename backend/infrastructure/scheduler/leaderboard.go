@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"context"
+	"log"
 	"time"
 
 	trendingusersnapshotmodel "github.com/sunibgram/domain/model/trending_user_snapshot"
@@ -12,6 +13,11 @@ import (
 // Leaderboard keeps the scores of the week that just ended.
 func Leaderboard(scores trendinguserrepoiface.ITrendingUserRepository, snapshots trendingusersnapshotrepoiface.ITrendingUserSnapshotRepository) Job {
 	return Job{Name: "weekly leaderboard", Period: Weekly, Run: func(ctx context.Context) error {
+		// The scores count the last seven days, so a late run would save another week under this date.
+		if late := time.Since(Weekly(time.Now())); late > time.Hour {
+			log.Printf("weekly leaderboard skipped: %s late", late.Round(time.Minute))
+			return nil
+		}
 		return saveLeaderboard(ctx, scores, snapshots, Weekly(time.Now()).AddDate(0, 0, -7))
 	}}
 }
