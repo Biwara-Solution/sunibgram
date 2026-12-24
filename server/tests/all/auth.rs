@@ -46,8 +46,9 @@ async fn send_code(site: &Site, email: &str, kind: &str) -> Answer {
 /// The code in the newest email to this address.
 async fn mailed_code(site: &Site, email: &str) -> String {
     let emails = site.emails().await;
-    let body = emails.iter().rfind(|mail| mail["to"] == email).expect("an email")["body"].as_str().unwrap().to_owned();
-    regex::Regex::new(r">(\d{6})</div>").unwrap().captures(&body).expect("a code")[1].to_owned()
+    let code = regex::Regex::new(r">(\d{6})</div>").unwrap();
+    let mut bodies = emails.iter().rev().filter(|mail| mail["to"] == email).map(|mail| mail["body"].as_str().unwrap());
+    bodies.find_map(|body| code.captures(body)).expect("a code")[1].to_owned()
 }
 
 async fn verify(site: &Site, email: &str, code: &str, kind: &str) -> Answer {
@@ -393,7 +394,7 @@ async fn a_leaving_account_is_hidden_at_once_and_a_login_keeps_it(db: PgPool) {
         let token = who.token.clone();
         let body = json!({ "password": password });
         let site = &site;
-        async move { site.send(Method::DELETE, "/api/auth/account", Some(&token), None, Some(body)).await }
+        async move { site.send(Method::DELETE, "/api/auth/account", Some(&token), Some("any"), Some(body)).await }
     };
     start(&ana, "Wrong-pass1").await.refused(400, "wrong_password");
     let answer = start(&ana, PASSWORD).await;
@@ -445,7 +446,7 @@ async fn the_last_admin_stays_also_when_two_leave_at_once(db: PgPool) {
     let leave = |who: &Person| {
         let token = who.token.clone();
         let (site, body) = (&site, body.clone());
-        async move { site.send(Method::DELETE, "/api/auth/account", Some(&token), None, Some(body)).await }
+        async move { site.send(Method::DELETE, "/api/auth/account", Some(&token), Some("any"), Some(body)).await }
     };
     leave(&one).await.refused(400, "only_admin");
     let two = site.admin("two").await;

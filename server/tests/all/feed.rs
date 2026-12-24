@@ -89,9 +89,9 @@ async fn no_list_shows_a_post_to_someone_who_must_not_see_it(db: PgPool) {
         }
         read(&site, &viewer, post).await.refused(404, "post_not_found");
         read(&site, &viewer, answer).await.refused(404, "post_not_found");
-        // A quote of it stays, without what it quotes.
+        // A quote of it stays, without what it quotes. Only a post that is gone is called deleted.
         let shown = read(&site, &viewer, quote).await.ok();
-        assert_eq!(shown["quote"], json!({ "id": post, "deleted": true }), "{how}");
+        assert_eq!(shown["quote"], json!({ "id": post }), "{how}");
         site.get(&format!("/api/threads/{post}/quotes"), &viewer).await.refused(404, "post_not_found");
         site.get(&format!("/api/threads/{post}/reactions"), &viewer).await.refused(404, "post_not_found");
         for action in ["like", "bookmark", "repost", "share/copy"] {
@@ -152,7 +152,8 @@ async fn pages_give_every_post_once_also_when_new_ones_arrive(db: PgPool) {
         &site,
         &format!(
             "INSERT INTO threads (thread_id, user_id, content, created_at, like_count)
-        SELECT i, {}, 'needle', now() - (i / 3) * interval '1 minute', i % 4 FROM generate_series(1, 23) i",
+        SELECT i, {}, 'needle', now() - (i / 3) * interval '1 minute', i % 4 FROM generate_series(1, 23) i;
+        SELECT setval('threads_thread_id_seq', 1000)",
             ana.id
         ),
     )
@@ -213,7 +214,8 @@ async fn following_is_the_same_with_few_and_with_many_followed(db: PgPool) {
         &format!(
             "INSERT INTO threads (thread_id, user_id, content, created_at)
         SELECT i, CASE WHEN i <= 4 THEN {} ELSE {} END, 'x', now() - (100 - i) * interval '1 minute'
-        FROM generate_series(1, 30) i",
+        FROM generate_series(1, 30) i;
+        SELECT setval('threads_thread_id_seq', 1000)",
             ana.id, hidden.id
         ),
     )
@@ -308,7 +310,9 @@ async fn quotes_and_reactions_of_a_post_show_only_who_the_viewer_may_see(db: PgP
     let cursor = answer["meta"]["next_cursor"].as_str().unwrap();
     let (second, answer) = who(&viewer, &format!("limit=1&cursor={cursor}")).await;
     assert_eq!((first, second), (vec![both.id], vec![liker.id]));
-    assert!(answer["meta"].get("next_cursor").is_none());
+    let cursor = answer["meta"]["next_cursor"].as_str().unwrap();
+    let (none, answer) = who(&viewer, &format!("limit=1&cursor={cursor}")).await;
+    assert!(none.is_empty() && answer["meta"].get("next_cursor").is_none());
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -366,7 +370,8 @@ async fn a_visit_of_for_you_keeps_its_order_and_gives_every_post_once(db: PgPool
         &format!(
             "INSERT INTO threads (thread_id, user_id, content, like_count, created_at)
         SELECT i, {}, 'x', i % 5, now() - i * interval '1 minute' - (i > 12)::int * interval '400 days'
-        FROM generate_series(1, 22) i",
+        FROM generate_series(1, 22) i;
+        SELECT setval('threads_thread_id_seq', 1000)",
             ana.id
         ),
     )

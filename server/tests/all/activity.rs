@@ -135,7 +135,8 @@ async fn follows_and_requests_are_told_and_go_when_taken_back(db: PgPool) {
     site.post(&format!("/api/users/{}/follow", ana.id), &bella, Value::Null).await.ok();
     assert_eq!(kinds(&notices(&site, &ana, "").await), ["follow_request"]);
     site.post(&format!("/api/follows/me/requests/{}", bella.id), &ana, Value::Null).await.ok();
-    assert_eq!(kinds(&notices(&site, &ana, "").await), Vec::<&str>::new());
+    // Bella follows again, so the notice about the first time is true again.
+    assert_eq!(kinds(&notices(&site, &ana, "").await), ["follow"]);
     assert_eq!(kinds(&notices(&site, &bella, "").await), ["follow_accepted"]);
 }
 
@@ -149,7 +150,8 @@ async fn the_unread_number_stops_at_100_and_a_notice_is_removed_by_its_owner(db:
         &format!(
             "INSERT INTO threads (thread_id, user_id, content) SELECT i, {1}, 'x' FROM generate_series(1001, 1105) i;
         INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id, created_at)
-            SELECT 'quote', {1}, {0}, i, now() - (i % 7) * interval '1 second' FROM generate_series(1001, 1105) i",
+            SELECT 'quote', {1}, {0}, i, now() - (i % 7) * interval '1 second' FROM generate_series(1001, 1105) i;
+        UPDATE user_settings SET activity_read_at = now() - interval '1 minute'",
             ana.id, bella.id
         ),
     )

@@ -33,7 +33,7 @@ const WRITES: Limit = Limit::new("user_write", 240, 60);
 const UPLOADED: Limit = Limit::new("user_upload", 1 << 30, 24 * 60 * 60);
 
 const MOST_BODY: u64 = 1 << 20;
-const MOST_UPLOAD: u64 = 25 << 20;
+pub const MOST_UPLOAD: u64 = 25 << 20;
 const BODY_TIME: Duration = Duration::from_secs(15);
 /// Enough for the largest file on a slow phone connection.
 const UPLOAD_TIME: Duration = Duration::from_secs(3 * 60);

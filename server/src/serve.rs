@@ -9,7 +9,7 @@ use std::{
 use axum::{
     Json, Router,
     body::Body,
-    extract::{Request, State},
+    extract::{DefaultBodyLimit, Request, State},
     http::{HeaderName, HeaderValue, Method, StatusCode, header},
     middleware::{from_fn, from_fn_with_state, map_request},
     response::{IntoResponse, Redirect, Response},
@@ -41,7 +41,7 @@ use crate::{
         db,
         error::{internal, not_found},
         files::Files,
-        http::{Numbers, uploads},
+        http::{MOST_UPLOAD, Numbers, uploads},
         jobs,
         live::Live,
         mail::Mail,
@@ -163,6 +163,8 @@ pub fn router(app: &App) -> Router {
     let api = Router::new()
         .merge(crate::routes(app).with_state(app.clone()))
         .fallback(async || not_found("no_route", "not found"))
+        // Without this, axum stops at 2 MB.
+        .layer(DefaultBodyLimit::max(MOST_UPLOAD as usize))
         .layer(from_fn(uploads))
         .layer(
             CorsLayer::new()

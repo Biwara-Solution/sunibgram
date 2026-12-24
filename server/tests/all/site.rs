@@ -85,6 +85,8 @@ impl Answer {
 
 impl Site {
     pub async fn new(db: PgPool) -> Self {
+        // Shown only for a test that fails.
+        let _ = tracing_subscriber::fmt().with_test_writer().try_init();
         Self::with(db, |_| {}).await
     }
 

@@ -60,7 +60,7 @@ async fn mark_seen(State(app): State<App>, me: Me, Json(mut seen): Json<Seen>) -
     sqlx::query!(
         r#"WITH looked AS (
             SELECT p.thread_id, sum(i.seconds) AS seconds, min(i."from") AS place
-            FROM json_to_recordset($2) AS i (id bigint, seconds integer, "from" text)
+            FROM jsonb_to_recordset($2) AS i (id bigint, seconds integer, "from" text)
             JOIN threads t ON t.thread_id = i.id
             JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
             WHERE p.user_id <> $1
