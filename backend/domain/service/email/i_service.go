@@ -14,4 +14,5 @@ type IEmailService interface {
 	SendLoginAlert(to, device, ip string) error
 	SendChangePasswordOTP(to, code string) error
 	SendAccountDeletion(to string, at time.Time) error
+	SendAccountDeleted(to string) error
 }

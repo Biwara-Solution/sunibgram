@@ -285,7 +285,7 @@ export function Signup() {
                     </a>{' '}
                     and the{' '}
                     <a href="/about/privacy" target="_blank" rel="noopener">
-                      Privacy Policy
+                      Privacy page
                     </a>
                   </span>
                 </label>

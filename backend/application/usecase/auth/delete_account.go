@@ -51,9 +51,13 @@ func (s *AuthService) DeleteDueAccounts(ctx context.Context) error {
 		return err
 	}
 	var failed []error
-	for _, userID := range due {
-		if err := s.deleteAccount(ctx, userID); err != nil {
-			failed = append(failed, fmt.Errorf("account %d: %w", userID, err))
+	for _, user := range due {
+		if err := s.deleteAccount(ctx, user.UserID); err != nil {
+			failed = append(failed, fmt.Errorf("account %d: %w", user.UserID, err))
+			continue
+		}
+		if err := s.emailService.SendAccountDeleted(user.Email); err != nil {
+			log.Printf("account deleted: email not queued: %v", err)
 		}
 	}
 	return errors.Join(failed...)

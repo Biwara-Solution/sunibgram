@@ -335,7 +335,7 @@ func TestDeleteAccount(t *testing.T) {
 	if kept, err := users.KeepAccount(leaver); err != nil || kept {
 		t.Fatalf("an account came back after its time (%v)", err)
 	}
-	if due, err := users.DueForDeletion(ctx); err != nil || !slices.Equal(due, []uint{leaver}) {
+	if due, err := users.DueForDeletion(ctx); err != nil || len(due) != 1 || due[0].UserID != leaver || due[0].Email == "" {
 		t.Fatalf("due: %v (%v)", due, err)
 	}
 

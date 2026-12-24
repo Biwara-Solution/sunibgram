@@ -1,145 +1,173 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Privacy',
   description: 'What Sunibgram keeps about you, what it is used for, and who sees it.',
 };
 
+const Mail = () => <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>;
+
+/** Keep it true: docs/GOING_LIVE.md, step 5, lists what these promises ask from the people who run the site. */
 export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy</h1>
       <time dateTime="2026-12">Last changed December 2026</time>
 
-      <h2 id="who-we-are">Who this notice applies to</h2>
+      <h2 id="who-we-are">Who we are</h2>
       <p>
-        This notice describes how the Sunibgram service handles personal information. Sunibgram is a student-built
-        campus social network operated independently and is not officially affiliated with BINUS University.
+        Sunibgram is a campus social network made by students. It is not part of BINUS University. This page says what we
+        do with information about you, under the Indonesian law on personal data (Law No. 27 of 2022). It counts for
+        everyone with an account and everyone who writes to us.
       </p>
-      <p>It applies to everyone who creates an account, browses content, or communicates with us through Sunibgram.</p>
 
-      <h2 id="what-we-collect">Information we collect</h2>
-      <p>We collect only what we need to run the service responsibly.</p>
+      <h2 id="what-we-collect">What we keep</h2>
       <ul>
         <li>
-          <b>Account information</b>: your verified @binus.ac.id email address, chosen username, display name, faculty,
-          campus, and password (stored as a one-way hash). Gender and birthday only if you fill them in, and only you
-          can see them.
+          <b>Your account</b>: BINUS email, name, username, faculty, campus and password. The password is stored as a
+          one-way hash, so we cannot read it.
         </li>
         <li>
-          <b>Content you post</b>: posts, replies, polls, community posts, direct messages, files and media you upload,
-          and reactions you give.
+          <b>What you add to your profile</b>: photo, banner and bio. Birthday and gender only if you fill them in. Only
+          you see those two, and we use them for nothing else.
         </li>
         <li>
-          <b>Usage signals</b>: basic logs of which features you use, when, and from which device, used to keep the
-          service stable and to investigate abuse.
+          <b>What you make</b>: posts, replies, polls, events, communities, messages, photos and other files.
+        </li>
+        <li>
+          <b>What you do</b>: likes, saves, reposts, votes, follows, blocks, the communities and events you join, and your
+          own feeds.
         </li>
         <li>
           <b>Posts you saw.</b> Which posts were on your screen, how often and for how many seconds, and whether you
-          opened the profile of the author from there or followed them. We delete each record 30 days after you last
-          saw the post. The author sees only totals and where people saw the post, never your name.
+          opened the profile of the author from there or followed them. The author sees only totals and where people saw
+          the post, never your name.
         </li>
-        <li><b>Posts you marked Not interested.</b> Kept until you undo it or the post is deleted.</li>
+        <li><b>Posts you marked Not interested.</b></li>
+        <li><b>Reports and feedback</b> you send us.</li>
         <li>
-          <b>Technical metadata</b>: IP address, browser, and device type, kept only as long as needed for security and
-          rate-limiting.
+          <b>Your IP address.</b> We use it for a few minutes to stop too many tries. It is also in the email that tells
+          you about a new login, with the name of your browser. Our server log keeps it in a few cases, for example
+          when somebody deletes an event or an admin decides something.
         </li>
       </ul>
       <p>
-        We do not collect contact lists, browsing history outside Sunibgram, or location beyond what is implied by your
-        network address.
+        One cookie keeps you logged in. We do not ask for your contacts or your location, and we do not follow you on other
+        sites.
       </p>
 
-      <h2 id="how-we-use-it">How we use your information</h2>
-      <p>We use the information above only to:</p>
+      <h2 id="how-we-use-it">Why we may use it</h2>
       <ul>
-        <li>Provide and improve the Sunibgram features you sign up for.</li>
-        <li>Verify that each account belongs to a BINUS student.</li>
         <li>
-          Show the right content to the right people (faculty feeds, communities you joined, conversations you&apos;re
-          part of).
+          <b>To give you the service you signed up for</b>: showing your posts to the right people, sending your messages,
+          checking that you are a BINUS student, and emailing you codes and warnings about your account.
         </li>
         <li>
-          Choose and order the posts in For you. We use your likes, saves, replies, reposts and follows, your faculty,
-          campus and communities, and the posts you saw or hid. We never use your messages for this.
+          <b>Because you agreed</b>: your birthday, gender, photo and bio. You can take that back at any time.
         </li>
-        <li>Protect the platform from spam, abuse, and unauthorized access.</li>
-        <li>Respond to your support requests and reports.</li>
+        <li>
+          <b>Because we need it to run a safe and useful app</b>: choosing the order of the posts in For you, counting
+          views, stopping spam and abuse, and answering reports.
+        </li>
+        <li><b>Because a law tells us to.</b></li>
       </ul>
       <p>
-        We do not sell your data, rent it out to advertisers, or build advertising profiles. There are no third-party ad
-        trackers on Sunibgram.
+        For you uses your likes, saves, replies, reposts and follows, your faculty, campus and communities, and the posts
+        you saw or hid. It never uses your messages. You can read{' '}
+        <Link href="/about/algorithm">how the feed works</Link>, or use Following, which shows the newest posts first.
       </p>
+      <p>We do not sell your data. There are no advertisements and no trackers of other companies on Sunibgram.</p>
 
-      <h2 id="who-sees-what">Who sees your content</h2>
-      <p>By default, content visibility follows where you posted it:</p>
+      <h2 id="who-sees-what">Who sees what</h2>
       <ul>
-        <li><b>Public posts</b> are visible to everyone who has an account.</li>
         <li>
-          <b>Posts in a public community</b> are visible to everyone who has an account. Posts in a private community
-          are visible only to its members.
+          <b>Public posts</b> and posts in a public community: everyone with an account.
         </li>
-        <li><b>Direct messages and group rooms</b> are visible only to the people you sent them to.</li>
+        <li><b>Posts in a private community</b>: only its members.</li>
+        <li><b>A private account</b>: only people you approve see your posts and your full profile.</li>
+        <li><b>Messages</b>: the people in the conversation.</li>
+        <li><b>Documents of an official event</b>: everyone who can open the event.</li>
+        <li><b>24-hour posts</b>: only you see who liked them, and replies reach you as a message.</li>
         <li>
-          <b>Faculty feeds</b> show posts authored by people in the same faculty. The other rules on this list still
-          count.
+          <b>Admins of Sunibgram</b>: your name and email in the list of accounts, reported posts and profiles, and
+          feedback. There is no page where they can read messages.
         </li>
       </ul>
-      <p>
-        If you switch your account to private from your settings, only people you approve can see your full profile and
-        posts.
-      </p>
 
-      <h2 id="your-controls">Your controls</h2>
-      <p>You stay in charge of your information.</p>
+      <h2 id="where">Where your data is</h2>
       <ul>
-        <li><b>Edit your profile and photo</b> from your profile page.</li>
-        <li><b>Block, mute or unfollow</b> anyone from their profile.</li>
-        <li><b>Unsend messages</b> to remove them from a conversation for everyone.</li>
-        <li><b>Switch to a private account</b> so new followers need your approval.</li>
         <li>
-          <b>Delete your account</b> in Settings, under Account. It is hidden at once and deleted after 30 days.
+          <b>Photos, videos and documents</b> are stored by Tencent Cloud in Jakarta.
+        </li>
+        <li>
+          <b>Everything else</b> is in our own database, on a server that we rent from a hosting company.
+        </li>
+        <li>
+          <b>Emails</b> that we send you, and that you send us, go through Google. They can be stored outside Indonesia.
+        </li>
+        <li>
+          <b>GIFs</b> in messages come from KLIPY. When you search for one or look at one, KLIPY receives your IP address
+          and the words you searched for, but not your name.
         </li>
       </ul>
+      <p>We give these companies only what they need for this. We give data to an authority only when a law asks for it.</p>
+
+      <h2 id="security">How we protect it</h2>
       <p>
-        For anything that settings don&apos;t cover, including a copy of your data, write to{' '}
-        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
+        The text of messages is encrypted in our database. We hold the key, so this is not end-to-end encryption. Files in
+        messages open only with a link that expires. Anyone who has the link to a photo in a post or a profile can open
+        it.
+      </p>
+      <p>
+        If personal data leaks, we tell the people it is about and the authority within 3 days: which data, when and how it
+        happened, and what we did.
+      </p>
+      <p>
+        Did you find a security problem? Write to <Mail /> with the subject <em>Security report</em>, and give us time to
+        fix it before you tell others.
       </p>
 
-      <h2 id="security">How we protect your information</h2>
+      <h2 id="retention">How long we keep it</h2>
+      <ul>
+        <li>
+          <b>Your account and what you make</b>: until you delete it.
+        </li>
+        <li>
+          <b>Posts you saw</b>: 30 days after you last saw the post. The totals stay without your name.
+        </li>
+        <li><b>Codes by email</b>: they work for 10 minutes, and we delete them a week later.</li>
+        <li><b>The server log</b>: a fixed size. The oldest lines go when it is full.</li>
+      </ul>
       <p>
-        Passwords are hashed before storage. We never store them in plain text. Sessions use short-lived tokens
-        refreshed through a secure, httpOnly cookie.
-      </p>
-      <p>
-        Files in messages open only with a link that expires. Anyone who has the link to a photo in a post or a profile
-        can open it. We patch the operating system and dependencies on a regular cadence and treat security reports with
-        priority.
-      </p>
-      <p>
-        If you believe you&apos;ve found a security issue, please write directly to{' '}
-        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a> with the subject <em>Security report</em> and
-        give us a reasonable window to respond before public disclosure.
-      </p>
-
-      <h2 id="retention">How long we keep data</h2>
-      <p>
-        Content you posted stays on Sunibgram until you delete it or your account. When you delete your account, your
-        active content is removed from the service. Some operational logs may be retained for a short period for safety,
-        fraud prevention, and to satisfy legal obligations.
+        <b>When you delete your account</b>, nobody can see it from that moment. After 30 days we delete it with your posts,
+        messages, photos and files, and we email you that it is done. Logging in during those 30 days keeps the account.
+        What stays: replies that others wrote to you, communities that have other members, and reports about you, without
+        the link to your account.
       </p>
 
-      <h2 id="changes">Changes to this notice</h2>
+      <h2 id="your-controls">Your rights</h2>
+      <ul>
+        <li><b>See and correct</b> your profile in Edit profile and in Settings.</li>
+        <li><b>Get a copy</b> of your data in a file that a computer can read.</li>
+        <li><b>Take back your agreement</b> for your birthday or gender. We remove them.</li>
+        <li><b>Limit or object</b> to what we do with your data, for example the order of posts in For you.</li>
+        <li><b>Delete</b> a post, unsend a message, or delete your account in Settings, under Account.</li>
+        <li><b>Complain</b> to the authority for personal data, or go to court, when you think we break the law.</li>
+      </ul>
       <p>
-        We update this notice when our practices change. The date above always reflects the most recent revision. For
-        substantial changes we&apos;ll surface a notice inside the app the next time you sign in.
+        For anything that has no button, write to <Mail /> from your BINUS email. We answer within 3 days. Also write to us
+        when you do not want to wait the 30 days after deleting your account.
       </p>
 
-      <h2 id="contact">Contact</h2>
+      <h2 id="age">If you are under 18</h2>
       <p>
-        Questions about how Sunibgram handles your information? Write to{' '}
-        <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>. We read every message, usually within a couple
-        of working days.
+        Ask a parent or guardian to agree before you create an account. They can write to us to see or delete your data.
+      </p>
+
+      <h2 id="changes">When this page changes</h2>
+      <p>
+        We change the date at the top. When a change matters for you, we email you before it counts.
       </p>
     </>
   );

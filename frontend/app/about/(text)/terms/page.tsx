@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Terms',
@@ -27,8 +28,9 @@ export default function TermsPage() {
         <li>Have a valid @binus.ac.id email address and complete verification by email.</li>
         <li>Provide accurate information for your profile, including your faculty.</li>
         <li>Hold no more than one Sunibgram account at a time.</li>
+        <li>Ask a parent or guardian to agree first if you are under 18.</li>
       </ul>
-      <p>We may suspend or terminate accounts that we have a good-faith reason to believe are not eligible.</p>
+      <p>We may close an account when we have a good reason to believe that these points are not true for it.</p>
 
       <h2 id="your-account">Your account</h2>
       <p>
@@ -37,6 +39,8 @@ export default function TermsPage() {
       </p>
       <p>
         You can edit your profile, change your password and delete your account at any time in Settings.
+        A deleted account is hidden at once and gone for good after 30 days. Logging in during those days keeps it. The{' '}
+        <Link href="/about/privacy#retention">Privacy page</Link> says what is deleted.
       </p>
 
       <h2 id="your-content">Your content</h2>
@@ -47,7 +51,7 @@ export default function TermsPage() {
       <p>
         By posting Content, you grant Sunibgram a non-exclusive, royalty-free licence to host, display, and distribute
         it on the service, only as necessary to show it to the people you intended (your followers, the community you
-        posted in, the people you sent it to, etc.).
+        posted in, the people you sent it to, etc.). This ends when you delete the Content or your account.
       </p>
       <p>
         You confirm that you have the right to post your Content. For example, that you own the media you upload or have
@@ -65,12 +69,11 @@ export default function TermsPage() {
         <li>Attempt to break into, probe, or stress-test the service outside our security-report process.</li>
         <li>Use Sunibgram for commercial promotion that isn&apos;t clearly a campus event or community.</li>
       </ul>
-      <p>We may remove Content, restrict features, or suspend accounts that break these rules.</p>
+      <p>We may remove Content that breaks these rules, and close the account behind it.</p>
 
       <h2 id="communities">Communities and moderation</h2>
       <p>
-        Communities are run by their admins. They are responsible for enforcing community rules within the rooms they
-        manage.
+        Communities are run by their admins. They write its rules and keep them, and can remove or ban members.
       </p>
       <p>
         We may step in if a community is being used to break these terms, but day-to-day moderation is a community-level
@@ -79,12 +82,12 @@ export default function TermsPage() {
 
       <h2 id="reports">Reports and enforcement</h2>
       <p>
-        Anyone with an account can report a post or a profile they believe breaks the rules. Reports go through our
-        moderation queue and are usually reviewed within a couple of working days.
+        Anyone with an account can report a post or a profile they believe breaks the rules. An admin reads
+        every report. The person is not told who sent it.
       </p>
       <p>
-        Actions we may take include warnings, content removal, feature restrictions, temporary suspensions, and
-        permanent account termination, depending on the severity and history.
+        When we remove a post, its author gets the reason in Activity. For serious or repeated cases we close the account.
+        If you think we were wrong, write to <a href="mailto:sunibgram@gmail.com">sunibgram@gmail.com</a>.
       </p>
 
       <h2 id="intellectual-property">Sunibgram intellectual property</h2>
@@ -95,7 +98,7 @@ export default function TermsPage() {
 
       <h2 id="termination">Termination</h2>
       <p>
-        You can delete your account in Settings at any time. We can suspend or terminate your access if you break these
+        You can delete your account in Settings at any time. We can close your account if you break these
         terms, if your eligibility changes (for example, you are no longer a BINUS student), or if we&apos;re required
         to do so by law.
       </p>
@@ -114,16 +117,15 @@ export default function TermsPage() {
       <h2 id="liability">Limitation of liability</h2>
       <p>
         To the extent permitted by applicable law, Sunibgram and its team are not liable for indirect, incidental, or
-        consequential damages arising from your use of the service. Our total liability for any direct claim relating to
-        the service is limited to the amount you have paid us in the previous twelve months (which, for free accounts,
-        is zero).
+        consequential damages arising from your use of the service. Nothing in these terms takes away a right that the law
+        gives you.
       </p>
 
       <h2 id="changes">Changes to these terms</h2>
       <p>
         We may update these terms when the service changes. The date above always reflects the most recent revision.
-        We&apos;ll surface substantial changes inside the app the next time you sign in. Continuing to use Sunibgram
-        after a change means you accept the updated terms.
+        When a change matters for you, we email you before it counts. If you do not agree with it, you can delete your
+        account before then. Using Sunibgram after that means you accept the new terms.
       </p>
 
       <h2 id="governing-law">Governing law</h2>

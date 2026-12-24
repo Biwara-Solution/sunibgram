@@ -36,6 +36,11 @@ type notices struct {
 	about chan string
 }
 
+func (m *mail) SendAccountDeleted(to string) error {
+	m.sent = append(m.sent, to+" gone")
+	return nil
+}
+
 func (n *notices) SendAboutEvent(kind, eventID string) error {
 	n.about <- kind + " " + eventID
 	return nil
@@ -137,6 +142,9 @@ func TestDeleteAccount(t *testing.T) {
 		if err := auth.DeleteDueAccounts(ctx); err != nil || accounts() != 1 {
 			t.Errorf("the account is still there (%v)", err)
 		}
+	}
+	if gone := slices.Index(m.sent, "u1@test gone"); gone != len(m.sent)-1 {
+		t.Errorf("one email after the account is gone, got %v", m.sent)
 	}
 	if !slices.Equal(f.deleted, []string{"avatar/1.jpg"}) {
 		t.Errorf("deleted files %v", f.deleted)

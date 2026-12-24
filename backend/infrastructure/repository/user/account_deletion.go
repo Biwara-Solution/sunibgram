@@ -71,11 +71,10 @@ func (r *UserRepository) KeepAccount(userID uint) (bool, error) {
 	return true, nil
 }
 
-func (r *UserRepository) DueForDeletion(ctx context.Context) ([]uint, error) {
-	var ids []uint
-	err := r.writeDB.WithContext(ctx).Model(&usermodel.User{}).Where("delete_after <= now()").
-		Order("delete_after, user_id").Pluck("user_id", &ids).Error
-	return ids, err
+func (r *UserRepository) DueForDeletion(ctx context.Context) ([]usermodel.User, error) {
+	var due []usermodel.User
+	err := r.writeDB.WithContext(ctx).Where("delete_after <= now()").Order("delete_after, user_id").Find(&due).Error
+	return due, err
 }
 
 const (

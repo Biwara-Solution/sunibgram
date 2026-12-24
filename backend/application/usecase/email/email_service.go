@@ -164,3 +164,13 @@ func (s *EmailService) SendAccountDeletion(to string, at time.Time) error {
 		</div>`, day)
 	return s.QueueMail(context.Background(), to, "Your Sunibgram account will be deleted", body)
 }
+
+// SendAccountDeleted tells the owner that the data is gone. The privacy law (UU 27/2022, article 45) asks for it.
+func (s *EmailService) SendAccountDeleted(to string) error {
+	return s.QueueMail(context.Background(), to, "Your Sunibgram account is deleted", `
+		<div style="font-family:sans-serif;max-width:480px;margin:auto">
+			<h2>Your account is deleted</h2>
+			<p>Your Sunibgram account is gone, with your posts, messages and photos. This cannot be undone.</p>
+			<p>You can create a new account with this email address.</p>
+		</div>`)
+}

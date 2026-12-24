@@ -39,7 +39,7 @@ type IUserRepository interface {
 	// KeepAccount takes the deletion back. It reports false when the time has passed.
 	KeepAccount(userID uint) (bool, error)
 	// DueForDeletion lists accounts whose time has passed.
-	DueForDeletion(ctx context.Context) ([]uint, error)
+	DueForDeletion(ctx context.Context) ([]usermodel.User, error)
 	// StoredFiles names every file that DeleteAccount leaves without an owner.
 	StoredFiles(ctx context.Context, userID uint) ([]string, error)
 	// DeleteAccount deletes a due account with everything it has, and corrects the numbers of others.

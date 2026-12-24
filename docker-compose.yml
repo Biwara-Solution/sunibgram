@@ -57,6 +57,12 @@ services:
       retries: 3
       start_period: 30s
     stop_grace_period: 40s
+    # Old lines go when it is full. The Privacy page says so, because some lines have an IP address.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
 
   # frontend:
   #   build:
