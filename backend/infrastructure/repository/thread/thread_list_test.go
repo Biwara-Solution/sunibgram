@@ -270,6 +270,48 @@ func TestForYouKeepsItsOrderThenShowsOlderPosts(t *testing.T) {
 	}
 }
 
+// The newest and popular posts are read once for everybody. What one person may not see or does
+// not want must still be left out for them alone.
+func TestForYouSharedPostsKeepPrivacy(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := threadrepo.NewThreadRepository(db, db, c)
+	addUsers(t, db, 1, 2, 3, 8, 9)
+	now := time.Now()
+	for i := 0; i < 25; i++ { // enough posts for the shared lists to be cached
+		post(t, db, 1, now.Add(-time.Duration(i+10)*time.Minute), nil)
+	}
+	private := post(t, db, 2, now.Add(-time.Minute), nil)
+	blocked := post(t, db, 3, now.Add(-2*time.Minute), nil)
+	hidden := post(t, db, 1, now.Add(-3*time.Minute), nil)
+	must(t, db.Exec("INSERT INTO user_settings (user_id, is_private) VALUES (2, true) ON CONFLICT (user_id) DO UPDATE SET is_private = true").Error)
+	must(t, db.Exec("INSERT INTO user_relationships (follower_id, following_id) VALUES (8, 2)").Error)
+	must(t, db.Exec("INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (3, 9)").Error)
+	must(t, db.Exec("INSERT INTO post_hidden (user_id, thread_id) VALUES (9, ?)", hidden).Error)
+
+	sees := func(viewer uint) map[uint]bool {
+		t.Helper()
+		page, err := repo.ForYou(ctx, viewer, "", 50)
+		must(t, err)
+		out := map[uint]bool{}
+		for _, id := range ids(page) {
+			out[id] = true
+		}
+		return out
+	}
+	first, second := sees(8), sees(9)
+	for _, id := range []uint{private, blocked, hidden} {
+		if !first[id] {
+			t.Errorf("person 8 may see post %d, but it is missing", id)
+		}
+		if second[id] {
+			t.Errorf("person 9 must not see post %d", id)
+		}
+	}
+	if len(second) != 25 {
+		t.Errorf("person 9 sees %d posts, want 25", len(second))
+	}
+}
+
 func TestNewCountLeavesOutWhatTheViewerCannotSee(t *testing.T) {
 	db, c := testdb.Open(t)
 	repo := threadrepo.NewThreadRepository(db, db, c)

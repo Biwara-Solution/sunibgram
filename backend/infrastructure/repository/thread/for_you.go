@@ -18,6 +18,7 @@ const (
 	forYouVisitTTL = 30 * time.Minute
 	newCountTTL    = 15 * time.Second
 	newCountMax    = 100
+	sharedPostsTTL = 15 * time.Second
 )
 
 // topicsSQL lists the topics of the post in alias T: its community and its hashtags.
@@ -62,7 +63,7 @@ var historySQL = func() string {
 // forYouPoolSQL gathers the posts to rank. Every source is small and newest or best first, so the
 // cost does not grow with the number of posts in the database.
 var forYouPoolSQL = func() string {
-	// Who may see a post is checked once, after gathering. Seven copies of those rules cost the
+	// Who may see a post is checked once, after gathering. Five copies of those rules cost the
 	// database more time to plan than to run.
 	always := ` AND threads.created_at > @since AND (threads.archived_at IS NULL OR threads.archived_at > now()) AND ` + wantedSQL
 	source := func(popular bool, from, where, order string, limit int) string {
@@ -90,11 +91,10 @@ var forYouPoolSQL = func() string {
 		source(false, each(`SELECT id FROM follows`, "user_id", 20), answered, newest, 300),
 		source(false, each(`SELECT community_id FROM community_members WHERE user_id = @v`, "community_id", 100), stranger+answered, newest, 200),
 		source(false, `liked JOIN threads ON threads.thread_id = liked.thread_id`, stranger+answered, `liked.people DESC, `+newest, 100),
-		source(false, `threads`, stranger+answered+` AND threads.created_at > now() - interval '2 days' AND EXISTS (
-			SELECT 1 FROM user_faculties m JOIN user_faculties me ON me.faculty_id = m.faculty_id
-			WHERE m.user_id = threads.user_id AND me.user_id = @v OFFSET 0)`, newest, 100), // OFFSET 0: check each new post, do not list the whole faculty
-		source(true, `threads`, stranger+answered+` AND threads.feed_score > 0`, `threads.feed_score DESC, threads.created_at DESC`, 200),
-		source(false, `threads`, stranger+answered, newest, 100),
+		`(SELECT threads.thread_id, shared.popular FROM (
+			SELECT unnest(CAST(string_to_array(@popular, ',') AS bigint[])) AS id, true AS popular
+			UNION ALL SELECT unnest(CAST(string_to_array(@others, ',') AS bigint[])), false) shared
+			JOIN threads ON threads.thread_id = shared.id WHERE threads.user_id <> @v` + always + `)`,
 	}, " UNION ALL ") + `)
 		SELECT t.thread_id, t.user_id, t.community_id, t.created_at, pool.popular,
 			CASE WHEN t.type = 'REPOST' THEN t.original_thread_id END AS repost_of,
@@ -116,6 +116,77 @@ var forYouPoolSQL = func() string {
 		LEFT JOIN liked ON liked.thread_id = p.thread_id
 		LEFT JOIN post_seen seen ON seen.user_id = @v AND seen.thread_id = p.thread_id`
 }()
+
+// sharedPostsSQL has the sources that are the same for many students: popular posts, the newest ones,
+// and the newest of a faculty. When everybody opens the app at once they are read once, not a
+// thousand times. A little more than needed, because each student has seen some of them.
+var sharedPostsSQL = func() map[string]string {
+	ids := func(extra, order string, limit int) string {
+		return fmt.Sprintf(`SELECT threads.thread_id FROM threads WHERE threads.type <> 'REPOST'
+			AND (threads.parent_id IS NULL OR threads.like_count + threads.repost_count + threads.comment_count > 0)
+			AND (threads.archived_at IS NULL OR threads.archived_at > now()) AND %s
+			ORDER BY %s threads.created_at DESC, threads.thread_id DESC LIMIT %d`, extra, order, limit)
+	}
+	return map[string]string{
+		"popular": ids(`threads.created_at > @since AND threads.feed_score > 0`, `threads.feed_score DESC,`, 240),
+		"new":     ids(`threads.created_at > @since`, ``, 120),
+		"faculty": ids(`threads.created_at > now() - interval '2 days' AND EXISTS (
+			SELECT 1 FROM user_faculties m WHERE m.user_id = threads.user_id AND m.faculty_id = @faculty OFFSET 0)`, ``, 120), // OFFSET 0: check each new post, do not list the whole faculty
+	}
+}()
+
+func (r *threadCached) sharedPosts(ctx context.Context, source string, faculty uint, since time.Time) (string, error) {
+	key := fmt.Sprintf("feed:shared:%s:%d", source, faculty)
+	var list string
+	if err := r.cache.Get(ctx, key, &list); err == nil {
+		return list, nil
+	}
+	v, err, _ := r.build.Do(key, func() (any, error) {
+		// Shared by every request that waits, so it must not stop when the first one leaves.
+		ctx := context.WithoutCancel(ctx)
+		var ids []string
+		if err := r.db.readDB.WithContext(ctx).Raw(sharedPostsSQL[source], sql.Named("since", since), sql.Named("faculty", faculty)).Scan(&ids).Error; err != nil {
+			return "", err
+		}
+		list := strings.Join(ids, ",")
+		if len(ids) >= topListCacheFrom {
+			_ = r.cache.Set(ctx, key, list, sharedPostsTTL)
+		}
+		return list, nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return v.(string), nil
+}
+
+// gather reads the posts to rank for one student.
+func (r *threadCached) gather(ctx context.Context, viewerID uint, now time.Time) ([]candidate, error) {
+	db := r.db.readDB.WithContext(ctx)
+	var faculty uint
+	if err := db.Raw("SELECT faculty_id FROM user_faculties WHERE user_id = ? LIMIT 1", viewerID).Scan(&faculty).Error; err != nil {
+		return nil, err
+	}
+	since := now.Add(-forYouMaxAge)
+	lists := map[string]string{}
+	for _, source := range []string{"popular", "new", "faculty"} {
+		var of uint
+		if source == "faculty" {
+			if of = faculty; of == 0 {
+				continue
+			}
+		}
+		list, err := r.sharedPosts(ctx, source, of, since)
+		if err != nil {
+			return nil, err
+		}
+		lists[source] = list
+	}
+	var pool []candidate
+	err := db.Raw(forYouPoolSQL, sql.Named("v", viewerID), sql.Named("since", since), sql.Named("own", now.Add(-forYouOwnFirst)),
+		sql.Named("popular", lists["popular"]), sql.Named("others", strings.Trim(lists["new"]+","+lists["faculty"], ","))).Scan(&pool).Error
+	return pool, err
+}
 
 // ForYou returns one page of the ranked feed. The first page ranks a new list and keeps it for
 // the visit, so the order stays the same while the student scrolls. After the last ranked post
@@ -202,10 +273,8 @@ func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit str
 		return ranked
 	}
 	now := time.Now()
-	db := r.db.readDB.WithContext(ctx)
-	var pool []candidate
-	if err := db.Raw(forYouPoolSQL, sql.Named("v", viewerID), sql.Named("since", now.Add(-forYouMaxAge)),
-		sql.Named("own", now.Add(-forYouOwnFirst))).Scan(&pool).Error; err != nil {
+	pool, err := r.gather(ctx, viewerID, now)
+	if err != nil {
 		log.Printf("for you: posts not ranked: %v", err)
 		return nil
 	}
@@ -213,7 +282,7 @@ func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit str
 		Key             string
 		Points, Replies float64
 	}
-	if err := db.Raw(historySQL, sql.Named("v", viewerID), sql.Named("history", now.Add(-historyMaxAge))).Scan(&rows).Error; err != nil {
+	if err := r.db.readDB.WithContext(ctx).Raw(historySQL, sql.Named("v", viewerID), sql.Named("history", now.Add(-historyMaxAge))).Scan(&rows).Error; err != nil {
 		log.Printf("for you: ranked without history: %v", err)
 	}
 	done := make(history, len(rows))
