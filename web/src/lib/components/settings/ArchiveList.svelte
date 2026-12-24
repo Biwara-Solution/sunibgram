@@ -50,10 +50,9 @@
   {:else}
     <label class="search-field" style:margin="12px 20px">
       <Icon name="Search" size={18} />
-      <!-- svelte-ignore a11y_autofocus -->
       <input
         type="search"
-        autofocus
+        {@attach (field) => field.focus()}
         aria-label="Search your archive"
         placeholder="Search your archive"
         value={search}

@@ -110,7 +110,7 @@ INSERT INTO thread_hashtags (thread_id, hashtag_id) SELECT tags.id, h.id FROM ta
 
 -- Every person votes, and their votes are the numbers.
 INSERT INTO thread_polls (thread_id, question, ends_at, total_votes)
-SELECT id, content, now() + interval '2 days', (SELECT count(*) FROM demo) FROM posts WHERE n > 18;
+SELECT id, '', now() + interval '2 days', (SELECT count(*) FROM demo) FROM posts WHERE n > 18;
 INSERT INTO thread_poll_options (poll_id, position, label)
 SELECT l.poll_id, o.n - 1, o.label FROM thread_polls l JOIN posts p ON p.id = l.thread_id
 CROSS JOIN unnest(CASE p.n WHEN 19 THEN ARRAY['Library 5th floor', 'Anggrek cafeteria', 'Empty classroom', 'Home (cope)']

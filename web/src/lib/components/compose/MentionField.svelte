@@ -25,7 +25,8 @@
   let mention = $state<ReturnType<typeof mentionAt>>();
   let people = $state.raw<MentionUser[]>([]);
   let at = $state(0);
-  let caret: number | undefined;
+  // Behind the text that is there already. The browser's own autofocus gives up when a menu had the focus.
+  let caret = untrack(() => (autoFocus ? value.length : undefined));
   const listId = $props.id();
   const isOpen = $derived(!!mention?.query && people.length > 0);
   $effect(() => {
@@ -71,14 +72,12 @@
   };
 </script>
 
-<!-- svelte-ignore a11y_autofocus -->
 <textarea
   bind:this={field}
   class="mention-field"
   rows={1}
   {value}
   {placeholder}
-  autofocus={autoFocus}
   data-autofocus={autoFocus || undefined}
   aria-label={label}
   role="combobox"

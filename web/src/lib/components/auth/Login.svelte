@@ -2,10 +2,12 @@
   import { goto } from '$app/navigation';
   import { createForm } from '@tanstack/svelte-form';
   import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+  import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { z } from 'zod';
   import { isCode } from '#lib/api.ts';
   import { nextPage } from '#lib/auth/nextPage.ts';
+  import { refreshOnce } from '#lib/auth/refreshClient.ts';
   import FieldProblem from '#lib/components/shared/FieldProblem.svelte';
   import { problemProps } from '#lib/components/shared/fieldProblem.ts';
   import Problem from '#lib/components/ui/Problem.svelte';
@@ -23,6 +25,14 @@
     return errorText(error, "Couldn't log in. Try again.");
   }
 
+  const next = () => void goto(nextPage(new URLSearchParams(window.location.search).get('next')), { replace: true });
+  // Someone who is signed in already goes on to the app.
+  onMount(async () => {
+    const session = await refreshOnce();
+    if (session.status !== 'ok' || enter.isPending || enter.isSuccess) return;
+    auth.signIn(session.accessToken);
+    next();
+  });
   const queryClient = useQueryClient();
   const enter = createMutation(() => ({
     mutationFn: login,
@@ -30,7 +40,7 @@
       auth.signIn(access_token!);
       if (kept) toast('Welcome back. Your account will not be deleted.');
       queryClient.clear(); // nothing of an earlier person may stay
-      void goto(nextPage(new URLSearchParams(window.location.search).get('next')), { replace: true });
+      next();
     },
   }));
 
