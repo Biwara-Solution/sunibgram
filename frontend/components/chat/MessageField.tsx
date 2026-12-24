@@ -70,8 +70,13 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
     typing.current = undefined;
     sendTyping(roomId, false);
   };
+  const toldAt = useRef(0);
   const isTyping = () => {
-    if (!typing.current) sendTyping(roomId, true);
+    // Said again while it goes on, because the readers forget it after 6 seconds.
+    if (!typing.current || Date.now() - toldAt.current > 3000) {
+      sendTyping(roomId, true);
+      toldAt.current = Date.now();
+    }
     clearTimeout(typing.current);
     typing.current = setTimeout(stopTyping, 2000);
   };
