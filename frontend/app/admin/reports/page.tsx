@@ -41,13 +41,13 @@ export default function AdminReportsPage() {
                 </button>
                 <span className="adm-line">{r.text || (r.has_media ? 'Only photos' : r.explanation)}</span>
                 <small className="is-phone">
-                  {r.type}, by {r.reporter.username}
+                  {r.type}, by {r.reporter.username || 'a deleted account'}
                 </small>
               </>
             ),
           },
           { title: 'Type', width: 15, wide: true, cell: (r) => r.type },
-          { title: 'Reported by', width: 18, wide: true, cell: (r) => r.reporter.username },
+          { title: 'Reported by', width: 18, wide: true, cell: (r) => r.reporter.username || 'Deleted account' },
           { title: 'When', width: 13, wide: true, cell: (r) => <time title={exactTime(r.created_at)}>{timeAgo(r.created_at)}</time> },
           { title: 'Status', width: 18, cell: (r) => <Label {...REPORT_STATUS[r.status]} /> },
         ]}

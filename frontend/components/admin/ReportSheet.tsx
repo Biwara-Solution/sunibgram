@@ -188,7 +188,7 @@ export function ReportSheet({ report: row, onNext, onClose }: ReportSheetProps) 
             title="Report"
             facts={[
               ['Type', report.type],
-              ['Reported by', report.reporter.username],
+              ['Reported by', report.reporter.username || 'Deleted account'],
               ['Sent', exactTime(report.created_at)],
               ['Status', REPORT_STATUS[report.status].text],
             ]}
