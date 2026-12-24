@@ -15,7 +15,8 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `SEED_DEV` | `false`, or leave it out. `true` fills the site with demo people |
 | `CORS_ALLOW_ORIGINS` | The address of the site, for example `https://sunibgram.com`. Not `*` |
 | `TRUSTED_PROXIES` | The addresses of the load balancer or web server in front. Without it everybody shares one address, and one person who types a wrong password can slow down the rest |
-| `SMTP_*` | The email account that sends the codes |
+| `SMTP_*` | The email account that sends the codes. A Google Workspace account stops at 2000 emails a day, and every sign-up needs one. For the launch, use a company that sends email for apps, with SPF and DKIM set for your domain |
+| `CODES_PER_DAY` | How many codes go out in a day at most, 1800 when empty. Keep it a little under the limit of the email account |
 | `REDIS_ADDR`, `REDIS_PASSWORD` | Start Redis with the same command as in `docker-compose.yml`. When it is full it must drop pages first, not sign-ins. It must not be open to the internet |
 | `PORT` | 8080 when empty |
 | `COS_*` | See step 3 |
@@ -26,6 +27,8 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 
 `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. It is needed at the build and again when the website runs, with the same value. The first three are fixed at the build, so a change needs a new build.
 
+**The web server in front** (Nginx, or the load balancer of Tencent) sends `/ws` to the backend, port 8080, with the `Upgrade` and `Connection` headers and at least 90 seconds without data before it closes. When `NEXT_PUBLIC_API_URL` is the address of the site, `/api` goes to the backend too. Everything else goes to the website, port 3000. It must allow uploads of 25 MB and set `X-Forwarded-For`.
+
 `.github/workflows/deploy.yml` still deploys to the old Amazon server, so it no longer runs on a push. Do not start it by hand before it points to the new server.
 
 ## 3. Photos and files on Tencent Cloud (COS)
@@ -35,6 +38,7 @@ Do this in the Tencent Cloud console, region Jakarta (`ap-jakarta`).
 1. **Two buckets.** One for photos: public read, private write. One for messages and event documents: private read and write. Tencent adds your account number to the name: `<name>-<APPID>`.
 2. **A key that can only do this.** Make a sub-account with programming access only, no console. Allow `name/cos:PutObject`, `name/cos:GetObject` and `name/cos:DeleteObject`, for these two buckets only: `qcs::cos:ap-jakarta:uid/<APPID>:<bucket>/*`.
 3. **Your own domain for the photo bucket**, for example `media.sunibgram.com`, with a certificate. On its default address Tencent downloads a photo in place of showing it, for buckets made after 1 January 2024.
+   Put the CDN of Tencent in front of the bucket, on this same domain. Without it every photo and video leaves from the bucket, which costs more and is slower. In the CDN: only allow the referer of your site and an empty one, and set a traffic limit for a day that stops the domain, so a copied link cannot run up the bill.
 4. **CORS rule on the photo bucket.** Origin: the address of the site. Methods: GET, HEAD. Allowed headers: `*`. Exposed headers: `ETag`, `Content-Length`, `Content-Type`. Max age: 3600. Return `Vary: Origin`: on. "Post again" and "Download photo" need it. Add the same rule to the private bucket for photos in messages.
 5. **Settings of the backend:**
 
@@ -57,9 +61,12 @@ The server does not start when one of these is missing.
 - The site is registered with Komdigi as an electronic system operator (PSE).
 - Somebody with legal knowledge has read the Terms and the Privacy page.
 - `/health` answers `200`, an email code arrives, and the email about a new login shows your real address, not the one of the load balancer. If it does not, `TRUSTED_PROXIES` is wrong and all students share one limit.
+- Two browsers with two accounts: a message appears in the other one without a reload. If it does not, `/ws` does not reach the backend.
+- The news item "Sunibgram enters beta" gets the date of the launch: `frontend/lib/news.ts` and its page.
+- `Checks` on GitHub are green, and Dependabot alerts are on (Settings, Advanced Security).
 - The database is copied every day, and you have restored one copy to see that it works: `pg_restore` into an empty database, start a backend on it with the same `CHAT_MASTER_KEY`, log in, open an old message and a photo.
 - The buckets keep old versions of files for up to 30 days. The database copy does not hold photos.
-- A service outside the server opens `/health` every minute and writes to you when it does not answer `200`.
+- A service outside the server opens `/health` every minute and writes to you when it does not answer `200`, or when the answer has the word `down` or `late`: then the site still opens, but Redis, a job or the email does not work.
 - Old copies are deleted within 30 days, or deleted accounts live on in them. Say in the Privacy page how long you keep copies.
 - The Privacy page names the company that runs the server, under "Where your data is". It also says that emails go through Google. Change that when you use another company.
 

@@ -68,7 +68,7 @@ If the new entity's GORM relations create an import cycle with another entity (m
 
 ## Key Patterns
 
-**R/W DB split** — repos take `writeDB, readDB *gorm.DB`. Mutations → `writeDB`, queries → `readDB`.
+**R/W DB split** — repos take `writeDB, readDB *gorm.DB`. Mutations → `writeDB`, queries → `readDB`. Both are the same Postgres today. The split keeps slow reads from taking the connections that writes need, so keep it, but do not expect a second server.
 
 **Redis cache** — `cache.Get → readDB → cache.Set`. Invalidate on mutations. Keys: `entity:id`, `entity:list:page:limit`. The app must keep working when Redis is down, so never depend on a cached value.
 

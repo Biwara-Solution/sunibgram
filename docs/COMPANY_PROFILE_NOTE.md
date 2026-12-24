@@ -1,3 +1,5 @@
+> **Old. Do not build from this.** It is notes for an older /about page. The page that is built follows DESIGN.md.
+
 # Sunibgram — Company Profile & Copy Deck
 
 > Source of truth for the public **About / company profile** page. Covers brand identity, voice, marketing-page visual system, and section-by-section copy.

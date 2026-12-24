@@ -1,3 +1,5 @@
+> **Old. Do not build from this.** It is the plan for an older /about page. The page that is built follows DESIGN.md.
+
 # About Page — Technical Implementation Plan
 
 > Public, full-width marketing page for Sunibgram. Accessible without login.

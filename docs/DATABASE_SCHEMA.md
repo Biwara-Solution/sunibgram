@@ -1,3 +1,5 @@
+> **Old. Do not build from this.** It is the database from before the redesign. The tables now are in `backend/infrastructure/migration/sql`, and the Database page of the admin explains each of them.
+
 # Sunibgram — Database Schema & Relationships
 
 > Reference doc for generating ERD visualizations. Source: GORM models in `backend/domain/model/`.

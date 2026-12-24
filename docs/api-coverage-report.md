@@ -1,3 +1,5 @@
+> **Old. Do not build from this.** It is a list of work from before the redesign. Most of it is finished or removed.
+
 # API Coverage Report
 _Updated 2026-05-23_
 
