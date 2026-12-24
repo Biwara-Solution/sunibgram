@@ -36,6 +36,7 @@ export function useAccountAction(userId: number, username: string) {
       if (kind === 'block') {
         queryClient.removeQueries({ queryKey: ['threads', userId] });
         void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] });
+        void queryClient.invalidateQueries({ queryKey: ['chat'] });
       }
       if (on) removePostsBy(queryClient, userId);
       else set(kind, false);

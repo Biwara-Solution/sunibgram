@@ -2,7 +2,7 @@ import { compressImage } from '@/lib/compressImage';
 import { THREAD_CONTENT_MAX } from '@/lib/services/threads';
 
 export const MAX_FILES = 4;
-const MAX_MB = 25;
+const POST_MB = 25;
 const FILE_TYPES = /\.(jpe?g|png|webp|gif|mp4|mov|avi)$/i;
 
 export interface Attachment {
@@ -63,14 +63,14 @@ export const canSend = (part: Part) =>
   !part.files.some((f) => f.problem);
 
 /** Makes photos smaller first, and says which files the server would refuse. */
-export async function prepareFiles(files: File[]): Promise<Attachment[]> {
+export async function prepareFiles(files: File[], maxMb = POST_MB): Promise<Attachment[]> {
   return Promise.all(
     files.map(async (original) => {
       const file = await compressImage(original).catch(() => original);
       const problem = !FILE_TYPES.test(file.name)
         ? 'This kind of file does not work here.'
-        : file.size > MAX_MB * 1024 * 1024
-          ? `Too big. The limit is ${MAX_MB} MB.`
+        : file.size > maxMb * 1024 * 1024
+          ? `Too big. The limit is ${maxMb} MB.`
           : undefined;
       return { id: newId(), file, url: URL.createObjectURL(file), isVideo: file.type.startsWith('video/'), problem };
     }),

@@ -12,6 +12,7 @@ type Pages<T> = InfiniteData<T, string | undefined>;
 
 export const roomsKey = ['chat', 'rooms', 'list'] as const;
 export const unreadKey = ['chat', 'unread'] as const;
+export const roomKey = (roomId: number | null) => ['chat', 'room', roomId] as const;
 export const messagesKey = (roomId: number | null) => ['chat', 'messages', roomId] as const;
 
 /** Every change to the loaded rooms. They become one page, so rooms can move between pages. */
@@ -25,6 +26,7 @@ export function updateRooms(queryClient: QueryClient, change: (rooms: ChatRoom[]
 
 export function updateRoom(queryClient: QueryClient, roomId: number, change: (room: ChatRoom) => ChatRoom) {
   updateRooms(queryClient, (rooms) => rooms.map((room) => (room.room_id === roomId ? change(room) : room)));
+  queryClient.setQueryData<ChatRoom>(roomKey(roomId), (room) => room && change(room));
 }
 
 /** Keeps the Messages badge right. A room that is read also loses its own count. */
@@ -64,21 +66,34 @@ export function getMessages(queryClient: QueryClient, roomId: number): ChatMessa
 }
 
 export function addMessage(queryClient: QueryClient, message: ChatMessage) {
+  // An answer that is on its way may be older than this message.
+  const queryKey = messagesKey(message.room_id);
+  if (queryClient.isFetching({ queryKey })) void queryClient.invalidateQueries({ queryKey });
   if (getMessages(queryClient, message.room_id).some((m) => m.chat_id === message.chat_id)) return;
   changePages(queryClient, message.room_id, (page, index) =>
     index === 0 ? { ...page, data: [message, ...page.data] } : page
   );
 }
 
-export function removeMessage(queryClient: QueryClient, roomId: number, chatId: number) {
+/** The message becomes "Message deleted", also where it was answered. */
+export function emptyMessage(queryClient: QueryClient, roomId: number, chatId: number) {
+  const empty = { message: null, gif_url: null };
   changePages(queryClient, roomId, (page) => ({
     ...page,
-    data: page.data.filter((message) => message.chat_id !== chatId),
+    data: page.data.map((m) => {
+      if (m.chat_id === chatId) {
+        return { ...m, ...empty, deleted_at: m.created_at, media: [], reactions: [], reply_to: null, shared_thread: null };
+      }
+      return m.reply_to?.chat_id === chatId ? { ...m, reply_to: { ...m.reply_to, ...empty, deleted: true } } : m;
+    }),
   }));
 }
 
-export function setReadUpTo(queryClient: QueryClient, roomId: number, chatId: number) {
-  changePages(queryClient, roomId, (page) => ({ ...page, meta: { ...page.meta, read_up_to: chatId } }));
+export function setReadUpTo(queryClient: QueryClient, roomId: number, chatId: number, readAt?: string) {
+  changePages(queryClient, roomId, (page) => ({
+    ...page,
+    meta: { ...page.meta, read_up_to: chatId, read_at: readAt ?? page.meta.read_at },
+  }));
 }
 
 export function withReaction(message: ChatMessage, emoji: string, userId: number): ChatMessage {

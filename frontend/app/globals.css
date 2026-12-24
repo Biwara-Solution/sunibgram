@@ -528,6 +528,7 @@ h1[tabindex='-1']:focus {
   color: var(--bg);
 }
 .button.is-solid:hover:not(:disabled) {
+  background: var(--text);
   opacity: 0.88;
 }
 .button.is-solid:active:not(:disabled) {
@@ -775,6 +776,9 @@ dialog::backdrop {
 }
 html {
   scrollbar-gutter: stable;
+}
+html:has(.messages) {
+  scrollbar-gutter: auto;
 }
 html:has(dialog[open]) {
   overflow: hidden;
@@ -2350,6 +2354,601 @@ header.search-title {
   }
 }
 
+/* Messages: the list beside the open conversation, both as high as the window */
+.app-main:has(.messages) {
+  max-width: none;
+}
+.shell-main:has(.messages) {
+  padding: 0;
+}
+.messages {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  height: 100dvh;
+}
+.messages > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.messages > section:first-child {
+  display: block;
+  border: solid var(--line);
+  border-width: 0 1px;
+  overflow-y: auto;
+}
+.messages .column-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 62px;
+  padding: 0 8px 0 16px;
+  background: var(--bg);
+}
+.messages .column-head::after {
+  display: none;
+}
+.messages .column {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.messages .search-field {
+  height: 44px;
+  margin: 0 16px 10px;
+}
+.messages-middle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 9px 16px;
+  color: var(--ter);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+}
+a.chat-row:hover,
+button.chat-row:hover,
+.chat-row[aria-current='page'] {
+  background: var(--hover);
+}
+.chat-row .is-square,
+.chat-row .is-square > *,
+.chat-head .is-square,
+.chat-head .is-square > *,
+.group-look .is-square,
+.group-look .is-square > * {
+  border-radius: 8px;
+}
+.chat-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.chat-row-text > * {
+  display: block;
+}
+.chat-row-text > .chat-row-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-row b {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.chat-row.is-unread .chat-row-text {
+  color: var(--text);
+  font-weight: 600;
+}
+.chat-row-end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: stretch;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  font-size: 13px;
+}
+.chat-row-end > * {
+  min-height: 18px;
+}
+.chat-row-end > :only-child {
+  margin-bottom: 21px;
+}
+
+.chat-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 62px;
+  padding: 0 8px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-head > div {
+  min-width: 0;
+}
+.chat-head h1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.chat-head p {
+  color: var(--ter);
+  font-size: 13px;
+  line-height: 18px;
+}
+.chat-talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.messages-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  min-height: 0;
+  padding: 0 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.messages-loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+}
+.messages-loading > .bone {
+  max-width: 420px;
+  height: 41px;
+  border-radius: 10px;
+}
+.messages-day {
+  margin: 18px 0 4px;
+  color: var(--ter);
+  font-size: 13px;
+  text-align: center;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 3px;
+}
+.message.is-first {
+  margin-top: 12px;
+}
+.message.is-mine {
+  align-items: flex-end;
+}
+.message-name {
+  margin-bottom: 4px;
+  color: var(--ter);
+  font-size: 13px;
+}
+.message-row {
+  display: flex;
+  align-items: center;
+  max-width: min(464px, calc(78% + 44px));
+}
+.is-mine > .message-row {
+  flex-direction: row-reverse;
+}
+.message-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.is-mine .message-body {
+  align-items: flex-end;
+}
+.message-menu {
+  flex: none;
+  color: var(--ter);
+}
+/* The button shows where the mouse is or the keyboard, so a conversation stays quiet to read. */
+.message-menu > .icon-button {
+  opacity: 0;
+}
+.message:hover .message-menu > .icon-button,
+.message-menu > .icon-button:focus-visible,
+.message-menu > .icon-button[aria-expanded='true'] {
+  opacity: 1;
+}
+.menu-note {
+  padding: 6px 12px 4px;
+  color: var(--ter);
+  font-size: 13px;
+}
+.bubble {
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--hover);
+  font-size: 15px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.is-mine .bubble {
+  /* Links and the keyboard ring have to show on the blue. */
+  --link: #fff;
+  border-radius: 10px 10px 3px 10px;
+  background: var(--fill);
+  color: #fff;
+}
+.bubble .mention-link {
+  text-decoration: underline;
+}
+.bubble .is-gone {
+  font-style: italic;
+}
+.bubble-quote {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ctl);
+  font-size: 13.5px;
+  line-height: 18px;
+  text-align: left;
+}
+.is-mine .bubble-quote {
+  border-color: #fff;
+}
+button.bubble-quote:hover {
+  text-decoration: underline;
+}
+.shared-post {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+}
+.shared-post > * {
+  display: block;
+}
+.shared-post > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.shared-post > small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.shared-post:hover > b {
+  text-decoration: underline;
+}
+.shared-post + p {
+  margin-top: 8px;
+}
+.message-photos {
+  display: grid;
+  gap: 3px;
+}
+.message-photos.is-many {
+  grid-template-columns: 1fr 1fr;
+}
+.message-photos img,
+.message-body > video {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: 160px;
+  border-radius: 10px;
+  background: var(--media);
+  object-fit: cover;
+}
+.message-photos.is-many img {
+  width: 160px;
+  height: 120px;
+}
+.message-body > video {
+  object-fit: contain;
+}
+.voice-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.voice-note > button {
+  min-width: 48px;
+  min-height: 44px;
+  font-weight: 600;
+  text-align: left;
+}
+.voice-note > input {
+  width: 140px;
+  min-width: 0;
+  height: 28px;
+  accent-color: currentColor;
+}
+.message-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  column-gap: 12px;
+  margin-top: 5px;
+  color: var(--ter);
+  font-size: 12.5px;
+}
+.message-status b {
+  color: var(--danger);
+  font-weight: 600;
+}
+.message-status button {
+  position: relative;
+  color: var(--link);
+  font-weight: 600;
+}
+.message-status button::after {
+  position: absolute;
+  inset: -14px -6px;
+  content: '';
+}
+.message-status button:hover {
+  text-decoration: underline;
+}
+.message-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin-top: 2px;
+}
+.message-reactions > button {
+  min-height: 28px;
+  color: var(--ter);
+  font-size: 13px;
+}
+.message-reactions > button:hover:not(:disabled) {
+  color: var(--text);
+}
+.message-reactions > [aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.message-typing {
+  min-height: 36px;
+  padding: 6px 0 10px;
+  color: var(--ter);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.message-field {
+  flex: none;
+  padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+.message-field > form {
+  display: flex;
+  align-items: flex-end;
+  color: var(--sec);
+}
+.message-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 160px;
+  margin: 0 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--ctl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 24px;
+  resize: none;
+}
+.message-field .is-send:not(:disabled) {
+  color: var(--link);
+}
+.message-field > .part-note,
+.message-field > .error-text {
+  margin: 0 0 8px 4px;
+}
+.message-field .attachment {
+  height: 96px;
+}
+/* A notice stays above the field, so it never covers what someone is writing. */
+html:has(.message-field) [data-sonner-toaster] {
+  --offset-bottom: 92px !important;
+  --mobile-offset-bottom: 92px !important;
+}
+.message-working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 4px 4px;
+  color: var(--sec);
+  font-size: 14px;
+}
+.message-working > p {
+  flex: 1;
+}
+.message-field.is-recording,
+.message-field.is-blocked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 71px;
+  padding-left: 20px;
+}
+.message-field.is-recording > p,
+.message-field.is-blocked > p {
+  flex: 1;
+  color: var(--sec);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-people {
+  padding: 16px 20px;
+}
+.pick-people > .field {
+  margin-bottom: 8px;
+}
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  font-weight: 600;
+}
+.pick-row > input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  accent-color: var(--fill);
+}
+.pick-note {
+  padding: 24px 0;
+  color: var(--sec);
+  text-align: center;
+}
+.pick-foot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.pick-foot > .error-text {
+  margin: 0;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ter);
+  font-size: 14px;
+  text-align: left;
+}
+.setting-row:hover {
+  background: var(--hover);
+}
+.setting-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.setting-row b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.setting-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px;
+}
+.group-look {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.group-look > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (min-width: 1000px) {
+  .chat-head > .icon-button:first-child {
+    display: none;
+  }
+}
+@media (max-width: 999px) {
+  .messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .messages[data-show='list'] > section:last-child,
+  .messages[data-show='page'] > section:first-child {
+    display: none;
+  }
+  .chat-head {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 639px) {
+  .messages[data-show='list'] {
+    display: block;
+    height: auto;
+  }
+  .messages > section:first-child {
+    border: 0;
+    overflow: visible;
+  }
+  .messages .column {
+    padding-top: 10px;
+  }
+  body:has(.messages[data-show='page']) .bottom-bar {
+    display: none;
+  }
+  .app-main:has(.messages[data-show='page']) {
+    padding-bottom: 0;
+  }
+  .messages-scroll,
+  .messages-loading {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+/* Without a mouse the menu opens when the message is held. A screen reader still finds the button. */
+@media (hover: none) {
+  .message-menu {
+    width: 0;
+    pointer-events: none;
+  }
+  .message-menu .menu {
+    pointer-events: auto;
+  }
+  .message:hover .message-menu > .icon-button {
+    opacity: 0;
+  }
+  .message-row {
+    max-width: min(420px, 78%);
+  }
+  .message-body {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
 /* Older page styles below. They go away page by page. */
 
 @media (max-width: 639px) {
@@ -2381,48 +2980,6 @@ header.search-title {
      flush at top (top: 0), not bumped to 52px by the generic offset rule. */
   body:has(.settings-shell.is-detail) .app-main [style*="position: sticky"] {
     top: 0 !important;
-  }
-
-  /* ── Messages (single-pane on mobile) ──────────────────────────────── */
-  .messages-shell {
-    /* Top bar (52) + bottom nav (56) eat 108px of viewport on mobile. */
-    height: calc(100dvh - 52px - 64px - env(safe-area-inset-bottom, 0px)) !important;
-  }
-  .messages-list-pane {
-    width: 100% !important;
-    flex-shrink: 0 !important;
-  }
-  .messages-shell:not(.has-active-room) .messages-chat-pane {
-    display: none !important;
-  }
-  .messages-shell.has-active-room .messages-list-pane {
-    display: none !important;
-  }
-  .messages-shell.has-active-room .messages-chat-pane {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-  }
-  .chat-header-back {
-    display: inline-flex !important;
-  }
-  /* Hide bottom nav + top bar while inside an active chat so the input bar
-     sits flush with the device edge — back is provided by the chat header. */
-  .app-main:has(.messages-shell.has-active-room) ~ .bottom-bar,
-  body:has(.messages-shell.has-active-room) .bottom-bar {
-    display: none !important;
-  }
-  .app-main:has(.messages-shell.has-active-room) .top-bar,
-  body:has(.messages-shell.has-active-room) .top-bar {
-    display: none !important;
-  }
-  /* When chat is hidden but the global padding-bottom on .app-main is still
-     reserving room for the bottom nav, claw that space back so the chat input
-     touches the bottom of the viewport. */
-  body:has(.messages-shell.has-active-room) .app-main {
-    padding-bottom: 0 !important;
-  }
-  body:has(.messages-shell.has-active-room) .messages-shell {
-    height: 100dvh !important;
   }
 
   /* ── Home feed tabs (For You / Following / Faculty / Communities) ──── */
@@ -2532,26 +3089,13 @@ header.search-title {
   to { transform: rotate(360deg); }
 }
 
-@keyframes slide-in-right {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
 
-@keyframes bounce {
-  0%, 80%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-6px); }
-}
 
-@keyframes msg-highlight {
-  0% { background-color: transparent; }
-  30% { background-color: rgba(99, 179, 237, 0.28); }
-  100% { background-color: transparent; }
-}
 
 /* ── Reusable hover utilities (declarative; survive re-renders) ──
    filter-based so they win over inline `background` (different property),

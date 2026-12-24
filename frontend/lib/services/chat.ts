@@ -24,6 +24,7 @@ export interface ChatReplyInfo {
   sender: ChatSender;
   message: string | null;
   gif_url?: string | null;
+  deleted?: boolean;
 }
 
 export interface SharedThreadAuthor {
@@ -57,6 +58,13 @@ export interface ChatMessage {
   created_at: string;
 }
 
+/** A message that the server does not have yet. Its chat_id is below zero. */
+export interface OutgoingMessage extends ChatMessage {
+  files: File[];
+  /** Why it was not sent. */
+  problem?: string;
+}
+
 export interface ChatRoomParticipant {
   user_id: number;
   username: string;
@@ -68,9 +76,12 @@ export interface ChatRoomParticipant {
 export interface LastMessagePreview {
   chat_id: number;
   sender_id: number;
+  sender_username: string;
   message: string | null;
   gif_url?: string | null;
-  has_media: boolean;
+  /** Of the first file. */
+  media_type?: string;
+  shared_post?: boolean;
   created_at: string;
 }
 
@@ -83,6 +94,9 @@ export interface ChatRoom {
   member_count: number;
   is_muted: boolean;
   unread_count: number;
+  /** May delete the group and remove people. */
+  is_owner: boolean;
+  blocked_by?: 'you' | 'them';
   other_user?: ChatRoomParticipant | null;
   last_message?: LastMessagePreview | null;
   created_at: string;
@@ -104,8 +118,8 @@ export interface ChatRoomsResponse {
 
 export interface ChatMessagesResponse {
   data: ChatMessage[];
-  /** Every member has read the messages up to read_up_to. */
-  meta: { read_up_to: number; next_cursor?: string };
+  /** Every member has read the messages up to read_up_to. read_at is when someone else last read. */
+  meta: { read_up_to: number; read_at?: string; next_cursor?: string };
 }
 
 export function getMyRooms(token: string, cursor?: string): Promise<ChatRoomsResponse> {
@@ -193,6 +207,14 @@ export function getGroupMembers(roomId: number, token: string): Promise<{ data: 
 
 export async function addGroupMembers(roomId: number, userIds: number[], token: string): Promise<void> {
   await api.post<unknown>(`/api/chats/rooms/${roomId}/members`, { user_ids: userIds }, token);
+}
+
+export async function removeGroupMember(roomId: number, userId: number, token: string): Promise<void> {
+  await api.delete<unknown>(`/api/chats/rooms/${roomId}/members/${userId}`, token);
+}
+
+export async function deleteGroup(roomId: number, token: string): Promise<void> {
+  await api.delete<unknown>(`/api/chats/rooms/${roomId}`, token);
 }
 
 export async function toggleMuteRoom(roomId: number, token: string): Promise<{ is_muted: boolean }> {

@@ -11,13 +11,15 @@ import { useAuthStore } from '@/stores/authStore';
 import { useChatStore } from '@/stores/chatStore';
 import {
   addMessage,
-  getMessages,
+  emptyMessage,
   messagesKey,
+  roomKey,
   roomsKey,
   setReadUpTo,
   setRoomUnread,
   unreadKey,
   updateMessage,
+  updateRoom,
   updateRooms,
   withReaction,
   withoutReaction,
@@ -67,18 +69,28 @@ function handle(queryClient: QueryClient, userId: number, { event, data }: LiveE
 
     case 'message:edited': {
       const { room_id, chat_id, message } = data as MessageEvent & { message: string };
+      updateRoom(queryClient, room_id, (room) =>
+        room.last_message?.chat_id === chat_id
+          ? { ...room, last_message: { ...room.last_message, message } }
+          : room
+      );
       return updateMessage(queryClient, room_id, chat_id, (m) => ({ ...m, message, is_edited: true }));
     }
 
     case 'message:deleted': {
       const { room_id, chat_id } = data as MessageEvent;
-      const deleted_at = new Date().toISOString();
-      return updateMessage(queryClient, room_id, chat_id, (m) => ({ ...m, deleted_at }));
+      emptyMessage(queryClient, room_id, chat_id);
+      // The list shows the newest message, and that may be this one.
+      return void queryClient.invalidateQueries({ queryKey: roomsKey });
     }
 
     case 'message:read': {
-      const { room_id, read_by, read_up_to } = data as RoomEvent & { read_by: number; read_up_to: number };
-      setReadUpTo(queryClient, room_id, read_up_to);
+      const { room_id, read_by, read_up_to, read_at } = data as RoomEvent & {
+        read_by: number;
+        read_up_to: number;
+        read_at: string;
+      };
+      setReadUpTo(queryClient, room_id, read_up_to, read_by === userId ? undefined : read_at);
       if (read_by === userId) setRoomUnread(queryClient, room_id, false); // maybe on another device
       return;
     }
@@ -101,16 +113,18 @@ function handle(queryClient: QueryClient, userId: number, { event, data }: LiveE
 
     case 'room:changed': {
       const { room_id } = data as RoomEvent;
-      const changed = [['chat', 'rooms'], ['chat', 'room', room_id], messagesKey(room_id), unreadKey];
+      const changed = [['chat', 'rooms'], roomKey(room_id), messagesKey(room_id), unreadKey];
       changed.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
       return;
     }
 
     case 'room:removed': {
       const { room_id } = data as RoomEvent;
-      if (chat.activeRoomId === room_id) chat.setActiveRoomId(null);
       setRoomUnread(queryClient, room_id, false);
-      return updateRooms(queryClient, (rooms) => rooms.filter((r) => r.room_id !== room_id));
+      updateRooms(queryClient, (rooms) => rooms.filter((r) => r.room_id !== room_id));
+      // An open conversation asks for its room again and then says that it is gone.
+      queryClient.removeQueries({ queryKey: messagesKey(room_id) });
+      return void queryClient.resetQueries({ queryKey: roomKey(room_id) });
     }
 
     case 'user:profile_updated': {
@@ -129,14 +143,14 @@ function handle(queryClient: QueryClient, userId: number, { event, data }: LiveE
 }
 
 function newMessage(queryClient: QueryClient, userId: number, message: ChatMessage) {
-  const { activeRoomId, setTyping } = useChatStore.getState();
+  const { activeRoomId, outgoing, setTyping } = useChatStore.getState();
   const own = message.sender.id === userId;
   // While this tab is sending, the answer to the request puts the message in place.
-  const sending = own && getMessages(queryClient, message.room_id).some((m) => m.chat_id < 0);
+  const sending = own && outgoing.some((m) => m.room_id === message.room_id && !m.problem);
   if (!sending) addMessage(queryClient, message);
   setTyping(message.room_id, message.sender.id, false);
 
-  const unread = !own && message.room_id !== activeRoomId;
+  const unread = !own && (message.room_id !== activeRoomId || document.hidden);
   if (unread) setRoomUnread(queryClient, message.room_id, true);
 
   updateRooms(queryClient, (rooms) => {
@@ -151,9 +165,11 @@ function newMessage(queryClient: QueryClient, userId: number, message: ChatMessa
       last_message: {
         chat_id: message.chat_id,
         sender_id: message.sender.id,
+        sender_username: message.sender.username,
         message: message.message,
         gif_url: message.gif_url ?? null,
-        has_media: message.media.length > 0,
+        media_type: message.media[0]?.media_type,
+        shared_post: !!message.shared_thread,
         created_at: message.created_at,
       },
       unread_count: room.unread_count + (unread ? 1 : 0),

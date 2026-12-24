@@ -1,0 +1,196 @@
+'use client';
+
+import Link from 'next/link';
+import { memo, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { renderRichContent } from '@/components/thread/MentionText';
+import { Copy, Heart, MoreHorizontal, Pencil, Reply, Trash2 } from '@/components/ui/icons';
+import { Menu, MenuItem } from '@/components/ui/Menu';
+import { DialogShell } from '@/components/ui/Modal';
+import { PhotoStage } from '@/components/ui/PhotoStage';
+import { clock } from '@/lib/chatText';
+import { decodeMentionsForEditing } from '@/lib/mentions';
+import type { ChatMessage, ChatReplyInfo, SharedThreadEmbed } from '@/lib/services/chat';
+import { parseTime } from '@/lib/utils';
+import { VoiceNote } from './VoiceNote';
+
+export type MessageAction = 'reply' | 'react' | 'edit' | 'delete';
+
+export const quoteText = ({ deleted, message, gif_url }: ChatReplyInfo) =>
+  deleted ? 'Message deleted' : message || (gif_url ? 'GIF' : 'Photo, video or voice note');
+
+function SharedPost({ post }: { post: SharedThreadEmbed }) {
+  if (post.deleted || !post.author) return <p className="is-gone">This post was deleted.</p>;
+  return (
+    <Link href={`/thread/${post.thread_id}`} className="shared-post">
+      <b className="truncate">{post.author.username}</b>
+      <span>{decodeMentionsForEditing(post.content).text || 'Photo or video'}</span>
+      {post.community_name && <small className="truncate">in {post.community_name}</small>}
+    </Link>
+  );
+}
+
+function Photos({ urls, sender }: { urls: string[]; sender: string }) {
+  const [opened, setOpened] = useState<number>();
+  const photos = urls.map((url, i) => ({ url, alt: `Photo ${i + 1} of ${urls.length} from ${sender}` }));
+  return (
+    <div className={`message-photos${urls.length > 1 ? ' is-many' : ''}`}>
+      {photos.map(({ url, alt }, i) => (
+        <button key={url} type="button" onClick={() => setOpened(i)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={alt} width={240} height={160} loading="lazy" />
+        </button>
+      ))}
+      {opened !== undefined && (
+        <DialogShell label={`Photo from ${sender}`} className="viewer" onClose={() => setOpened(undefined)}>
+          <PhotoStage photos={photos} start={opened} onClose={() => setOpened(undefined)} />
+        </DialogShell>
+      )}
+    </div>
+  );
+}
+
+interface MessageProps {
+  message: ChatMessage;
+  mine: boolean;
+  /** The first of several from the same person. */
+  first: boolean;
+  /** Shows who wrote it, in a group. */
+  named: boolean;
+  /** The message that this one answers is on screen. */
+  canJump: boolean;
+  /** Nobody can write here, for example after a block. */
+  closed: boolean;
+  /** Reactions and whether it was read. */
+  children?: ReactNode;
+  onAction: (action: MessageAction, message: ChatMessage) => void;
+}
+
+/** One message with its menu. On a phone the menu opens when the message is held. */
+export const Message = memo(function Message({
+  message, mine, first, named, canJump, closed, children, onAction,
+}: MessageProps) {
+  const row = useRef<HTMLDivElement>(null);
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { chat_id: id, sender, message: text, reply_to: quote, gif_url: gif, shared_thread: post, media } = message;
+  const deleted = !!message.deleted_at;
+  const waiting = id < 0;
+  const images = media.filter((m) => m.media_type.startsWith('image/')).map((m) => m.url);
+  if (gif) images.push(gif);
+  const time = clock(parseTime(message.created_at));
+
+  const jump = () => {
+    const target = document.getElementById(`message-${quote!.chat_id}`);
+    target?.scrollIntoView({ block: 'center' });
+    target?.animate([{ background: 'var(--hover)' }, { background: 'transparent' }], 1600);
+  };
+  const letGo = () => clearTimeout(hold.current);
+
+  const quoteLine = quote && `${quote.sender.username}: ${quoteText(quote)}`;
+  const files = media.filter((m) => !m.media_type.startsWith('image/'));
+  const hasBubble = deleted || !!quote || !!text || !!post || files.some((m) => m.media_type.startsWith('audio/'));
+
+  return (
+    <div
+      ref={row}
+      id={`message-${id}`}
+      className={`message${mine ? ' is-mine' : ''}${first ? ' is-first' : ''}`}
+      title={time}
+    >
+      {named && <p className="message-name">{sender.username}</p>}
+      <div className="message-row">
+        <div
+          className="message-body"
+          onPointerDown={(e) => {
+            letGo();
+            if (e.pointerType !== 'touch') return;
+            hold.current = setTimeout(
+              () => row.current?.querySelector<HTMLButtonElement>('[aria-haspopup=menu]')?.click(),
+              450,
+            );
+          }}
+          onPointerUp={letGo}
+          onPointerCancel={letGo}
+          onPointerMove={letGo}
+        >
+          {images.length > 0 && <Photos urls={images} sender={sender.username} />}
+          {files
+            .filter((m) => m.media_type.startsWith('video/'))
+            .map((m) => (
+              <video key={m.media_id} src={m.url} controls playsInline preload="metadata" width={240} height={160} />
+            ))}
+          {hasBubble && (
+            <div className="bubble">
+              {quoteLine &&
+                (canJump ? (
+                  <button type="button" className="bubble-quote truncate" onClick={jump}>
+                    {quoteLine}
+                  </button>
+                ) : (
+                  <p className="bubble-quote truncate">{quoteLine}</p>
+                ))}
+              {files
+                .filter((m) => m.media_type.startsWith('audio/'))
+                .map((m) => (
+                  <VoiceNote key={m.media_id} url={m.url} />
+                ))}
+              {post && <SharedPost post={post} />}
+              {deleted ? <p className="is-gone">Message deleted</p> : text && <p>{renderRichContent(text)}</p>}
+            </div>
+          )}
+        </div>
+        {!deleted && !waiting && (
+          <Menu
+            label="Message"
+            align={mine ? 'end' : 'start'}
+            className="message-menu"
+            trigger={(props) => (
+              <button {...props} className="icon-button" aria-label={`Options for the message from ${time}`}>
+                <MoreHorizontal size={19} />
+              </button>
+            )}
+          >
+            <p className="menu-note">{time}</p>
+            {!closed && (
+              <>
+                <MenuItem icon={<Reply size={19} />} onSelect={() => onAction('reply', message)}>
+                  Reply
+                </MenuItem>
+                <MenuItem icon={<Heart size={19} />} onSelect={() => onAction('react', message)}>
+                  React
+                </MenuItem>
+              </>
+            )}
+            {text && (
+              <MenuItem
+                icon={<Copy size={19} />}
+                onSelect={() =>
+                  navigator.clipboard.writeText(text).then(
+                    () => toast('Copied'),
+                    () => toast.error("Couldn't copy the text."),
+                  )
+                }
+              >
+                Copy text
+              </MenuItem>
+            )}
+            {mine && text && !closed && (
+              <MenuItem icon={<Pencil size={19} />} onSelect={() => onAction('edit', message)}>
+                Edit
+              </MenuItem>
+            )}
+            {mine && (
+              <>
+                <hr />
+                <MenuItem danger icon={<Trash2 size={19} />} onSelect={() => onAction('delete', message)}>
+                  Delete for everyone
+                </MenuItem>
+              </>
+            )}
+          </Menu>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+});

@@ -1,9 +1,9 @@
 'use client';
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { getMyRooms, getRoom, type ChatRoom } from '@/lib/services/chat';
+import { getMyRooms, getRoom } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
-import { roomsKey } from './chatCache';
+import { roomKey, roomsKey } from './chatCache';
 
 export function useChatRooms() {
   const token = useAuthStore((s) => s.token);
@@ -21,14 +21,14 @@ export function useChatRooms() {
 }
 
 /** The open room. It is loaded on its own when it is further down than the loaded list. */
-export function useChatRoom(roomId: number | null): ChatRoom | undefined {
+export function useChatRoom(roomId: number) {
   const token = useAuthStore((s) => s.token);
-  const { data: rooms } = useChatRooms();
+  const { data: rooms, isError } = useChatRooms();
   const listed = rooms?.find((r) => r.room_id === roomId);
-  const { data } = useQuery({
-    queryKey: ['chat', 'room', roomId],
-    queryFn: () => getRoom(roomId!, token!),
-    enabled: !!token && !!roomId && !!rooms && !listed,
+  const { data, error, refetch } = useQuery({
+    queryKey: roomKey(roomId),
+    queryFn: () => getRoom(roomId, token!),
+    enabled: !!token && (!!rooms || isError) && !listed,
   });
-  return listed ?? data;
+  return { room: listed ?? data, error: listed ? null : error, refetch };
 }

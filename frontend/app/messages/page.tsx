@@ -1,276 +1,78 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { MessageCircle } from '@/components/ui/icons';
-import { ConversationList } from '@/components/chat/ConversationList';
-import { ChatHeader } from '@/components/chat/ChatHeader';
-import { MessageList } from '@/components/chat/MessageList';
-import { ChatInput } from '@/components/chat/ChatInput';
-import { NewChatModal } from '@/components/chat/NewChatModal';
-import { GroupSettingsModal } from '@/components/chat/GroupSettingsModal';
-import { useChatMessages } from '@/hooks/chat/useChatMessages';
-import { useChatRoom } from '@/hooks/chat/useChatRooms';
-import { useMarkRead } from '@/hooks/chat/useMarkRead';
-import { setRoomUnread } from '@/hooks/chat/chatCache';
-import { useProfile } from '@/hooks/useProfile';
+import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { ChatList } from '@/components/chat/ChatList';
+import { Conversation } from '@/components/chat/Conversation';
+import { Page } from '@/components/layout/Page';
+import { Empty } from '@/components/ui/Empty';
+import { Pencil } from '@/components/ui/icons';
 import { useChatStore } from '@/stores/chatStore';
-import { useAuthStore } from '@/stores/authStore';
-import { useDeleteMessage } from '@/hooks/chat/useDeleteMessage';
-import { useAddReaction, useRemoveReaction, useSwapReaction } from '@/hooks/chat/useReactToMessage';
-import { useSearchParams } from 'next/navigation';
-import { sendTyping } from '@/lib/liveSocket';
-import type { ChatMessage } from '@/lib/services/chat';
 
-function RoomDeepLink({ onSelectRoom }: { onSelectRoom: (id: number | null) => void }) {
-  const searchParams = useSearchParams();
+const NewMessage = dynamic(() => import('@/components/chat/NewMessage').then((m) => m.NewMessage));
+
+function MessagesPage() {
+  const router = useRouter();
+  const roomId = Number(useSearchParams().get('room')) || null;
+  const setActiveRoomId = useChatStore((s) => s.setActiveRoomId);
+  const [writing, setWriting] = useState(false);
+
+  // Live events do not count messages as unread in the conversation on screen.
   useEffect(() => {
-    const roomParam = searchParams.get('room');
-    if (roomParam) onSelectRoom(Number(roomParam));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return null;
-}
+    setActiveRoomId(roomId);
+    return () => setActiveRoomId(null);
+  }, [roomId, setActiveRoomId]);
 
-export default function MessagesPage() {
-  const user = useAuthStore((s) => s.user);
-  const queryClient = useQueryClient();
-  const { activeRoomId, setActiveRoomId, typingByRoom } = useChatStore();
-  const [showNewChat, setShowNewChat] = useState(false);
-  const [showGroupSettings, setShowGroupSettings] = useState(false);
-  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
-  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
-
-  const deleteMessage = useDeleteMessage(activeRoomId ?? 0);
-  const addReaction = useAddReaction(activeRoomId ?? 0);
-  const removeReaction = useRemoveReaction(activeRoomId ?? 0);
-  const swapReaction = useSwapReaction(activeRoomId ?? 0);
-
-  const handleEditMessage = useCallback((message: ChatMessage) => {
-    setEditingMessage(message);
-  }, []);
-
-  const handleDeleteMessage = useCallback((chatId: number) => {
-    deleteMessage.mutate(chatId);
-  }, [deleteMessage]);
-
-  const handleCancelEdit = useCallback(() => {
-    setEditingMessage(null);
-  }, []);
-
-  const handleReplyMessage = useCallback((message: ChatMessage) => {
-    setReplyingTo(message);
-    setEditingMessage(null);
-  }, []);
-
-  const handleCancelReply = useCallback(() => {
-    setReplyingTo(null);
-  }, []);
-
-  const handleReact = useCallback((chatId: number, emoji: string) => {
-    addReaction.mutate({ chatId, emoji });
-  }, [addReaction]);
-
-  // Single entry point for switching rooms. Resets edit/reply drafts in the
-  // same call so we don't have to schedule extra setState inside an effect.
-  const handleSelectRoom = useCallback((id: number | null) => {
-    setEditingMessage(null);
-    setReplyingTo(null);
-    setActiveRoomId(id);
-  }, [setActiveRoomId]);
-
-  const handleUnreact = useCallback((chatId: number, emoji: string) => {
-    removeReaction.mutate({ chatId, emoji });
-  }, [removeReaction]);
-
-  const handleSwapReact = useCallback((chatId: number, oldEmoji: string, newEmoji: string) => {
-    swapReaction.mutate({ chatId, oldEmoji, newEmoji });
-  }, [swapReaction]);
-
-  const messagesQuery = useChatMessages(activeRoomId);
-  const activeRoom = useChatRoom(activeRoomId);
-  const messages = useMemo(() => messagesQuery.data?.pages.flatMap((page) => page.data) ?? [], [messagesQuery.data]);
-  const { mutate: markRead } = useMarkRead();
-
-  // For private rooms, fetch the other person's full profile (avatar, name, faculty)
-  const otherUserId = activeRoom?.type === 'private' ? activeRoom.other_user?.user_id : undefined;
-  const { data: otherProfile } = useProfile(otherUserId ?? null);
-
-  useEffect(() => {
-    if (activeRoomId) setRoomUnread(queryClient, activeRoomId, false);
-  }, [activeRoomId, queryClient]);
-  // Away from this page no room is open, so new messages count as unread again.
-  useEffect(() => () => setActiveRoomId(null), [setActiveRoomId]);
-
-  const newestFromOthers = messages.find((m) => m.sender.id !== user?.id && m.chat_id > 0)?.chat_id;
-  useEffect(() => {
-    if (activeRoomId && newestFromOthers) markRead({ roomId: activeRoomId, chatId: newestFromOthers });
-  }, [activeRoomId, newestFromOthers, markRead]);
-
-  // Whether anyone else is currently typing in this room
-  const isTyping = useMemo(() => {
-    if (!activeRoomId || !user) return false;
-    const typingIds = typingByRoom[activeRoomId] ?? [];
-    return typingIds.some((id) => id !== user.id);
-  }, [typingByRoom, activeRoomId, user]);
-
-  // Typing user display names — used by MessageList for the bubble label (if any)
-  const typingUserNames = useMemo(() => {
-    if (!activeRoomId) return [];
-    const typingIds = typingByRoom[activeRoomId] ?? [];
-    if (typingIds.length === 0) return [];
-    const nameMap = new Map<number, string>();
-    messages.forEach((m) => nameMap.set(m.sender.id, m.sender.username));
-    return typingIds.map((uid) => nameMap.get(uid) ?? `User ${uid}`);
-  }, [typingByRoom, activeRoomId, messages]);
+  const pencil = (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label="New message"
+      title="New message"
+      onClick={() => setWriting(true)}
+    >
+      <Pencil size={21} />
+    </button>
+  );
 
   return (
-    <div
-      className={`messages-shell${activeRoomId ? ' has-active-room' : ''}`}
-      style={{
-        display: 'flex',
-        height: '100vh',
-        overflow: 'hidden',
-      }}
-    >
-      <Suspense fallback={null}>
-        <RoomDeepLink onSelectRoom={handleSelectRoom} />
-      </Suspense>
-
-      {/* Left — Conversation list */}
-      <div className="messages-list-pane" style={{ width: 300, flexShrink: 0 }}>
-        <ConversationList
-          activeRoomId={activeRoomId}
-          onRoomSelect={handleSelectRoom}
-          onNewChat={() => setShowNewChat(true)}
-          typingUsersByRoom={typingByRoom}
-        />
-      </div>
-
-      {/* Right — Active conversation */}
-      <div
-        className="messages-chat-pane"
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          minWidth: 0,
-        }}
-      >
-        {activeRoom ? (
-          <>
-            <ChatHeader
-              room={activeRoom}
-              otherProfile={otherProfile}
-              isTyping={isTyping}
-              onBack={() => handleSelectRoom(null)}
-              onGroupSettings={
-                activeRoom.type === 'group'
-                  ? () => setShowGroupSettings(true)
-                  : undefined
-              }
-            />
-            <MessageList
-              messages={messages}
-              currentUserId={user?.id ?? 0}
-              isLoading={messagesQuery.isLoading}
-              key={activeRoomId}
-              readUpTo={messagesQuery.data?.pages[0]?.meta.read_up_to ?? 0}
-              hasOlder={messagesQuery.hasNextPage}
-              isLoadingOlder={messagesQuery.isFetchingNextPage}
-              onLoadOlder={messagesQuery.fetchNextPage}
-              typingUsers={typingUserNames}
-              isPrivateRoom={activeRoom.type === 'private'}
-              onEditMessage={handleEditMessage}
-              onDeleteMessage={handleDeleteMessage}
-              onReplyMessage={handleReplyMessage}
-              onReact={handleReact}
-              onUnreact={handleUnreact}
-              onSwapReact={handleSwapReact}
-            />
-            <ChatInput
-              roomId={activeRoomId!}
-              editingMessage={editingMessage}
-              onCancelEdit={handleCancelEdit}
-              replyingTo={replyingTo}
-              onCancelReply={handleCancelReply}
-              onStartTyping={(roomId) => sendTyping(roomId, true)}
-              onStopTyping={(roomId) => sendTyping(roomId, false)}
-            />
-          </>
+    <div className="messages" data-show={roomId ? 'page' : 'list'}>
+      <section aria-label="Messages">
+        <Page title="Messages" extra={pencil} phoneExtra={pencil} isList={!!roomId}>
+          <ChatList openId={roomId} onNew={() => setWriting(true)} />
+        </Page>
+      </section>
+      <section aria-label="Conversation">
+        {roomId ? (
+          <Conversation roomId={roomId} />
         ) : (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 16,
-            }}
-          >
-            <div
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: '50%',
-                background: 'var(--bg)',
-                border: '1px solid var(--line)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MessageCircle size={36} style={{ color: 'var(--text)' }} />
-            </div>
-            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
-                Start a Conversation
-              </div>
-              <div style={{ fontSize: 14, color: 'var(--ter)', maxWidth: 280 }}>
-                Choose from your existing conversations, or start a new one.
-              </div>
-            </div>
-            <button
-              onClick={() => setShowNewChat(true)}
-              className="btn-solid"
-              style={{
-                padding: '10px 24px',
-                borderRadius: 8,
-                background: 'var(--text)',
-                color: 'var(--bg)',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: 14,
-                fontFamily: 'inherit',
-              }}
-            >
-              New chat
-            </button>
+          <div className="messages-middle">
+            <Empty title="Pick a conversation" text="Or write to someone new. Everyone here is a verified student.">
+              <button type="button" className="button is-solid" onClick={() => setWriting(true)}>
+                New message
+              </button>
+            </Empty>
           </div>
         )}
-      </div>
-      {showNewChat && (
-        <NewChatModal
-          onClose={() => setShowNewChat(false)}
-          onRoomCreated={(roomId) => {
-            setShowNewChat(false);
-            handleSelectRoom(roomId);
-          }}
-        />
-      )}
-      {showGroupSettings && activeRoom?.type === 'group' && (
-        <GroupSettingsModal
-          room={activeRoom}
-          onClose={() => setShowGroupSettings(false)}
-          onLeave={() => {
-            setShowGroupSettings(false);
-            handleSelectRoom(null);
+      </section>
+      {writing && (
+        <NewMessage
+          onClose={() => setWriting(false)}
+          onOpen={(id) => {
+            setWriting(false);
+            router[roomId ? 'replace' : 'push'](`/messages?room=${id}`);
           }}
         />
       )}
     </div>
+  );
+}
+
+export default function MessagesRoute() {
+  return (
+    <Suspense>
+      <MessagesPage />
+    </Suspense>
   );
 }

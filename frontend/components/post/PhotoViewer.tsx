@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, PanelClose, PanelOpen, X } from '@/components/ui/icons';
+import { PanelClose, PanelOpen } from '@/components/ui/icons';
 import { DialogShell } from '@/components/ui/Modal';
+import { PhotoStage } from '@/components/ui/PhotoStage';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useThreadChain } from '@/hooks/useThread';
 import type { ThreadItem } from '@/lib/services/threads';
@@ -40,24 +41,17 @@ function Panel({ post }: { post: ThreadItem }) {
 export function PhotoViewer({ post, start, onClose }: { post: ThreadItem; start: number; onClose: () => void }) {
   const router = useRouter();
   const wide = useMediaQuery('(min-width: 1000px)');
-  const [at, setAt] = useState(start);
   const [panel, setPanel] = useState(true);
-  const count = post.media.length;
-  const item = post.media[at];
-  const go = (step: number) => setAt((i) => Math.min(count - 1, Math.max(0, i + step)));
+  const photos = post.media.map((m, i) => ({
+    url: m.url,
+    alt: `Photo ${i + 1} of ${post.media.length} by ${post.author.username}`,
+    width: m.width,
+    height: m.height,
+  }));
 
   return (
     <DialogShell label={`Photo by ${post.author.username}`} className="viewer" onClose={onClose}>
-      <div
-        className="viewer-stage"
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') go(-1);
-          if (e.key === 'ArrowRight') go(1);
-        }}
-      >
-        <button type="button" className="icon-button viewer-close" aria-label="Close" onClick={onClose}>
-          <X size={24} />
-        </button>
+      <PhotoStage photos={photos} start={start} onClose={onClose}>
         {wide && (
           <button
             type="button"
@@ -68,24 +62,6 @@ export function PhotoViewer({ post, start, onClose }: { post: ThreadItem; start:
             {panel ? <PanelClose size={22} /> : <PanelOpen size={22} />}
           </button>
         )}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={item.media_id}
-          src={item.url}
-          alt={`Photo ${at + 1} of ${count} by ${post.author.username}`}
-          width={item.width || undefined}
-          height={item.height || undefined}
-        />
-        {at > 0 && (
-          <button type="button" className="icon-button viewer-prev" aria-label="Previous photo" onClick={() => go(-1)}>
-            <ChevronLeft size={24} />
-          </button>
-        )}
-        {at < count - 1 && (
-          <button type="button" className="icon-button viewer-next" aria-label="Next photo" onClick={() => go(1)}>
-            <ChevronRight size={24} />
-          </button>
-        )}
         <PostActions
           post={post}
           onReply={() => {
@@ -93,7 +69,7 @@ export function PhotoViewer({ post, start, onClose }: { post: ThreadItem; start:
             router.push(`/thread/${postIdOf(post)}#reply`);
           }}
         />
-      </div>
+      </PhotoStage>
       {wide && panel && <Panel post={post} />}
     </DialogShell>
   );

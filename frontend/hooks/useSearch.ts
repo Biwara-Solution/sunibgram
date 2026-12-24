@@ -13,7 +13,9 @@ export function useFoundPosts(sort: 'top' | 'latest', q: string, filters: PostFi
 }
 
 export function useFoundPeople(q: string) {
-  return usePostList(['explore', 'found', 'people', q], (params, token) => searchPeople(q, params, token));
+  return usePostList(['explore', 'found', 'people', q], (params, token) => searchPeople(q, params, token), {
+    enabled: !!q,
+  });
 }
 
 export function useFoundCommunities(q: string) {

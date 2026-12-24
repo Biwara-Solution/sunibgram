@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
-const TOKEN_RE = /(@\[[a-zA-Z0-9_.]+\|\d+\])|(#[a-zA-Z0-9_]+)|(@all\b)/gi;
+const TOKEN_RE = /(https?:\/\/[^\s<]*[^\s<.,:;!?'")\]])|(@\[[a-zA-Z0-9_.]+\|\d+\])|(#[a-zA-Z0-9_]+)|(@all\b)/gi;
 const RICH_MENTION_RE = /^@\[([a-zA-Z0-9_.]+)\|(\d+)\]$/;
 const HASHTAG_RE = /^#[a-zA-Z0-9_]+$/;
 
@@ -37,6 +37,20 @@ export function renderRichContent(content: string, found = ''): ReactNode[] {
         >
           @{username}
         </Link>
+      );
+    } else if (/^https?:/i.test(token)) {
+      out.push(
+        <a
+          key={key++}
+          href={token}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          onClick={(e) => e.stopPropagation()}
+          style={{ color: 'var(--link)' }}
+          className="mention-link"
+        >
+          {token.replace(/^https?:\/\/(www\.)?/i, '')}
+        </a>
       );
     } else if (HASHTAG_RE.test(token)) {
       out.push(

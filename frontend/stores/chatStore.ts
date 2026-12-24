@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { OutgoingMessage } from '@/lib/services/chat';
 
 interface ChatState {
   /** The room on screen. */
@@ -6,6 +7,9 @@ interface ChatState {
   setActiveRoomId: (id: number | null) => void;
   typingByRoom: Record<number, number[]>;
   setTyping: (roomId: number, userId: number, typing: boolean) => void;
+  /** Messages on their way and messages that failed, newest first. */
+  outgoing: OutgoingMessage[];
+  setOutgoing: (change: (all: OutgoingMessage[]) => OutgoingMessage[]) => void;
 }
 
 export const useChatStore = create<ChatState>((set) => ({
@@ -19,4 +23,6 @@ export const useChatStore = create<ChatState>((set) => ({
       const next = typing ? [...now, userId] : now.filter((id) => id !== userId);
       return { typingByRoom: { ...s.typingByRoom, [roomId]: next } };
     }),
+  outgoing: [],
+  setOutgoing: (change) => set((s) => ({ outgoing: change(s.outgoing) })),
 }));

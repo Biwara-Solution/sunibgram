@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { addReaction, removeReaction, type ChatMessage } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
 import { messagesKey, updateMessage, withReaction, withoutReaction } from './chatCache';
@@ -21,6 +22,7 @@ function useReaction<Vars extends { chatId: number }>(
       updateMessage(queryClient, roomId, vars.chatId, (m) => change(m, vars, user!.id));
     },
     onError: () => {
+      toast.error("Couldn't save your reaction. Try again.");
       void queryClient.invalidateQueries({ queryKey: messagesKey(roomId) });
     },
   });
