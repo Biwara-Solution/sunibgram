@@ -53,3 +53,6 @@ codegen-units = 4
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
+
+[dev-dependencies]
+tokio-tungstenite = "0.30.0"
