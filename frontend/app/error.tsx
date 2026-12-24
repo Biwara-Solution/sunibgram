@@ -1,12 +1,15 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Empty } from '@/components/ui/Empty';
 import { AlertTriangle } from '@/components/ui/icons';
+import { reportCrash } from '@/lib/reportCrash';
 
 /** A page that could not be drawn. The menu around it stays. */
-export default function PageError({ unstable_retry }: { error: Error; unstable_retry: () => void }) {
+export default function PageError({ error, unstable_retry }: { error: Error; unstable_retry: () => void }) {
   const queryClient = useQueryClient();
+  useEffect(() => reportCrash(error), [error]);
   const retry = () => {
     // What could not be drawn may be in the cache, so it is loaded again.
     queryClient.removeQueries();

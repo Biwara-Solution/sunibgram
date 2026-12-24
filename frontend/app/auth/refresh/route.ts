@@ -34,6 +34,7 @@ export async function GET() {
 
   const baseUrl = (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
   if (!baseUrl) {
+    console.error('[/auth/refresh] API_URL is missing');
     return NextResponse.json({ message: 'Server misconfiguration', transient: true }, { status: 500 });
   }
 
@@ -45,7 +46,7 @@ export async function GET() {
       body: JSON.stringify({ sid }),
     });
   } catch (err) {
-    console.error('[/api/auth/refresh] network', err);
+    console.error('[/auth/refresh] network', err);
     return NextResponse.json({ authenticated: false, transient: true }, { status: 503 });
   }
 
@@ -63,17 +64,20 @@ export async function GET() {
   }
 
   if (!response.ok) {
+    console.error('[/auth/refresh] the server answered', response.status);
     return NextResponse.json({ authenticated: false, transient: true }, { status: 503 });
   }
 
   let data: unknown;
   try {
     data = await response.json();
-  } catch {
+  } catch (err) {
+    console.error('[/auth/refresh] not JSON', err);
     return NextResponse.json({ authenticated: false, transient: true }, { status: 503 });
   }
 
   if (!isRefreshResponse(data)) {
+    console.error('[/auth/refresh] an answer without a session');
     return NextResponse.json({ authenticated: false, transient: true }, { status: 503 });
   }
 

@@ -34,3 +34,9 @@ type PaginatedFeedbackResponse struct {
 	Data []FeedbackResponse `json:"data"`
 	Meta FeedbackListMeta   `json:"meta"`
 }
+
+type CrashRequest struct {
+	Message string `json:"message"`
+	Stack   string `json:"stack"`
+	Page    string `json:"page"`
+}

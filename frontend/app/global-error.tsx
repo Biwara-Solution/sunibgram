@@ -1,9 +1,11 @@
 'use client';
 
 import { DM_Sans } from 'next/font/google';
+import { useEffect } from 'react';
 import './globals.css';
 import { Empty } from '@/components/ui/Empty';
 import { AlertTriangle } from '@/components/ui/icons';
+import { reportCrash } from '@/lib/reportCrash';
 
 const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
 
@@ -19,7 +21,8 @@ function theme() {
 }
 
 /** Used when the frame itself could not be drawn. */
-export default function GlobalError({ unstable_retry }: { error: Error; unstable_retry: () => void }) {
+export default function GlobalError({ error, unstable_retry }: { error: Error; unstable_retry: () => void }) {
+  useEffect(() => reportCrash(error), [error]);
   return (
     <html lang="en" className={dmSans.variable} data-theme={theme()} suppressHydrationWarning>
       <body>

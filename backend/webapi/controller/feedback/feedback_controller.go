@@ -1,7 +1,10 @@
 package feedbackctrl
 
 import (
+	"log"
 	"mime/multipart"
+	"strconv"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -12,6 +15,7 @@ import (
 	feedbackmediasvciface "github.com/sunibgram/domain/service/feedback_media"
 	userprofilesvciface "github.com/sunibgram/domain/service/user_profile"
 	"github.com/sunibgram/infrastructure/cache"
+	"github.com/sunibgram/infrastructure/ratelimit"
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
@@ -24,10 +28,11 @@ type FeedbackController struct {
 	mediaSvc   feedbackmediasvciface.IFeedbackMediaService
 	profileSvc userprofilesvciface.IUserProfileService
 	cache      *cache.Cache
+	crashes    *ratelimit.RateLimiter
 }
 
 func NewFeedbackController(svc feedbacksvciface.IFeedbackService, mediaSvc feedbackmediasvciface.IFeedbackMediaService, profileSvc userprofilesvciface.IUserProfileService, c *cache.Cache) *FeedbackController {
-	return &FeedbackController{svc: svc, mediaSvc: mediaSvc, profileSvc: profileSvc, cache: c}
+	return &FeedbackController{svc: svc, mediaSvc: mediaSvc, profileSvc: profileSvc, cache: c, crashes: ratelimit.New(c, "crash", 20, time.Hour)}
 }
 
 // FeedbackMediaFiles extracts the "files" multipart field, if present.
@@ -137,4 +142,22 @@ func toResponse(f *feedbackmodel.Feedback, fb webapiutils.FeedBuilder, images []
 		CreatedAt: utils.Wrap(f.CreatedAt),
 		UpdatedAt: utils.Wrap(f.UpdatedAt),
 	}
+}
+
+// Crash writes a page that could not be drawn to the server log, without who it was.
+func (c *FeedbackController) Crash(ctx *fiber.Ctx) error {
+	claims, ok := ctrlshared.RequireAuth(ctx)
+	if !ok {
+		return nil
+	}
+	var req feedbackdto.CrashRequest
+	if err := ctx.BodyParser(&req); err != nil || len(req.Message) > 1200 || len(req.Stack) > 4000 || len(req.Page) > 300 {
+		return ctx.Status(fiber.StatusBadRequest).JSON(authdto.ErrorResponse{Message: "invalid request body"})
+	}
+	if err := c.crashes.Allow(strconv.FormatUint(uint64(claims.UserID), 10)); err != nil {
+		return ctrlshared.HandleServiceError(ctx, err)
+	}
+	// %q keeps it one line, so nobody can write lines of their own into the log.
+	log.Printf("BROWSER CRASH page=%q message=%q browser=%q stack=%q", req.Page, req.Message, ctx.Get(fiber.HeaderUserAgent), req.Stack)
+	return ctx.SendStatus(fiber.StatusNoContent)
 }

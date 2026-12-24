@@ -12,6 +12,7 @@ func RegisterFeedbackRoutes(api fiber.Router, ctrl *feedbackctrl.FeedbackControl
 	feedback := api.Group("/feedback", auth)
 
 	feedback.Post("", ctrl.Create)
+	feedback.Post("/crash", ctrl.Crash)
 	feedback.Get("", middleware.AdminOnly(), ctrl.List)
 	feedback.Patch("/:id/status", middleware.AdminOnly(), ctrl.UpdateStatus)
 }
