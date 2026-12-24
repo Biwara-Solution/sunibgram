@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"fmt"
 	"log"
 	"regexp"
 	"strings"
@@ -45,27 +46,28 @@ func FinishNotices(longest time.Duration) {
 // How long to wait before each new try. A notice is saved in one step, so nobody gets it twice.
 var tryAgainAfter = []time.Duration{time.Second, 5 * time.Second, 30 * time.Second}
 
-func inBackground(send func() error) {
+// inBackground names the notice in the log, so a lost one can be found.
+func inBackground(name string, send func() error) {
 	unsent.Add(1)
 	go func() {
 		defer unsent.Done()
 		for _, wait := range append(tryAgainAfter, 0) {
-			err := tryOnce(send)
+			err := tryOnce(name, send)
 			if err == nil {
 				return
 			}
-			log.Printf("notification not saved: %v", err)
+			log.Printf("notification not saved: %s: %v", name, err)
 			time.Sleep(wait)
 		}
 	}()
 }
 
-func tryOnce(send func() error) (err error) {
+func tryOnce(name string, send func() error) (err error) {
 	notices <- struct{}{}
 	defer func() {
 		<-notices
 		if r := recover(); r != nil {
-			log.Printf("notification panic: %v", r)
+			log.Printf("notification panic: %s: %v", name, r)
 		}
 	}()
 	return send()
@@ -73,17 +75,17 @@ func tryOnce(send func() error) (err error) {
 
 // Notify saves a notice after the request was answered.
 func Notify(service notificationsvciface.INotificationService, kind string, senderID, referenceID uint, recipientIDs ...uint) {
-	inBackground(func() error { return service.Send(kind, senderID, referenceID, recipientIDs...) })
+	inBackground(fmt.Sprintf("%s %d from person %d", kind, referenceID, senderID), func() error { return service.Send(kind, senderID, referenceID, recipientIDs...) })
 }
 
 // NotifyAboutEvent saves the notices about a campus event after the request was answered.
 func NotifyAboutEvent(service notificationsvciface.INotificationService, kind, eventID string) {
-	inBackground(func() error { return service.SendAboutEvent(kind, eventID) })
+	inBackground(kind+" "+eventID, func() error { return service.SendAboutEvent(kind, eventID) })
 }
 
 // NotifyPostRemoved tells the author of a reported post that it was removed.
 func NotifyPostRemoved(service notificationsvciface.INotificationService, reportID string) {
-	inBackground(func() error { return service.SendPostRemoved(reportID) })
+	inBackground("post removed, report "+reportID, func() error { return service.SendPostRemoved(reportID) })
 }
 
 // NotifyMentioned tells everyone whose @username is in the text. The people in told already got a
@@ -93,7 +95,7 @@ func NotifyMentioned(service notificationsvciface.INotificationService, users us
 	if len(names) == 0 {
 		return
 	}
-	inBackground(func() error {
+	inBackground(fmt.Sprintf("%s %d from person %d", kind, referenceID, senderID), func() error {
 		var ids []uint
 	names:
 		for _, name := range names {

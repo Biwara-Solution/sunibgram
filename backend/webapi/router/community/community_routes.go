@@ -6,7 +6,6 @@ import (
 	communityctrl "github.com/sunibgram/webapi/controller/community"
 	communitypinctrl "github.com/sunibgram/webapi/controller/community_pin"
 	communityrequestctrl "github.com/sunibgram/webapi/controller/community_request"
-	communityrulectrl "github.com/sunibgram/webapi/controller/community_rule"
 	communitythreadpinctrl "github.com/sunibgram/webapi/controller/community_thread_pin"
 )
 
@@ -16,12 +15,10 @@ func RegisterCommunityRoutes(
 	memberCtrl *communityctrl.CommunityMemberController,
 	requestCtrl *communityrequestctrl.CommunityRequestController,
 	communityThreadCtrl *communityctrl.CommunityThreadController,
-	ruleCtrl *communityrulectrl.CommunityRuleController,
 	pinCtrl *communitythreadpinctrl.CommunityThreadPinController,
 	communityPinCtrl *communitypinctrl.CommunityPinController,
 	auth, once fiber.Handler,
 ) {
-	api.Get("/communities/:id/rules", ruleCtrl.List)
 
 	communities := api.Group("/communities", auth)
 

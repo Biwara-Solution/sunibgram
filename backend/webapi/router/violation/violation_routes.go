@@ -9,7 +9,6 @@ import (
 
 func RegisterViolationRoutes(api fiber.Router, violationCtrl *violationctrl.ViolationController, auth fiber.Handler) {
 	api.Get("/violations", auth, violationCtrl.GetAll)
-	api.Get("/violations/:id", auth, violationCtrl.GetByID)
 
 	violations := api.Group("/violations", auth, middleware.AdminOnly())
 	violations.Post("", violationCtrl.Create)

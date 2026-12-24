@@ -551,8 +551,18 @@ func TestReactionsAndQuotes(t *testing.T) {
 		{4, "reposts", []uint{2}},
 		{2, "likes", []uint{5, 2}},
 	} {
-		got, err := repo.Reactions(t.Context(), tc.viewer, p, tc.kind, 1, 20)
+		got, _, err := repo.Reactions(t.Context(), tc.viewer, p, tc.kind, "", 20)
 		must(t, err)
+		// One by one, everybody comes once and in the same order.
+		cursor := ""
+		for i := range got {
+			one, next, err := repo.Reactions(t.Context(), tc.viewer, p, tc.kind, cursor, 1)
+			must(t, err)
+			if len(one) != 1 || one[0].UserID != got[i].UserID {
+				t.Fatalf("viewer %d, %q: place %d is %+v, want person %d", tc.viewer, tc.kind, i, one, got[i].UserID)
+			}
+			cursor = next
+		}
 		ids := make([]uint, len(got))
 		for i, r := range got {
 			ids[i] = r.UserID

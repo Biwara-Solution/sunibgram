@@ -73,14 +73,6 @@ func (s *FacultyService) CountStudents() (map[uint]int, error) {
 	return s.facultyRepo.CountStudents()
 }
 
-func (s *FacultyService) GetUserFaculty(userID uint) (*usermodel.UserFaculty, error) {
-	uf, err := s.userFacultyRepo.FindByUserID(userID)
-	if err != nil {
-		return nil, errors.New("faculty not found")
-	}
-	return uf, nil
-}
-
 func (s *FacultyService) SetUserFaculty(userID uint, facultyID *uint) error {
 	existing, _ := s.userFacultyRepo.FindByUserID(userID)
 

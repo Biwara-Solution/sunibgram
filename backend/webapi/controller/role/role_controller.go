@@ -46,20 +46,6 @@ func (c *RoleController) GetAll(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(result)
 }
 
-func (c *RoleController) GetByID(ctx *fiber.Ctx) error {
-	id, ok := ctrlshared.ParseIDParam(ctx, "id", "role")
-	if !ok {
-		return nil
-	}
-
-	role, err := c.roleService.GetByID(id)
-	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "role not found"})
-	}
-
-	return ctx.Status(fiber.StatusOK).JSON(roledto.RoleResponse{RoleID: role.RoleID, Name: role.Name})
-}
-
 func (c *RoleController) Update(ctx *fiber.Ctx) error {
 	id, ok := ctrlshared.ParseIDParam(ctx, "id", "role")
 	if !ok {

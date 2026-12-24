@@ -69,13 +69,13 @@ var unsafeErrorMarkers = []string{
 func safeErrorMessage(ctx *fiber.Ctx, err error) string {
 	msg := err.Error()
 	if errors.Unwrap(err) != nil {
-		log.Printf("internal error on %s %s [%s]: %s", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), msg)
+		log.Printf("internal error on %s: %s", webapiutils.Asked(ctx), msg)
 		return "internal error"
 	}
 	lower := strings.ToLower(msg)
 	for _, marker := range unsafeErrorMarkers {
 		if strings.Contains(lower, strings.ToLower(marker)) {
-			log.Printf("internal error on %s %s [%s]: %s", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), msg)
+			log.Printf("internal error on %s: %s", webapiutils.Asked(ctx), msg)
 			return "internal error"
 		}
 	}

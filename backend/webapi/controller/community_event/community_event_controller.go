@@ -175,31 +175,6 @@ func (c *CommunityEventController) Create(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusCreated).JSON(c.toDetailResponse(detail))
 }
 
-func (c *CommunityEventController) SearchInviteeCandidates(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	communityID, ok := ctrlshared.ParseIDParam(ctx, "id", "community")
-	if !ok {
-		return nil
-	}
-	candidates, err := c.svc.SearchInviteeCandidates(ctx.UserContext(), communityID, claims.UserID, ctx.Query("q"))
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	data := make([]communityeventdto.AuthorMini, 0, len(candidates))
-	for _, cand := range candidates {
-		data = append(data, communityeventdto.AuthorMini{
-			UserID:    cand.UserID,
-			Username:  cand.Username,
-			Name:      cand.Name,
-			AvatarURL: ctrlshared.BuildMediaURL(cand.AvatarObjectName, c.svc.GetURL),
-		})
-	}
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": data})
-}
-
 func (c *CommunityEventController) GetByCommunity(ctx *fiber.Ctx) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
@@ -437,19 +412,4 @@ func (c *CommunityEventController) SetReaction(ctx *fiber.Ctx) error {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"my_reaction": emoji})
-}
-
-func (c *CommunityEventController) RemoveReaction(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	eventID, ok := ctrlshared.ParseIDParam(ctx, "eventId", "event")
-	if !ok {
-		return nil
-	}
-	if err := c.svc.RemoveReaction(ctx.UserContext(), eventID, claims.UserID); err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"message": "reaction removed successfully"})
 }

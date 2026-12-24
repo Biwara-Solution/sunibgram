@@ -74,10 +74,6 @@ func NewUserProfileService(
 	}
 }
 
-func (s *UserProfileService) AvatarCacheRepository() cacherepoiface.ICacheRepository {
-	return s.cacheRepo
-}
-
 func (s *UserProfileService) UpdateProfile(ctx context.Context, userID uint, input userprofilesvciface.UpdateProfileInput) error {
 	// Everything is checked before anything is saved.
 	if input.Bio != nil {

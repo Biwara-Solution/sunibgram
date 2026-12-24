@@ -38,7 +38,6 @@ type IThreadRepository interface {
 	List(ctx context.Context, viewerID uint, filter threadmodel.ListFilter, cursor string, limit int) (*threadmodel.Page, error)
 	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)
 	FindAround(ctx context.Context, viewerID, threadID uint) (*threadmodel.Page, error)
-	Reactions(ctx context.Context, viewerID, threadID uint, kind string, page, limit int) ([]threadmodel.Reaction, error)
 	CountQuotes(ctx context.Context, viewerID, threadID uint) (int64, error)
 	ViewerFlags(ctx context.Context, viewerID uint, threadIDs []uint) (map[uint]threadmodel.ViewerFlags, error)
 	CountNew(ctx context.Context, viewerID, sinceID uint) (int64, error)
@@ -54,4 +53,5 @@ type IThreadRepository interface {
 
 	ExistsRepost(userID, originalThreadID uint) (bool, error)
 	DeleteRepost(userID, originalThreadID uint) error
+	Reactions(ctx context.Context, viewerID, threadID uint, kind, cursor string, limit int) (reactions []threadmodel.Reaction, next string, err error)
 }

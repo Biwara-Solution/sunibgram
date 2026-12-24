@@ -24,7 +24,6 @@ func RegisterAdminRoutes(api fiber.Router, authCtrl *authctrl.AuthController, ro
 	roles := admin.Group("/roles")
 	roles.Post("/", roleCtrl.Create)
 	roles.Get("/", roleCtrl.GetAll)
-	roles.Get("/:id", roleCtrl.GetByID)
 	roles.Put("/:id", roleCtrl.Update)
 	roles.Delete("/:id", roleCtrl.Delete)
 

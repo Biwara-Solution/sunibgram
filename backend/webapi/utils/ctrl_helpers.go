@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"fmt"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
 
@@ -39,6 +41,12 @@ func Get(ctx *fiber.Ctx) (Claims, bool) {
 		RoleID:   uint(rid),
 		RoleName: str(raw["role_name"]),
 	}, true
+}
+
+// Asked names a request in the log: what was asked, its id, and who asked.
+func Asked(ctx *fiber.Ctx) string {
+	claims, _ := Get(ctx)
+	return fmt.Sprintf("%s %s [%s] by person %d", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), claims.UserID)
 }
 
 func str(v any) string {

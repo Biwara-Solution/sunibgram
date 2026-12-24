@@ -229,6 +229,13 @@ func TestCloseAccount(t *testing.T) {
 		t.Errorf("admins see %d accounts (%v)", total, err)
 	}
 
+	if err := sessionrepo.NewSessionRepository(db, c).Open(ctx, "late", 2, time.Hour); err == nil {
+		t.Error("a login that began before the close got a session")
+	}
+	if _, err := users.StartDeletion(2, time.Now(), func() error { return nil }); err == nil {
+		t.Error("a closed account was put up for deletion, so its email would be free again")
+	}
+
 	if err := auth.ReopenAccount(2); err != nil {
 		t.Fatal(err)
 	}

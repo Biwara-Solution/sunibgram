@@ -56,25 +56,11 @@ func (c *FollowController) Unfollow(ctx *fiber.Ctx) error {
 }
 
 func (c *FollowController) GetFollowing(ctx *fiber.Ctx) error {
-	return c.sendPeople(ctx, "user_id", c.followService.GetFollowing)
+	return c.sendPeople(ctx, c.followService.GetFollowing)
 }
 
 func (c *FollowController) GetFollowers(ctx *fiber.Ctx) error {
-	return c.sendPeople(ctx, "user_id", c.followService.GetFollowers)
-}
-
-func (c *FollowController) GetMyFollowing(ctx *fiber.Ctx) error {
-	return c.sendPeople(ctx, "", c.followService.GetFollowing)
-}
-
-func (c *FollowController) GetMyFollowers(ctx *fiber.Ctx) error {
-	return c.sendPeople(ctx, "", c.followService.GetFollowers)
-}
-
-func (c *FollowController) GetRequests(ctx *fiber.Ctx) error {
-	return c.sendPeople(ctx, "", func(viewerID, _ uint, page, limit int) ([]usermodel.User, int64, error) {
-		return c.followService.Requests(viewerID, page, limit)
-	})
+	return c.sendPeople(ctx, c.followService.GetFollowers)
 }
 
 // GetRequested lists the private accounts that still have to answer, so every Follow button in
@@ -114,18 +100,15 @@ func (c *FollowController) answerRequest(ctx *fiber.Ctx, answer func(targetID, r
 	return ctx.JSON(fiber.Map{"message": message})
 }
 
-// sendPeople answers with one page of people around the user named in the path, or around the
-// viewer when param is empty.
-func (c *FollowController) sendPeople(ctx *fiber.Ctx, param string, list func(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error)) error {
+// sendPeople answers with one page of people around the user named in the path.
+func (c *FollowController) sendPeople(ctx *fiber.Ctx, list func(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error)) error {
 	claims, ok := ctrlshared.RequireAuth(ctx)
 	if !ok {
 		return nil
 	}
-	userID := claims.UserID
-	if param != "" {
-		if userID, ok = ctrlshared.ParseIDParam(ctx, param, "user"); !ok {
-			return nil
-		}
+	userID, ok := ctrlshared.ParseIDParam(ctx, "user_id", "user")
+	if !ok {
+		return nil
 	}
 	page, limit := ctrlshared.ParsePagination(ctx)
 	users, total, err := list(claims.UserID, userID, page, limit)

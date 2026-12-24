@@ -22,6 +22,7 @@ Do not add Redux, SWR, Axios, NextAuth, an icon package or a component package.
 
 ## Rules
 
+- There is no formatter. Keep the style of the file, and turn off format on save.
 - A page (`app/**/page.tsx`) owns one address. Parts live in `components/<feature>/`, data in `hooks/`, requests in `lib/services/`.
 - No `any`. No `fetch()` in a component. No `useState` for data from the server. Named exports.
 - Colours come from the variables in `globals.css`, never as a fixed value. Phone rules come after the base rules.
@@ -68,6 +69,7 @@ The Leaderboard and Connect pages are hidden, not removed. Nothing links to them
 
 - `lib/api.ts` adds the token, renews it once on a 401, and throws `ApiError {message, status}`. Status 0 means the server was not reached.
 - A failed renewal signs people out only when the server says the session has ended, not when it cannot be reached.
+- A tap on a post or a profile waits for one answer of the Next server. The line at the top shows it. There is no `loading.tsx` on purpose: keeping each post page ready would fill the disk of the server.
 - The names of the server differ from ours in places. Map them in `lib/services/`, not in a component.
 - Lists give `meta.next_cursor`; it is missing on the last page.
 - The addresses are in `backend/webapi/router/`, one folder for each feature. They are not copied here, because a copy goes out of date.

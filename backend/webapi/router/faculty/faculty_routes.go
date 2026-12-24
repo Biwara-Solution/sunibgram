@@ -12,8 +12,6 @@ func RegisterFacultyRoutes(api fiber.Router, facultyCtrl *facultyctrl.FacultyCon
 	faculties := api.Group("/faculties")
 
 	faculties.Get("", facultyCtrl.GetAll)
-	faculties.Get("/me", auth, profileCtrl.GetMyFaculty)
-	faculties.Get("/:id", facultyCtrl.GetByID)
 	faculties.Post("", auth, middleware.AdminOnly(), facultyCtrl.Create)
 	faculties.Put("/:id", auth, middleware.AdminOnly(), facultyCtrl.Update)
 	faculties.Delete("/:id", auth, middleware.AdminOnly(), facultyCtrl.Delete)

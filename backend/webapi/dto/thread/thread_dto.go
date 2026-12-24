@@ -20,27 +20,6 @@ type UpdateReplyPermissionRequest struct {
 	ReplyPermission string `json:"reply_permission"`
 }
 
-type ThreadResponse struct {
-	ThreadID        uint                                 `json:"thread_id"`
-	UserID          uint                                 `json:"user_id"`
-	Username        string                               `json:"username"`
-	Content         string                               `json:"content"`
-	ReplyPermission string                               `json:"reply_permission"`
-	ParentID        *uint                                `json:"parent_id,omitempty"`
-	RootID          *uint                                `json:"root_id,omitempty"`
-	EventID         *string                              `json:"event_id,omitempty"`
-	EventName       *string                              `json:"event_name,omitempty"`
-	Media           []threadmediadto.ThreadMediaResponse `json:"media"`
-	Poll            *threadpolldto.PollResponse          `json:"poll,omitempty"`
-	LikeCount       int                                  `json:"like_count"`
-	RepostCount     int                                  `json:"repost_count"`
-	BookmarkCount   int                                  `json:"bookmark_count"`
-	CommentCount    int                                  `json:"comment_count"`
-	RepostedAt      *utils.FormattedTime                 `json:"reposted_at,omitempty"`
-	CreatedAt       utils.FormattedTime                  `json:"created_at"`
-	UpdatedAt       utils.FormattedTime                  `json:"updated_at"`
-}
-
 type FeedAuthorFaculty struct {
 	FacultyID   uint   `json:"faculty_id"`
 	FacultyName string `json:"faculty_name"`

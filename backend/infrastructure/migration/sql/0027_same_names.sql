@@ -1,12 +1,27 @@
--- "Arts" and "arts" are one name in the lists that an admin edits. A later double gets a number.
-WITH doubles AS (SELECT role_id AS id, row_number() OVER (PARTITION BY lower(name) ORDER BY role_id) AS n FROM roles)
-UPDATE roles SET name = left(name, 90) || ' ' || n FROM doubles WHERE role_id = id AND n > 1;
-WITH doubles AS (SELECT faculty_id AS id, row_number() OVER (PARTITION BY lower(faculty_name) ORDER BY faculty_id) AS n FROM faculties)
-UPDATE faculties SET faculty_name = left(faculty_name, 90) || ' ' || n FROM doubles WHERE faculty_id = id AND n > 1;
-WITH doubles AS (SELECT id AS old, row_number() OVER (PARTITION BY lower(name) ORDER BY created_at, id) AS n FROM categories)
-UPDATE categories SET name = left(name, 90) || ' ' || n FROM doubles WHERE id = old AND n > 1;
-WITH doubles AS (SELECT id AS old, row_number() OVER (PARTITION BY lower(name) ORDER BY created_at, id) AS n FROM violations)
-UPDATE violations SET name = left(name, 90) || ' ' || n FROM doubles WHERE id = old AND n > 1;
+-- "Arts" and "arts" are one name in the lists that an admin edits. A later double gets the first number
+-- that is free.
+DO $$
+DECLARE t record; d record; fresh text; n int; taken bool;
+BEGIN
+    FOR t IN SELECT * FROM (VALUES
+        ('roles', 'role_id', 'name', 'role_id', 90, ' '),
+        ('faculties', 'faculty_id', 'faculty_name', 'faculty_id', 90, ' '),
+        ('categories', 'id', 'name', 'created_at, id', 90, ' '),
+        ('violations', 'id', 'name', 'created_at, id', 90, ' ')
+    ) AS list(tbl, id, col, ord, longest, sep) LOOP
+        FOR d IN EXECUTE format('SELECT id, name FROM (SELECT %1$I::text AS id, %2$I AS name,
+                row_number() OVER (PARTITION BY lower(%2$I) ORDER BY %3$s) AS n FROM %4$I) x WHERE n > 1', t.id, t.col, t.ord, t.tbl) LOOP
+            n := 1;
+            LOOP
+                n := n + 1;
+                fresh := left(d.name, t.longest) || t.sep || n;
+                EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I WHERE lower(%I) = lower($1))', t.tbl, t.col) INTO taken USING fresh;
+                EXIT WHEN NOT taken;
+            END LOOP;
+            EXECUTE format('UPDATE %I SET %I = $1 WHERE %I::text = $2', t.tbl, t.col, t.id) USING fresh, d.id;
+        END LOOP;
+    END LOOP;
+END $$;
 
 DROP INDEX idx_roles_name, idx_faculties_faculty_name, idx_categories_name, idx_violations_name;
 CREATE UNIQUE INDEX idx_roles_name ON roles (lower(name));

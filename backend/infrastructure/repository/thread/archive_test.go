@@ -128,7 +128,7 @@ func TestDayPostEndsAndOnlyItsAuthorKeepsIt(t *testing.T) {
 	if posts.Repost(ctx, 2, id) == nil {
 		t.Error("someone else reposted a 24-hour post")
 	}
-	if _, _, err := posts.Reactions(ctx, 2, id, "", 1, 20); err == nil {
+	if _, _, _, err := posts.Reactions(ctx, 2, id, "", "", 20); err == nil {
 		t.Error("someone else saw who liked a 24-hour post")
 	}
 

@@ -53,17 +53,17 @@ func (s *ThreadService) ViewerFlags(ctx context.Context, viewerID uint, threadID
 	return s.threadRepo.ViewerFlags(ctx, viewerID, threadIDs)
 }
 
-func (s *ThreadService) Reactions(ctx context.Context, viewerID, threadID uint, kind string, page, limit int) ([]threadmodel.Reaction, int64, error) {
+func (s *ThreadService) Reactions(ctx context.Context, viewerID, threadID uint, kind, cursor string, limit int) ([]threadmodel.Reaction, string, int64, error) {
 	thread, err := s.threadRepo.FindVisible(viewerID, threadID)
 	if err != nil {
-		return nil, 0, err
+		return nil, "", 0, err
 	}
 	if thread.IsDayPost() && thread.UserID != viewerID {
-		return nil, 0, errors.New("forbidden")
+		return nil, "", 0, errors.New("forbidden")
 	}
-	reactions, err := s.threadRepo.Reactions(ctx, viewerID, thread.ThreadID, kind, page, limit)
+	reactions, next, err := s.threadRepo.Reactions(ctx, viewerID, thread.ThreadID, kind, cursor, limit)
 	if err != nil {
-		return nil, 0, err
+		return nil, "", 0, err
 	}
 	ids := make([]uint, len(reactions))
 	for i := range reactions {
@@ -71,18 +71,18 @@ func (s *ThreadService) Reactions(ctx context.Context, viewerID, threadID uint, 
 	}
 	users, err := s.userRepo.FindByIDs(ids)
 	if err != nil {
-		return nil, 0, err
+		return nil, "", 0, err
 	}
 	for i := range reactions {
 		if at := slices.IndexFunc(users, func(u usermodel.User) bool { return u.UserID == reactions[i].UserID }); at >= 0 {
 			reactions[i].User = users[at]
 		}
 	}
-	if page > 1 {
-		return reactions, 0, nil
+	if cursor != "" {
+		return reactions, next, 0, nil
 	}
 	quotes, err := s.threadRepo.CountQuotes(ctx, viewerID, thread.ThreadID)
-	return reactions, quotes, err
+	return reactions, next, quotes, err
 }
 
 func (s *ThreadService) Quotes(ctx context.Context, viewerID, threadID uint, cursor string, limit int) (*threadmodel.Page, error) {

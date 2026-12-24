@@ -19,6 +19,10 @@ import (
 
 const exploreTTL = time.Minute
 
+// Longer than the app keeps them (5 minutes), so its next question finds them. A follow, block, join or
+// mute drops them at once.
+const suggestionsTTL = 10 * time.Minute
+
 func normalizeExplorePage(page int) int {
 	if page < 1 {
 		return 1
@@ -311,7 +315,7 @@ func (r *exploreRepository) cacheSuggestions(ctx context.Context, requesterID ui
 	if r.cache == nil {
 		return
 	}
-	if err := r.cache.Fill(ctx, key, users, r.ttl); err == nil {
+	if err := r.cache.Fill(ctx, key, users, suggestionsTTL); err == nil {
 		r.registerKey(ctx, requesterID, key)
 	}
 }

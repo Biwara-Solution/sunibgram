@@ -39,18 +39,6 @@ func (c *ViolationController) GetAll(ctx *fiber.Ctx) error {
 	return ctx.Status(fiber.StatusOK).JSON(fiber.Map{"data": ToViolationResponses(violations)})
 }
 
-func (c *ViolationController) GetByID(ctx *fiber.Ctx) error {
-	id, ok := categoryctrl.ParseUUIDParam(ctx, "id", "violation")
-	if !ok {
-		return nil
-	}
-	violation, err := c.violationService.GetByID(id)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.Status(fiber.StatusOK).JSON(ToViolationResponse(violation))
-}
-
 func (c *ViolationController) Update(ctx *fiber.Ctx) error {
 	id, ok := categoryctrl.ParseUUIDParam(ctx, "id", "violation")
 	if !ok {

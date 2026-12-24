@@ -15,7 +15,6 @@ import (
 	communityrepoiface "github.com/sunibgram/domain/repository/community"
 	communityeventrepoiface "github.com/sunibgram/domain/repository/community_event"
 	communitymemberrepoiface "github.com/sunibgram/domain/repository/community_member"
-	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	communityeventsvciface "github.com/sunibgram/domain/service/community_event"
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
@@ -31,7 +30,6 @@ type CommunityEventService struct {
 	memberRepo     communitymemberrepoiface.ICommunityMemberRepository
 	communityRepo  communityrepoiface.ICommunityRepository
 	userRepo       userrepoiface.IUserRepository
-	followRepo     followrepoiface.IFollowRepository
 	storageUsecase *storageuc.StorageUsecase
 	notification   notificationsvciface.INotificationService
 }
@@ -41,7 +39,6 @@ func NewCommunityEventService(
 	memberRepo communitymemberrepoiface.ICommunityMemberRepository,
 	communityRepo communityrepoiface.ICommunityRepository,
 	userRepo userrepoiface.IUserRepository,
-	followRepo followrepoiface.IFollowRepository,
 	storageUsecase *storageuc.StorageUsecase,
 	notification notificationsvciface.INotificationService,
 ) communityeventsvciface.ICommunityEventService {
@@ -50,7 +47,6 @@ func NewCommunityEventService(
 		memberRepo:     memberRepo,
 		communityRepo:  communityRepo,
 		userRepo:       userRepo,
-		followRepo:     followRepo,
 		storageUsecase: storageUsecase,
 		notification:   notification,
 	}
@@ -100,51 +96,6 @@ func (s *CommunityEventService) resolveInvitees(community *communitymodel.Commun
 		return nil, errors.New("invitee is banned from this community")
 	case community.Visibility == communitymodel.CommunityVisibilityPrivate && len(members) != len(out):
 		return nil, errors.New("invitee is not a member of this community")
-	}
-	return out, nil
-}
-
-// SearchInviteeCandidates returns taggable users for the picker. PRIVATE
-// communities search members only; PUBLIC communities search all users.
-func (s *CommunityEventService) SearchInviteeCandidates(ctx context.Context, communityID, requesterID uint, query string) ([]communityeventsvciface.InviteeCandidate, error) {
-	community, err := s.communityRepo.FindByID(communityID)
-	if err != nil || community == nil {
-		return nil, errors.New("community not found")
-	}
-	if !s.isAdmin(communityID, requesterID) {
-		return nil, errors.New("forbidden: only community admins can tag people")
-	}
-	query = strings.TrimSpace(query)
-
-	if community.Visibility == communitymodel.CommunityVisibilityPrivate {
-		members, mErr := s.memberRepo.FindPeople(ctx, communityID, requesterID, "", query, false, 1, 10)
-		if mErr != nil {
-			return nil, mErr
-		}
-		out := make([]communityeventsvciface.InviteeCandidate, 0, len(members))
-		for _, m := range members {
-			out = append(out, communityeventsvciface.InviteeCandidate{
-				UserID:           m.UserID,
-				Username:         m.Username,
-				Name:             m.Name,
-				AvatarObjectName: m.AvatarObjectName,
-			})
-		}
-		return out, nil
-	}
-
-	results, err := s.followRepo.SearchMentionUsers(ctx, requesterID, query)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]communityeventsvciface.InviteeCandidate, 0, len(results))
-	for _, r := range results {
-		out = append(out, communityeventsvciface.InviteeCandidate{
-			UserID:           r.UserID,
-			Username:         r.Username,
-			Name:             r.Name,
-			AvatarObjectName: r.AvatarObjectName,
-		})
 	}
 	return out, nil
 }
@@ -460,17 +411,6 @@ func (s *CommunityEventService) SetReaction(ctx context.Context, eventID, actorI
 		return "", err
 	}
 	return emoji, nil
-}
-
-func (s *CommunityEventService) RemoveReaction(ctx context.Context, eventID, actorID uint) error {
-	event, err := s.eventRepo.FindByID(eventID)
-	if err != nil {
-		return errors.New("community event not found")
-	}
-	if !s.canSee(event, actorID) {
-		return errors.New("forbidden: you cannot react to this event")
-	}
-	return s.eventRepo.RemoveReaction(eventID, actorID)
 }
 
 func (s *CommunityEventService) GetURL(objectName string) string {

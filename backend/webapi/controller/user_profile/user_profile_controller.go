@@ -13,7 +13,6 @@ import (
 	ctrlshared "github.com/sunibgram/webapi/controller/_shared"
 	utils "github.com/sunibgram/webapi/dto/_shared"
 	authdto "github.com/sunibgram/webapi/dto/auth"
-	facultydto "github.com/sunibgram/webapi/dto/faculty"
 	threaddto "github.com/sunibgram/webapi/dto/thread"
 	userprofiledto "github.com/sunibgram/webapi/dto/user_profile"
 )
@@ -37,21 +36,6 @@ func NewUserProfileController(
 		hub:             hub,
 		chatRoomService: chatRoomService,
 	}
-}
-
-func (c *UserProfileController) GetMyFaculty(ctx *fiber.Ctx) error {
-	claims, ok := ctrlshared.RequireAuth(ctx)
-	if !ok {
-		return nil
-	}
-	uf, err := c.facultyService.GetUserFaculty(claims.UserID)
-	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).JSON(authdto.ErrorResponse{Message: "faculty not found"})
-	}
-	return ctx.Status(fiber.StatusOK).JSON(facultydto.MyFacultyResponse{
-		FacultyID:   uf.Faculty.FacultyID,
-		FacultyName: uf.Faculty.FacultyName,
-	})
 }
 
 func (c *UserProfileController) GetMyProfile(ctx *fiber.Ctx) error {

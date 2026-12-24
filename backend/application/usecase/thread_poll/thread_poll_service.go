@@ -86,24 +86,6 @@ func (s *ThreadPollService) Drop(ctx context.Context, poll *threadpollmodel.Thre
 	}
 }
 
-func (s *ThreadPollService) GetByThreadID(threadID, requesterID uint) (*threadpollmodel.ThreadPoll, *uint, error) {
-	poll, err := s.pollRepo.FindByThreadID(threadID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if requesterID == 0 {
-		return poll, nil, nil
-	}
-	votes, err := s.pollRepo.FindUserVotes(requesterID, []uint{poll.PollID})
-	if err != nil {
-		return poll, nil, nil
-	}
-	if optionID, ok := votes[poll.PollID]; ok {
-		return poll, &optionID, nil
-	}
-	return poll, nil, nil
-}
-
 func (s *ThreadPollService) GetForThreads(threadIDs []uint, requesterID uint) (map[uint]*threadpollmodel.ThreadPoll, map[uint]uint, error) {
 	polls, err := s.pollRepo.FindByThreadIDs(threadIDs)
 	if err != nil {

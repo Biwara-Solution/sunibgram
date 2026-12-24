@@ -23,8 +23,3 @@ type PaginatedFacultyResponse struct {
 	Data []FacultyResponse  `json:"data"`
 	Meta threaddto.FeedMeta `json:"meta"`
 }
-
-type MyFacultyResponse struct {
-	FacultyID   uint   `json:"faculty_id"`
-	FacultyName string `json:"faculty_name"`
-}

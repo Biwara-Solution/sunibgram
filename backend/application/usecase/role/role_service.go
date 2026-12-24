@@ -40,10 +40,6 @@ func (s *RoleService) GetAll() ([]rolemodel.Role, error) {
 	return s.roleRepo.FindAll()
 }
 
-func (s *RoleService) GetByID(id uint) (*rolemodel.Role, error) {
-	return s.roleRepo.FindByID(id)
-}
-
 func (s *RoleService) Update(role *rolemodel.Role) error {
 	if err := checkName(role); err != nil {
 		return err

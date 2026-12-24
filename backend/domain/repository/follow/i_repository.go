@@ -16,8 +16,6 @@ type IFollowRepository interface {
 	Request(requesterID, targetID uint) (bool, error)
 	AcceptRequest(targetID, requesterID uint) error
 	DropRequest(requesterID, targetID uint) error
-	// Requests lists the people who wait for targetID, newest first.
-	Requests(targetID uint, page, limit int) ([]usermodel.User, int64, error)
 	RequestedIDs(requesterID uint) ([]uint, error)
 	RequesterIDs(targetID uint) ([]uint, error)
 	// FollowersAmong reports which of ids follow userID.

@@ -7,7 +7,6 @@ import (
 	"github.com/sunibgram/application/helper"
 	notificationmodel "github.com/sunibgram/domain/model/notification"
 	usermodel "github.com/sunibgram/domain/model/user"
-	userstatmodel "github.com/sunibgram/domain/model/user_stat"
 	followrepoiface "github.com/sunibgram/domain/repository/follow"
 	userrepoiface "github.com/sunibgram/domain/repository/user"
 	userblockrepoiface "github.com/sunibgram/domain/repository/user_block"
@@ -88,11 +87,6 @@ func (s *FollowService) DeclineRequest(targetID, requesterID uint) error {
 	return s.followRepo.DropRequest(requesterID, targetID)
 }
 
-func (s *FollowService) Requests(targetID uint, page, limit int) ([]usermodel.User, int64, error) {
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	return s.followRepo.Requests(targetID, page, limit)
-}
-
 func (s *FollowService) RequestedIDs(requesterID uint) ([]uint, error) {
 	return s.followRepo.RequestedIDs(requesterID)
 }
@@ -133,10 +127,6 @@ func (s *FollowService) Unfollow(followerID, followingID uint) error {
 		return err
 	}
 	return nil
-}
-
-func (s *FollowService) GetStat(userID uint) (*userstatmodel.UserStat, error) {
-	return s.followRepo.GetStat(userID)
 }
 
 func (s *FollowService) GetFollowing(viewerID, userID uint, page, limit int) ([]usermodel.User, int64, error) {

@@ -11,10 +11,6 @@ type CommunityRuleResponse struct {
 	UpdatedAt   utils.FormattedTime `json:"updated_at"`
 }
 
-type CommunityRuleListResponse struct {
-	Data []CommunityRuleResponse `json:"data"`
-}
-
 type CommunityRuleMiniResponse struct {
 	ID   uint   `json:"id"`
 	Text string `json:"text"`

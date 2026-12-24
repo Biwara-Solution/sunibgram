@@ -14,7 +14,6 @@ import (
 	communityeventctrl "github.com/sunibgram/webapi/controller/community_event"
 	communitypinctrl "github.com/sunibgram/webapi/controller/community_pin"
 	communityrequestctrl "github.com/sunibgram/webapi/controller/community_request"
-	communityrulectrl "github.com/sunibgram/webapi/controller/community_rule"
 	communitythreadpinctrl "github.com/sunibgram/webapi/controller/community_thread_pin"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
@@ -81,7 +80,6 @@ type Controllers struct {
 	CommunityEvent       *communityeventctrl.CommunityEventController
 	CommunityMember      *communityctrl.CommunityMemberController
 	CommunityRequest     *communityrequestctrl.CommunityRequestController
-	CommunityRule        *communityrulectrl.CommunityRuleController
 	CommunityThreadPin   *communitythreadpinctrl.CommunityThreadPinController
 	CommunityPin         *communitypinctrl.CommunityPinController
 	CommunityThread      *communityctrl.CommunityThreadController
@@ -132,7 +130,6 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		CommunityEvent:       communityeventctrl.NewCommunityEventController(svcs.CommunityEvent),
 		CommunityMember:      communityctrl.NewCommunityMemberController(svcs.CommunityMember, svcs.UserProfile),
 		CommunityRequest:     communityrequestctrl.NewCommunityRequestController(svcs.CommunityRequest, svcs.UserProfile),
-		CommunityRule:        communityrulectrl.NewCommunityRuleController(svcs.CommunityRule),
 		CommunityThreadPin:   communitythreadpinctrl.NewCommunityThreadPinController(svcs.CommunityThreadPin),
 		CommunityPin:         communitypinctrl.NewCommunityPinController(svcs.CommunityPin),
 		CommunityThread:      communityctrl.NewCommunityThreadController(svcs.Thread, svcs.ThreadMedia, svcs.ThreadPoll, svcs.CommunityThreadPin, posts),

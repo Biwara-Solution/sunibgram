@@ -43,7 +43,7 @@ type IThreadService interface {
 	ForYou(ctx context.Context, viewerID uint, cursor string, limit int) (*threadmodel.Page, error)
 	GetChain(ctx context.Context, viewerID, threadID uint, sort threadmodel.ListSort, cursor string, limit int) (*threadmodel.Page, error)
 	// Reactions lists who liked or reposted a post, with the number of its quotes on the first page.
-	Reactions(ctx context.Context, viewerID, threadID uint, kind string, page, limit int) ([]threadmodel.Reaction, int64, error)
+	Reactions(ctx context.Context, viewerID, threadID uint, kind, cursor string, limit int) (reactions []threadmodel.Reaction, next string, quotes int64, err error)
 	Quotes(ctx context.Context, viewerID, threadID uint, cursor string, limit int) (*threadmodel.Page, error)
 	// Quoted loads the posts that a page of quotes points at. A post the viewer may not see is nil,
 	// and one that was deleted is missing.

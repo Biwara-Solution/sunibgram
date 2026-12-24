@@ -142,8 +142,6 @@ func everythingSeenBy(t *testing.T, db *gorm.DB, c *cache.Cache, viewer uint) ma
 	add("following", following, err)
 	followers, _, err := follows.GetFollowers(viewer, 1, 20)
 	add("followers", followers, err)
-	asked, _, err := follows.Requests(late, 1, 20)
-	add("follow requests", asked, err)
 	names, err := follows.FollowedByNames(viewer, other, 5)
 	add("followed by", names, err)
 	mentions, err := follows.SearchMentionUsers(ctx, viewer, "goner")
@@ -182,7 +180,7 @@ func everythingSeenBy(t *testing.T, db *gorm.DB, c *cache.Cache, viewer uint) ma
 	}
 	why, err := threads.WhyHidden(viewer, 10)
 	add("why hidden", why, err)
-	reactions, err := threads.Reactions(ctx, viewer, 20, "", 1, 20)
+	reactions, _, err := threads.Reactions(ctx, viewer, 20, "", "", 20)
 	if err != nil {
 		t.Fatal(err)
 	}

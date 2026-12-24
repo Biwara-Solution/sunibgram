@@ -26,7 +26,7 @@ func TestStorageOnTencent(t *testing.T) {
 	t.Setenv("COS_BUCKET_PRIVATE", "private-1")
 	t.Setenv("COS_CDN_BASE_URL", "https://media.example.com")
 
-	st := NewCOSClient().(*COSStorage)
+	st := NewCOSClient(nil).(*COSStorage)
 	url, err := st.GeneratePresignedURL(context.Background(), "chat/a.jpg", time.Hour)
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +72,7 @@ func TestStorageNeedsEverySetting(t *testing.T) {
 					t.Errorf("without %s: %v", missing, said)
 				}
 			}()
-			NewCOSClient()
+			NewCOSClient(nil)
 		}()
 	}
 }

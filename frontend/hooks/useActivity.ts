@@ -89,7 +89,8 @@ export function activityChanged(queryClient: QueryClient) {
   setTimeout(() => {
     waiting = false;
     readActivity(queryClient);
-  }, 1000);
+    // Not everybody at the same moment: a reminder reaches all guests of an event at once.
+  }, 1000 + Math.random() * 3000);
 }
 
 /** A reader who scrolled down keeps their place and sees the number. */

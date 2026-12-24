@@ -24,10 +24,6 @@ import (
 
 const avatarCacheTTL = time.Hour
 
-type avatarCacheProvider interface {
-	AvatarCacheRepository() cacherepoiface.ICacheRepository
-}
-
 type FeedBuilder struct {
 	Media         threadmediasvciface.IThreadMediaService
 	ThreadSvc     threadsvciface.IThreadService
@@ -69,14 +65,6 @@ func EventFields(t *threadmodel.Thread) (*string, *string) {
 	return &event.ID, &event.Title
 }
 
-func (fb *FeedBuilder) avatarCacheRepo() cacherepoiface.ICacheRepository {
-	provider, ok := fb.ProfileSvc.(avatarCacheProvider)
-	if !ok {
-		return nil
-	}
-	return provider.AvatarCacheRepository()
-}
-
 // LoadAvatarsForUserIDs batch-fetches avatar URLs and faculty for the given user IDs.
 // Avatar and profile_meta caches are independent (different keys, different TTLs) and resolved
 // in separate passes so a hot avatar cache does not mask a stale or missing profile_meta entry.
@@ -103,13 +91,12 @@ func (fb *FeedBuilder) LoadAvatarsForUserIDs(userIDs []uint) {
 		return
 	}
 	ctx := context.Background()
-	cacheRepo := fb.avatarCacheRepo()
 
-	fb.resolveAvatars(ctx, cacheRepo, needed)
+	fb.resolveAvatars(ctx, fb.Cache, needed)
 	fb.resolveProfileMeta(needed)
 }
 
-func (fb *FeedBuilder) resolveAvatars(ctx context.Context, cacheRepo cacherepoiface.ICacheRepository, needed []uint) {
+func (fb *FeedBuilder) resolveAvatars(ctx context.Context, cacheRepo *cache.Cache, needed []uint) {
 	avatarMisses := make([]uint, 0, len(needed))
 	pending := make([]uint, 0, len(needed))
 	pendingKeys := make([]string, 0, len(needed))

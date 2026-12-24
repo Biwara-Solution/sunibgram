@@ -400,7 +400,9 @@ func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta)
 
 func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, error) {
 	sid := uuid.NewString()
-	if err := s.sessions.Open(context.Background(), sessionID(sid), user.UserID, sessionDuration()); err != nil {
+	if err := s.sessions.Open(context.Background(), sessionID(sid), user.UserID, sessionDuration()); errors.Is(err, sessionrepoiface.ErrNone) {
+		return usermodel.TokenPair{}, authsvciface.ErrAccountClosed
+	} else if err != nil {
 		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
 	}
 	return generateTokenPair(user, sid)

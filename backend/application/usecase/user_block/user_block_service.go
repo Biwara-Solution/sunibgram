@@ -63,10 +63,6 @@ func (s *UserBlockService) Unblock(blockerID, blockedID uint) error {
 	return nil
 }
 
-func (s *UserBlockService) IsBlocked(viewerID, targetID uint) (bool, error) {
-	return s.blockRepo.IsBlocked(viewerID, targetID)
-}
-
 // GetBlockedUsers reads one page of them, the latest first.
 // shortcut: all their ids are read for each page, page them in SQL if people have thousands.
 func (s *UserBlockService) GetBlockedUsers(userID uint, page, limit int) ([]usermodel.User, error) {

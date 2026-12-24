@@ -25,6 +25,7 @@ import (
 	"github.com/sunibgram/webapi/middleware"
 	"github.com/sunibgram/webapi/router"
 	webapisocket "github.com/sunibgram/webapi/socket"
+	webapiutils "github.com/sunibgram/webapi/utils"
 )
 
 func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Services, ext *External, c *cache.Cache, jobs []scheduler.Job) *fiber.App {
@@ -42,7 +43,7 @@ func NewServer(ctx context.Context, db *Database, ctrls *Controllers, svcs *Serv
 	go numbers.Log(ctx, func() string { return cacheAndDatabase(db, c) })
 	app.Use(numbers.Count)
 	app.Use(recover.New(recover.Config{EnableStackTrace: true, StackTraceHandler: func(ctx *fiber.Ctx, e any) {
-		log.Printf("panic on %s %s [%s]: %v\n%s", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), e, debug.Stack())
+		log.Printf("panic on %s: %v\n%s", webapiutils.Asked(ctx), e, debug.Stack())
 	}}))
 	app.Use(helmet.New(helmet.Config{
 		ContentSecurityPolicy: "default-src 'self'",
@@ -75,7 +76,7 @@ func answerError(ctx *fiber.Ctx, err error) error {
 	if errors.As(err, &known) {
 		return ctx.Status(known.Code).JSON(fiber.Map{"message": known.Message})
 	}
-	log.Printf("error on %s %s [%s]: %v", ctx.Method(), ctx.Path(), ctx.GetRespHeader(fiber.HeaderXRequestID), err)
+	log.Printf("error on %s: %v", webapiutils.Asked(ctx), err)
 	return ctx.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "internal error"})
 }
 
@@ -171,7 +172,6 @@ func registerRoutes(app *fiber.App, ctrls *Controllers, c *cache.Cache) {
 		ctrls.CommunityEvent,
 		ctrls.CommunityRequest,
 		ctrls.CommunityThread,
-		ctrls.CommunityRule,
 		ctrls.CommunityThreadPin,
 		ctrls.CommunityPin,
 		ctrls.EventParticipant,

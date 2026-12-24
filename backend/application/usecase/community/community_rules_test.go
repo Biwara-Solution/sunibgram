@@ -69,7 +69,7 @@ func TestWhoMayDoWhatInACommunity(t *testing.T) {
 	refused("opening the old posts of a private community without a question", update(1, public, false))
 	refused("a member who deletes the community", service.Delete(ctx, id, 2))
 
-	events := communityeventuc.NewCommunityEventService(communityeventrepo.NewCommunityEventRepository(db, db), members, groups, users, nil, nil, noNotices{})
+	events := communityeventuc.NewCommunityEventService(communityeventrepo.NewCommunityEventRepository(db, db), members, groups, users, nil, noNotices{})
 	input := communityeventsvciface.CreateCommunityEventInput{Title: "Open day", StartTime: time.Now().Add(time.Hour), EndTime: time.Now().Add(2 * time.Hour), InviteeUserIDs: []uint{2}}
 	_, err = events.Create(ctx, id, 2, input)
 	refused("a member who makes an event", err)

@@ -2,7 +2,6 @@ package facultysvciface
 
 import (
 	facultymodel "github.com/sunibgram/domain/model/faculty"
-	usermodel "github.com/sunibgram/domain/model/user"
 )
 
 type IFacultyService interface {
@@ -13,5 +12,4 @@ type IFacultyService interface {
 	Delete(id uint) error
 	CountStudents() (map[uint]int, error)
 	SetUserFaculty(userID uint, facultyID *uint) error
-	GetUserFaculty(userID uint) (*usermodel.UserFaculty, error)
 }

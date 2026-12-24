@@ -14,7 +14,12 @@ import (
 
 func (r *UserRepository) StartDeletion(userID uint, at time.Time, signOut func() error) ([]string, error) {
 	return r.hide(userID, signOut, func(tx *gorm.DB) error {
-		return tx.Exec("UPDATE users SET delete_after = ? WHERE user_id = ?", at, userID).Error
+		// An account that an admin closed stays closed.
+		started := tx.Exec("UPDATE users SET delete_after = ? WHERE user_id = ? AND closed_at IS NULL", at, userID)
+		if started.Error == nil && started.RowsAffected == 0 {
+			return errors.New("user not found")
+		}
+		return started.Error
 	})
 }
 

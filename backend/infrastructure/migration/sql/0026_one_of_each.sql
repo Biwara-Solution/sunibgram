@@ -1,15 +1,30 @@
 -- The app checked these before it saved, so two requests at the same moment both got through.
 
 -- "Hana" and "hana" are one username: a mention finds people without looking at capitals.
--- The later account gets its number behind the name.
-UPDATE users u SET user_name = left(u.user_name, 15) || '_' || u.user_id
-    WHERE EXISTS (SELECT 1 FROM users o WHERE lower(o.user_name) = lower(u.user_name) AND o.user_id < u.user_id);
+-- The later one of two gets the first number behind its name that is free. Communities too.
+DO $$
+DECLARE t record; d record; fresh text; n int; taken bool;
+BEGIN
+    FOR t IN SELECT * FROM (VALUES
+        ('users', 'user_id', 'user_name', 'user_id', 15, '_'),
+        ('communities', 'community_id', 'name', 'community_id', 80, ' ')
+    ) AS list(tbl, id, col, ord, longest, sep) LOOP
+        FOR d IN EXECUTE format('SELECT id, name FROM (SELECT %1$I::text AS id, %2$I AS name,
+                row_number() OVER (PARTITION BY lower(%2$I) ORDER BY %3$s) AS n FROM %4$I) x WHERE n > 1', t.id, t.col, t.ord, t.tbl) LOOP
+            n := 1;
+            LOOP
+                n := n + 1;
+                fresh := left(d.name, t.longest) || t.sep || n;
+                EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I WHERE lower(%I) = lower($1))', t.tbl, t.col) INTO taken USING fresh;
+                EXIT WHEN NOT taken;
+            END LOOP;
+            EXECUTE format('UPDATE %I SET %I = $1 WHERE %I::text = $2', t.tbl, t.col, t.id) USING fresh, d.id;
+        END LOOP;
+    END LOOP;
+END $$;
 DROP INDEX idx_users_user_name;
 CREATE UNIQUE INDEX idx_users_user_name ON users (lower(user_name));
 
--- Later doubles get their number behind the name.
-UPDATE communities c SET name = left(c.name, 80) || ' ' || c.community_id
-    WHERE EXISTS (SELECT 1 FROM communities o WHERE lower(o.name) = lower(c.name) AND o.community_id < c.community_id);
 CREATE UNIQUE INDEX idx_communities_name ON communities (lower(name));
 
 -- One open report of a person about one post or one person.

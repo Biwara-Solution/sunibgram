@@ -7,6 +7,5 @@ import (
 type INotificationUserMuteService interface {
 	Mute(userID, mutedUserID uint) error
 	Unmute(userID, mutedUserID uint) error
-	IsMuted(userID, mutedUserID uint) (bool, error)
 	GetMutedUsers(userID uint, page, limit int) ([]usermodel.User, error)
 }

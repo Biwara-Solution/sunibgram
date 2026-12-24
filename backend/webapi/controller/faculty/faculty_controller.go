@@ -65,21 +65,6 @@ func (c *FacultyController) ListForAdmin(ctx *fiber.Ctx) error {
 	return ctx.JSON(fiber.Map{"data": data})
 }
 
-func (c *FacultyController) GetByID(ctx *fiber.Ctx) error {
-	id, ok := ctrlshared.ParseIDParam(ctx, "id", "faculty")
-	if !ok {
-		return nil
-	}
-	faculty, err := c.facultyService.GetByID(id)
-	if err != nil {
-		return ctrlshared.HandleServiceError(ctx, err)
-	}
-	return ctx.JSON(facultydto.FacultyResponse{
-		FacultyID:   faculty.FacultyID,
-		FacultyName: faculty.FacultyName,
-	})
-}
-
 func (c *FacultyController) Update(ctx *fiber.Ctx) error {
 	id, ok := ctrlshared.ParseIDParam(ctx, "id", "faculty")
 	if !ok {

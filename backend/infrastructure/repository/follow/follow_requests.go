@@ -5,9 +5,6 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
-
-	usermodel "github.com/sunibgram/domain/model/user"
-	infrarepoShared "github.com/sunibgram/infrastructure/repository/_shared"
 )
 
 func (r *followRepository) Request(requesterID, targetID uint) (bool, error) {
@@ -38,21 +35,6 @@ func (r *followRepository) DropRequest(requesterID, targetID uint) error {
 		err = errors.New("request not found")
 	}
 	return err
-}
-
-func (r *followRepository) Requests(targetID uint, page, limit int) ([]usermodel.User, int64, error) {
-	var total int64
-	if err := r.writeDB.Table("follow_requests").Where("target_id = ?", targetID).Where(infrarepoShared.NotLeaving("requester_id")).Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var users []usermodel.User
-	err := r.writeDB.Model(&usermodel.User{}).
-		Joins("JOIN follow_requests q ON q.requester_id = users.user_id AND q.target_id = ?", targetID).
-		Where("users.delete_after IS NULL").
-		Order("q.created_at DESC, q.requester_id").
-		Offset((page - 1) * limit).Limit(limit).
-		Find(&users).Error
-	return users, total, err
 }
 
 func (r *followRepository) RequestedIDs(requesterID uint) ([]uint, error) {

@@ -15,7 +15,6 @@ import (
 	communityeventctrl "github.com/sunibgram/webapi/controller/community_event"
 	communitypinctrl "github.com/sunibgram/webapi/controller/community_pin"
 	communityrequestctrl "github.com/sunibgram/webapi/controller/community_request"
-	communityrulectrl "github.com/sunibgram/webapi/controller/community_rule"
 	communitythreadpinctrl "github.com/sunibgram/webapi/controller/community_thread_pin"
 	eventctrl "github.com/sunibgram/webapi/controller/event"
 	eventparticipantctrl "github.com/sunibgram/webapi/controller/event_participant"
@@ -106,7 +105,6 @@ func Register(
 	communityEventCtrl *communityeventctrl.CommunityEventController,
 	communityRequestCtrl *communityrequestctrl.CommunityRequestController,
 	communityThreadCtrl *communityctrl.CommunityThreadController,
-	communityRuleCtrl *communityrulectrl.CommunityRuleController,
 	communityThreadPinCtrl *communitythreadpinctrl.CommunityThreadPinController,
 	communityPinCtrl *communitypinctrl.CommunityPinController,
 	eventParticipantCtrl *eventparticipantctrl.EventParticipantController,
@@ -145,7 +143,7 @@ func Register(
 	eventroute.RegisterEventRoutes(api, eventCtrl, eventParticipantCtrl, eventThreadPinCtrl, auth)
 	userroute.RegisterUserRoutes(api, followCtrl, exploreCtrl, userBlockCtrl, muteCtrl, userCtrl, auth)
 	adminroute.RegisterAdminRoutes(api, authCtrl, roleCtrl, userCtrl, cacheCtrl, schemaCtrl, overviewCtrl, categoryCtrl, facultyCtrl)
-	communityroute.RegisterCommunityRoutes(api, communityCtrl, communityMemberCtrl, communityRequestCtrl, communityThreadCtrl, communityRuleCtrl, communityThreadPinCtrl, communityPinCtrl, auth, once)
+	communityroute.RegisterCommunityRoutes(api, communityCtrl, communityMemberCtrl, communityRequestCtrl, communityThreadCtrl, communityThreadPinCtrl, communityPinCtrl, auth, once)
 	communityeventroute.RegisterCommunityEventRoutes(api, communityEventCtrl, auth)
 	categoryroute.RegisterCategoryRoutes(api, categoryCtrl)
 	violationroute.RegisterViolationRoutes(api, violationCtrl, auth)

@@ -49,12 +49,21 @@ func EventReminders(svc notificationsvciface.INotificationService) Job {
 // SeenPosts deletes who saw what 30 days after the last time, as the Privacy page promises.
 func SeenPosts(db *gorm.DB) Job {
 	return Job{Name: "delete old seen posts", Period: Every(time.Hour), Run: func(ctx context.Context) error {
-		// In small parts, so readers never wait long.
+		// In small parts, so readers never wait long. One part may read the whole table, which takes more
+		// than the usual 10 seconds when it is large. An index on seen_at would slow every view instead.
 		for {
-			res := db.WithContext(ctx).Exec(`DELETE FROM post_seen WHERE ctid = ANY(ARRAY(
-				SELECT ctid FROM post_seen WHERE seen_at < now() - interval '30 days' LIMIT 10000))`)
-			if res.Error != nil || res.RowsAffected < 10000 {
+			var deleted int64
+			err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+				if err := tx.Exec("SET LOCAL statement_timeout = '5min'").Error; err != nil {
+					return err
+				}
+				res := tx.Exec(`DELETE FROM post_seen WHERE ctid = ANY(ARRAY(
+					SELECT ctid FROM post_seen WHERE seen_at < now() - interval '30 days' LIMIT 10000))`)
+				deleted = res.RowsAffected
 				return res.Error
+			})
+			if err != nil || deleted < 10000 {
+				return err
 			}
 		}
 	}}

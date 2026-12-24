@@ -393,8 +393,9 @@ func (c *ThreadController) GetReactions(ctx *fiber.Ctx) error {
 	if !ok {
 		return nil
 	}
-	page, limit := ctrlshared.ParsePageCursor(ctx)
-	reactions, quotes, err := c.threadService.Reactions(ctx.UserContext(), claims.UserID, id, ctx.Query("kind"), page, limit)
+	cursor, limit := ctrlshared.ParseCursor(ctx)
+	limit = min(max(limit, 1), 100)
+	reactions, next, quotes, err := c.threadService.Reactions(ctx.UserContext(), claims.UserID, id, ctx.Query("kind"), cursor, limit)
 	if err != nil {
 		return ctrlshared.HandleServiceError(ctx, err)
 	}
@@ -410,8 +411,11 @@ func (c *ThreadController) GetReactions(ctx *fiber.Ctx) error {
 	for i := range people {
 		data[i] = followdto.ReactionResponse{FollowUserResponse: people[i], Liked: reactions[i].Liked, Reposted: reactions[i].Reposted}
 	}
-	meta := ctrlshared.NextPage(page, limit, len(data))
-	if page == 1 {
+	meta := fiber.Map{}
+	if next != "" {
+		meta["next_cursor"] = next
+	}
+	if cursor == "" {
 		meta["quotes"] = quotes
 	}
 	return ctx.JSON(fiber.Map{"data": data, "meta": meta})

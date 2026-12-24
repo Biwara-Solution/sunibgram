@@ -15,7 +15,6 @@ func RegisterCommunityEventRoutes(
 	scoped := api.Group("/communities/:id/community-events", auth)
 	scoped.Post("/", ctrl.Create)
 	scoped.Get("/", ctrl.GetByCommunity)
-	scoped.Get("/invitee-candidates", ctrl.SearchInviteeCandidates)
 
 	// Standalone: event detail + comments + reactions (deep-linkable by event id).
 	events := api.Group("/community-events", auth)
@@ -29,5 +28,4 @@ func RegisterCommunityEventRoutes(
 	events.Post("/:eventId/comments/:commentId/pin", ctrl.PinComment)
 	events.Delete("/:eventId/comments/:commentId/pin", ctrl.UnpinComment)
 	events.Put("/:eventId/reaction", ctrl.SetReaction)
-	events.Delete("/:eventId/reaction", ctrl.RemoveReaction)
 }

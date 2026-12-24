@@ -30,7 +30,13 @@ func NewSessionRepository(writeDB *gorm.DB, c *cache.Cache) sessionrepoiface.ISe
 func key(id string) string { return "session:" + id }
 
 func (r *sessionRepository) Open(ctx context.Context, id string, userID uint, lasts time.Duration) error {
-	return r.db.WithContext(ctx).Exec("INSERT INTO sessions (id, user_id, valid_until) VALUES (?, ?, ?)", id, userID, time.Now().Add(lasts)).Error
+	// The lock makes a login wait for an admin who closes the account at the same moment.
+	opened := r.db.WithContext(ctx).Exec(`INSERT INTO sessions (id, user_id, valid_until)
+		SELECT ?, user_id, ?::timestamptz FROM users WHERE user_id = ? AND closed_at IS NULL FOR SHARE`, id, time.Now().Add(lasts), userID)
+	if opened.Error == nil && opened.RowsAffected == 0 {
+		return sessionrepoiface.ErrNone
+	}
+	return opened.Error
 }
 
 func (r *sessionRepository) Find(ctx context.Context, id string) (uint, error) {

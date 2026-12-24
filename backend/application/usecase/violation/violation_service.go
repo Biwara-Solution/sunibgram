@@ -42,14 +42,6 @@ func (s *ViolationService) GetAll() ([]violationmodel.Violation, error) {
 	return s.violationRepo.FindAll()
 }
 
-func (s *ViolationService) GetByID(id uuid.UUID) (*violationmodel.Violation, error) {
-	violation, err := s.violationRepo.FindByID(id)
-	if err != nil {
-		return nil, errors.New("violation not found")
-	}
-	return violation, nil
-}
-
 func (s *ViolationService) Update(id uuid.UUID, name, description string) error {
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)

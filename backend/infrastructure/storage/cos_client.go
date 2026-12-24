@@ -17,8 +17,14 @@ import (
 )
 
 type presignedEntry struct {
-	url     string
-	expires time.Time
+	URL     string
+	Expires time.Time
+}
+
+// Links is where the servers share their links, so a browser finds a photo again that another server named.
+type Links interface {
+	Get(ctx context.Context, key string, dest any) error
+	SetNX(ctx context.Context, key string, value any, ttl time.Duration) (bool, error)
 }
 
 const presignSafetyMargin = 5 * time.Minute
@@ -44,6 +50,7 @@ type COSStorage struct {
 	presignMu     sync.RWMutex
 	presignCache  map[string]presignedEntry
 	presignSwept  time.Time
+	links         Links
 }
 
 // Object key prefixes that route to the private bucket. Everything else → media.
@@ -52,7 +59,8 @@ var privatePrefixes = map[string]struct{}{
 	"document-event": {},
 }
 
-func NewCOSClient() storagesvciface.IStorageService {
+// NewCOSClient works without links too. Each server then makes its own.
+func NewCOSClient(links Links) storagesvciface.IStorageService {
 	mediaBucket, privateBucket := setting("COS_BUCKET_MEDIA"), setting("COS_BUCKET_PRIVATE")
 	region := setting("COS_REGION")
 	client := s3.New(s3.Options{
@@ -70,6 +78,7 @@ func NewCOSClient() storagesvciface.IStorageService {
 		privateBucket: privateBucket,
 		cdnBaseURL:    strings.TrimRight(setting("COS_CDN_BASE_URL"), "/"),
 		presignCache:  make(map[string]presignedEntry),
+		links:         links,
 	}
 }
 
@@ -130,18 +139,15 @@ func (s *COSStorage) GeneratePresignedURL(ctx context.Context, objectName string
 	now := time.Now()
 	cacheKey := fmt.Sprintf("%s|%d", objectName, int64(expires))
 	s.presignMu.RLock()
-	if entry, ok := s.presignCache[cacheKey]; ok && entry.expires.After(now) {
+	if entry, ok := s.presignCache[cacheKey]; ok && entry.Expires.After(now) {
 		s.presignMu.RUnlock()
-		return entry.url, nil
+		return entry.URL, nil
 	}
 	s.presignMu.RUnlock()
 
-	req, err := s.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
-		Bucket: aws.String(s.bucketFor(objectName)),
-		Key:    aws.String(objectName),
-	}, s3.WithPresignExpires(expires))
+	entry, err := s.sharedLink(ctx, cacheKey, objectName, now, expires)
 	if err != nil {
-		return "", fmt.Errorf("presign failed: %w", err)
+		return "", err
 	}
 
 	s.presignMu.Lock()
@@ -149,12 +155,38 @@ func (s *COSStorage) GeneratePresignedURL(ctx context.Context, objectName string
 	if now.Sub(s.presignSwept) > time.Minute {
 		s.presignSwept = now
 		for k, v := range s.presignCache {
-			if !v.expires.After(now) {
+			if !v.Expires.After(now) {
 				delete(s.presignCache, k)
 			}
 		}
 	}
-	s.presignCache[cacheKey] = presignedEntry{url: req.URL, expires: now.Add(expires - presignSafetyMargin)}
+	s.presignCache[cacheKey] = entry
 	s.presignMu.Unlock()
-	return req.URL, nil
+	return entry.URL, nil
+}
+
+// sharedLink takes the link that another server made, or makes one. Without Redis it still makes one.
+func (s *COSStorage) sharedLink(ctx context.Context, key, objectName string, now time.Time, expires time.Duration) (entry presignedEntry, err error) {
+	key = "photo-link:" + key
+	if s.links != nil && s.links.Get(ctx, key, &entry) == nil && entry.Expires.After(now) {
+		return entry, nil
+	}
+	req, err := s.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(s.bucketFor(objectName)),
+		Key:    aws.String(objectName),
+	}, s3.WithPresignExpires(expires))
+	if err != nil {
+		return entry, fmt.Errorf("presign failed: %w", err)
+	}
+	entry = presignedEntry{URL: req.URL, Expires: now.Add(expires - presignSafetyMargin)}
+	if s.links != nil && entry.Expires.After(now) {
+		if first, err := s.links.SetNX(ctx, key, entry, entry.Expires.Sub(now)); err == nil && !first {
+			// Another server was faster.
+			var theirs presignedEntry
+			if s.links.Get(ctx, key, &theirs) == nil && theirs.Expires.After(now) {
+				return theirs, nil
+			}
+		}
+	}
+	return entry, nil
 }

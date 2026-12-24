@@ -12,7 +12,7 @@ func TestNoticeIsTriedAgain(t *testing.T) {
 	defer func() { tryAgainAfter = old }()
 	for _, x := range []struct{ fails, want int }{{0, 1}, {1, 2}, {9, 3}} {
 		tries := 0
-		inBackground(func() error {
+		inBackground("test", func() error {
 			tries++
 			if tries <= x.fails {
 				return errors.New("no database")

@@ -27,9 +27,6 @@ func RegisterUserRoutes(api fiber.Router, followCtrl *followctrl.FollowControlle
 	users.Delete("/:id/unmute", auth, muteCtrl.Unmute)
 
 	follows := api.Group("/follows")
-	follows.Get("/me/following", auth, followCtrl.GetMyFollowing)
-	follows.Get("/me/followers", auth, followCtrl.GetMyFollowers)
-	follows.Get("/me/requests", auth, followCtrl.GetRequests)
 	follows.Post("/me/requests/:id", auth, followCtrl.AcceptRequest)
 	follows.Delete("/me/requests/:id", auth, followCtrl.DeclineRequest)
 	follows.Get("/me/requested", auth, followCtrl.GetRequested)

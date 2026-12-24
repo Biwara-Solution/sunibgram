@@ -37,10 +37,6 @@ func (s *NotificationUserMuteService) Unmute(userID, mutedUserID uint) error {
 	return s.muteRepo.Unmute(userID, mutedUserID)
 }
 
-func (s *NotificationUserMuteService) IsMuted(userID, mutedUserID uint) (bool, error) {
-	return s.muteRepo.IsMuted(userID, mutedUserID)
-}
-
 // GetMutedUsers reads one page of them, the latest first.
 // shortcut: all their ids are read for each page, page them in SQL if people have thousands.
 func (s *NotificationUserMuteService) GetMutedUsers(userID uint, page, limit int) ([]usermodel.User, error) {

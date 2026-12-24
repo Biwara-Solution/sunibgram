@@ -2,9 +2,14 @@ import { renewSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/authStore';
 
 export class ApiError extends Error {
-  // 0 means the server was not reached.
-  constructor(message: string, readonly status: number, readonly body?: unknown) {
+  /** 0 means the server was not reached. */
+  readonly status: number;
+  readonly body?: unknown;
+
+  constructor(message: string, status: number, body?: unknown) {
     super(message);
+    this.status = status;
+    this.body = body;
     this.name = 'ApiError';
   }
 }
