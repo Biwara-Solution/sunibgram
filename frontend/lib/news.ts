@@ -11,7 +11,7 @@ export const NEWS_ITEMS: NewsItem[] = [
     slug: 'sunibgram-enters-beta',
     title: 'Sunibgram is open to every BINUS student',
     lede:
-      'The beta starts today. This is what works, what comes later, and how to join.',
+      'The beta starts today. This is what works, and how to join.',
     date: '2026-06-03',
   },
 ];

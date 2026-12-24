@@ -22,16 +22,10 @@ export default function BetaNewsPage() {
         <li>Posts: write, reply, like, save and repost.</li>
         <li>Profiles, with a photo and a bio, and following each other.</li>
         <li>Communities for your club, study group or interest, with rules, roles and join requests.</li>
-        <li>A feed of your own faculty.</li>
-      </ul>
-
-      <h2>What comes later in the beta</h2>
-      <ul>
-        <li>Activity that arrives at once.</li>
-        <li>Messages, one to one and in groups.</li>
+        <li>A feed of your own faculty, and feeds you make from topics and people.</li>
+        <li>Messages, one to one and in groups, with photos, GIFs and voice notes.</li>
         <li>Events, with a check by an admin for the official ones.</li>
-        <li>Search for posts, people and communities.</li>
-        <li>Topics, mentions and private accounts.</li>
+        <li>Search, mentions, private accounts and Activity that arrives at once.</li>
       </ul>
 
       <h2>How to join</h2>
