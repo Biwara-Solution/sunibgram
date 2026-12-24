@@ -1,13 +1,14 @@
 'use client';
 
 import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PostCard, type PostCardProps } from '@/components/post/PostCard';
 import { PostSkeleton, PostSkeletons } from '@/components/post/PostSkeleton';
 import { AlertTriangle } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import type { PostListQuery } from '@/hooks/usePostList';
 import { cameBack } from '@/lib/cameBack';
+import { watchFar } from '@/lib/farPosts';
 import { watchPlace } from '@/lib/listPlaces';
 import { watchPost } from '@/lib/seenPosts';
 import type { ViewPlace } from '@/lib/services/insights';
@@ -26,10 +27,22 @@ function useOnline() {
 
 function Slot({ id, seenIn, children }: { id: number; seenIn?: ViewPlace; children: ReactNode }) {
   const ref = useRef<HTMLLIElement>(null);
+  /** Set while the post is far away: the height it had. */
+  const [away, setAway] = useState<number>();
   useEffect(() => (seenIn && ref.current ? watchPost(ref.current, seenIn) : undefined), [seenIn, id]);
+  useEffect(() => (ref.current ? watchFar(ref.current, setAway) : undefined), []);
   return (
-    <li ref={ref} className="post-slot" data-post-id={id}>
-      {children}
+    <li
+      ref={ref}
+      className="post-slot"
+      data-post-id={id}
+      style={away === undefined ? undefined : { height: away, contentVisibility: 'visible' }}
+      // Opened text must not close again behind the reader's back.
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest('.post-more')) e.currentTarget.dataset.keep = 'true';
+      }}
+    >
+      {away === undefined && children}
     </li>
   );
 }
