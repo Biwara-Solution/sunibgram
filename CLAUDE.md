@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Sunibgram — university-exclusive social media platform (X/Threads clone). Binus University students only (`@binus.ac.id`). Features: threads, replies, reposts, likes, bookmarks, follows, communities.
+Sunibgram — university-exclusive social media platform. Binus University students only (`@binus.ac.id`). Features: posts, replies, reposts, quotes, polls, 24-hour posts, saved posts with folders, follows, communities, events, messages, own feeds, columns, Insights and an admin site. No AI and no paid plan.
 
 **Monorepo:**
-- `backend/` — Go/Fiber REST API (port 8080) → see [backend/CLAUDE.md](backend/CLAUDE.md)
-- `frontend/` — Next.js app (port 3000) → see [frontend/CLAUDE.md](frontend/CLAUDE.md)
-- `docker-compose.yml` — Postgres 16, Redis 7, MinIO, app container
+- `backend/`: Go/Fiber REST API (port 8080) → see [backend/CLAUDE.md](backend/CLAUDE.md)
+- `frontend/`: Next.js app (port 3000) → see [frontend/CLAUDE.md](frontend/CLAUDE.md)
+- `docker-compose.yml`: Postgres 16, Redis 7, app container. Photos and documents are in S3 with CloudFront in front, not in a container.
 
 **Any change to a screen, text or scroll list must follow [DESIGN.md](DESIGN.md).** Read it first.
 
@@ -26,7 +26,7 @@ Sunibgram — university-exclusive social media platform (X/Threads clone). Binu
 
 **Infrastructure only:**
 ```bash
-docker compose up postgres redis minio -d
+docker compose up postgres redis -d
 ```
 
 **Backend locally:**
@@ -64,24 +64,45 @@ cd backend && go test ./...
 
 ---
 
+**Tests that need a database** are skipped without it. Use an empty database and a separate Redis, because the tests clear both:
+```bash
+TEST_DATABASE_URL=postgres://... TEST_REDIS_ADDR=127.0.0.1:... go test -p 1 ./...
+```
+`./...` skips folders whose name starts with `_`, so a test for `_shared` code lives next to it in the parent folder (`webapi/controller/errors_test.go`).
+
+---
+
 ## Environment Setup
 
-Copy `backend/.env.example` → `backend/.env` and fill in values before running locally.
+There is no example file. The backend reads `backend/.env` (`backend/.env.docker` in Docker). Never commit either.
 
-Required vars: `DB_*`, `JWT_SECRET`, `MINIO_*`, `ADMIN_EMAIL/PASSWORD/NAME/USERNAME`.
+| Names | Use |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSLMODE` | Postgres |
+| `DB_MAX_CONNS` | Optional: connections of one server. All servers together must stay below the limit of Postgres |
+| `REDIS_ADDR`, `REDIS_PASSWORD` | Redis |
+| `JWT_SECRET`, `OTP_HMAC_SECRET`, `CHAT_MASTER_KEY` | Secrets. Messages cannot be read again when `CHAT_MASTER_KEY` changes |
+| `JWT_ACCESS_TOKEN_DURATION`, `JWT_SESSION_DURATION` | Optional |
+| `S3_REGION`, `S3_BUCKET_MEDIA`, `S3_BUCKET_PRIVATE`, `S3_CDN_BASE_URL` | Photos and documents |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start |
+| `CORS_ALLOW_ORIGINS`, `TRUSTED_PROXIES` | Address of the site, and of the load balancer in front |
+| `SEED_DEV`, `SEED_DEV_PASSWORD` | Demo data, for development only |
 
-Frontend needs `frontend/.env.local` with:
+The frontend needs `frontend/.env.local`:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8080
 NEXT_PUBLIC_SOCKET_URL=http://localhost:8080
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=<openssl rand -base64 32>
+API_URL=http://localhost:8080
+NEXT_PUBLIC_KLIPY_API_KEY=<optional, for GIFs>
 ```
+
+A database from before the redesign is refused at the start: begin with an empty one.
 
 ---
 
 ## Architecture Summary
 
-**Backend** — strict clean architecture, Go module `github.com/sunibgram`. See [backend/CLAUDE.md](backend/CLAUDE.md) for layer rules, patterns (R/W DB split, Redis caching, file validation), and adding new features.
+**Backend**: strict clean architecture, Go module `github.com/sunibgram`. See [backend/CLAUDE.md](backend/CLAUDE.md) for layer rules, patterns and adding new features.
 
-**Frontend** — Next.js App Router, TypeScript strict. Prescribed stack: TanStack Query v5 (server state), Zustand v4 (client state), shadcn/ui, React Hook Form + Zod, NextAuth.js v5, Socket.io, Uploadthing, TipTap. See [frontend/CLAUDE.md](frontend/CLAUDE.md) for canonical types, patterns, and component structure.
+**Frontend**: Next.js App Router, TypeScript strict, TanStack Query v5 (server state), Zustand (client state), React Hook Form + Zod, own components and icons. See [frontend/CLAUDE.md](frontend/CLAUDE.md).

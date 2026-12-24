@@ -16,16 +16,16 @@ Strict Clean Architecture, feature-modular. Every layer (`domain/`, `application
 | Application (usecase) | `application/usecase/<m>/` | `<m>uc` | Implements `IXxxService`; orchestration only |
 | Application (helper) | `application/helper/` | `helper` | Cross-cutting: pagination, hashtag extraction, media upload, chat crypto, notification helper |
 | Infrastructure (repo impl) | `infrastructure/repository/<m>/` | `<m>repo` | Implements `IXxxRepository`; GORM + Redis |
-| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `post_cache.go`, `InteractionRepo`, `event_counter_helpers.go`, `explore_cache_invalidation.go` |
+| Infrastructure (shared) | `infrastructure/repository/_shared/` | `infrarepoShared` | `tag_keys.go`, `post_cache.go`, `interaction_query.go` (`InteractionRepo`), `cursor.go`, `people_columns.go`, `name_errors.go`, `explore_cache_invalidation.go` |
 | Infrastructure (others) | `infrastructure/{cache,storage,socket,scheduler,email,ratelimit,config,migration,seeder}/` | one package per subdir | Cross-cutting infra |
 | WebAPI (controller) | `webapi/controller/<m>/` | `<m>ctrl` | Fiber handlers → parse request → call service → DTO |
-| WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `ParseCursor`, `HandleServiceError`, `Posts` (the only builder of post responses) |
+| WebAPI (controller shared) | `webapi/controller/_shared/` | `ctrlshared` | `RequireAuth`, `ParseIDParam`, `ParseCursor`, `HandleServiceError`, `FormText` (text from a form, with one kind of line break), `Posts` (the only builder of post responses) |
 | WebAPI (router) | `webapi/router/<m>/` | `<m>route` | Per-module `Register<Xxx>Routes(...)` |
 | WebAPI (router entry) | `webapi/router/router.go` | `router` | Top-level `Register(...)` that calls every per-module register |
 | WebAPI (dto) | `webapi/dto/<m>/` | `<m>dto` | Request/response structs; WebAPI only |
 | WebAPI (dto shared) | `webapi/dto/_shared/` | `utils` (dir/pkg name intentionally mismatched) | `FormattedTime`, `Wrap` — JSON time helpers |
-| WebAPI (utils/middleware/socket/helper) | `webapi/{utils,middleware,socket,helper}/` | per dir | Claims, FeedBuilder, JWT MW, Socket.io handlers, timeago |
-| CMD | `cmd/main.go` | `main` | DI wiring |
+| WebAPI (utils/middleware/socket) | `webapi/{utils,middleware,socket}/` | per dir | Claims, FeedBuilder, JWT and upload middleware, live connection, timeago |
+| CMD | `cmd/main.go`, `cmd/bootstrap/` | `main`, `bootstrap` | Start and wiring: `repositories.go`, `services.go`, `controllers.go`, `server.go`, `database.go` |
 
 **Go module:** `github.com/sunibgram`
 
@@ -59,7 +59,7 @@ webapi/router/xxx/xxx_routes.go                  // package xxxroute
 
 Wire in:
 1. `infrastructure/migration/sql/NNNN_name.sql` → a new numbered file with the table, its links and indexes. Never edit a file that has already run. Models carry no index tags: the SQL is the truth
-2. `cmd/main.go` → repo (`xxxrepo.New...`) → service (`xxxuc.New...`) → controller (`xxxctrl.New...`)
+2. `cmd/bootstrap/` → `repositories.go` (`xxxrepo.New...`) → `services.go` (`xxxuc.New...`) → `controllers.go` (`xxxctrl.New...`)
 3. `webapi/router/router.go` → import `xxxroute "github.com/sunibgram/webapi/router/xxx"` + call `xxxroute.RegisterXxxRoutes(api, xxxCtrl, ...)`
 
 If the new entity's GORM relations create an import cycle with another entity (mutual struct fields), merge their `<m>model` files into a single directory rather than fight the cycle.
@@ -107,7 +107,18 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 **Lists of posts** — always `threadRepo.List` with a `threadmodel.ListFilter`; never write a new query for a list of posts. It applies the privacy rules (`ApplyThreadVisibility` in `infrastructure/repository/thread/thread_visibility.go`: blocks, mutes, private accounts, closed communities, and the same for the post a repost points at). Controllers read `ctrlshared.ParseCursor` and answer with `Posts.SendPage` or `Posts.SendMediaPage`. The response has `meta.next_cursor`; it is missing on the last page. There is no total.
 - Recent lists continue after the last post seen, so new posts never shift or repeat rows.
 - Test a slow list with a common search word and with someone who follows thousands: those are the cases where Postgres picks a bad plan. Connections ask for a new plan per query (`infrastructure/config/db.go`).
-- Top lists rank the newest 1,000 matches and share the order for a minute.
+- Top lists rank the newest 1,000 matches. An order of 20 or more posts is shared for a minute.
+- What `List` hides for everybody (archived, ended after 24 hours, banned from the community) is SQL beside the privacy rules. A new reason to hide a post goes there, and in `WhyHidden`, which gives the page its words.
+- A quote is a post with `original_thread_id` (`IsQuote`); a repost has no text of its own. `Shown` gives the post that people see.
+- A profile has one pinned post.
+
+**24-hour posts** — `Thread.IsDayPost()`. Only the author sees who reacted, replies go to the author as a message, and after the end only the archive shows it.
+
+**Archive** — `archived_at` and `archive_rule` (`author`, `age`, `day`, `never`). Only whole posts are archived, and their replies and reposts hide with them. A restored post gets `never`, so the automatic archive leaves it alone.
+
+**Own feeds** — topics and people in any order, private or public, up to 20 for each person. A topic is found as a whole word (`aroundWord`). Keep its list of separators short and ASCII: a pattern like `\W` makes Postgres ignore the text index.
+
+**Insights** — a view is one person who saw one post, counted by where they saw it. Every new list of posts in the frontend needs `seenIn`, or its views land in "Other places".
 
 **Search** — `/api/explore/top|latest|people|communities` and `/api/events?q=`. Posts take the filters `faculty`, `days` and `from`. People, communities and events page with `ctrlshared.ParsePageCursor` and `ctrlshared.NextPage`; use these two for any new list that has no natural cursor.
 
@@ -115,7 +126,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Other lists** — services return `([]T, int64, error)`. Controllers wrap in `<m>dto.PaginatedXxxResponse{Data, Meta: threaddto.FeedMeta{Total, Page, Limit}}`.
 
-**For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts (own new posts, people you follow, your communities, liked by people you follow, your faculty, popular, new) and reads what the student did in the last 12 weeks. `for_you_rank.go` guesses what they will do with each post and orders the pool. Every number that shapes the feed is in that file, and `TestScoresMatchTheApprovedExample` holds the approved result. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first, and ends with posts already seen three times. If ranking fails the feed is newest first, never empty. `feed_score` is raw weighted engagement, written every minute by `infrastructure/scheduler/feed_score_scheduler.go`; the ranking applies the age. Private messages are never used, and no AI model.
+**For You** — `infrastructure/repository/thread/for_you.go` gathers a small pool of posts (own new posts, people you follow, your communities, liked by people you follow, your faculty, popular, new) and reads what the student did in the last 12 weeks. `for_you_rank.go` guesses what they will do with each post and orders the pool. Every number that shapes the feed is in that file, and `TestScoresMatchTheApprovedExample` holds the approved result. The order is made once per visit and kept for 30 minutes under `feed:foryou:<uid>:<visit>`; the cursor carries the visit. After the ranked posts the feed goes on with everything older, newest first, and ends with posts already seen three times. If ranking fails the feed is newest first, never empty. `feed_score` is raw weighted engagement, written every minute by a job in `infrastructure/scheduler/jobs.go`; the ranking applies the age. Private messages are never used, and no AI model.
 
 **Feed records** — `feed_signals.go`: `post_seen` (deleted after 30 days, see the Privacy page), `post_hidden` (Not interested; undo deletes the row) and `threads.view_count` (different people who saw it; not in the model, so saving a post can never overwrite it).
 
@@ -147,7 +158,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 - The words people see are in `frontend/lib/errorText.ts`. A new message that they can act on needs a line there.
 - A database that does not answer is not "not found": sign-in and refresh check `gorm.ErrRecordNotFound`, because the app signs people out on a 401.
 
-**Mutation responses** — `fiber.Map{"message": "xxx successfully"}`. GET endpoints return full DTOs.
+**Mutation responses** — `fiber.Map{"message": "xxx successfully"}`. Creating a post or an event returns it, and register and login return the tokens. GET endpoints return full DTOs.
 
 **Counters** — save or delete the record and change its number in one transaction, and only when a row was really added or removed (`InteractionRepo.Add/Remove`, `addToFollowCounts`, `addToMemberCount`). Then drop the cached copy (`ForgetPosts` for a post).
 
@@ -161,7 +172,7 @@ Prefer tags over SCAN. Tags are O(set size), SCAN is O(keyspace). All tag builde
 
 **Running it** — `/health` answers 503 when the database is gone (without Redis the app still works). Once a minute the log shows requests, speed, cache and connections; queries over 300 ms are logged too. On a stop signal the server closes live connections, finishes requests and the emails being sent.
 
-**Lists of people** — answer with `ctrlshared.People` (photo and faculty). Blocked and muted people use `ctrlshared.SendMyPeople`.
+**Lists of people** — answer with `ctrlshared.People` (photo and faculty), or `PeopleWithFollow` when the app shows a Follow button. Following a private account makes a request (`/follows/me/requests`). Blocked and muted people use `ctrlshared.SendMyPeople`.
 
 **Admin** — the lists for admins of the app take `q`, `status` (or `role`) and `page`, and show what waits for an answer first, from the oldest.
 - A report keeps the text of the post (`post_text`) and the person it is about (`reported_user_id`, also for a post), so it still makes sense when the post is gone.
@@ -214,5 +225,5 @@ CloudFront single distribution fronts the media bucket only (no viewer-request f
 3. Domain imports standard lib only — zero external packages
 4. Application knows Domain interfaces only, never concrete Infrastructure structs
 5. DTOs in `webapi/dto/<m>/` only — never in Domain or Application
-6. New feature → its own per-module subdir in EVERY layer above. Never add files directly to a layer's root dir (except `cmd/main.go` and `webapi/router/router.go`)
+6. New feature → its own per-module subdir in EVERY layer above. Never add files directly to a layer's root dir (except `cmd/` and `webapi/router/router.go`)
 7. Cross-cutting code goes in `_shared/` subdirs: `infrastructure/repository/_shared/` (`infrarepoShared`), `webapi/controller/_shared/` (`ctrlshared`), `webapi/dto/_shared/` (`utils`)
