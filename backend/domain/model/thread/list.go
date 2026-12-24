@@ -33,6 +33,8 @@ type ListFilter struct {
 	SeenOften     bool // only posts seen three times, without those marked Not interested
 	Types         []ThreadType
 	Query         string
+	AnyTopic      []string // posts with one of these words, or by one of the people in OrBy
+	OrBy          []uint
 	Author        string // user name
 	Days          int    // not older than this
 	Sort          ListSort

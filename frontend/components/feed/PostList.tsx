@@ -45,10 +45,12 @@ interface PostListProps {
   end?: ReactNode;
   /** For You: the server is told which posts were on the screen. */
   seen?: boolean;
-  card?: Omit<PostCardProps, 'post' | 'first'>;
+  card?: Omit<PostCardProps, 'post' | 'first' | 'note'>;
+  /** Why a post is in this list, above it. */
+  note?: (post: ThreadItem) => string | undefined;
 }
 
-export function PostList({ query, posts: chosen, name, empty, failed, end, seen, card }: PostListProps) {
+export function PostList({ query, posts: chosen, name, empty, failed, end, seen, card, note }: PostListProps) {
   const list = useRef<HTMLUListElement>(null);
   const edge = useRef<HTMLDivElement>(null);
   const online = useOnline();
@@ -127,7 +129,7 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seen,
       <ul ref={list} className="post-list">
         {posts.map((post, i) => (
           <Slot key={post.id} id={post.id} seen={seen}>
-            <PostCard post={post} first={i < 2} {...card} />
+            <PostCard post={post} first={i < 2} note={note?.(post)} {...card} />
           </Slot>
         ))}
       </ul>

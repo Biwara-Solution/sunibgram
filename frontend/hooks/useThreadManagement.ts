@@ -87,7 +87,7 @@ export function useRestorePost(post: ThreadItem) {
     onSuccess: () => {
       removePost(queryClient, post.id);
       // It is back at its old place, which can be on any page of these lists.
-      for (const queryKey of [['threads', 'me'], ['user-media'], ['community'], ['bookmarks'], ['collections'], ['likes']]) {
+      for (const queryKey of [['threads', 'me'], ['user-media'], ['community'], ['bookmarks'], ['collections'], ['feeds'], ['likes']]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },

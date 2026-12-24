@@ -33,6 +33,7 @@ import (
 	notificationrepoiface "github.com/sunibgram/domain/repository/notification"
 	notificationusermuterepoiface "github.com/sunibgram/domain/repository/notification_user_mute"
 	overviewrepoiface "github.com/sunibgram/domain/repository/overview"
+	ownfeedrepoiface "github.com/sunibgram/domain/repository/own_feed"
 	profilefieldchangerepoiface "github.com/sunibgram/domain/repository/profile_field_change"
 	reportrepoiface "github.com/sunibgram/domain/repository/report"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
@@ -85,6 +86,7 @@ import (
 	notificationrepo "github.com/sunibgram/infrastructure/repository/notification"
 	notificationusermuterepo "github.com/sunibgram/infrastructure/repository/notification_user_mute"
 	overviewrepo "github.com/sunibgram/infrastructure/repository/overview"
+	ownfeedrepo "github.com/sunibgram/infrastructure/repository/own_feed"
 	profilefieldchangerepo "github.com/sunibgram/infrastructure/repository/profile_field_change"
 	reportrepo "github.com/sunibgram/infrastructure/repository/report"
 	rolerepo "github.com/sunibgram/infrastructure/repository/role"
@@ -127,6 +129,7 @@ type Repositories struct {
 	Like                        likerepoiface.ILikeRepository
 	Bookmark                    bookmarkrepoiface.IBookmarkRepository
 	BookmarkCollection          bookmarkcollectionrepoiface.IBookmarkCollectionRepository
+	OwnFeed                     ownfeedrepoiface.IOwnFeedRepository
 	ThreadPin                   threadpinrepoiface.IThreadPinRepository
 	Category                    categoryrepoiface.ICategoryRepository
 	Violation                   violationrepoiface.IViolationRepository
@@ -184,6 +187,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		Like:                        likerepo.NewLikeRepository(w, r, c),
 		Bookmark:                    bookmarkrepo.NewBookmarkRepository(w, r, c),
 		BookmarkCollection:          bookmarkcollectionrepo.NewBookmarkCollectionRepository(w, r),
+		OwnFeed:                     ownfeedrepo.NewOwnFeedRepository(w, r),
 		ThreadPin:                   threadpinrepo.NewThreadPinRepository(w, r),
 		Category:                    categoryrepo.NewCategoryRepository(w, r, c),
 		Violation:                   violationrepo.NewViolationRepository(w, r),

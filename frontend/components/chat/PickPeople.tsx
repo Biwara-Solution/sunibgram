@@ -18,6 +18,9 @@ export interface Person {
 }
 
 interface PickPeopleProps {
+  label?: string;
+  /** Shows only this many people until the reader asks for more. */
+  first?: number;
   chosen: Person[];
   onChange: (chosen: Person[]) => void;
   /** People who are in the group already. */
@@ -27,9 +30,10 @@ interface PickPeopleProps {
 }
 
 /** A search field and the people to choose. It starts with those the reader follows, or with a community. */
-export function PickPeople({ chosen, onChange, leaveOut = [], community }: PickPeopleProps) {
+export function PickPeople({ label = 'To', first, chosen, onChange, leaveOut = [], community }: PickPeopleProps) {
   const myId = useAuthStore((s) => s.user?.id) ?? 0;
   const [text, setText] = useState('');
+  const [short, setShort] = useState(!!first);
   const words = useDebouncedValue(text.trim(), 200);
   const following = usePeopleOf(community ? 0 : myId, 'following');
   const inCommunity = !!community && (community.isPrivate || !words);
@@ -50,14 +54,15 @@ export function PickPeople({ chosen, onChange, leaveOut = [], community }: PickP
       }));
   const isChosen = (person: Person) => chosen.some((c) => c.id === person.id);
   // Chosen people stay in reach when the search shows others.
-  const shown = [...chosen.filter((c) => !people.some((p) => p.id === c.id)), ...people].filter(
+  const all = [...chosen.filter((c) => !people.some((p) => p.id === c.id)), ...people].filter(
     (p) => p.id !== myId && !leaveOut.includes(p.id),
   );
+  const shown = short ? all.filter((p, i) => i < first! || isChosen(p)) : all;
 
   return (
     <div className="pick-people">
       <label className="field">
-        To
+        {label}
         <input
           data-autofocus
           type="search"
@@ -97,12 +102,12 @@ export function PickPeople({ chosen, onChange, leaveOut = [], community }: PickP
           </p>
         )
       )}
-      {query.hasNextPage && (
+      {(shown.length < all.length || query.hasNextPage) && (
         <button
           type="button"
           className="button is-small"
           disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
+          onClick={() => (shown.length < all.length ? setShort(false) : void query.fetchNextPage())}
         >
           Show more
         </button>

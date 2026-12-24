@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -220,11 +221,31 @@ func (r *threadCached) listQuery(ctx context.Context, viewerID uint, f threadmod
 	if len(f.Types) > 0 {
 		q = q.Where("threads.type IN ?", f.Types)
 	}
+	if len(f.AnyTopic) > 0 || len(f.OrBy) > 0 {
+		match := db.Where("threads.user_id IN ?", append([]uint{0}, f.OrBy...))
+		if len(f.AnyTopic) > 0 {
+			match = match.Or("threads.type <> 'REPOST' AND threads.content ~* ?", wordPattern(f.AnyTopic))
+		}
+		q = q.Where(match)
+	}
 	if f.Query != "" {
 		q = q.Where("threads.type <> 'REPOST'")
 		q = q.Where("threads.content ILIKE ?", infrarepoShared.LikePattern(f.Query))
 	}
 	return q, at, nil
+}
+
+// aroundWord is a space or an ASCII sign. The text index works only with a short list like this one:
+// with "anything but a letter" a rare word reads every post. So a word beside an emoji is not found.
+const aroundWord = "[ \\n\\t\\r#(.,?!:;)\"'/@*+=~&%$<>{}|`^\\\\\\-\\[\\]]"
+
+// wordPattern matches whole words, so the topic "lab" does not find "label".
+func wordPattern(words []string) string {
+	quoted := make([]string, len(words))
+	for i, word := range words {
+		quoted[i] = regexp.QuoteMeta(word)
+	}
+	return "(^|" + aroundWord + ")(" + strings.Join(quoted, "|") + ")($|" + aroundWord + ")"
 }
 
 // topIDs ranks the newest matches by reactions. Reposts are left out: the original already

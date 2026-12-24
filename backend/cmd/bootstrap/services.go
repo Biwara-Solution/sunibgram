@@ -32,6 +32,7 @@ import (
 	notificationuc "github.com/sunibgram/application/usecase/notification"
 	notificationusermuteuc "github.com/sunibgram/application/usecase/notification_user_mute"
 	overviewuc "github.com/sunibgram/application/usecase/overview"
+	ownfeeduc "github.com/sunibgram/application/usecase/own_feed"
 	reportuc "github.com/sunibgram/application/usecase/report"
 	roleuc "github.com/sunibgram/application/usecase/role"
 	schemauc "github.com/sunibgram/application/usecase/schema"
@@ -81,6 +82,7 @@ import (
 	notificationsvciface "github.com/sunibgram/domain/service/notification"
 	notificationusermutesvciface "github.com/sunibgram/domain/service/notification_user_mute"
 	overviewsvciface "github.com/sunibgram/domain/service/overview"
+	ownfeedsvciface "github.com/sunibgram/domain/service/own_feed"
 	reportsvciface "github.com/sunibgram/domain/service/report"
 	rolesvciface "github.com/sunibgram/domain/service/role"
 	schemasvciface "github.com/sunibgram/domain/service/schema"
@@ -122,6 +124,7 @@ type Services struct {
 	Like                        likesvciface.ILikeService
 	Bookmark                    bookmarksvciface.IBookmarkService
 	BookmarkCollection          bookmarkcollectionsvciface.IBookmarkCollectionService
+	OwnFeed                     ownfeedsvciface.IOwnFeedService
 	ThreadPin                   threadpinsvciface.IThreadPinService
 	Category                    categorysvciface.ICategoryService
 	Violation                   violationsvciface.IViolationService
@@ -190,6 +193,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 		Like:                        like,
 		Bookmark:                    bookmark,
 		BookmarkCollection:          bookmarkCollection,
+		OwnFeed:                     ownfeeduc.NewOwnFeedService(repos.OwnFeed, repos.Thread, repos.User),
 		ThreadPin:                   threadpinuc.NewThreadPinService(repos.ThreadPin, repos.Thread),
 		Category:                    categoryuc.NewCategoryService(repos.Category),
 		Violation:                   violationuc.NewViolationService(repos.Violation),

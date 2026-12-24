@@ -30,6 +30,7 @@ import (
 	notificationctrl "github.com/sunibgram/webapi/controller/notification"
 	notificationusermutectrl "github.com/sunibgram/webapi/controller/notification_user_mute"
 	overviewctrl "github.com/sunibgram/webapi/controller/overview"
+	ownfeedctrl "github.com/sunibgram/webapi/controller/own_feed"
 	reportctrl "github.com/sunibgram/webapi/controller/report"
 	repostctrl "github.com/sunibgram/webapi/controller/repost"
 	rolectrl "github.com/sunibgram/webapi/controller/role"
@@ -70,6 +71,7 @@ type Controllers struct {
 	Like                 *likectrl.LikeController
 	Bookmark             *bookmarkctrl.BookmarkController
 	BookmarkCollection   *bookmarkcollectionctrl.BookmarkCollectionController
+	OwnFeed              *ownfeedctrl.OwnFeedController
 	ThreadPin            *threadpinctrl.ThreadPinController
 	Repost               *repostctrl.RepostController
 	Category             *categoryctrl.CategoryController
@@ -121,6 +123,7 @@ func NewControllers(svcs *Services, ext *External, c *cache.Cache) *Controllers 
 		Like:                 likectrl.NewLikeController(svcs.Like, posts),
 		Bookmark:             bookmarkctrl.NewBookmarkController(svcs.Bookmark, posts),
 		BookmarkCollection:   bookmarkcollectionctrl.NewBookmarkCollectionController(svcs.BookmarkCollection, posts),
+		OwnFeed:              ownfeedctrl.NewOwnFeedController(svcs.OwnFeed, svcs.UserProfile, posts),
 		ThreadPin:            threadpinctrl.NewThreadPinController(svcs.ThreadPin),
 		Repost:               repostctrl.NewRepostController(svcs.Thread, svcs.ThreadMedia),
 		Category:             categoryctrl.NewCategoryController(svcs.Category),

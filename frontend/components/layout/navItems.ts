@@ -20,9 +20,8 @@ export const LIKED: NavItem = { href: '/liked', label: 'Liked', icon: Heart };
 
 export const MAIN_NAV = [HOME, SEARCH, MESSAGES, ACTIVITY, COMMUNITIES, EVENTS, PROFILE];
 
-export const FEEDS = [
-  { href: '/following', label: 'Following' },
-  { href: '/faculty', label: 'My faculty' },
+/** Under the feeds that the student can put in order. */
+export const OWN_POSTS = [
   { href: SAVED.href, label: SAVED.label },
   { href: LIKED.href, label: LIKED.label },
   { href: '/settings/archive', label: 'Archive' },

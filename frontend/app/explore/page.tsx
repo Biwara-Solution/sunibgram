@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -8,9 +9,15 @@ import { SearchField } from '@/components/search/SearchField';
 import { DAYS, SearchFilters } from '@/components/search/SearchFilters';
 import { Communities, Events, People, Posts, Top } from '@/components/search/SearchResults';
 import { SearchStart } from '@/components/search/SearchStart';
-import { Filter } from '@/components/ui/icons';
+import { Filter, Link2, MoreHorizontal, Plus } from '@/components/ui/icons';
+import { Menu, MenuItem } from '@/components/ui/Menu';
 import { useFaculties } from '@/hooks/useSearch';
+import { copyLink } from '@/lib/copyLink';
+import { cleanTopic } from '@/lib/feedText';
+import { MAX_TOPIC, MIN_TOPIC } from '@/lib/services/feeds';
 import type { PostFilters } from '@/lib/services/explore';
+
+const FeedForm = dynamic(() => import('@/components/feed/FeedForm').then((m) => m.FeedForm), { ssr: false });
 
 const TABS = { top: 'Top', newest: 'Newest', people: 'People', communities: 'Communities', events: 'Events' };
 type Tab = keyof typeof TABS;
@@ -41,6 +48,7 @@ function SearchPage() {
   const router = useRouter();
   const params = useSearchParams();
   const [choosing, setChoosing] = useState(false);
+  const [making, setMaking] = useState(false);
   const q = (params.get('q') ?? '').trim();
   const asked = params.get('tab') ?? '';
   const tab = asked in TABS ? (asked as Tab) : 'top';
@@ -64,8 +72,46 @@ function SearchPage() {
     </button>
   );
 
+  const topic = cleanTopic(q);
+  const menu = (withFilters: boolean) =>
+    q && (
+      <Menu
+        label="Search options"
+        width={270}
+        trigger={(props) => (
+          <button {...props} className="icon-button" aria-label="Search options">
+            <MoreHorizontal size={22} />
+          </button>
+        )}
+      >
+        {withFilters && showsPosts && (
+          <MenuItem icon={<Filter size={19} />} onSelect={() => setChoosing(true)}>
+            Filters
+          </MenuItem>
+        )}
+        {topic.length >= MIN_TOPIC && topic.length <= MAX_TOPIC && (
+          <MenuItem icon={<Plus size={19} />} onSelect={() => setMaking(true)}>
+            Make a feed from this
+          </MenuItem>
+        )}
+        <MenuItem icon={<Link2 size={19} />} onSelect={() => copyLink(searchUrl(q, tab, filters))}>
+          Copy link
+        </MenuItem>
+      </Menu>
+    );
+
   return (
-    <Page title="Search" extra={filterButton} phoneExtra={filterButton || <span />}>
+    <Page
+      title="Search"
+      extra={
+        <>
+          {filterButton}
+          {menu(false)}
+        </>
+      }
+      // The phone bar has room for one button.
+      phoneExtra={menu(true) || <span />}
+    >
       <SearchField q={q} onSearch={(words) => router.push(searchUrl(words))}>
         {q ? (
           <>
@@ -93,6 +139,7 @@ function SearchPage() {
           <SearchStart />
         )}
       </SearchField>
+      {making && <FeedForm topic={topic} onClose={() => setMaking(false)} />}
       {choosing && <SearchFilters filters={filters} onChange={setFilters} onClose={() => setChoosing(false)} />}
     </Page>
   );

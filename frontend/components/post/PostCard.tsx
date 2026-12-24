@@ -39,6 +39,8 @@ export interface PostCardProps {
   inEvent?: boolean;
   /** The reader organises that event. */
   eventOrganiser?: boolean;
+  /** Why the post is in the list. */
+  note?: string;
   /** On the first screen: its photo loads at once. */
   first?: boolean;
   onReply?: () => void;
@@ -46,7 +48,7 @@ export interface PostCardProps {
 }
 
 function Card({
-  post, main, line, hideParent, inCommunity, communityAdmin, onProfile, inEvent, eventOrganiser, first, onReply, onDeleted,
+  post, main, line, hideParent, inCommunity, communityAdmin, onProfile, inEvent, eventOrganiser, note, first, onReply, onDeleted,
 }: PostCardProps) {
   const router = useRouter();
   const myId = useAuthStore((s) => s.user?.id);
@@ -149,6 +151,7 @@ function Card({
           </Link>
         </p>
       )}
+      {note && <p className="post-note">{note}</p>}
       {((onProfile && post.is_pin) || (inCommunity && post.pinned_by_admin) || (inEvent && post.pinned_by_event_admin)) && (
         <p className="post-note">
           <Pin size={15} /> Pinned
