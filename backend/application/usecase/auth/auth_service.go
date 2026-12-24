@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -230,7 +231,7 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 // ChangePassword changes a logged-in user's password after an email OTP of type
 // CHANGE_PASSWORD has been verified server-side. Identity comes from the JWT
 // (userID); email is the account email from claims and must match the account.
-func (s *AuthService) ChangePassword(userID uint, email, newPassword string) error {
+func (s *AuthService) ChangePassword(userID uint, email, newPassword, keepSID string) error {
 	if _, err := s.verificationRepo.FindVerifiedByEmailAndType(email, verificationcodemodel.VerificationTypeChangePassword); err != nil {
 		return errors.New("otp not verified or expired, please verify your otp first")
 	}
@@ -257,7 +258,7 @@ func (s *AuthService) ChangePassword(userID uint, email, newPassword string) err
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeChangePassword)
-	s.revokeAllSessions(context.Background(), userID)
+	s.revokeSessions(context.Background(), userID, keepSID)
 	return nil
 }
 
@@ -285,23 +286,21 @@ func (s *AuthService) ForgotPassword(email, newPassword string) error {
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeForgotPassword)
-	s.revokeAllSessions(context.Background(), user.UserID)
+	s.revokeSessions(context.Background(), user.UserID, "")
 	return nil
 }
 
-func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
+// revokeSessions signs the user out everywhere, but not in the session keepSID.
+func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepSID string) {
 	sids, err := s.cache.SMembers(ctx, userSessionsKey(userID))
 	if err != nil {
 		return
 	}
-	keys := make([]string, len(sids))
-	for i, sid := range sids {
-		keys[i] = sessionKey(sid)
+	sids = slices.DeleteFunc(sids, func(sid string) bool { return sid == keepSID })
+	for _, sid := range sids {
+		_ = s.cache.Delete(ctx, sessionKey(sid))
+		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
-	if len(keys) > 0 {
-		_ = s.cache.Delete(ctx, keys...)
-	}
-	_ = s.cache.Delete(ctx, userSessionsKey(userID))
 	s.hub.EndSessions(sids...)
 }
 
@@ -310,7 +309,7 @@ func (s *AuthService) revokeAllSessions(ctx context.Context, userID uint) {
 // only (no revoke links — those are prefetched by webmail scanners and would kill
 // the fresh session). meta carries the request's User-Agent and IP for the notice.
 // To evict an unrecognized session, the owner resets their password, which calls
-// revokeAllSessions.
+// revokeSessions.
 func (s *AuthService) Login(email, password string, meta authsvciface.LoginMeta) (usermodel.TokenPair, error) {
 	// Counted per account and address, so guessing from elsewhere does not lock the owner out.
 	attempt := strings.ToLower(strings.TrimSpace(email)) + ":" + meta.IP

@@ -59,12 +59,6 @@ func ExploreViewerTag(viewerID uint) string {
 	return fmt.Sprintf("tag:explore:viewer:%d", viewerID)
 }
 
-// FeedbackListTag covers feedback:list:* (paginated feedback list cache across
-// type/status filters). Registered at FeedbackRepository.FindAll Set sites.
-func FeedbackListTag() string {
-	return "tag:feedback:list"
-}
-
 // TrendingHistoryGlobalTag covers trending:snapshot:* + trending:user-history:*
 // across all users. Invalidated by the weekly trending snapshot scheduler on
 // UpsertWeek so every cached history-page and snapshot row goes fresh.

@@ -2,7 +2,6 @@ package feedbackmediauc
 
 import (
 	"context"
-	"log"
 	"mime/multipart"
 	"sync"
 
@@ -106,25 +105,8 @@ func (s *FeedbackMediaService) uploadFiles(ctx context.Context, feedbackID uuid.
 	return media, nil
 }
 
-func (s *FeedbackMediaService) GetByFeedbackID(feedbackID uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error) {
-	return s.mediaRepo.FindByFeedbackID(feedbackID)
-}
-
 func (s *FeedbackMediaService) GetByFeedbackIDs(feedbackIDs []uuid.UUID) ([]feedbackmediamodel.FeedbackMedia, error) {
 	return s.mediaRepo.FindByFeedbackIDs(feedbackIDs)
-}
-
-func (s *FeedbackMediaService) DeleteByFeedback(ctx context.Context, feedbackID uuid.UUID) error {
-	media, err := s.mediaRepo.FindByFeedbackID(feedbackID)
-	if err != nil {
-		return err
-	}
-	for _, m := range media {
-		if err := s.storage.Delete(ctx, m.ObjectName); err != nil {
-			log.Printf("feedback media orphan: %s: %v", m.ObjectName, err)
-		}
-	}
-	return s.mediaRepo.DeleteByFeedbackID(feedbackID)
 }
 
 func (s *FeedbackMediaService) GetURL(objectName string) string {

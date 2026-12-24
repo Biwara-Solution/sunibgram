@@ -1,6 +1,6 @@
 'use client';
 
-import { ThumbsUp, ThumbsDown, ImageIcon } from '@/components/ui/icons';
+import { ImageIcon } from '@/components/ui/icons';
 import { Avatar } from '@/components/shared/Avatar';
 import { AdminFeedbackTypeBadge, AdminFeedbackStatusBadge } from './FeedbackBadges';
 import type { Feedback } from '@/lib/services/admin/types';
@@ -80,20 +80,6 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
       </header>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h3
-          style={{
-            fontSize: 15,
-            fontWeight: 600,
-            color: 'var(--text)',
-            letterSpacing: '-0.015em',
-            margin: 0,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {feedback.title}
-        </h3>
         <p
           style={{
             fontSize: 13.5,
@@ -148,15 +134,6 @@ export function AdminFeedbackCard({ feedback, onOpen, onImageClick }: AdminFeedb
           )}
         </div>
       )}
-
-      <footer style={{ display: 'flex', alignItems: 'center', gap: 14, color: 'var(--ter)' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>
-          <ThumbsUp size={13} /> {feedback.likes ?? 0}
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}>
-          <ThumbsDown size={13} /> {feedback.dislikes ?? 0}
-        </span>
-      </footer>
     </article>
   );
 }

@@ -7,6 +7,6 @@ type IUserBlockRepository interface {
 	IsBlocked(viewerID, targetID uint) (bool, error)
 	// BlocksUser reports whether blockerID has blocked blockedID (directional).
 	BlocksUser(blockerID, blockedID uint) (bool, error)
-	// GetBlockedIDs returns all user ids the given user blocks.
+	// GetBlockedIDs returns all user ids the given user blocks, the latest first.
 	GetBlockedIDs(userID uint) ([]uint, error)
 }

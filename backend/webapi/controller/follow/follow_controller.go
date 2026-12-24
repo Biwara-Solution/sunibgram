@@ -154,39 +154,23 @@ func (c *FollowController) toFollowUserResponses(viewerID uint, users []usermode
 	if len(users) == 0 {
 		return data, nil
 	}
+	people, err := ctrlshared.People(c.profileService, users)
+	if err != nil {
+		return nil, err
+	}
 	ids := make([]uint, len(users))
 	for i, user := range users {
 		ids[i] = user.UserID
-	}
-	profiles, err := c.profileService.GetProfiles(ids)
-	if err != nil {
-		return nil, err
-	}
-	faculties, err := c.profileService.GetUserFaculties(ids)
-	if err != nil {
-		return nil, err
 	}
 	following, followers, err := c.followService.Relations(viewerID, ids)
 	if err != nil {
 		return nil, err
 	}
-	avatars := make(map[uint]string, len(profiles))
-	for _, profile := range profiles {
-		avatars[profile.UserID] = ctrlshared.BuildMediaURL(profile.AvatarObjectName, c.profileService.GetURL)
-	}
-	facultyNames := make(map[uint]string, len(faculties))
-	for _, faculty := range faculties {
-		facultyNames[faculty.UserID] = faculty.Faculty.FacultyName
-	}
-	for i, user := range users {
+	for i, person := range people {
 		data[i] = followdto.FollowUserResponse{
-			UserID:      user.UserID,
-			Name:        user.Name,
-			UserName:    user.UserName,
-			AvatarURL:   avatars[user.UserID],
-			FacultyName: facultyNames[user.UserID],
-			IsFollowing: following[user.UserID],
-			FollowsYou:  followers[user.UserID],
+			PersonResponse: person,
+			IsFollowing:    following[person.UserID],
+			FollowsYou:     followers[person.UserID],
 		}
 	}
 	return data, nil

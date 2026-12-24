@@ -158,6 +158,10 @@ else            → fiber.StatusBadRequest
 
 **Running it** — `/health` answers 503 when the database is gone (without Redis the app still works). Once a minute the log shows requests, speed, cache and connections; queries over 300 ms are logged too. On a stop signal the server closes live connections, finishes requests and the emails being sent.
 
+**Lists of people** — answer with `ctrlshared.People` (photo and faculty). Blocked and muted people use `ctrlshared.SendMyPeople`.
+
+**Feedback** — everyone can send it, only admins read it. It has no title and no votes.
+
 **Uploads** — `webapi/middleware/uploads.go` starts a request before its body has arrived, so sign-in is checked first. Limits: 25 MB for files, 1 MB for the rest.
 
 **Redis** — it also holds sessions, login limits and the email queue. Never flush it: use `ClearExcept`, as the admin button does. Give every cached page a time limit, because Redis drops what ends soonest when it is full.

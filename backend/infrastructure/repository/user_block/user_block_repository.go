@@ -103,6 +103,7 @@ func (r *userBlockRepository) GetBlockedIDs(userID uint) ([]uint, error) {
 	var ids []uint
 	if err := r.readDB.Model(&userblockmodel.UserBlock{}).
 		Where("blocker_id = ?", userID).
+		Order("created_at DESC, blocked_id").
 		Pluck("blocked_id", &ids).Error; err != nil {
 		return nil, err
 	}

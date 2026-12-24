@@ -88,6 +88,7 @@ func (r *notificationUserMuteRepository) GetMutedIDs(userID uint) ([]uint, error
 	var ids []uint
 	if err := r.readDB.Model(&notificationusermutemodel.NotificationUserMute{}).
 		Where("user_id = ?", userID).
+		Order("created_at DESC, muted_user_id").
 		Pluck("muted_user_id", &ids).Error; err != nil {
 		return nil, err
 	}

@@ -8,5 +8,5 @@ type IUserBlockService interface {
 	Block(blockerID, blockedID uint) error
 	Unblock(blockerID, blockedID uint) error
 	IsBlocked(viewerID, targetID uint) (bool, error)
-	GetBlockedUsers(userID uint, page, limit int) ([]usermodel.User, int64, error)
+	GetBlockedUsers(userID uint, page, limit int) ([]usermodel.User, error)
 }

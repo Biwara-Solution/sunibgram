@@ -7,16 +7,11 @@ import (
 	"github.com/sunibgram/webapi/middleware"
 )
 
+// Everyone can send feedback. Only admins read it.
 func RegisterFeedbackRoutes(api fiber.Router, ctrl *feedbackctrl.FeedbackController, auth fiber.Handler) {
 	feedback := api.Group("/feedback", auth)
 
-	feedback.Get("", ctrl.List)
-	feedback.Get("/:id", ctrl.GetByID)
 	feedback.Post("", ctrl.Create)
-	feedback.Delete("/:id", ctrl.Delete)
-
-	feedback.Post("/:id/like", ctrl.Like)
-	feedback.Post("/:id/dislike", ctrl.Dislike)
-
+	feedback.Get("", middleware.AdminOnly(), ctrl.List)
 	feedback.Patch("/:id/status", middleware.AdminOnly(), ctrl.UpdateStatus)
 }

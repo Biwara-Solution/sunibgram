@@ -41,32 +41,12 @@ func (s *NotificationUserMuteService) IsMuted(userID, mutedUserID uint) (bool, e
 	return s.muteRepo.IsMuted(userID, mutedUserID)
 }
 
-// GetMutedUsers returns the users that userID has muted, paginated.
-// GetMutedIDs returns all muted IDs (small per-user set), so the page is sliced
-// in memory; total is the full count for accurate pagination meta.
-func (s *NotificationUserMuteService) GetMutedUsers(userID uint, page, limit int) ([]usermodel.User, int64, error) {
+// GetMutedUsers reads one page of them, the latest first.
+// shortcut: all their ids are read for each page, page them in SQL if people have thousands.
+func (s *NotificationUserMuteService) GetMutedUsers(userID uint, page, limit int) ([]usermodel.User, error) {
 	ids, err := s.muteRepo.GetMutedIDs(userID)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	total := int64(len(ids))
-	if total == 0 {
-		return []usermodel.User{}, 0, nil
-	}
-
-	page, limit = helper.NormalizePageLimit(page, limit, 20)
-	start := (page - 1) * limit
-	if start >= len(ids) {
-		return []usermodel.User{}, total, nil
-	}
-	end := start + limit
-	if end > len(ids) {
-		end = len(ids)
-	}
-
-	users, err := s.userRepo.FindByIDs(ids[start:end])
-	if err != nil {
-		return nil, 0, err
-	}
-	return users, total, nil
+	return helper.PeoplePage(s.userRepo, ids, page, limit)
 }

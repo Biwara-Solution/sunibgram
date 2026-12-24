@@ -35,7 +35,6 @@ const STATUS_DOT: Record<string, string> = {
   in_progress: 'var(--warn)',
   resolved: 'var(--ok)',
   rejected: 'var(--ter)',
-  dismissed: 'var(--ter)',
 };
 
 function statusLabel(status: string): string {

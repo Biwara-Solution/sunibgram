@@ -18,17 +18,16 @@ type demoFeedback struct {
 	User   string
 	Type   string
 	Status string
-	Title  string
 	Body   string
 }
 
 var demoFeedbacks = []demoFeedback{
-	{"aldi.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusPlanned, "Dark mode scheduling", "Would be great to switch to dark mode automatically at night."},
-	{"bella.hi", feedbackmodel.TypeBug, feedbackmodel.StatusInProgress, "Image upload preview flickers", "When attaching 4 images the preview grid flickers for a second."},
-	{"hana.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusOpen, "Draft threads", "Let me save a thread as a draft before posting."},
-	{"eko.hi", feedbackmodel.TypeBug, feedbackmodel.StatusResolved, "Notification badge not clearing", "Badge stays after opening the notification page."},
-	{"fira.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusRejected, "Anonymous posting", "Allow posting without showing my username."},
-	{"gilang.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusOpen, "Photo albums on profile", "A dedicated album tab for photography posts."},
+	{"aldi.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusPlanned, "Would be great to switch to dark mode automatically at night."},
+	{"bella.hi", feedbackmodel.TypeBug, feedbackmodel.StatusInProgress, "When attaching 4 images the preview grid flickers for a second."},
+	{"hana.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusOpen, "Let me save a thread as a draft before posting."},
+	{"eko.hi", feedbackmodel.TypeBug, feedbackmodel.StatusResolved, "Badge stays after opening the notification page."},
+	{"fira.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusRejected, "Allow posting without showing my username."},
+	{"gilang.hi", feedbackmodel.TypeFeatureRequest, feedbackmodel.StatusOpen, "A dedicated album tab for photography posts."},
 }
 
 var demoReportReasons = []struct {
@@ -62,7 +61,7 @@ func seedDevAdminData(db *gorm.DB, users map[string]usermodel.User) {
 		}
 		at := now.AddDate(0, 0, -(i + 1))
 		db.Create(&feedbackmodel.Feedback{
-			UserID: u.UserID, Type: f.Type, Status: f.Status, Title: f.Title, Body: f.Body, CreatedAt: at, UpdatedAt: at,
+			UserID: u.UserID, Type: f.Type, Status: f.Status, Body: f.Body, CreatedAt: at, UpdatedAt: at,
 		})
 	}
 

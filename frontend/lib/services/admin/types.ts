@@ -131,13 +131,10 @@ export interface FeedbackAuthor {
 export interface Feedback {
   id: string;
   type: string;
-  title: string;
   body: string;
   status: string;
   images?: string[];
   author?: FeedbackAuthor;
-  likes?: number;
-  dislikes?: number;
   created_at?: string;
   updated_at?: string;
 }

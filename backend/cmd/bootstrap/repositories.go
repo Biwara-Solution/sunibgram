@@ -197,7 +197,7 @@ func NewRepositories(db *Database, c *cache.Cache) *Repositories {
 		EventActionConfirmation:     eventactionconfirmationrepo.NewEventActionConfirmationRepository(w, r),
 		Faculty:                     facultyrepo.NewFacultyRepository(w, r, c),
 		FacultyLocation:             facultylocationrepo.NewFacultyLocationRepository(w, r, c),
-		Feedback:                    feedbackrepo.NewFeedbackRepository(w, r, c),
+		Feedback:                    feedbackrepo.NewFeedbackRepository(w, r),
 		FeedbackMedia:               feedbackmediarepo.NewFeedbackMediaRepository(w, r),
 		UserFaculty:                 userfacultyrepo.NewUserFacultyRepository(w, r, c),
 		ChatRoom:                    chatroomrepo.NewChatRoomRepository(w, r, c),

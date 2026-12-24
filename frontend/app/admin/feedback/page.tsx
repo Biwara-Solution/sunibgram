@@ -8,13 +8,13 @@ import { AdminPage } from '@/components/admin/AdminPage';
 import { Pager } from '@/components/admin/Pager';
 import { DetailModal, DetailRow } from '@/components/admin/DetailModal';
 import { AdminFeedbackCard, formatRelativeTime } from '@/components/admin/AdminFeedbackCard';
-import { AdminFeedbackTypeBadge, AdminFeedbackStatusBadge } from '@/components/admin/FeedbackBadges';
+import { AdminFeedbackTypeBadge } from '@/components/admin/FeedbackBadges';
 import { Avatar } from '@/components/shared/Avatar';
 import { ImageZoomLightbox } from '@/components/shared/ImageZoomLightbox';
 import { listFeedback, updateFeedbackStatus } from '@/lib/services/admin/feedback';
 import type { Feedback } from '@/lib/services/admin/types';
 
-const STATUS_OPTIONS = ['open', 'in_progress', 'resolved', 'dismissed'];
+const STATUS_OPTIONS = ['open', 'planned', 'in_progress', 'resolved', 'rejected'];
 
 export default function AdminFeedbackPage() {
   const token = useAuthStore((s) => s.token);
@@ -113,7 +113,7 @@ export default function AdminFeedbackPage() {
                 key={f.id}
                 feedback={f}
                 onOpen={() => setSelected(f)}
-                onImageClick={(images, index) => openImage(images, index, f.title)}
+                onImageClick={(images, index) => openImage(images, index, 'Feedback')}
               />
             ))}
           </div>
@@ -124,7 +124,7 @@ export default function AdminFeedbackPage() {
       <DetailModal
         open={!!selected}
         onClose={() => setSelected(null)}
-        title={selected?.title ?? 'Feedback'}
+        title="Feedback"
         hero={
           selected && (selected.images?.length ?? 0) > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -135,7 +135,7 @@ export default function AdminFeedbackPage() {
                   src={src}
                   alt="Feedback attachment"
                   loading="lazy"
-                  onClick={() => openImage(selected.images!, idx, selected.title)}
+                  onClick={() => openImage(selected.images!, idx, 'Feedback')}
                   style={{
                     width: 96,
                     height: 96,
@@ -184,12 +184,6 @@ export default function AdminFeedbackPage() {
               {selected.created_at
                 ? `${new Date(selected.created_at).toLocaleString()} (${formatRelativeTime(selected.created_at)})`
                 : '—'}
-            </DetailRow>
-            <DetailRow label="Votes">
-              <span style={{ display: 'inline-flex', gap: 12 }}>
-                <span>▲ {selected.likes ?? 0}</span>
-                <span>▼ {selected.dislikes ?? 0}</span>
-              </span>
             </DetailRow>
             <DetailRow label="Body">
               <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55 }}>
