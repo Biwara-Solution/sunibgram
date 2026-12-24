@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -69,7 +68,7 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IC
 		go func() {
 			defer close(written)
 			defer conn.Close() // ends the reading below
-			write(conn, messages)
+			write(conn, messages, func() bool { return !signedOut(sessionCache, sessionID) })
 		}()
 		read(conn, userID, hub, rooms)
 		disconnect()
@@ -77,7 +76,17 @@ func Mount(app *fiber.App, hub sockethubsvciface.IHub, rooms chatroomsvciface.IC
 	}))
 }
 
-func write(conn *websocket.Conn, messages <-chan []byte) {
+// signedOut is false when Redis does not answer: then nobody knows.
+func signedOut(sessionCache *cache.Cache, sessionID string) bool {
+	if sessionID == "" || sessionCache == nil {
+		return false
+	}
+	var userID uint
+	err := sessionCache.Get(context.Background(), "session:"+sessionID, &userID)
+	return err != nil && sessionCache.Miss(err)
+}
+
+func write(conn *websocket.Conn, messages <-chan []byte, stillOpen func() bool) {
 	ping := time.NewTicker(pingEvery)
 	defer ping.Stop()
 	for {
@@ -90,6 +99,10 @@ func write(conn *websocket.Conn, messages <-chan []byte) {
 			}
 			kind, data = websocket.TextMessage, message
 		case <-ping.C:
+			// The word to close it can get lost on the way from another server.
+			if !stillOpen() {
+				return
+			}
 		}
 		_ = conn.SetWriteDeadline(time.Now().Add(writeWithin))
 		if err := conn.WriteMessage(kind, data); err != nil {
@@ -177,11 +190,8 @@ func validateToken(tokenStr string, sessionCache *cache.Cache) (uint, string, er
 	}
 
 	sid, _ := claims["sid"].(string)
-	if sid != "" && sessionCache != nil {
-		var uid uint
-		if err := sessionCache.Get(context.Background(), fmt.Sprintf("session:%s", sid), &uid); err != nil && sessionCache.Miss(err) {
-			return 0, "", errors.New("session expired or revoked")
-		}
+	if signedOut(sessionCache, sid) {
+		return 0, "", errors.New("session expired or revoked")
 	}
 
 	userID, ok := numericClaim(claims["user_id"])

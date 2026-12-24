@@ -2,6 +2,8 @@ package authuc
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -22,6 +24,7 @@ import (
 	mediamodel "github.com/sunibgram/domain/model/media"
 	rolemodel "github.com/sunibgram/domain/model/role"
 	usermodel "github.com/sunibgram/domain/model/user"
+	userprofilemodel "github.com/sunibgram/domain/model/user_profile"
 	usersettingsmodel "github.com/sunibgram/domain/model/user_settings"
 	verificationcodemodel "github.com/sunibgram/domain/model/verification_code"
 	rolerepoiface "github.com/sunibgram/domain/repository/role"
@@ -217,8 +220,8 @@ func (s *AuthService) Register(ctx context.Context, input authsvciface.RegisterI
 		profile.BannerObjectName = objectName
 	}
 	if bio := strings.TrimSpace(input.Bio); bio != "" {
-		if utf8.RuneCountInString(bio) > 500 {
-			return none, errors.New("bio must be 500 characters or less")
+		if utf8.RuneCountInString(bio) > userprofilemodel.BioMax {
+			return none, fmt.Errorf("bio must be %d characters or less", userprofilemodel.BioMax)
 		}
 		profile.Bio = bio
 	}
@@ -264,12 +267,16 @@ func (s *AuthService) ChangePassword(userID uint, email, newPassword, keepSID st
 		return err
 	}
 
+	if err := s.revokeSessions(context.Background(), userID, keepSID); err != nil {
+		return err
+	}
 	if err := s.userRepo.UpdatePassword(userID, string(hashed)); err != nil {
 		return err
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeChangePassword)
-	s.revokeSessions(context.Background(), userID, keepSID)
+	// Again: somebody can log in with the old password up to the moment it changes.
+	_ = s.revokeSessions(context.Background(), userID, keepSID)
 	return nil
 }
 
@@ -310,27 +317,38 @@ func (s *AuthService) ForgotPassword(email, code, newPassword string) error {
 		return err
 	}
 
+	if err := s.revokeSessions(context.Background(), user.UserID, ""); err != nil {
+		return err
+	}
 	if err := s.userRepo.UpdatePassword(user.UserID, string(hashed)); err != nil {
 		return err
 	}
 
 	_ = s.verificationRepo.DeleteByEmailAndType(email, verificationcodemodel.VerificationTypeForgotPassword)
-	s.revokeSessions(context.Background(), user.UserID, "")
+	_ = s.revokeSessions(context.Background(), user.UserID, "")
 	return nil
 }
 
-// revokeSessions signs the user out everywhere, but not in the session keepSID.
-func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepSID string) {
+var errSignOutFailed = errors.New("could not sign out your other devices, try again in a moment")
+
+// revokeSessions signs the user out everywhere, but not in the session keepSID. Call it before the
+// change it belongs to: when it fails, nothing may say that the other devices are signed out.
+func (s *AuthService) revokeSessions(ctx context.Context, userID uint, keepSID string) error {
 	sids, err := s.cache.SMembers(ctx, userSessionsKey(userID))
 	if err != nil {
-		return
+		log.Printf("sign out everywhere: %v", err)
+		return errSignOutFailed
 	}
 	sids = slices.DeleteFunc(sids, func(sid string) bool { return sid == keepSID })
 	for _, sid := range sids {
-		_ = s.cache.Delete(ctx, sessionKey(sid))
+		if err := s.cache.Delete(ctx, sessionKey(sid), refreshResultKey(sid)); err != nil {
+			log.Printf("sign out everywhere: %v", err)
+			return errSignOutFailed
+		}
 		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
 	s.hub.EndSessions(sids...)
+	return nil
 }
 
 // Login validates credentials, opens a session, and fires a "new sign-in"
@@ -385,7 +403,10 @@ func (s *AuthService) openSession(user *usermodel.User) (usermodel.TokenPair, er
 	if err := s.cache.Set(ctx, sessionKey(sid), user.UserID, dur); err != nil {
 		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
 	}
-	_ = s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur)
+	// Without this the session could not be found again to sign it out.
+	if err := s.cache.SAdd(ctx, userSessionsKey(user.UserID), sid, dur); err != nil {
+		return usermodel.TokenPair{}, fmt.Errorf("create session: %w", err)
+	}
 	return generateTokenPair(user, sid)
 }
 
@@ -400,6 +421,12 @@ func (s *AuthService) sendLoginAlert(email string, meta authsvciface.LoginMeta) 
 	ip := meta.IP
 	if strings.TrimSpace(ip) == "" {
 		ip = "Unknown"
+	}
+
+	// Once a day for the same device and address, so it never takes the mail that codes need.
+	sum := sha256.Sum256([]byte(email + "|" + device + "|" + ip))
+	if first, err := s.cache.SetNX(context.Background(), "login_alert:"+hex.EncodeToString(sum[:]), 1, 24*time.Hour); err == nil && !first {
+		return
 	}
 
 	if err := s.emailService.SendLoginAlert(email, device, ip); err != nil {
@@ -441,10 +468,15 @@ func (s *AuthService) RefreshToken(ctx context.Context, sid string) (usermodel.T
 	}
 
 	dur := sessionDuration()
-	if err := s.cache.Set(ctx, sessionKey(sid), userID, dur); err != nil {
+	if err := s.cache.SAdd(ctx, userSessionsKey(userID), sid, dur); err != nil {
 		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
 	}
-	_ = s.cache.SAdd(ctx, userSessionsKey(userID), sid, dur)
+	// Signed out since the read above: it must stay signed out.
+	if open, err := s.cache.Extend(ctx, sessionKey(sid), dur); err != nil {
+		return usermodel.TokenPair{}, authsvciface.ErrSessionTransient
+	} else if !open {
+		return usermodel.TokenPair{}, authsvciface.ErrSessionRevoked
+	}
 
 	pair, err := generateTokenPair(user, sid)
 	if err != nil {
@@ -463,9 +495,10 @@ func (s *AuthService) Logout(ctx context.Context, sid string) error {
 	if err := s.cache.Get(ctx, sessionKey(sid), &userID); err == nil {
 		_ = s.cache.SRem(ctx, userSessionsKey(userID), sid)
 	}
-	_ = s.cache.Delete(ctx, refreshResultKey(sid))
+	// First the session, so the live connection cannot open again in between.
+	err := s.cache.Delete(ctx, sessionKey(sid), refreshResultKey(sid))
 	s.hub.EndSessions(sid)
-	return s.cache.Delete(ctx, sessionKey(sid))
+	return err
 }
 
 func generateTokenPair(user *usermodel.User, sid string) (usermodel.TokenPair, error) {

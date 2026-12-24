@@ -30,12 +30,15 @@ func (s *AuthService) RequestDeletion(ctx context.Context, email, password strin
 		return time.Time{}, errors.New("wrong password")
 	}
 
+	if err := s.revokeSessions(ctx, user.UserID, ""); err != nil {
+		return time.Time{}, err
+	}
 	at := time.Now().Add(deletionWait)
 	cancelled, err := s.userRepo.StartDeletion(user.UserID, at)
 	if err != nil {
 		return time.Time{}, err
 	}
-	s.revokeSessions(ctx, user.UserID, "")
+	_ = s.revokeSessions(ctx, user.UserID, "")
 	for _, eventID := range cancelled {
 		helper.NotifyAboutEvent(s.notification, notificationmodel.TypeEventCancelled, eventID)
 	}
