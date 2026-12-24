@@ -9,6 +9,7 @@ import { errorText } from '@/lib/errorText';
 import type { ThreadItem } from '@/lib/services/threads';
 import { postIdOf } from '@/lib/threadCache';
 import { QuotedPost } from './QuotedPost';
+import { offWhile } from '@/lib/offWhile';
 
 /** Answers a 24-hour post. Only its author reads it, in Messages. */
 export function MessageReply({ post, onClose }: { post: ThreadItem; onClose: () => void }) {
@@ -28,7 +29,7 @@ export function MessageReply({ post, onClose }: { post: ThreadItem; onClose: () 
           type="button"
           className="button is-solid"
           style={{ marginLeft: 'auto' }}
-          disabled={!text.trim() || send.isPending}
+          {...offWhile(!text.trim() || send.isPending)}
           onClick={() =>
             send.mutate(
               { threadId: postIdOf(post), userIds: [authorId], message: text },

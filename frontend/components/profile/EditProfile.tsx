@@ -15,6 +15,7 @@ import type { UserProfile } from '@/lib/services/profile';
 import { lockedUntil, NameFields, nameRules, useUsernameFree, type NameValues } from './NameFields';
 import { PhotoField, type PickedPhoto } from './PhotoField';
 import { bioRule, birthdayRule } from './rules';
+import { offWhile } from '@/lib/offWhile';
 
 const fields = z.object({
   bio: bioRule,
@@ -105,7 +106,7 @@ export function EditProfile({ profile, onClose }: { profile: UserProfile; onClos
             form="edit-profile"
             className="button is-solid"
             style={{ width: '100%' }}
-            disabled={!changed || save.isPending || free === false}
+            {...offWhile(!changed || save.isPending || free === false)}
           >
             {save.isError && !errors.username ? 'Save again' : 'Save changes'}
           </button>

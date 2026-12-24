@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { offWhile } from '@/lib/offWhile';
 
 interface DialogShellProps {
   labelledBy?: string;
@@ -150,7 +151,7 @@ export function Ask({ title, text, ok, danger, other, no = 'Cancel', busy, error
           <button
             type="submit"
             className={`button ${danger ? 'is-danger' : 'is-solid'}`}
-            disabled={busy || (!!typeToConfirm && typed.trim() !== typeToConfirm)}
+            {...offWhile(busy || (!!typeToConfirm && typed.trim() !== typeToConfirm))}
           >
             {ok}
           </button>

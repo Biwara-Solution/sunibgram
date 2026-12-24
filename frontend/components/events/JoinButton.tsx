@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Ask } from '@/components/ui/Modal';
 import { useJoinEvent } from '@/hooks/useEvents';
 import type { EventItem } from '@/lib/services/events';
+import { offWhile } from '@/lib/offWhile';
 
 interface JoinButtonProps {
   event: EventItem;
@@ -21,7 +22,7 @@ export function JoinButton({ event, className = '', label = 'Join' }: JoinButton
         type="button"
         className={`button ${isJoined ? '' : 'is-solid'} ${className}`}
         aria-label={isJoined ? `Going. Leave ${title}?` : `${label}: ${title}`}
-        disabled={join.isPending}
+        {...offWhile(join.isPending)}
         onClick={() => (isJoined ? setAsking(true) : join.mutate(true))}
       >
         {isJoined ? 'Going' : label}

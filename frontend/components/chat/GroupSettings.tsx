@@ -23,6 +23,7 @@ import type { ChatRoom, GroupMember } from '@/lib/services/chat';
 import { useAuthStore } from '@/stores/authStore';
 import { GROUP_NAME_MAX } from './NewMessage';
 import { PickPeople, type Person } from './PickPeople';
+import { offWhile } from '@/lib/offWhile';
 
 interface GroupSettingsProps {
   room: ChatRoom;
@@ -120,7 +121,7 @@ function Look({ room, onClose }: GroupSettingsProps) {
           type="submit"
           form="group-look"
           className="button is-solid is-small"
-          disabled={!clean || (clean === room.name && !photo) || update.isPending}
+          {...offWhile(!clean || (clean === room.name && !photo) || update.isPending)}
         >
           Save
         </button>
@@ -243,7 +244,7 @@ function People({ room, onAdd, onClose }: GroupSettingsProps & { onAdd: () => vo
                   type="button"
                   className="button is-small"
                   aria-label={gone.includes(m) ? `Add ${m.username} back` : `Remove ${m.username}`}
-                  disabled={remove.isPending || add.isPending}
+                  {...offWhile(remove.isPending || add.isPending)}
                   onClick={() => change(m)}
                 >
                   {gone.includes(m) ? 'Add back' : 'Remove'}
@@ -277,7 +278,7 @@ function Add({ room, onClose }: GroupSettingsProps) {
           <button
             type="button"
             className="button is-solid"
-            disabled={chosen.length === 0 || add.isPending}
+            {...offWhile(chosen.length === 0 || add.isPending)}
             onClick={() => add.mutate(chosen.map((p) => p.id), { onSuccess: onClose })}
           >
             {chosen.length ? `Add ${peopleCount(chosen.length)}` : 'Choose someone'}

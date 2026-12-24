@@ -5,6 +5,7 @@ import { Avatar } from '@/components/shared/Avatar';
 import { Lock } from '@/components/ui/icons';
 import { useJoin } from '@/hooks/useCommunityMutations';
 import type { FoundCommunity } from '@/lib/services/explore';
+import { offWhile } from '@/lib/offWhile';
 
 export function CommunityRow({ community }: { community: FoundCommunity }) {
   const { community_id, community_name: name, description, category, is_private, is_join, is_requested, banner_url } = community;
@@ -33,7 +34,7 @@ export function CommunityRow({ community }: { community: FoundCommunity }) {
           type="button"
           className={is_private ? 'button is-small' : 'button is-solid is-small'}
           aria-label={`${label}, ${name}`}
-          disabled={join.isPending}
+          {...offWhile(join.isPending)}
           onClick={() => join.mutate()}
         >
           {label}

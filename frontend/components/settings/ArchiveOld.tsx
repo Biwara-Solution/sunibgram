@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { useArchiveAfter, useCountOldPosts } from '@/hooks/useArchive';
+import { offWhile } from '@/lib/offWhile';
 
 export const ARCHIVE_AFTER = [
   { days: 0, label: 'Never' },
@@ -59,7 +60,7 @@ export function ArchiveOld({ now, onClose }: { now: number; onClose: () => void 
           type="button"
           className="button is-solid"
           style={{ width: '100%' }}
-          disabled={days === now || save.isPending}
+          {...offWhile(days === now || save.isPending)}
           onClick={() => (days ? setAsking(true) : submit())}
         >
           Save

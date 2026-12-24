@@ -6,6 +6,7 @@ import { codeErrorText, NewPasswordForm } from '@/components/auth/NewPasswordFor
 import { Page } from '@/components/layout/Page';
 import { changePasswordWithOtp, sendVerification } from '@/lib/services/auth';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 export default function PasswordPage() {
   const token = useAuthStore((s) => s.token);
@@ -38,7 +39,7 @@ export default function PasswordPage() {
                 {codeErrorText(send.error, "Couldn't send the code. Try again.")}
               </p>
             )}
-            <button type="button" className="button is-solid" disabled={!email || send.isPending} onClick={() => send.mutate()}>
+            <button type="button" className="button is-solid" {...offWhile(!email || send.isPending)} onClick={() => send.mutate()}>
               Send the code
             </button>
           </>

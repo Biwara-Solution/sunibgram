@@ -21,6 +21,7 @@ import { decodeMentionsForEditing } from '@/lib/mentions';
 import type { ThreadItem } from '@/lib/services/threads';
 import { useComposeStore } from '@/stores/composeStore';
 import { ARCHIVE_AFTER, ArchiveOld } from './ArchiveOld';
+import { offWhile } from '@/lib/offWhile';
 
 const RULES = { author: 'Archived by you', age: 'Archived by its age', day: '24-hour post' };
 
@@ -126,7 +127,7 @@ function Row({ post }: { post: ThreadItem }) {
         <p>{about.filter(Boolean).join('. ')}</p>
       </div>
       {!isDay && (
-        <button type="button" className="button is-small" disabled={restore.isPending} onClick={putBack}>
+        <button type="button" className="button is-small" {...offWhile(restore.isPending)} onClick={putBack}>
           Restore
         </button>
       )}

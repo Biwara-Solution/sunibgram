@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '@/components/ui/Modal';
 import { useReportPost, useReportUser, useViolations } from '@/hooks/useReports';
+import { offWhile } from '@/lib/offWhile';
 
 /** For a post or an account. */
 export function ReportWindow({ target, onClose }: { target: { post: number } | { user: number }; onClose: () => void }) {
@@ -33,7 +34,7 @@ export function ReportWindow({ target, onClose }: { target: { post: number } | {
       width={460}
       onClose={onClose}
       footer={
-        <button type="button" className="button is-solid" style={{ width: '100%' }} disabled={!reason || busy} onClick={send}>
+        <button type="button" className="button is-solid" style={{ width: '100%' }} {...offWhile(!reason || busy)} onClick={send}>
           Send report
         </button>
       }

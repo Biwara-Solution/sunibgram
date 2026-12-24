@@ -9,6 +9,7 @@ import { FieldProblem, problemProps } from '@/components/shared/FieldProblem';
 import { useAdminAction, useAdminQuery } from '@/hooks/useAdmin';
 import { errorText } from '@/lib/errorText';
 import { answerEvent, getEventToReview, type EventAnswer, type EventToReview } from '@/lib/services/admin';
+import { offWhile } from '@/lib/offWhile';
 
 const NOTE_MAX = 1000;
 const DONE = { approve: 'Event approved', decline: 'Event declined', revision: 'The organiser got your note' };
@@ -64,15 +65,15 @@ function Decision({ event }: { event: EventToReview }) {
       </label>
       <div className="adm-buttons">
         {isWaiting && (
-          <button type="button" className="button is-danger" disabled={answer.isPending} onClick={() => send('decline')}>
+          <button type="button" className="button is-danger" {...offWhile(answer.isPending)} onClick={() => send('decline')}>
             Decline
           </button>
         )}
-        <button type="button" className="button" disabled={answer.isPending} onClick={() => send('revision')}>
+        <button type="button" className="button" {...offWhile(answer.isPending)} onClick={() => send('revision')}>
           Ask for changes
         </button>
         {isWaiting && (
-          <button type="button" className="button is-solid" disabled={answer.isPending} onClick={() => send('approve')}>
+          <button type="button" className="button is-solid" {...offWhile(answer.isPending)} onClick={() => send('approve')}>
             Approve
           </button>
         )}

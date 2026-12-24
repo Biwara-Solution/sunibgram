@@ -19,6 +19,7 @@ import type { ChatRoom } from '@/lib/services/chat';
 import { parseTime } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useChatStore } from '@/stores/chatStore';
+import { offWhile } from '@/lib/offWhile';
 
 function RoomRow({ room, openId, myId }: { room: ChatRoom; openId: number | null; myId?: number }) {
   const typing = useChatStore((s) => s.typingByRoom[room.room_id]?.some((id) => id !== myId));
@@ -88,7 +89,7 @@ function PeopleFound({ words, rooms, openId }: { words: string; rooms: ChatRoom[
       key={p.userId}
       type="button"
       className="chat-row"
-      disabled={open.isPending}
+      {...offWhile(open.isPending)}
       onClick={() =>
         open.mutate(p.userId, {
           onSuccess: ({ room_id }) => router[openId ? 'replace' : 'push'](`/messages?room=${room_id}`),

@@ -7,6 +7,7 @@ import { smallPhoto } from '@/lib/photo';
 import type { ThreadItem } from '@/lib/services/threads';
 import { parseTime, shortCount } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 function timeLeft(ms: number): string {
   const minutes = Math.ceil(ms / 60_000);
@@ -43,7 +44,7 @@ export function PostPoll({ post }: { post: ThreadItem }) {
             type="button"
             className={`poll-option${showResults ? ' has-result' : ''}${isChosen ? ' is-chosen' : ''}`}
             aria-pressed={chosen === undefined ? undefined : isChosen}
-            disabled={closed || mine || isChosen}
+            {...offWhile(closed || mine || isChosen)}
             onClick={() => vote.mutate(option.option_id)}
           >
             {showResults && <span className="poll-bar" style={{ width: `${percent}%` }} />}

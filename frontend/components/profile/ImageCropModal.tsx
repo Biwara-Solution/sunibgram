@@ -5,6 +5,7 @@ import Cropper, { type Area } from 'react-easy-crop';
 import { Modal } from '@/components/ui/Modal';
 import { compressImage, IMAGE_MAX_BYTES } from '@/lib/compressImage';
 import { getCroppedFile } from '@/lib/cropImage';
+import { offWhile } from '@/lib/offWhile';
 
 interface ImageCropModalProps {
   imageSrc: string;
@@ -43,7 +44,7 @@ export function ImageCropModal({ imageSrc, filename, aspect, maxSizeBytes = IMAG
       width={480}
       onClose={onClose}
       footer={
-        <button type="button" className="button is-solid" style={{ width: '100%' }} disabled={!area || busy} onClick={() => void use()}>
+        <button type="button" className="button is-solid" style={{ width: '100%' }} {...offWhile(!area || busy)} onClick={() => void use()}>
           Use photo
         </button>
       }

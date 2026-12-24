@@ -9,6 +9,7 @@ import { useChatRooms } from '@/hooks/chat/useChatRooms';
 import { useSearchShareUsers } from '@/hooks/useSearchShareUsers';
 import { useCopyLink, useShareViaChat } from '@/hooks/useShareThread';
 import type { ShareUser } from '@/lib/services/share';
+import { offWhile } from '@/lib/offWhile';
 
 /** The server takes no more in one go. */
 const MAX_PEOPLE = 20;
@@ -56,7 +57,7 @@ export function ShareModal({ postId, onClose }: { postId: number; onClose: () =>
             type="button"
             className="button is-solid"
             style={{ marginLeft: 'auto' }}
-            disabled={chosen.length === 0 || send.isPending}
+            {...offWhile(chosen.length === 0 || send.isPending)}
             onClick={() =>
               send.mutate(
                 { threadId: postId, userIds: chosen.map((p) => p.user_id) },

@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useCreateGroupRoom, useCreatePrivateRoom } from '@/hooks/chat/useCreateChatRoom';
 import { errorText } from '@/lib/errorText';
 import { PickPeople, type Person } from './PickPeople';
+import { offWhile } from '@/lib/offWhile';
 
 export const GROUP_NAME_MAX = 100;
 
@@ -53,7 +54,7 @@ export function NewMessage({ onClose, onOpen }: { onClose: () => void; onOpen: (
           <button
             type="submit"
             className="button is-solid"
-            disabled={chosen.length === 0 || single.isPending || group.isPending}
+            {...offWhile(chosen.length === 0 || single.isPending || group.isPending)}
           >
             {isGroup ? `Start group with ${chosen.length} people` : chosen[0] ? `Write to ${chosen[0].username}` : 'Choose someone'}
           </button>

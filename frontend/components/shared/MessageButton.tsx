@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useCreatePrivateRoom } from '@/hooks/chat/useCreateChatRoom';
 import { errorText } from '@/lib/errorText';
+import { offWhile } from '@/lib/offWhile';
 
 /** Opens the conversation with someone, and starts it when there is none. */
 export function MessageButton({ userId, className = 'button is-small' }: { userId: number; className?: string }) {
@@ -13,7 +14,7 @@ export function MessageButton({ userId, className = 'button is-small' }: { userI
     <button
       type="button"
       className={className}
-      disabled={open.isPending}
+      {...offWhile(open.isPending)}
       onClick={() =>
         open.mutate(userId, {
           onSuccess: ({ room_id }) => router.push(`/messages?room=${room_id}`),

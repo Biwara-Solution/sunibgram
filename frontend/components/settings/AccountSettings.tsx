@@ -14,6 +14,7 @@ import type { UserProfile } from '@/lib/services/profile';
 import { useAuthStore } from '@/stores/authStore';
 import { DeleteAccount } from './DeleteAccount';
 import { Loaded } from './Loaded';
+import { offWhile } from '@/lib/offWhile';
 
 export function AccountSettings() {
   const profile = useMyProfile();
@@ -73,7 +74,7 @@ function AccountForm({ profile }: { profile: UserProfile }) {
           {errorText(save.error, 'Your changes were not saved. Try again.')}
         </p>
       )}
-      <button type="submit" className="button is-solid" disabled={!isDirty || save.isPending || free === false}>
+      <button type="submit" className="button is-solid" {...offWhile(!isDirty || save.isPending || free === false)}>
         Save changes
       </button>
     </form>

@@ -12,6 +12,7 @@ import { useMyProfile } from '@/hooks/useMyProfile';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import { aboutPerson } from '@/lib/aboutPerson';
 import { errorText } from '@/lib/errorText';
+import { offWhile } from '@/lib/offWhile';
 
 /** The first screen of a new account. The feed opens after a few follows, so it is not empty. */
 export function FindPeople() {
@@ -36,7 +37,7 @@ export function FindPeople() {
       <button
         type="button"
         className="button is-solid"
-        disabled={left !== 0 || complete.isPending || complete.isSuccess}
+        {...offWhile(left !== 0 || complete.isPending || complete.isSuccess)}
         onClick={() => complete.mutate()}
       >
         {label}

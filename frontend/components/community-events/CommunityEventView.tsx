@@ -20,6 +20,7 @@ import { errorText } from '@/lib/errorText';
 import { dayMonth, isOver } from '@/lib/eventTime';
 import type { CommunityEvent } from '@/lib/services/communityEvents';
 import { Comments } from './Comments';
+import { offWhile } from '@/lib/offWhile';
 
 const CommunityEventForm = dynamic(() => import('./CommunityEventForm').then((m) => m.CommunityEventForm), { ssr: false });
 
@@ -191,7 +192,7 @@ function Reactions({ event }: { event: CommunityEvent }) {
             aria-pressed={isMine}
             aria-label={`${emoji} ${count}`}
             title={isMine ? 'Take your reaction back' : 'React'}
-            disabled={react.isPending}
+            {...offWhile(react.isPending)}
             onClick={() => react.mutate(emoji)}
           >
             {emoji}

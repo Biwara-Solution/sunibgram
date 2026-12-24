@@ -31,6 +31,7 @@ import { useChatStore } from '@/stores/chatStore';
 import type { MessageAction } from './Message';
 import { MessageField, type Working } from './MessageField';
 import { Messages } from './Messages';
+import { offWhile } from '@/lib/offWhile';
 
 const GroupSettings = dynamic(() => import('./GroupSettings').then((m) => m.GroupSettings), { ssr: false });
 
@@ -313,7 +314,7 @@ function Blocked({ room }: { room: ChatRoom }) {
           <button
             type="button"
             className="button is-small"
-            disabled={isPending}
+            {...offWhile(isPending)}
             onClick={() => act({ kind: 'block', on: false })}
           >
             Unblock

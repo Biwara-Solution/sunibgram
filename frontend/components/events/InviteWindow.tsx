@@ -9,6 +9,7 @@ import { clock, longDay } from '@/lib/eventTime';
 import { createPrivateRoom, sendMessage } from '@/lib/services/chat';
 import type { EventItem } from '@/lib/services/events';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 /** Sends the event to people in a message. */
 export function InviteWindow({ event, onClose }: { event: EventItem; onClose: () => void }) {
@@ -57,7 +58,7 @@ export function InviteWindow({ event, onClose }: { event: EventItem; onClose: ()
             type="button"
             className="button is-solid"
             style={{ marginLeft: 'auto' }}
-            disabled={chosen.length === 0 || invite.isPending}
+            {...offWhile(chosen.length === 0 || invite.isPending)}
             onClick={() => invite.mutate()}
           >
             {invite.isPending ? 'Sending' : missed ? 'Send again' : 'Send invitation'}

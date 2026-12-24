@@ -17,6 +17,7 @@ import { login } from '@/lib/services/auth';
 import { useAuthStore } from '@/stores/authStore';
 import { AuthPage } from './AuthPage';
 import { emailRule } from './fields';
+import { offWhile } from '@/lib/offWhile';
 
 const fields = z.object({ email: emailRule, password: z.string().min(1, 'Enter your password.') });
 
@@ -82,7 +83,7 @@ export function Login() {
           />
           <FieldProblem id="password-problem" text={errors.password?.message} />
         </label>
-        <button type="submit" className="button is-solid" disabled={enter.isPending || enter.isSuccess}>
+        <button type="submit" className="button is-solid" {...offWhile(enter.isPending || enter.isSuccess)}>
           Log in
         </button>
       </form>

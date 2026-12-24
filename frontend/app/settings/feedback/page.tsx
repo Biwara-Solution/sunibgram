@@ -10,6 +10,7 @@ import { Check, ImagePlus } from '@/components/ui/icons';
 import { errorText } from '@/lib/errorText';
 import { FEEDBACK_MAX, sendFeedback, type FeedbackType } from '@/lib/services/feedback';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 const MAX_MB = 5;
 
@@ -114,7 +115,7 @@ export default function FeedbackPage() {
         <button
           type="submit"
           className="button is-solid"
-          disabled={!text.trim() || files.some((f) => f.problem) || send.isPending}
+          {...offWhile(!text.trim() || files.some((f) => f.problem) || send.isPending)}
         >
           Send feedback
         </button>

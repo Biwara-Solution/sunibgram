@@ -10,6 +10,7 @@ import { errorText } from '@/lib/errorText';
 import type { NamedFields, NamedItem, NamedList } from '@/lib/services/admin';
 import { List, type Column } from './List';
 import { Head } from './parts';
+import { offWhile } from '@/lib/offWhile';
 
 interface NamesProps {
   title: string;
@@ -174,7 +175,7 @@ function EditWindow({ list, item, name: [one], add, textLabel, maxLength = 100, 
           <button type="button" className="button" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="button is-solid" disabled={save.isPending || !next.name || (!!textLabel && !next.text) || isSame}>
+          <button type="submit" className="button is-solid" {...offWhile(save.isPending || !next.name || (!!textLabel && !next.text) || isSame)}>
             {item ? 'Save' : `Add ${one}`}
           </button>
         </div>

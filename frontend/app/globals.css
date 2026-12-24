@@ -683,7 +683,7 @@ h1[tabindex='-1']:focus {
   font-weight: 600;
   white-space: nowrap;
 }
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--hover);
 }
 .button.is-solid {
@@ -691,11 +691,11 @@ h1[tabindex='-1']:focus {
   background: var(--text);
   color: var(--bg);
 }
-.button.is-solid:hover:not(:disabled) {
+.button.is-solid:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--text);
   opacity: 0.88;
 }
-.button.is-solid:active:not(:disabled) {
+.button.is-solid:active:not(:disabled, [aria-disabled='true']) {
   opacity: 0.74;
 }
 .button.is-danger {
@@ -711,7 +711,8 @@ h1[tabindex='-1']:focus {
   padding: 0 13px;
   font-size: 14px;
 }
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.5;
 }
 /* Small controls keep a finger-size target. */
@@ -729,7 +730,7 @@ h1[tabindex='-1']:focus {
   height: 44px;
   border-radius: 8px;
 }
-.icon-button:hover:not(:disabled) {
+.icon-button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--hover);
 }
 
@@ -1623,10 +1624,10 @@ html:has(dialog[open]) {
   font-weight: 500;
   text-align: left;
 }
-.poll-option:hover:not(:disabled) {
+.poll-option:hover:not([aria-disabled='true']) {
   background: var(--hover);
 }
-.poll-option:disabled {
+.poll-option[aria-disabled='true'] {
   cursor: default;
 }
 .poll-option.has-result {
@@ -2066,7 +2067,7 @@ html:has(dialog[open]) {
   padding-left: 8px;
   color: var(--ter);
 }
-.compose-more:hover:not(:disabled) {
+.compose-more:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--text);
 }
 .compose-day {
@@ -3582,7 +3583,7 @@ button.bubble-quote:hover {
   line-height: 24px;
   resize: none;
 }
-.message-field .is-send:not(:disabled) {
+.message-field .is-send:not(:disabled, [aria-disabled='true']) {
   color: var(--link);
 }
 .message-field > .part-note,

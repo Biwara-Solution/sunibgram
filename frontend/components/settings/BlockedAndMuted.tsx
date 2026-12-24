@@ -11,6 +11,7 @@ import { getBlockedPeople } from '@/lib/services/blocks';
 import type { FoundPage } from '@/lib/services/explore';
 import type { Person } from '@/lib/services/follows';
 import { getMutedPeople } from '@/lib/services/mutes';
+import { offWhile } from '@/lib/offWhile';
 
 const PATH = '/settings/blocked';
 const LISTS = {
@@ -81,7 +82,7 @@ function Row({ person, kind }: { person: Person; kind: Kind }) {
           type="button"
           className="button is-small"
           aria-label={`${undo} ${person.username}`}
-          disabled={isPending}
+          {...offWhile(isPending)}
           onClick={() => act({ kind, on: false })}
         >
           {undo}

@@ -65,7 +65,7 @@
   .button:not(.is-solid, .is-plain) {
     background: var(--raise);
   }
-  .button:not(.is-solid):hover:not(:disabled) {
+  .button:not(.is-solid):hover:not(:disabled, [aria-disabled='true']) {
     background: var(--hover);
   }
   .button.is-small,

@@ -26,6 +26,7 @@ import { useComposeStore, type ComposeTarget } from '@/stores/composeStore';
 import { Drafts } from './Drafts';
 import { canSend, forgetPreviews, hasContent, newChoice, newPart, type ChangePart, type Part } from './parts';
 import { PartFields } from './PartFields';
+import { offWhile } from '@/lib/offWhile';
 
 const MAX_PARTS = 10;
 const DAY_EXPLAINED = 'day-post-explained';
@@ -270,7 +271,7 @@ function ComposerWindow({ target }: { target: ComposeTarget }) {
           ))}
         </Menu>
       )}
-      <button type="button" className="button is-solid" style={{ marginLeft: 'auto' }} disabled={!ready} onClick={send}>
+      <button type="button" className="button is-solid" style={{ marginLeft: 'auto' }} {...offWhile(!ready)} onClick={send}>
         {create.isPending ? 'Posting' : create.isError ? 'Send again' : 'Post'}
       </button>
     </>

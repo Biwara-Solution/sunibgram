@@ -20,6 +20,7 @@ import { AuthPage } from './AuthPage';
 import { CodeField } from './CodeField';
 import { codeRule, emailRule, NewPasswordFields, NOT_SAME, OLD_CODE, passwordShape, samePasswords } from './fields';
 import { codeErrorText } from './NewPasswordForm';
+import { offWhile } from '@/lib/offWhile';
 
 const EMAIL_TAKEN = 'This email already has an account.';
 const NAME_TAKEN = 'Someone already has this username.';
@@ -385,7 +386,7 @@ export function Signup() {
               {codeErrorText(failed, failed === send.error ? "Couldn't send the code. Try again." : "Couldn't create the account. Try again.")}
             </p>
           )}
-          <button type="submit" className="button is-solid" disabled={busy}>
+          <button type="submit" className="button is-solid" {...offWhile(busy)}>
             {create.isPending || create.isSuccess
               ? 'Creating account'
               : step === 3 || (step === 2 && isSent && code.accepted)
@@ -411,7 +412,7 @@ export function Signup() {
         <>
           <p className="auth-more">
             Nothing arrived?{' '}
-            <button type="button" className="link" disabled={busy} onClick={() => send.mutate(email)}>
+            <button type="button" className="link" {...offWhile(busy)} onClick={() => send.mutate(email)}>
               Send it again
             </button>
           </p>

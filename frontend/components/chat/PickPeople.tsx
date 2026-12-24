@@ -9,6 +9,7 @@ import { usePeopleOf } from '@/hooks/usePeopleOf';
 import { useFoundPeople } from '@/hooks/useSearch';
 import { useDebouncedValue } from '@/hooks/useSearchShareUsers';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 export interface Person {
   id: number;
@@ -106,7 +107,7 @@ export function PickPeople({ label = 'To', first, chosen, onChange, leaveOut = [
         <button
           type="button"
           className="button is-small"
-          disabled={query.isFetchingNextPage}
+          {...offWhile(query.isFetchingNextPage)}
           onClick={() => (shown.length < all.length ? setShort(false) : void query.fetchNextPage())}
         >
           Show more

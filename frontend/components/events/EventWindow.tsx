@@ -8,6 +8,7 @@ import { BannerField, type NewBanner } from '@/components/shared/BannerField';
 import { FieldProblem, problemProps } from '@/components/shared/FieldProblem';
 import { Ask, Modal } from '@/components/ui/Modal';
 import { campusNow, toField } from '@/lib/eventTime';
+import { offWhile } from '@/lib/offWhile';
 
 const fields = z.object({
   title: z.string().trim().min(1, 'Add a title.').max(255, 'A title can have 255 characters at most.'),
@@ -80,7 +81,7 @@ export function EventWindow({ event, changed, ok, note, error, busy, before, chi
           ) : (
             note && <p className="compose-note">{note}</p>
           )}
-          <button type="submit" form="event-form" className="button is-solid" style={{ marginLeft: 'auto' }} disabled={!isChanged || busy}>
+          <button type="submit" form="event-form" className="button is-solid" style={{ marginLeft: 'auto' }} {...offWhile(!isChanged || busy)}>
             {ok}
           </button>
         </>

@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
 import { sendVerification, verifyVerification, type VerificationType } from '@/lib/services/auth';
 import { codeRule, NewPasswordFields, NOT_SAME, OLD_CODE, passwordShape, samePasswords } from './fields';
+import { offWhile } from '@/lib/offWhile';
 
 const fields = z.object({ code: codeRule, ...passwordShape }).refine(samePasswords, NOT_SAME);
 
@@ -107,10 +108,10 @@ export function NewPasswordForm({ email, type, save, onSaved }: NewPasswordFormP
           </p>
         )}
         <div className="form-buttons">
-          <button type="submit" className="button is-solid" disabled={busy}>
+          <button type="submit" className="button is-solid" {...offWhile(busy)}>
             Change password
           </button>
-          <button type="button" className="button" disabled={busy} onClick={() => resend.mutate()}>
+          <button type="button" className="button" {...offWhile(busy)} onClick={() => resend.mutate()}>
             Send a new code
           </button>
         </div>

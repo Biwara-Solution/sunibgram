@@ -19,6 +19,7 @@ import { decodeMentionsForEditing, encodeMentions } from '@/lib/mentions';
 import type { CommunityEvent, CommunityEventComment } from '@/lib/services/communityEvents';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
+import { offWhile } from '@/lib/offWhile';
 
 const MAX_LENGTH = 2000;
 
@@ -188,7 +189,7 @@ function CommentField({ label, start = '', ok, hint, busy, error, onSend, onCanc
           <Smile size={21} />
         </button>
         {onCancel && (
-          <button type="button" className="button is-small" style={{ marginLeft: 'auto', marginRight: 8 }} disabled={busy} onClick={onCancel}>
+          <button type="button" className="button is-small" style={{ marginLeft: 'auto', marginRight: 8 }} {...offWhile(busy)} onClick={onCancel}>
             Cancel
           </button>
         )}
@@ -196,7 +197,7 @@ function CommentField({ label, start = '', ok, hint, busy, error, onSend, onCanc
           type="button"
           className="button is-solid is-small"
           style={onCancel ? undefined : { marginLeft: 'auto' }}
-          disabled={!content || content === start || isTooLong || busy}
+          {...offWhile(!content || content === start || isTooLong || busy)}
           onClick={() => onSend(content)}
         >
           {ok}

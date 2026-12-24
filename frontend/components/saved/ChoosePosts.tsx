@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { useInCollection, useSavedPosts } from '@/hooks/useCollections';
 import { postIdOf } from '@/lib/threadCache';
+import { offWhile } from '@/lib/offWhile';
 
 interface ChoosePostsProps {
   collectionId: number;
@@ -68,7 +69,7 @@ export function ChoosePosts({ collectionId, has, onClose }: ChoosePostsProps) {
       })}
       {saved.hasNextPage && (
         <p className="list-note">
-          <button type="button" className="button is-small" disabled={saved.isFetching} onClick={() => void saved.fetchNextPage()}>
+          <button type="button" className="button is-small" {...offWhile(saved.isFetching)} onClick={() => void saved.fetchNextPage()}>
             Show more
           </button>
         </p>

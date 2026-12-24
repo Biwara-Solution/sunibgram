@@ -25,6 +25,7 @@ import { useActivityActions, useLikeNotices } from '@/hooks/useActivity';
 import { clock, dayMonth } from '@/lib/eventTime';
 import type { ActivityItem, ActivityType } from '@/lib/services/notifications';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
+import { offWhile } from '@/lib/offWhile';
 
 const KINDS: Record<ActivityType, [AppIconType, (item: ActivityItem) => string]> = {
   like: [Heart, (n) => `${andOthers(n.others)}liked your post`],
@@ -98,10 +99,10 @@ export function ActivityRow({ item }: { item: ActivityItem }) {
       <div className="activity-buttons">
         {isRequest && (
           <>
-            <button type="button" className="button is-solid is-small" disabled={isAnswering} onClick={() => answer(true)}>
+            <button type="button" className="button is-solid is-small" {...offWhile(isAnswering)} onClick={() => answer(true)}>
               Accept
             </button>
-            <button type="button" className="button is-small" disabled={isAnswering} onClick={() => answer(false)}>
+            <button type="button" className="button is-small" {...offWhile(isAnswering)} onClick={() => answer(false)}>
               Decline
             </button>
           </>

@@ -13,6 +13,7 @@ import { forgotPassword, sendVerification } from '@/lib/services/auth';
 import { AuthPage } from './AuthPage';
 import { emailRule } from './fields';
 import { codeErrorText, NewPasswordForm } from './NewPasswordForm';
+import { offWhile } from '@/lib/offWhile';
 
 const fields = z.object({ email: emailRule });
 
@@ -75,7 +76,7 @@ export function ForgotPassword() {
             {codeErrorText(send.error, "Couldn't send the code. Try again.")}
           </p>
         )}
-        <button type="submit" className="button is-solid" disabled={send.isPending}>
+        <button type="submit" className="button is-solid" {...offWhile(send.isPending)}>
           Send the code
         </button>
       </form>

@@ -13,6 +13,7 @@ import { useSaveCommunity } from '@/hooks/useCommunityMutations';
 import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
 import type { Community } from '@/lib/services/communities';
+import { offWhile } from '@/lib/offWhile';
 
 const MAX_RULES = 10;
 
@@ -115,7 +116,7 @@ export function CommunityForm({ community, onSaved, onClose }: CommunityFormProp
             form="community-form"
             className="button is-solid"
             style={{ marginLeft: 'auto' }}
-            disabled={!changed || save.isPending}
+            {...offWhile(!changed || save.isPending)}
           >
             {community ? 'Save changes' : 'Create community'}
           </button>

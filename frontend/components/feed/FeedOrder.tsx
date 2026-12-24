@@ -6,6 +6,7 @@ import { ChevronDown } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useFeedLinks, useSaveFeedOrder } from '@/hooks/useFeeds';
 import { errorText } from '@/lib/errorText';
+import { offWhile } from '@/lib/offWhile';
 
 /** Buttons as well as dragging, so it works with a keyboard and on a phone. */
 export function FeedOrder({ onClose }: { onClose: () => void }) {
@@ -38,7 +39,7 @@ export function FeedOrder({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           className="button is-solid is-small"
-          disabled={save.isPending}
+          {...offWhile(save.isPending)}
           onClick={() => save.mutate(feeds.map((f) => f.key), { onSuccess: onClose })}
         >
           Save

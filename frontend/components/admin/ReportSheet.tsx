@@ -21,6 +21,7 @@ import {
 import type { FeedParentContext, ThreadItem } from '@/lib/services/threads';
 import { shortTimeAgo, timeAgo } from '@/lib/utils';
 import { Card, exactTime, Failed, Loading, REPORT_STATUS, Sheet } from './parts';
+import { offWhile } from '@/lib/offWhile';
 
 /** A post without buttons: an admin reads it here and does not like or answer it. */
 function ReadPost({ post, line }: { post: ThreadItem | FeedParentContext; line?: boolean }) {
@@ -148,15 +149,15 @@ export function ReportSheet({ report: row, onNext, onClose }: ReportSheetProps) 
                 {problem}
               </p>
             )}
-            <button type="button" className="button" disabled={close.isPending} onClick={() => closeWith('rejected')}>
+            <button type="button" className="button" {...offWhile(close.isPending)} onClick={() => closeWith('rejected')}>
               Reject report
             </button>
             {report.post ? (
-              <button type="button" className="button is-danger" disabled={close.isPending} onClick={() => setAsking(true)}>
+              <button type="button" className="button is-danger" {...offWhile(close.isPending)} onClick={() => setAsking(true)}>
                 Remove {kind}
               </button>
             ) : (
-              <button type="button" className="button is-solid" disabled={close.isPending} onClick={() => closeWith('resolved')}>
+              <button type="button" className="button is-solid" {...offWhile(close.isPending)} onClick={() => closeWith('resolved')}>
                 Mark solved
               </button>
             )}

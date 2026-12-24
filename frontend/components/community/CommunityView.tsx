@@ -32,6 +32,7 @@ import { photoSizes } from '@/lib/photo';
 import type { Community, CommunitySort } from '@/lib/services/communities';
 import { shortCount, timeAgo } from '@/lib/utils';
 import { useComposeStore } from '@/stores/composeStore';
+import { offWhile } from '@/lib/offWhile';
 
 const CommunityForm = dynamic(() => import('./CommunityForm').then((m) => m.CommunityForm), { ssr: false });
 
@@ -165,7 +166,7 @@ function Head({ community }: { community: Community }) {
             <button
               type="button"
               className={community.is_requested ? 'button' : 'button is-solid'}
-              disabled={join.isPending}
+              {...offWhile(join.isPending)}
               onClick={() => join.mutate()}
             >
               {community.is_requested ? 'Requested. Cancel?' : isPrivate ? 'Ask to join' : 'Join community'}

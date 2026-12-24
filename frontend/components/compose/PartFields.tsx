@@ -3,6 +3,7 @@
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ImagePlus, PollBars, Smile } from '@/components/ui/icons';
 import { fetchFile } from '@/lib/fetchFile';
+import { offWhile } from '@/lib/offWhile';
 import { Attachments } from './Attachments';
 import { EmojiPanel } from './EmojiPanel';
 import { MentionField, type MentionFieldHandle } from './MentionField';
@@ -119,7 +120,7 @@ export function PartFields({
               className="icon-button"
               aria-label="Add photos or video"
               title="Add photos or video"
-              disabled={room <= 0}
+              {...offWhile(room <= 0)}
               onClick={() => input.current?.click()}
             >
               <ImagePlus size={21} />

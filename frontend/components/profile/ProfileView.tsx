@@ -29,6 +29,7 @@ import { buildProfileShareUrl } from '@/lib/shareUrl';
 import { parseTime, shortCount } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useComposeStore } from '@/stores/composeStore';
+import { offWhile } from '@/lib/offWhile';
 
 const EditProfile = dynamic(() => import('./EditProfile').then((m) => m.EditProfile), { ssr: false });
 
@@ -183,7 +184,7 @@ function OtherProfile({ user }: { user: UserProfile }) {
     <Page title={name} back="/" extra={menu} phoneExtra={menu}>
       <Head user={user} canOpenPeople={!locked && !user.is_blocked}>
         {user.is_blocked ? (
-          <button type="button" className="button" disabled={isPending} onClick={() => act({ kind: 'block', on: false })}>
+          <button type="button" className="button" {...offWhile(isPending)} onClick={() => act({ kind: 'block', on: false })}>
             Unblock
           </button>
         ) : (

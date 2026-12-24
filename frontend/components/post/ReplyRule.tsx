@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Modal } from '@/components/ui/Modal';
 import { useReplyPermission } from '@/hooks/useThreadManagement';
 import { REPLY_CHOICES, type ThreadItem } from '@/lib/services/threads';
+import { offWhile } from '@/lib/offWhile';
 
 /** Changes who can reply after posting. Replies that are already there stay. */
 export function ReplyRule({ post, onClose }: { post: ThreadItem; onClose: () => void }) {
@@ -22,7 +23,7 @@ export function ReplyRule({ post, onClose }: { post: ThreadItem; onClose: () => 
           type="button"
           className="button is-solid"
           style={{ width: '100%' }}
-          disabled={choice === now || save.isPending}
+          {...offWhile(choice === now || save.isPending)}
           onClick={() =>
             save.mutate(choice, {
               onSuccess: () => {

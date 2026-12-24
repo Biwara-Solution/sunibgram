@@ -13,6 +13,7 @@ import { useAdminAction, useAdminList } from '@/hooks/useAdmin';
 import { errorText } from '@/lib/errorText';
 import { getFeedback, setFeedbackStatus, type Feedback, type FeedbackStatus } from '@/lib/services/admin';
 import { timeAgo } from '@/lib/utils';
+import { offWhile } from '@/lib/offWhile';
 
 const KIND = { bug: 'Bug', feature_request: 'Idea' };
 
@@ -36,7 +37,7 @@ function FeedbackSheet({ item, onClose }: { item: Feedback; onClose: () => void 
             label="Status"
             width={200}
             trigger={(props) => (
-              <button {...props} className="button" disabled={change.isPending}>
+              <button {...props} className="button" {...offWhile(change.isPending)}>
                 Change status
                 <ChevronDown size={16} />
               </button>

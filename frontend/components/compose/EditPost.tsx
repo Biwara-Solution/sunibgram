@@ -9,6 +9,7 @@ import type { ThreadItem } from '@/lib/services/threads';
 import { AttachmentTile } from './Attachments';
 import { charsLeft, forgetPreviews, newPart } from './parts';
 import { PartFields } from './PartFields';
+import { offWhile } from '@/lib/offWhile';
 
 /** Changes a post in the place where it is read. A poll stays as it is, because people voted on it. */
 export function EditPost({ post, onClose }: { post: ThreadItem; onClose: () => void }) {
@@ -50,13 +51,13 @@ export function EditPost({ post, onClose }: { post: ThreadItem; onClose: () => v
         </p>
       )}
       <div className="ask-buttons">
-        <button type="button" className="button" disabled={edit.isPending} onClick={close}>
+        <button type="button" className="button" {...offWhile(edit.isPending)} onClick={close}>
           Cancel
         </button>
         <button
           type="button"
           className="button is-solid"
-          disabled={!ready}
+          {...offWhile(!ready)}
           onClick={() =>
             edit.mutate(
               {

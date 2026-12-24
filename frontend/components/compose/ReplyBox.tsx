@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { MentionFieldHandle } from './MentionField';
 import { canSend, forgetPreviews, newPart } from './parts';
 import { PartFields } from './PartFields';
+import { offWhile } from '@/lib/offWhile';
 
 /** The reply field on the page of a post. */
 export function ReplyBox({ post, ref }: { post: ThreadItem; ref?: Ref<MentionFieldHandle> }) {
@@ -50,7 +51,7 @@ export function ReplyBox({ post, ref }: { post: ThreadItem; ref?: Ref<MentionFie
             <button
               type="button"
               className="button is-solid is-small"
-              disabled={!canSend(part) || create.isPending}
+              {...offWhile(!canSend(part) || create.isPending)}
               onClick={send}
             >
               {create.isPending ? 'Posting' : 'Post'}

@@ -13,6 +13,7 @@ import type { ChatMessage } from '@/lib/services/chat';
 import { nameOf } from '@/lib/utils';
 import { quoteText } from './Message';
 import { minutes } from './VoiceNote';
+import { offWhile } from '@/lib/offWhile';
 
 const MAX_LENGTH = 5000;
 const MAX_MB = 20;
@@ -281,7 +282,7 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
             className="icon-button"
             aria-label="Record a voice note"
             title="Record a voice note"
-            disabled={voice.asking}
+            {...offWhile(voice.asking)}
             onClick={() => {
               setNote('');
               setShowEmoji(false);
@@ -296,7 +297,7 @@ export function MessageField({ roomId, name, working, onStopWorking, onSend }: M
             className="icon-button is-send"
             aria-label={editing ? 'Save' : 'Send'}
             title={editing ? 'Save' : 'Send'}
-            disabled={!canSend}
+            {...offWhile(!canSend)}
           >
             {editing ? <Check size={22} /> : <Send size={21} />}
           </button>

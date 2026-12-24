@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useSaveCollection } from '@/hooks/useCollections';
 import { errorText } from '@/lib/errorText';
 import { MAX_COLLECTION_NAME, type Collection } from '@/lib/services/collections';
+import { offWhile } from '@/lib/offWhile';
 
 interface CollectionFormProps {
   /** Without it, the window makes a new collection. */
@@ -32,7 +33,7 @@ export function CollectionForm({ collection, onSaved, onClose }: CollectionFormP
               {errorText(save.error, 'The collection was not saved. Try again.')}
             </p>
           )}
-          <button type="submit" form={id} className="button is-solid" disabled={!name.trim() || save.isPending}>
+          <button type="submit" form={id} className="button is-solid" {...offWhile(!name.trim() || save.isPending)}>
             {collection ? 'Save changes' : 'Create collection'}
           </button>
         </>

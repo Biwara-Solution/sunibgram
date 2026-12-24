@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api';
 import { errorText } from '@/lib/errorText';
 import { cleanTopic } from '@/lib/feedText';
 import { MAX_FEED_NAME, MAX_TOPIC, MAX_TOPICS, MIN_TOPIC, type OpenFeed } from '@/lib/services/feeds';
+import { offWhile } from '@/lib/offWhile';
 
 interface FeedFormProps {
   /** Without it, the window makes a new feed. */
@@ -97,7 +98,7 @@ export function FeedForm({ feed, topic, onDelete, onClose }: FeedFormProps) {
             form={id}
             className="button is-solid"
             style={{ marginLeft: 'auto' }}
-            disabled={!isReady || save.isPending}
+            {...offWhile(!isReady || save.isPending)}
           >
             {feed ? 'Save' : 'Make feed'}
           </button>
