@@ -59,9 +59,14 @@ export async function compressImage(
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (!ctx) { reject(new Error('Canvas unavailable')); return; }
+      const outMime = file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      // A JPEG has no clear parts, and without this they turn black.
+      if (outMime === 'image/jpeg') {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+      }
       ctx.drawImage(img, 0, 0, w, h);
 
-      const outMime = file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
       const outExt = outMime === 'image/jpeg' ? '.jpg' : '.webp';
       const outName = file.name.replace(/\.[^.]+$/, outExt);
 

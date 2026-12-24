@@ -10,6 +10,9 @@ import { useSearchShareUsers } from '@/hooks/useSearchShareUsers';
 import { useCopyLink, useShareViaChat } from '@/hooks/useShareThread';
 import type { ShareUser } from '@/lib/services/share';
 
+/** The server takes no more in one go. */
+const MAX_PEOPLE = 20;
+
 /** Starts with the people the reader talks to, because a post usually goes to one of them. */
 export function ShareModal({ postId, onClose }: { postId: number; onClose: () => void }) {
   const [query, setQuery] = useState('');
@@ -25,12 +28,12 @@ export function ShareModal({ postId, onClose }: { postId: number; onClose: () =>
   const loading = searching ? search.isLoading : roomsLoading;
   const failed = searching ? search.isError : roomsFailed && !rooms;
 
+  const full = chosen.length >= MAX_PEOPLE;
   const toggle = (person: ShareUser) =>
-    setChosen((list) =>
-      list.some((p) => p.user_id === person.user_id)
-        ? list.filter((p) => p.user_id !== person.user_id)
-        : [...list, person],
-    );
+    setChosen((list) => {
+      if (list.some((p) => p.user_id === person.user_id)) return list.filter((p) => p.user_id !== person.user_id);
+      return list.length >= MAX_PEOPLE ? list : [...list, person];
+    });
 
   return (
     <Modal
@@ -82,6 +85,11 @@ export function ShareModal({ postId, onClose }: { postId: number; onClose: () =>
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        {full && (
+          <p role="status" className="part-note">
+            You can send to {MAX_PEOPLE} people at a time.
+          </p>
+        )}
         {send.isError && (
           <p role="alert" className="error-text">
             Couldn&apos;t send the post. Try again.

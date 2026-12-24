@@ -23,6 +23,11 @@ export async function getCroppedFile(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas context unavailable');
 
+  // A JPEG has no clear parts, and without this they turn black.
+  if (mimeType === 'image/jpeg') {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.drawImage(
     image,
     pixelCrop.x,
