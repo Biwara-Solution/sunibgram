@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeft, Search } from '@/components/ui/icons';
 import { Logo } from '@/components/ui/Logo';
+import { saveListPlaces } from '@/lib/listPlaces';
 import { PhoneMenu } from './PhoneMenu';
 
 let firstPage = true;
@@ -34,6 +35,8 @@ export function Page({ title, back, beside, extra, phoneExtra, isList, children 
     if (isList) return;
     document.title = title === 'For you' ? 'Sunibgram' : `${title}, Sunibgram`;
   }, [title, isList]);
+
+  useLayoutEffect(() => saveListPlaces, []);
 
   // After a page change the keyboard and the screen reader start at the title. Only one of the two is visible.
   useEffect(() => {

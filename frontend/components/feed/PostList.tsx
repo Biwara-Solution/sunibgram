@@ -8,6 +8,7 @@ import { AlertTriangle } from '@/components/ui/icons';
 import { Empty } from '@/components/ui/Empty';
 import type { PostListQuery } from '@/hooks/usePostList';
 import { cameBack } from '@/lib/cameBack';
+import { watchPlace } from '@/lib/listPlaces';
 import { watchPost } from '@/lib/seenPosts';
 import type { ViewPlace } from '@/lib/services/insights';
 import type { ThreadItem } from '@/lib/services/threads';
@@ -71,7 +72,7 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seenI
     if (!edge.current || !hasNextPage || isFetchNextPageError) return;
     const observer = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && void fetchNextPage({ cancelRefetch: false }),
-      { rootMargin: '0px 0px 400% 0px' },
+      { root: edge.current.closest('.board-scroll'), rootMargin: '0px 0px 400% 0px' },
     );
     observer.observe(edge.current);
     return () => observer.disconnect();
@@ -82,25 +83,29 @@ export function PostList({ query, posts: chosen, name, empty, failed, end, seenI
     const ul = list.current;
     if (!ul) return;
     const place = places.get(name);
+    const scroller = ul.closest('.board-scroll') ?? window;
     let frame = 0;
     if (place && cameBack()) {
       // Posts get their real height when they come near the screen, so it takes a few frames to settle.
       const settle = (left: number) => {
         const slot = ul.querySelector(`[data-post-id="${place.post}"]`);
         if (!slot) return;
-        window.scrollBy(0, slot.getBoundingClientRect().top - place.top);
+        scroller.scrollBy(0, slot.getBoundingClientRect().top - place.top);
         if (left > 0) frame = requestAnimationFrame(() => settle(left - 1));
       };
       settle(4);
     }
-    return () => {
-      cancelAnimationFrame(frame);
+    const leave = watchPlace(() => {
       for (const slot of ul.children) {
         const { top, bottom } = slot.getBoundingClientRect();
         if (bottom <= 0) continue;
         places.set(name, { post: (slot as HTMLElement).dataset.postId!, top });
         return;
       }
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      leave();
     };
   }, [name, isReady]);
 
