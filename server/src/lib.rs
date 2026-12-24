@@ -15,6 +15,8 @@ pub mod auth;
 pub mod communities;
 pub mod community_events;
 pub mod core;
+pub mod events;
+pub mod explore;
 pub mod people;
 pub mod posts;
 pub mod seed;
@@ -27,6 +29,8 @@ pub fn routes(app: &App) -> Router<App> {
         .merge(auth::routes())
         .merge(communities::routes(app))
         .merge(community_events::routes())
+        .merge(events::routes(app))
+        .merge(explore::routes())
         .merge(people::routes())
         .merge(posts::routes(app))
         .layer(from_fn_with_state(app.clone(), signed_in));
