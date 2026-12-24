@@ -18,6 +18,8 @@ import (
 const (
 	topListTTL = time.Minute
 	topListMax = 500
+	// A shorter list is ranked each time: in a new community the first post must show at once.
+	topListCacheFrom = 20
 	// shortcut: Top ranks the newest 1,000 matches. Raise it, or store a score per post, when
 	// people miss older popular posts.
 	topListPool = 1000
@@ -258,7 +260,7 @@ func (r *threadCached) topIDs(ctx context.Context, viewerID uint, f threadmodel.
 			Pluck("thread_id", &ids).Error; err != nil {
 			return nil, err
 		}
-		if cached {
+		if cached && len(ids) >= topListCacheFrom {
 			_ = r.cache.Set(ctx, key, ids, topListTTL)
 		}
 		return ids, nil

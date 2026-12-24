@@ -306,6 +306,12 @@ func TestTopListRanksByReactions(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", sort, got, want)
 		}
 	}
+	fresh := post(t, db, 1, time.Now(), nil)
+	page, err := repo.List(ctx, 1, threadmodel.ListFilter{Sort: threadmodel.ListTop}, "", 10)
+	must(t, err)
+	if !slices.Contains(ids(page), fresh) {
+		t.Error("a new post is missing from a short Top list")
+	}
 }
 
 // Following and My communities are read in two ways, depending on how many there are. Both must
