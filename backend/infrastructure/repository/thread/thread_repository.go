@@ -19,6 +19,8 @@ type threadCached struct {
 	ttl   time.Duration
 	// build lets one request build a shared list while the others wait for it.
 	build singleflight.Group
+	// ranking holds one place for each For you feed that is being ranked.
+	ranking chan struct{}
 }
 
 type ThreadDB struct {
@@ -27,7 +29,7 @@ type ThreadDB struct {
 }
 
 func NewThreadRepository(writeDB, readDB *gorm.DB, c *cache.Cache) threadrepoiface.IThreadRepository {
-	return &threadCached{db: &ThreadDB{writeDB: writeDB, readDB: readDB}, cache: c, ttl: cache.DefaultTTL}
+	return &threadCached{db: &ThreadDB{writeDB: writeDB, readDB: readDB}, cache: c, ttl: cache.DefaultTTL, ranking: make(chan struct{}, forYouAtOnce)}
 }
 
 func ThreadKey(id uint) string { return infrarepoShared.PostKey(id) }

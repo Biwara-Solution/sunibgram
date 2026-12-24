@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"github.com/sunibgram/infrastructure/testdb"
 )
 
 func rankedIDs(posts []rankedPost) []uint {
@@ -152,5 +154,41 @@ func TestNewVoiceLimits(t *testing.T) {
 		if order := rankedIDs(rankForYou(99, append(pool, c.candidate), nil, now)); (order[newVoicePlace-1] == 11) != c.want {
 			t.Errorf("%s: order %v, on place five: want %v", name, order, c.want)
 		}
+	}
+}
+
+// In a rush the newest posts come first for the whole visit, without repeats, and nobody waits long.
+func TestForYouInARushIsNewestFirst(t *testing.T) {
+	db, c := testdb.Open(t)
+	repo := NewThreadRepository(db, db, c).(*threadCached)
+	for _, sql := range []string{
+		"INSERT INTO users (user_id, name, user_name, email, password, role_id) SELECT i, 'u'||i, 'u'||i, 'u'||i||'@test', '', (SELECT min(role_id) FROM roles) FROM generate_series(1, 9) i",
+		"INSERT INTO threads (thread_id, user_id, content, like_count, comment_count, created_at) SELECT i, 1 + i % 8, 'x', 50 - 5 * i, 50 - 5 * i, now() - interval '1 day' + i * interval '1 minute' FROM generate_series(1, 9) i",
+	} {
+		if err := db.Exec(sql).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range forYouAtOnce {
+		repo.ranking <- struct{}{}
+	}
+	page, err := repo.ForYou(t.Context(), 9, "", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-repo.ranking // there is room again, but this visit keeps its order
+	next, err := repo.ForYou(t.Context(), 9, page.NextCursor, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := uint(9)
+	for _, post := range append(page.Threads, next.Threads...) {
+		if post.ThreadID != want {
+			t.Fatalf("post %d, want %d", post.ThreadID, want)
+		}
+		want--
+	}
+	if want != 0 {
+		t.Errorf("%d posts are missing", want)
 	}
 }

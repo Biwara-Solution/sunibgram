@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
@@ -16,6 +17,10 @@ import (
 
 const (
 	forYouVisitTTL = 30 * time.Minute
+	// Ranking is the heaviest thing the database does. When a thousand people open the app at once, the
+	// ones who would wait longer than this see the newest posts first for that visit.
+	forYouAtOnce = 8
+	forYouWait   = time.Second
 	newCountTTL    = 15 * time.Second
 	newCountMax    = 100
 	sharedPostsTTL = 15 * time.Second
@@ -90,28 +95,25 @@ var forYouPoolSQL = func() string {
 		source(false, `threads`, `threads.user_id = @v AND threads.parent_id IS NULL AND threads.type <> 'REPOST' AND threads.created_at > @own`, newest, 5),
 		source(false, each(`SELECT id FROM follows`, "user_id", 20), answered, newest, 300),
 		source(false, each(`SELECT community_id FROM community_members WHERE user_id = @v`, "community_id", 100), stranger+answered, newest, 200),
-		source(false, `liked JOIN threads ON threads.thread_id = liked.thread_id`, stranger+answered, `liked.people DESC, `+newest, 100),
+		source(false, `(SELECT * FROM liked LIMIT 300) liked JOIN threads ON threads.thread_id = liked.thread_id`, stranger+answered, `liked.people DESC, `+newest, 100),
 		`(SELECT threads.thread_id, shared.popular FROM (
 			SELECT unnest(CAST(string_to_array(@popular, ',') AS bigint[])) AS id, true AS popular
 			UNION ALL SELECT unnest(CAST(string_to_array(@others, ',') AS bigint[])), false) shared
 			JOIN threads ON threads.thread_id = shared.id WHERE threads.user_id <> @v` + always + `)`,
 	}, " UNION ALL ") + `)
-		SELECT t.thread_id, t.user_id, t.community_id, t.created_at, pool.popular,
+		SELECT t.thread_id, t.user_id, t.community_id, t.created_at, t.popular,
 			CASE WHEN t.type = 'REPOST' THEN t.original_thread_id END AS repost_of,
 			p.like_count AS likes, p.comment_count AS replies, p.repost_count + p.share_count AS shares, p.bookmark_count AS saves,
 			p.view_count AS views, (SELECT count(*) FROM reports WHERE reported_post_id = p.thread_id) AS reports,
 			COALESCE(liked.people, 0) AS liked_by_followed, COALESCE(seen.times, 0) AS seen,
 			EXISTS (SELECT 1 FROM user_relationships f WHERE f.follower_id = @v AND f.following_id = t.user_id) AS followed,
-			EXISTS (SELECT 1 FROM user_faculties a JOIN user_faculties me ON me.faculty_id = a.faculty_id
-				WHERE a.user_id = t.user_id AND me.user_id = @v) AS same_faculty,
-			COALESCE((SELECT a.faculty_location_id = me.faculty_location_id FROM user_profiles a, user_profiles me
-				WHERE a.user_id = t.user_id AND me.user_id = @v), false) AS same_campus,
+			COALESCE((SELECT a.faculty_id = @faculty FROM user_faculties a WHERE a.user_id = t.user_id), false) AS same_faculty,
+			COALESCE((SELECT a.faculty_location_id = @campus FROM user_profiles a WHERE a.user_id = t.user_id), false) AS same_campus,
 			EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id = t.community_id AND cm.user_id = @v) AS in_my_community,
 			COALESCE((SELECT string_agg(key, ' ') FROM ` + strings.ReplaceAll(topicsSQL, "T.", "p.") + ` topic), '') AS topics
-		FROM (SELECT threads.thread_id, found.popular FROM threads
+		FROM (SELECT threads.thread_id, threads.user_id, threads.community_id, threads.created_at, threads.type, threads.original_thread_id, found.popular FROM threads
 			JOIN (SELECT thread_id, bool_or(popular) AS popular FROM pool GROUP BY thread_id) found ON found.thread_id = threads.thread_id
-			WHERE ` + threadVisibleSQL + ` AND ` + parentVisibleSQL + `) pool
-		JOIN threads t ON t.thread_id = pool.thread_id
+			WHERE ` + threadVisibleSQL + ` AND ` + parentVisibleSQL + `) t
 		JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END
 		LEFT JOIN liked ON liked.thread_id = p.thread_id
 		LEFT JOIN post_seen seen ON seen.user_id = @v AND seen.thread_id = p.thread_id`
@@ -163,8 +165,9 @@ func (r *threadCached) sharedPosts(ctx context.Context, source string, faculty u
 // gather reads the posts to rank for one student.
 func (r *threadCached) gather(ctx context.Context, viewerID uint, now time.Time) ([]candidate, error) {
 	db := r.db.readDB.WithContext(ctx)
-	var faculty uint
-	if err := db.Raw("SELECT faculty_id FROM user_faculties WHERE user_id = ? LIMIT 1", viewerID).Scan(&faculty).Error; err != nil {
+	var me struct{ Faculty, Campus uint }
+	if err := db.Raw(`SELECT COALESCE((SELECT faculty_id FROM user_faculties WHERE user_id = @v LIMIT 1), 0) AS faculty,
+		COALESCE((SELECT faculty_location_id FROM user_profiles WHERE user_id = @v LIMIT 1), 0) AS campus`, sql.Named("v", viewerID)).Scan(&me).Error; err != nil {
 		return nil, err
 	}
 	since := now.Add(-forYouMaxAge)
@@ -172,7 +175,7 @@ func (r *threadCached) gather(ctx context.Context, viewerID uint, now time.Time)
 	for _, source := range []string{"popular", "new", "faculty"} {
 		var of uint
 		if source == "faculty" {
-			if of = faculty; of == 0 {
+			if of = me.Faculty; of == 0 {
 				continue
 			}
 		}
@@ -184,6 +187,7 @@ func (r *threadCached) gather(ctx context.Context, viewerID uint, now time.Time)
 	}
 	var pool []candidate
 	err := db.Raw(forYouPoolSQL, sql.Named("v", viewerID), sql.Named("since", since), sql.Named("own", now.Add(-forYouOwnFirst)),
+		sql.Named("faculty", me.Faculty), sql.Named("campus", me.Campus),
 		sql.Named("popular", lists["popular"]), sql.Named("others", strings.Trim(lists["new"]+","+lists["faculty"], ","))).Scan(&pool).Error
 	return pool, err
 }
@@ -265,18 +269,33 @@ func (r *threadCached) ForYou(ctx context.Context, viewerID uint, cursor string,
 
 // forYouVisit returns the ranked posts of a visit. When they are gone (Redis down, or a tab left
 // open for long) it ranks again: the app already skips posts it has on screen. When ranking fails
-// the list is empty and the feed is newest first.
+// or too many others are waiting, the list is empty and the whole visit is newest first.
 func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit string) []rankedPost {
 	key := fmt.Sprintf("feed:foryou:%d:%s", viewerID, visit)
 	var ranked []rankedPost
 	if err := r.cache.Get(ctx, key, &ranked); err == nil {
 		return ranked
 	}
+	ranked, err := r.rank(ctx, viewerID)
+	if err != nil {
+		log.Printf("for you: posts not ranked: %v", err)
+		ranked = []rankedPost{}
+	}
+	_ = r.cache.Set(ctx, key, ranked, forYouVisitTTL)
+	return ranked
+}
+
+func (r *threadCached) rank(ctx context.Context, viewerID uint) ([]rankedPost, error) {
+	select {
+	case r.ranking <- struct{}{}:
+		defer func() { <-r.ranking }()
+	case <-time.After(forYouWait):
+		return nil, errors.New("too many at once")
+	}
 	now := time.Now()
 	pool, err := r.gather(ctx, viewerID, now)
 	if err != nil {
-		log.Printf("for you: posts not ranked: %v", err)
-		return nil
+		return nil, err
 	}
 	var rows []struct {
 		Key             string
@@ -289,9 +308,7 @@ func (r *threadCached) forYouVisit(ctx context.Context, viewerID uint, visit str
 	for _, row := range rows {
 		done[row.Key] = struct{ Points, Replies float64 }{row.Points, row.Replies}
 	}
-	ranked = rankForYou(viewerID, pool, done, now)
-	_ = r.cache.Set(ctx, key, ranked, forYouVisitTTL)
-	return ranked
+	return rankForYou(viewerID, pool, done, now), nil
 }
 
 // LastID is the newest post id. The app sends it back to ask how many posts came after it.

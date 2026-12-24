@@ -63,7 +63,7 @@ History goes back 12 weeks. Something from the last 15 minutes counts double, fr
 
 At most 500 posts are ranked. After them come all other posts, newest first, and at the very end the ones seen three times. So the feed does not stop for somebody who reads everything.
 
-The order of one visit is kept for 30 minutes, so nothing moves or repeats while scrolling. Loading the feed again makes a new order. The same posts with the same reactions give the same order: nothing is shuffled.
+The order of one visit is kept for 30 minutes, so nothing moves or repeats while scrolling. Loading the feed again makes a new order. The same posts with the same reactions give the same order: nothing is shuffled. When very many students open the app in the same seconds, the server ranks 8 feeds at a time. Whoever would wait longer than a second gets the newest posts first for that visit.
 
 ## 5. A new student
 

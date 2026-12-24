@@ -18,6 +18,11 @@ func (r *threadCached) MarkSeen(ctx context.Context, viewerID uint, seen []threa
 		return err
 	}
 	return r.db.writeDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Everybody sees the same new posts, so their rows are free again as soon as possible: this
+		// does not wait for the disk. A crash can lose the views of the last moment.
+		if err := tx.Exec("SET LOCAL synchronous_commit = off").Error; err != nil {
+			return err
+		}
 		var firstTime []uint
 		if err := tx.Raw(`
 			WITH saved AS (
@@ -42,11 +47,11 @@ func (r *threadCached) MarkSeen(ctx context.Context, viewerID uint, seen []threa
 			return nil
 		}
 		// Locked in one order, so two students who saw the same posts never wait for each other.
-		if err := tx.Exec(`UPDATE threads SET view_count = view_count + 1 WHERE thread_id IN (
-			SELECT thread_id FROM threads WHERE thread_id IN ? ORDER BY thread_id FOR NO KEY UPDATE)`, firstTime).Error; err != nil {
-			return err
-		}
 		return tx.Exec(`
+			WITH counted AS (
+				UPDATE threads SET view_count = view_count + 1 WHERE thread_id IN (
+					SELECT thread_id FROM threads WHERE thread_id IN @first ORDER BY thread_id FOR NO KEY UPDATE)
+			)
 			INSERT INTO post_views (thread_id, day, place, author_id, views)
 			SELECT p.thread_id, CAST(now() AT TIME ZONE 'Asia/Jakarta' AS date), min(i."from"), p.user_id, 1
 			FROM json_to_recordset(CAST(@posts AS json)) AS i(id bigint, "from" text)
