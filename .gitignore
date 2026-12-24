@@ -1,3 +1,5 @@
 sunibgram.postman_collection.json
 .env
 .env.*
+/server/target/
+node_modules/
