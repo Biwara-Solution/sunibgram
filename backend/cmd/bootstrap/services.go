@@ -160,7 +160,7 @@ func NewServices(repos *Repositories, ext *External, c *cache.Cache) *Services {
 	profile := userprofileuc.NewUserProfileService(repos.User, repos.Follow, repos.UserBlock, repos.NotificationUserMute, repos.UserProfile, repos.ProfileFieldChange, repos.UserFaculty, repos.FacultyLocation, repos.UserSettings, repos.Cache, ext.Storage)
 	notification := notificationuc.NewNotificationService(repos.Notification, ext.Storage, ext.SocketHub)
 	follow := followuc.NewFollowService(repos.Follow, repos.User, repos.UserBlock, repos.UserSettings, notification)
-	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow)
+	userBlock := userblockuc.NewUserBlockService(repos.UserBlock, repos.User, repos.Follow, repos.ChatRoom, ext.SocketHub)
 	notificationUserMute := notificationusermuteuc.NewNotificationUserMuteService(repos.NotificationUserMute, repos.User)
 	thread := threaduc.NewThreadService(repos.Thread, repos.Hashtag, repos.Event, repos.Community, repos.CommunityMember, repos.UserSettings, repos.Follow, repos.UserBlock, notification, repos.User)
 	like := likeuc.NewLikeService(repos.Like, repos.Thread, notification)

@@ -2,6 +2,8 @@ package userblockuc
 
 import (
 	"errors"
+	chatroomrepoiface "github.com/sunibgram/domain/repository/chat_room"
+	sockethubsvciface "github.com/sunibgram/domain/service/socket_hub"
 
 	"github.com/sunibgram/application/helper"
 	usermodel "github.com/sunibgram/domain/model/user"
@@ -15,14 +17,18 @@ type UserBlockService struct {
 	blockRepo  userblockrepoiface.IUserBlockRepository
 	userRepo   userrepoiface.IUserRepository
 	followRepo followrepoiface.IFollowRepository
+	roomRepo   chatroomrepoiface.IChatRoomRepository
+	hub        sockethubsvciface.IHub
 }
 
 func NewUserBlockService(
 	blockRepo userblockrepoiface.IUserBlockRepository,
 	userRepo userrepoiface.IUserRepository,
 	followRepo followrepoiface.IFollowRepository,
+	roomRepo chatroomrepoiface.IChatRoomRepository,
+	hub sockethubsvciface.IHub,
 ) userblocksvciface.IUserBlockService {
-	return &UserBlockService{blockRepo: blockRepo, userRepo: userRepo, followRepo: followRepo}
+	return &UserBlockService{blockRepo: blockRepo, userRepo: userRepo, followRepo: followRepo, roomRepo: roomRepo, hub: hub}
 }
 
 func (s *UserBlockService) Block(blockerID, blockedID uint) error {
@@ -38,11 +44,23 @@ func (s *UserBlockService) Block(blockerID, blockedID uint) error {
 	// Auto-unfollow in both directions; ignore "not following" errors.
 	_ = s.followRepo.Unfollow(blockerID, blockedID)
 	_ = s.followRepo.Unfollow(blockedID, blockerID)
+	s.conversationChanged(blockerID, blockedID)
 	return nil
 }
 
+// conversationChanged makes an open conversation of the two show at once whether they can write.
+func (s *UserBlockService) conversationChanged(a, b uint) {
+	if room, err := s.roomRepo.FindPrivateRoom(a, b); err == nil && room != nil {
+		s.hub.Send([]uint{a, b}, "room:changed", map[string]uint{"room_id": room.RoomID})
+	}
+}
+
 func (s *UserBlockService) Unblock(blockerID, blockedID uint) error {
-	return s.blockRepo.Unblock(blockerID, blockedID)
+	if err := s.blockRepo.Unblock(blockerID, blockedID); err != nil {
+		return err
+	}
+	s.conversationChanged(blockerID, blockedID)
+	return nil
 }
 
 func (s *UserBlockService) IsBlocked(viewerID, targetID uint) (bool, error) {

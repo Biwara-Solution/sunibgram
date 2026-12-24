@@ -1,6 +1,7 @@
 package communityeventrepo
 
 import (
+	notificationmodel "github.com/sunibgram/domain/model/notification"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -91,7 +92,12 @@ func (r *CommunityEventRepository) ReplaceInvitees(eventID uint, userIDs []uint)
 		if len(userIDs) > 0 {
 			gone = gone.Where("user_id NOT IN ?", userIDs)
 		}
-		if err := gone.Delete(&communityeventmodel.CommunityEventInvitee{}).Error; err != nil || len(userIDs) == 0 {
+		if err := gone.Delete(&communityeventmodel.CommunityEventInvitee{}).Error; err != nil {
+			return err
+		}
+		// Nobody keeps a notice about an invitation that was taken back.
+		if err := tx.Exec(`DELETE FROM notifications n WHERE n.type = ? AND n.reference_id = ? AND n.recipient_user_id NOT IN ?`,
+			notificationmodel.TypeEventInvite, eventID, append([]uint{0}, userIDs...)).Error; err != nil || len(userIDs) == 0 {
 			return err
 		}
 		return tx.Raw(`INSERT INTO community_event_invitees (community_event_id, user_id, created_at)

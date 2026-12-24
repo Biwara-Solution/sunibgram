@@ -44,7 +44,12 @@ func TestInvitedPeopleAndLists(t *testing.T) {
 		}
 	}
 	invite([]uint{2, 3}, 2, 3)
+	run("INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id, created_at) SELECT 'community_event_invite', 1, i, ?, now() FROM generate_series(2, 3) i", ids["soon"])
 	invite([]uint{4}, 3, 4)
+	var told []uint
+	if err := db.Raw("SELECT recipient_user_id FROM notifications").Scan(&told).Error; err != nil || !slices.Equal(told, []uint{3}) {
+		t.Errorf("notices of the invitation are at %v, want only 3 (%v)", told, err)
+	}
 	if in, _ := repo.IsInvitee(ids["soon"], 2); in {
 		t.Error("the person who was taken off the list is still invited")
 	}
