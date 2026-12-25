@@ -1,3 +1,4 @@
+import { goto } from '$app/navigation';
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
 import type { ThreadItem } from '#lib/features/posts/post.ts';
@@ -7,12 +8,13 @@ import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { archiveThread } from './api.ts';
 
 /** Takes the reader's own post out of every list, for everyone, until they restore it. */
-export function useArchivePost(post: () => ThreadItem) {
+export function useArchivePost(post: () => ThreadItem, onArchived?: () => void) {
   const queryClient = useQueryClient();
   const id = $derived(postIdOf(post()));
   return createMutation(() => ({
     mutationFn: () => archiveThread(id, true, auth.token!),
     onSuccess: () => {
+      onArchived?.();
       const putBack = removePost(queryClient, id);
       const reload = () => void queryClient.invalidateQueries({ queryKey: ['archive'] });
       reload();
@@ -36,7 +38,9 @@ export function useRestorePost(post: () => ThreadItem) {
   return createMutation(() => ({
     mutationFn: () => archiveThread(post().id, false, auth.token!),
     onSuccess: () => {
-      removePost(queryClient, post().id);
+      const { id } = post();
+      toast('Post restored', { action: { label: 'View', onClick: () => goto(`/thread/${id}`) } });
+      removePost(queryClient, id);
       // It is back at its old place, which can be on any page of these lists.
       for (const queryKey of [
         ['threads', 'me'],

@@ -17,6 +17,9 @@
       queries: {
         retry: shouldRetry,
         retryDelay,
+        // The default tells a page only about what it has read before. Something it reads later stays empty
+        // for good when it came earlier, as on a page that waits for two answers.
+        notifyOnChangeProps: 'all',
       },
       // Without internet a save fails at once and says so. The default waits in silence.
       mutations: { networkMode: 'always' },

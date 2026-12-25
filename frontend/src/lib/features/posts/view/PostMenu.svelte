@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { goto } from '$app/navigation';
-  import { toast } from 'svelte-sonner';
   import Ask from '#lib/ui/dialog/Ask.svelte';
   import Icon from '#lib/ui/icon/Icon.svelte';
   import Menu from '#lib/ui/menu/Menu.svelte';
@@ -58,17 +57,24 @@
   let opened = $state<'why' | 'report' | 'replies' | 'delete' | 'remove'>();
   const id = $derived(postIdOf(post));
   const copyLink = useCopyLink(() => id);
-  const remove = useDeletePost(() => post);
+  const remove = useDeletePost(
+    () => post,
+    () => onDeleted?.(),
+  );
   const kind = $derived(communityAdmin ?? 'PUBLIC');
   const isAdmin = $derived(!!communityAdmin && !!post.community);
   const isLost = $derived(isDeletedWithCommunity(post, kind));
   const pin = usePinPost(() => post);
-  const archive = useArchivePost(() => post);
+  const archive = useArchivePost(
+    () => post,
+    () => onDeleted?.(),
+  );
   const pinInCommunity = usePinCommunityPost(() => post);
   const pinInEvent = usePinEventPost(() => post);
   const takeOut = useRemoveCommunityPost(
     () => post,
     () => kind,
+    () => onDeleted?.(),
   );
   const mine = $derived(post.author.id === auth.user?.id);
   const name = $derived(post.author.username);
@@ -101,7 +107,7 @@
     </MenuItem>
   {/if}
   {#if mine && !post.parent_id}
-    <MenuItem icon="Archive" onSelect={() => archive.mutate(undefined, { onSuccess: onDeleted })}>Archive</MenuItem>
+    <MenuItem icon="Archive" onSelect={() => archive.mutate()}>Archive</MenuItem>
   {/if}
   {#if mine && !post.parent_id && !post.community && !post.ends_at}
     <MenuItem icon="MessageCircle" onSelect={() => (opened = 'replies')}>Who can reply</MenuItem>
@@ -161,14 +167,7 @@
     ok="Remove"
     busy={takeOut.isPending}
     error={takeOut.isError ? errorText(takeOut.error, "Couldn't remove it. Try again.") : undefined}
-    onOk={() =>
-      takeOut.mutate(undefined, {
-        onSuccess: () => {
-          close();
-          toast('Removed from the community');
-          if (isLost) onDeleted?.();
-        },
-      })}
+    onOk={() => takeOut.mutate(undefined, { onSuccess: close })}
     onClose={close}
   />
 {/if}
@@ -182,13 +181,7 @@
     ok="Delete post"
     busy={remove.isPending}
     error={remove.isError ? errorText(remove.error, "Couldn't delete the post. Try again.") : undefined}
-    onOk={() =>
-      remove.mutate(undefined, {
-        onSuccess: () => {
-          toast('Post deleted');
-          onDeleted?.();
-        },
-      })}
+    onOk={() => remove.mutate()}
     onClose={close}
   />
 {/if}

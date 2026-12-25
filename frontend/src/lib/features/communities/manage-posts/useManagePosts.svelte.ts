@@ -24,17 +24,23 @@ export function usePinCommunityPost(post: () => ThreadItem) {
   }));
 }
 
-export function useRemoveCommunityPost(post: () => ThreadItem, visibility: () => CommunityVisibility) {
+export function useRemoveCommunityPost(
+  post: () => ThreadItem,
+  visibility: () => CommunityVisibility,
+  onDeleted?: () => void,
+) {
   const queryClient = useQueryClient();
   const communityId = $derived(post().community?.id ?? 0);
   const id = $derived(postIdOf(post()));
   return createMutation(() => ({
     mutationFn: () => removeCommunityPost(communityId, id, auth.token!),
     onSuccess: () => {
+      toast('Removed from the community');
       if (!isDeletedWithCommunity(post(), visibility())) {
         takeOutOfCommunity(queryClient, id, communityId);
         return;
       }
+      onDeleted?.();
       const { parent_id } = post();
       if (parent_id) addToCount(queryClient, parent_id, 'comments', -1);
       removePost(queryClient, id);

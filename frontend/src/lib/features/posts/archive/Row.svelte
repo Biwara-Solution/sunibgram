@@ -1,6 +1,4 @@
 <script lang="ts" module>
-  import { goto } from '$app/navigation';
-  import { toast } from 'svelte-sonner';
   import { newPart, prepareFiles } from '#lib/features/posts/create-post/parts.ts';
   import PostText from '#lib/features/posts/view/PostText.svelte';
   import Ask from '#lib/ui/dialog/Ask.svelte';
@@ -27,7 +25,6 @@ const remove = useDeletePost(() => post);
 let deleting = $state(false);
 const putBack = () =>
     restore.mutate(undefined, {
-      onSuccess: () => toast('Post restored', { action: { label: 'View', onClick: () => goto(`/thread/${post.id}`) } }),
       onError: (error) => toastError(error, "Couldn't restore it.", putBack),
     });
 const photos = $derived(post.media.length);
@@ -85,7 +82,7 @@ const about = $derived([dayMonth(post.created_at), post.archive_rule && RULES[po
       ok="Delete post"
       busy={remove.isPending}
       error={remove.isError ? "Couldn't delete the post. Try again." : undefined}
-      onOk={() => remove.mutate(undefined, { onSuccess: () => toast('Post deleted') })}
+      onOk={() => remove.mutate()}
       onClose={() => (deleting = false)}
     />
   {/if}

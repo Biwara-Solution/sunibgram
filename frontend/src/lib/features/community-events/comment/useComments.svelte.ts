@@ -1,4 +1,5 @@
 import { useQueryClient, createMutation, type InfiniteData } from '@tanstack/svelte-query';
+import { toast } from 'svelte-sonner';
 import type { CommunityEvent, CommunityEventComment } from '#lib/features/community-events/event.ts';
 import type { ListPage } from '#lib/platform/lists/cursor.ts';
 import { usePages } from '#lib/platform/lists/usePages.svelte.ts';
@@ -41,6 +42,7 @@ export function useChangeComments(id: () => number) {
       if ('remove' in change) await deleteCommunityEventComment(id(), change.remove, auth.token!);
       else await pinCommunityEventComment(id(), change.pin.id, change.on, auth.token!);
     },
+    // The messages are here, because a comment that leaves the page takes its own callbacks with it.
     onSuccess: (saved, change) => {
       if ('add' in change) {
         patch((list, page) => (page === 0 ? [saved!, ...list] : list));
@@ -49,12 +51,14 @@ export function useChangeComments(id: () => number) {
         patch((list) => list.map((c) => (c.id === change.edit ? saved! : c)));
         patchEvent(({ pinned_comment }) => (pinned_comment?.id === change.edit ? { pinned_comment: saved } : {}));
       } else if ('remove' in change) {
+        toast('Comment deleted');
         patch((list) => list.filter((c) => c.id !== change.remove));
         patchEvent(({ pinned_comment, comment_count }) => ({
           comment_count: comment_count - 1,
           pinned_comment: pinned_comment?.id === change.remove ? null : pinned_comment,
         }));
       } else {
+        toast(change.on ? 'Pinned' : 'Unpinned');
         patchEvent(() => ({ pinned_comment: change.on ? change.pin : null }));
       }
     },

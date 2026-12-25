@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { toast } from 'svelte-sonner';
   import PostText from '#lib/features/posts/view/PostText.svelte';
   import Avatar from '#lib/ui/avatar/Avatar.svelte';
   import Ask from '#lib/ui/dialog/Ask.svelte';
@@ -26,7 +25,6 @@
     change.mutate(
       { pin: comment, on },
       {
-        onSuccess: () => toast(on ? 'Pinned' : 'Unpinned'),
         onError: (error) => toastError(error, "Couldn't change the pin."),
       },
     );
@@ -89,7 +87,7 @@
       ok="Delete comment"
       busy={change.isPending}
       error={change.isError ? errorText(change.error, "Couldn't delete it. Try again.") : undefined}
-      onOk={() => change.mutate({ remove: comment.id }, { onSuccess: () => toast('Comment deleted') })}
+      onOk={() => change.mutate({ remove: comment.id })}
       onClose={close}
     />
   {/if}
