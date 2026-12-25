@@ -10,8 +10,10 @@ test('two people do not find each other while one blocks the other', async ({ br
 
   await devin.getByRole('button', { name: /^More options for eko/i }).click();
   await devin.getByRole('menuitem', { name: /^Block/ }).click();
-  const blocked = devin.getByText('You blocked this account');
-  await expect(blocked).toBeVisible();
+  await expect(devin.getByText('You blocked this account')).toBeVisible();
+  // The page changes before the server has answered. This message comes after it.
+  const message = devin.locator('[data-sonner-toast]');
+  await expect(message.filter({ hasText: /Blocked/ })).toBeVisible();
   await devin.goto(eko);
   await expect(devin.getByText('Nothing for "eko"')).toBeVisible();
   await octa.goto(eko);
@@ -19,6 +21,7 @@ test('two people do not find each other while one blocks the other', async ({ br
 
   await devin.goto('/settings/blocked');
   await devin.getByRole('button', { name: /^Unblock/ }).first().click();
+  await expect(message.filter({ hasText: /Unblocked/ })).toBeVisible();
   await devin.goto(eko);
   await expect(devin.locator('main').getByRole('link', { name: /eko/i }).first()).toBeVisible();
 });
