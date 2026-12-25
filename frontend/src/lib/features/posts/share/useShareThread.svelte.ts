@@ -1,6 +1,7 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
 import { recordShareCopy, shareViaChat, type ShareViaChatParams } from './share.ts';
+import { sendOnce } from '#lib/platform/api/sendOnce.ts';
 import { postUrl } from '#lib/ui/link/shareUrl.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { addToCount } from '#lib/features/posts/threadCache.ts';
@@ -25,8 +26,9 @@ export function useCopyLink(postId: () => number) {
 
 export function useShareViaChat() {
   const queryClient = useQueryClient();
+  const once = sendOnce();
   return createMutation(() => ({
-    mutationFn: (params: ShareViaChatParams) => shareViaChat(params, auth.token!),
+    mutationFn: (params: ShareViaChatParams) => once(params, (key) => shareViaChat(params, auth.token!, key)),
     onSuccess: (_data, { threadId }) => addToCount(queryClient, Number(threadId), 'shares', 1),
   }));
 }

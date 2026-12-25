@@ -1,7 +1,7 @@
 use super::{
     following,
     person::{forget, user_not_found},
-    rules::{check_bio, check_birthday, check_campus, check_faculty, check_name, check_username, username_taken},
+    rules::{check_bio, check_birthday, check_campus, check_name, check_username, username_taken},
     show_profile::Waits,
 };
 use crate::{
@@ -54,10 +54,6 @@ pub(super) async fn update(State(app): State<App>, me: Me, form: Form) -> Result
             return Err(wait_for("campus_wait", "campus can only be changed once every 6 months", again));
         }
     }
-    let faculty = form.number("faculty_id")?;
-    if let Some(faculty) = faculty {
-        check_faculty(&app, faculty).await?;
-    }
     // An empty bio clears it, so what counts is that the field was sent.
     let bio = form.sent("bio").map(str::trim);
     check_bio(bio.unwrap_or_default())?;
@@ -71,44 +67,27 @@ pub(super) async fn update(State(app): State<App>, me: Me, form: Form) -> Result
     }
 
     // None keeps the picture and an empty name takes it away.
-    let mut pictures = [None, None];
-    let fields = [("avatar", "clear_avatar", Place::Avatar), ("banner", "clear_banner", Place::Banner)];
-    for (field, clear, _) in fields {
-        if let Some(file) = form.file(field) {
-            if form.text(clear) == "true" {
-                return Err(invalid("bad_request", format!("cannot upload {field} and {clear} simultaneously")));
-            }
+    let clear = form.text("clear_avatar") == "true";
+    let avatar = match form.file("avatar") {
+        Some(_) if clear => {
+            return Err(invalid("bad_request", "cannot upload avatar and clear_avatar simultaneously"));
+        }
+        Some(file) => {
             check_image(file)?;
+            Some(app.files.store(Place::Avatar, file).await?)
         }
-    }
-    let mut stored = Vec::new();
-    for ((field, clear, place), picture) in fields.into_iter().zip(&mut pictures) {
-        if let Some(file) = form.file(field) {
-            match app.files.store(place, file).await {
-                Ok(name) => {
-                    stored.push(name.clone());
-                    *picture = Some(name);
-                }
-                Err(error) => {
-                    app.files.drop(&stored).await;
-                    return Err(error);
-                }
-            }
-        } else if form.text(clear) == "true" {
-            *picture = Some(String::new());
-        }
-    }
-    let [avatar, banner] = pictures;
+        None => clear.then(String::new),
+    };
+    let stored: Vec<String> = avatar.iter().filter(|name| !name.is_empty()).cloned().collect();
 
     let save = async {
         let mut change = app.write.begin().await?;
         sqlx::query!(
             "UPDATE users SET name = COALESCE($2, name), user_name = COALESCE($3, user_name),
-                faculty_id = COALESCE($4, faculty_id), updated_at = now() WHERE user_id = $1",
+                updated_at = now() WHERE user_id = $1",
             me.id,
             name,
-            username,
-            faculty
+            username
         )
         .execute(&mut *change)
         .await?;
@@ -116,15 +95,13 @@ pub(super) async fn update(State(app): State<App>, me: Me, form: Form) -> Result
             "UPDATE user_profiles SET bio = COALESCE($2, bio),
                 birthday_date = CASE WHEN $3 THEN NULL ELSE COALESCE($4, birthday_date) END,
                 faculty_location_id = COALESCE($5, faculty_location_id),
-                avatar_object_name = COALESCE($6, avatar_object_name),
-                banner_object_name = COALESCE($7, banner_object_name), updated_at = now() WHERE user_id = $1",
+                avatar_object_name = COALESCE($6, avatar_object_name), updated_at = now() WHERE user_id = $1",
             me.id,
             bio,
             clear_birthday,
             birthday,
             campus,
-            avatar,
-            banner
+            avatar
         )
         .execute(&mut *change)
         .await?;
@@ -159,7 +136,8 @@ pub(super) async fn update(State(app): State<App>, me: Me, form: Form) -> Result
     forget(&app, &[me.id]).await;
     app.cache.forget_tags(&[following::found_by(me.id)]).await;
     if let Some(avatar) = avatar {
-        show_new_photo(&app, me.id, &avatar).await?;
+        // The profile is saved. That others see it later is no reason to call it failed.
+        let _ = show_new_photo(&app, me.id, &avatar).await;
     }
     Ok(Json(json!({ "message": "profile updated successfully" })))
 }

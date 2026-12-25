@@ -3,7 +3,7 @@ import { addReaction, removeReaction } from './api.ts';
 import type { ChatMessage } from '#lib/features/messages/room.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { toastError } from '#lib/platform/errors/toastError.ts';
-import { messagesKey, updateMessage, withReaction, withoutReaction } from '#lib/features/messages/chatCache.ts';
+import { messagesKey, stopLoadingMessages, updateMessage, withReaction, withoutReaction } from '#lib/features/messages/chatCache.ts';
 
 function useReaction<Vars extends { chatId: number }>(
   roomId: () => number,
@@ -14,12 +14,13 @@ function useReaction<Vars extends { chatId: number }>(
   return createMutation(() => ({
     mutationFn: (vars: Vars) => send(vars, auth.token!),
     onMutate: async (vars) => {
-      await queryClient.cancelQueries({ queryKey: messagesKey(roomId()) });
+      const wasLoading = await stopLoadingMessages(queryClient, roomId());
       updateMessage(queryClient, roomId(), vars.chatId, (m) => change(m, vars, auth.user!.id));
+      return wasLoading;
     },
-    onError: (error) => {
-      toastError(error, "Couldn't save your reaction.");
-      void queryClient.invalidateQueries({ queryKey: messagesKey(roomId()) });
+    onError: (error) => toastError(error, "Couldn't save your reaction."),
+    onSettled: (_data, error, _vars, wasLoading) => {
+      if (error || wasLoading) void queryClient.invalidateQueries({ queryKey: messagesKey(roomId()) });
     },
   }));
 }

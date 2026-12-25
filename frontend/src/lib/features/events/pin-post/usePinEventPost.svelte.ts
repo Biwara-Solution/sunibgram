@@ -10,10 +10,9 @@ export function usePinEventPost(post: () => ThreadItem) {
   const queryClient = useQueryClient();
   const eventId = $derived(post().event_id ?? '');
   const id = $derived(postIdOf(post()));
-  const on = $derived(!post().pinned_by_event_admin);
   return createMutation(() => ({
-    mutationFn: () => pinEventPost(eventId, id, on, auth.token!),
-    onSuccess: () => {
+    mutationFn: (on: boolean) => pinEventPost(eventId, id, on, auth.token!),
+    onSuccess: (_data, on) => {
       patchPost(queryClient, id, (item) => ({ ...item, pinned_by_event_admin: on }));
       void queryClient.invalidateQueries({ queryKey: ['event', eventId, 'threads'] });
       toast(on ? 'Pinned in the event' : 'Unpinned');

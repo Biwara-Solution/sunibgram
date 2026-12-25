@@ -91,9 +91,9 @@ pub(super) async fn rename_faculty(
         .execute(&app.write)
         .await;
     let answer = changed(&app, result, faculty_not_found(), FACULTIES, "faculty updated successfully").await?;
-    let students =
-        sqlx::query_scalar!("SELECT user_id FROM users WHERE faculty_id = $1", id).fetch_all(&app.write).await?;
-    people::forget(&app, &students).await;
+    // The name is saved. Without this list the old one shows for some minutes.
+    let students = sqlx::query_scalar!("SELECT user_id FROM users WHERE faculty_id = $1", id).fetch_all(&app.write);
+    people::forget(&app, &students.await.unwrap_or_default()).await;
     Ok(answer)
 }
 

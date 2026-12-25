@@ -34,9 +34,9 @@ test('a GIF is searched, sent in a message and put in a post', async ({ browser 
   await devin.goto('/messages');
   await devin.getByRole('button', { name: 'New message' }).first().click();
   const window = devin.getByRole('dialog');
-  await window.getByRole('searchbox').fill('octa');
-  await window.getByRole('checkbox', { name: /octa/i }).check();
-  await window.getByRole('button', { name: /^Write to octa/i }).click();
+  await window.getByRole('searchbox').fill('hana');
+  await window.getByRole('checkbox', { name: /hana/i }).check();
+  await window.getByRole('button', { name: /^Write to hana/i }).click();
   await devin.waitForURL('**/messages?*');
 
   await openGifs(devin);

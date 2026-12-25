@@ -76,3 +76,18 @@ async fn a_message_sent_again_is_made_once(db: PgPool) {
     send("1b0f4f0e-7c5d-4a8e-9a55-0f7c2a6f4c11").await;
     assert_eq!(site.number("SELECT count(*) FROM chats").await, 2);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_person_puts_six_reactions_on_a_message(db: PgPool) {
+    let site = Site::new(db).await;
+    let (one, two) = (site.student("one").await, site.student("two").await);
+    let room = private(&site, &one, &two).await;
+    let chat = say(&site, room, &one, "hi").await;
+    for emoji in ["👍", "😂", "😮", "😢", "🔥", "🎉"] {
+        react(&site, chat, &one, emoji).await.ok();
+    }
+    react(&site, chat, &one, "👍").await.ok();
+    react(&site, chat, &one, "💯").await.refused(400, "too_many_reactions");
+    react(&site, chat, &two, "💯").await.ok();
+    assert_eq!(site.number("SELECT count(*) FROM chat_reactions").await, 7);
+}

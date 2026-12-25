@@ -1,10 +1,18 @@
 //! Settings from the environment. The server does not start when one that it needs is missing.
 
-use std::{env, str::FromStr, time::Duration};
+use std::{
+    env,
+    net::{IpAddr, Ipv4Addr},
+    str::FromStr,
+    time::Duration,
+};
 
 use ipnet::IpNet;
+use sqlx::postgres::PgSslMode;
 
 pub struct Config {
+    /// Where the server listens. In a container that must be for everyone, so 127.0.0.1 is a choice.
+    pub host: IpAddr,
     pub port: u16,
     pub db: Database,
     pub redis_addr: String,
@@ -33,7 +41,7 @@ pub struct Database {
     pub user: String,
     pub password: String,
     pub name: String,
-    pub ssl_mode: String,
+    pub ssl_mode: PgSslMode,
     pub max_connections: u32,
 }
 
@@ -55,6 +63,8 @@ pub struct Smtp {
     pub encrypted: bool,
     pub username: String,
     pub password: String,
+    /// The sender that people see.
+    pub from: String,
 }
 
 pub struct Admin {
@@ -72,11 +82,16 @@ fn needed(name: &str) -> Result<String, String> {
     Some(text(name)).filter(|value| !value.is_empty()).ok_or_else(|| format!("{name} is not set"))
 }
 
-fn number<T: FromStr>(name: &str, otherwise: T) -> Result<T, String> {
+fn value<T: FromStr>(name: &str, otherwise: T) -> Result<T, String> {
     match text(name) {
         value if value.is_empty() => Ok(otherwise),
-        value => value.parse().map_err(|_| format!("{name}: {value:?} is not a number")),
+        value => value.parse().map_err(|_| format!("{name}: {value:?} is not possible here")),
     }
+}
+
+/// A short secret can be guessed, and then anyone signs in as anyone.
+fn long_enough(name: &str, secret: String) -> Result<String, String> {
+    if secret.len() < 32 { Err(format!("{name} must have at least 32 characters")) } else { Ok(secret) }
 }
 
 /// Reads a time such as "15m", "1h" or "168h".
@@ -102,7 +117,7 @@ fn duration(name: &str, otherwise: Duration) -> Result<Duration, String> {
 
 impl Config {
     pub fn from_env() -> Result<Self, String> {
-        let jwt_secret = needed("JWT_SECRET")?;
+        let jwt_secret = long_enough("JWT_SECRET", needed("JWT_SECRET")?)?;
         let allowed_origins: Vec<String> =
             needed("CORS_ALLOW_ORIGINS")?.split(',').map(|origin| origin.trim().to_owned()).collect();
         if allowed_origins.iter().any(|origin| origin == "*") {
@@ -111,23 +126,27 @@ impl Config {
         let endpoint = Some(text("COS_ENDPOINT")).filter(|endpoint| !endpoint.is_empty());
 
         Ok(Self {
-            port: number("PORT", 8080)?,
+            host: value("HOST", Ipv4Addr::UNSPECIFIED.into())?,
+            port: value("PORT", 8080)?,
             db: Database {
                 host: needed("DB_HOST")?,
-                port: number("DB_PORT", 5432)?,
+                port: value("DB_PORT", 5432)?,
                 user: needed("DB_USER")?,
                 password: text("DB_PASSWORD"),
                 name: needed("DB_NAME")?,
-                ssl_mode: text("DB_SSLMODE"),
-                max_connections: number("DB_MAX_CONNS", 40)?.max(6),
+                ssl_mode: value("DB_SSLMODE", PgSslMode::Prefer)?,
+                max_connections: value("DB_MAX_CONNS", 40)?.max(6),
             },
             redis_addr: needed("REDIS_ADDR")?,
             redis_password: text("REDIS_PASSWORD"),
-            otp_secret: Some(text("OTP_HMAC_SECRET")).filter(|s| !s.is_empty()).unwrap_or_else(|| jwt_secret.clone()),
+            otp_secret: match text("OTP_HMAC_SECRET") {
+                secret if secret.is_empty() => jwt_secret.clone(),
+                secret => long_enough("OTP_HMAC_SECRET", secret)?,
+            },
             jwt_secret,
             access_token_lasts: duration("JWT_ACCESS_TOKEN_DURATION", Duration::from_secs(60 * 60))?,
             session_lasts: duration("JWT_SESSION_DURATION", Duration::from_secs(7 * 24 * 60 * 60))?,
-            codes_per_day: number("CODES_PER_DAY", 1800)?,
+            codes_per_day: value("CODES_PER_DAY", 1800)?,
             chat_master_key: chat_master_key(&needed("CHAT_MASTER_KEY")?)?,
             storage: Storage {
                 region: needed("COS_REGION")?,
@@ -140,10 +159,11 @@ impl Config {
             },
             smtp: Smtp {
                 host: text("SMTP_HOST"),
-                port: number("SMTP_PORT", 587)?,
+                port: value("SMTP_PORT", 587)?,
                 encrypted: text("SMTP_TLS") != "off",
                 username: text("SMTP_USERNAME"),
                 password: text("SMTP_PASSWORD"),
+                from: Some(text("SMTP_FROM")).filter(|from| !from.is_empty()).unwrap_or_else(|| text("SMTP_USERNAME")),
             },
             secure_cookie: allowed_origins.iter().all(|origin| origin.starts_with("https://")),
             allowed_origins,
@@ -194,6 +214,16 @@ mod tests {
         assert_eq!(proxies("10.0.0.0/8, 192.168.1.4").unwrap().len(), 2);
         assert!(proxies("").unwrap().is_empty());
         assert!(proxies("load-balancer").is_err());
+    }
+
+    #[test]
+    fn a_wrong_setting_stops_the_start() {
+        // SAFETY: no other test reads this name.
+        unsafe { env::set_var("TEST_VALUE", "verify-ful") };
+        assert!(value("TEST_VALUE", PgSslMode::Prefer).is_err());
+        unsafe { env::set_var("TEST_VALUE", "verify-full") };
+        assert!(matches!(value("TEST_VALUE", PgSslMode::Prefer), Ok(PgSslMode::VerifyFull)));
+        assert!(long_enough("X", "short".into()).is_err());
     }
 
     #[test]

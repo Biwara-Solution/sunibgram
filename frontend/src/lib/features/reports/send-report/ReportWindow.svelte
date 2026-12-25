@@ -36,7 +36,7 @@
   <div style:padding="16px 20px">
     <fieldset class="choices">
       <legend>What is wrong with it?</legend>
-      {#if reasons.isLoading}
+      {#if reasons.isPending}
         <span class="bone" style:height="220px"></span>
       {/if}
       {#if reasons.isError}

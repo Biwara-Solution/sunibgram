@@ -84,7 +84,6 @@
   {#if photo && user.avatar}
     <DialogShell label={`Photo of ${user.username}`} width={440} onClose={() => (photo = false)}>
       <button type="button" class="profile-photo" aria-label="Close" onclick={() => (photo = false)}>
-        <!-- eslint-disable-next-line @next/next/no-img-element -->
         <img src={user.avatar} alt={`Photo of ${user.username}`} width={440} height={440} />
       </button>
     </DialogShell>

@@ -9,7 +9,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{
     Arguments, ConnectOptions, Connection, PgPool, Postgres, QueryBuilder,
     migrate::Migrator,
-    postgres::{PgArguments, PgConnectOptions, PgPoolOptions, PgSslMode},
+    postgres::{PgArguments, PgConnectOptions, PgPoolOptions},
 };
 use tokio::time::timeout;
 use tracing::log::LevelFilter;
@@ -29,7 +29,7 @@ fn options(config: &Database) -> PgConnectOptions {
         .username(&config.user)
         .password(&config.password)
         .database(&config.name)
-        .ssl_mode(config.ssl_mode.parse().unwrap_or(PgSslMode::Prefer))
+        .ssl_mode(config.ssl_mode)
         // The log has the query without its values: they can hold private messages and emails.
         .log_statements(LevelFilter::Off)
         .log_slow_statements(LevelFilter::Warn, Duration::from_millis(300))
@@ -101,7 +101,11 @@ pub async fn migrate(config: &Database) -> Result<(), String> {
             "this database is from before the rewrite, and this version cannot read it: use an empty one".into()
         );
     }
-    MIGRATIONS.run(&mut connection).await.map_err(|error| format!("database not changed: {error}"))
+    // An older version must start on a database that a newer one changed. Otherwise nobody can go back after a
+    // bad release. `docs/database.md` says what a change may do so that this works.
+    let mut migrations = Migrator { migrations: MIGRATIONS.migrations.clone(), ..Migrator::DEFAULT };
+    migrations.set_ignore_missing(true);
+    migrations.run(&mut connection).await.map_err(|error| format!("database not changed: {error}"))
 }
 
 /// Starts a query whose SQL is put together. `$1` is the viewer, as in every rule about who may see what.

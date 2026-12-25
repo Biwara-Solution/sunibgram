@@ -1,4 +1,11 @@
 <script lang="ts">
+  import '../../../styles/about.css';
+  import '../../../styles/about-menu.css';
+  import '../../../styles/about-clouds.css';
+  import '../../../styles/about-feature.css';
+  import '../../../styles/about-reading.css';
+  import '../../../styles/about-story.css';
+  import '../../../styles/demo.css';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
   import { englishPath, isFront, languageOf } from '#lib/features/about/language/language.ts';

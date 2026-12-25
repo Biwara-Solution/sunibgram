@@ -100,7 +100,7 @@
       />
     </label>
   {/each}
-  {#if query.isLoading}
+  {#if query.isPending}
     <PeopleLoading />
   {:else if query.isError}
     <Problem retry={() => void query.refetch()}>

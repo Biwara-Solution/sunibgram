@@ -33,6 +33,17 @@ pub fn read_time(text: &str) -> Option<DateTime<Utc>> {
     Some(WIB.from_local_datetime(&at).single()?.to_utc())
 }
 
+/// The same, or what a date field in the browser or [`event_time`] writes.
+pub fn read_event_time(text: &str) -> Option<DateTime<Utc>> {
+    let text = text.trim();
+    read_time(text).or_else(|| {
+        let at = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M"]
+            .iter()
+            .find_map(|layout| NaiveDateTime::parse_from_str(text, layout).ok())?;
+        Some(WIB.from_local_datetime(&at).single()?.to_utc())
+    })
+}
+
 /// "2026-12-24".
 pub fn read_date(text: &str, field: &str) -> Result<NaiveDate> {
     match text.trim() {

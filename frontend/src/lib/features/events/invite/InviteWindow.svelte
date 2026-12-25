@@ -16,14 +16,17 @@
   let { event, onClose }: { event: EventItem; onClose: () => void } = $props();
   const queryClient = useQueryClient();
   let chosen = $state<Person[]>([]);
+  /** Sent again after a lost answer, a message keeps its key, so nobody gets it twice. */
+  const keys = new Map<number, string | undefined>();
   const invite = createMutation(() => ({
     mutationFn: async () => {
       const text = `${event.title}\n${longDay(event.start_time)}, ${clock(event.start_time)}\n${window.location.origin}/events/${event.id}`;
       const missed: Person[] = [];
       for (const person of chosen) {
+        if (!keys.has(person.id)) keys.set(person.id, crypto.randomUUID?.()); // missing on a page without https
         try {
           const { room_id } = await createPrivateRoom(person.id, auth.token!);
-          await sendMessage(room_id, text, [], auth.token!);
+          await sendMessage(room_id, text, [], auth.token!, undefined, undefined, keys.get(person.id));
         } catch {
           missed.push(person);
         }

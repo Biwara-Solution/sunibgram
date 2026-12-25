@@ -61,18 +61,10 @@ pub async fn delete_due(app: App) -> Result<()> {
             .await?;
     let mut result = Ok(());
     for account in due {
-        match delete(&app, account.user_id).await {
-            Ok(false) => {}
-            Ok(true) => {
-                if app.mail.account_deleted(&account.email).await.is_err() {
-                    tracing::error!("the email about a deleted account is not sent");
-                }
-            }
-            // The others still go. The job tries this one again.
-            Err(error) => {
-                tracing::error!("account {} is not deleted", account.user_id);
-                result = Err(error);
-            }
+        // The others still go. The job tries this one again.
+        if let Err(error) = delete(&app, account.user_id, &account.email).await {
+            tracing::error!("account {} is not deleted", account.user_id);
+            result = Err(error);
         }
     }
     result
@@ -85,8 +77,8 @@ const COUNTED: &str = "SELECT thread_id FROM likes WHERE user_id = $1
     UNION SELECT parent_id FROM threads WHERE user_id = $1 AND type = 'REPLY' AND parent_id IS NOT NULL
     UNION SELECT p.thread_id FROM thread_poll_votes v JOIN thread_polls p ON p.poll_id = v.poll_id WHERE v.user_id = $1";
 
-/// False when the person came back in the last moment.
-async fn delete(app: &App, user: i64) -> Result<bool> {
+/// Does nothing when the person came back in the last moment.
+async fn delete(app: &App, user: i64, email: &str) -> Result<()> {
     let mut change = app.write.begin().await?;
     sqlx::query("SET LOCAL statement_timeout = '5min'").execute(&mut *change).await?;
     let due: Option<DateTime<Utc>> = sqlx::query_scalar!(
@@ -96,7 +88,7 @@ async fn delete(app: &App, user: i64) -> Result<bool> {
     .fetch_optional(&mut *change)
     .await?;
     if due.is_none() {
-        return Ok(false);
+        return Ok(());
     }
     // Again, because people may have joined or left in the meantime.
     give_communities_an_admin(&mut change, user).await?;
@@ -104,8 +96,11 @@ async fn delete(app: &App, user: i64) -> Result<bool> {
     for query in DELETE {
         sqlx::query(*query).bind(user).execute(&mut *change).await?;
     }
+    // The law asks for this email, and afterwards nobody knows the address any more. So without a queue the
+    // account waits for the next try.
+    app.mail.account_deleted(email).await?;
     change.commit().await?;
     posts::forget(app, &counted).await;
     forget(app, user).await;
-    Ok(true)
+    Ok(())
 }

@@ -197,3 +197,18 @@ async fn every_change_of_a_message_reaches_the_others_at_once(db: PgPool) {
     site.block(&one, &two).await;
     assert_eq!(event(&mut other).await["event"], "room:changed");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn an_eleventh_open_app_closes_the_first(db: PgPool) {
+    let site = Site::new(db).await;
+    let who = site.student("who").await;
+    let address = serve(&site).await;
+    let mut open = Vec::new();
+    for _ in 0..11 {
+        open.push(connected(&address, &who).await);
+    }
+    assert_eq!(event(&mut open[0]).await["event"], "replaced");
+    closes(&mut open[0]).await;
+    open[1].send(Message::Ping(Default::default())).await.unwrap();
+    assert!(matches!(next(&mut open[1]).await, Some(Message::Pong(_))));
+}

@@ -40,3 +40,16 @@ async fn a_file_that_cannot_be_deleted_now_is_deleted_later(db: PgPool) {
     assert!(site.stored.names().is_empty());
     assert_eq!(number(&site, "SELECT count(*) FROM deleted_files").await, 0);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_file_that_stays_for_a_day_makes_the_job_fail(db: PgPool) {
+    let site = Site::new(db).await;
+    site.stored.turn_off(true);
+    site.app.files.drop(&["posts/x.png".to_owned()]).await;
+    assert_eq!(number(&site, "SELECT count(*) FROM deleted_files").await, 1, "the job gets what cannot go now");
+    files::delete_waiting(site.app.clone()).await.unwrap();
+    site.run("UPDATE deleted_files SET created_at = now() - interval '2 days'").await;
+    assert!(files::delete_waiting(site.app.clone()).await.is_err());
+    site.stored.turn_off(false);
+    files::delete_waiting(site.app.clone()).await.unwrap();
+}

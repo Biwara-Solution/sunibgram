@@ -17,7 +17,6 @@ const ROUTES: &[&str] = &[
     "/categories",
     "/violations",
     "/bookmark-collections",
-    "/bookmark-collections/1",
     "/bookmark-collections/1/threads",
     "/communities/1",
     "/communities/1/members",

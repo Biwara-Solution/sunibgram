@@ -13,7 +13,7 @@ pub struct RedisSwitch {
 impl RedisSwitch {
     /// Stands between a test server and the Redis of the tests.
     pub async fn new() -> Self {
-        let real = std::env::var("TEST_REDIS_ADDR").unwrap_or_else(|_| "127.0.0.1:6379".into());
+        let real = std::env::var("TEST_REDIS_ADDR").unwrap_or_else(|_| "127.0.0.1:6399".into());
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let (on, is_on) = watch::channel(true);

@@ -6,7 +6,7 @@ use axum::{
     response::Response,
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -15,7 +15,11 @@ const TIMES: [u64; 10] = [10, 25, 50, 100, 200, 300, 500, 1000, 3000, 10_000]; /
 
 /// Counts requests, for one line in the log every minute.
 #[derive(Clone, Default)]
-pub struct Numbers(Arc<Mutex<Counted>>);
+pub struct Numbers {
+    now: Arc<Mutex<Counted>>,
+    /// Requests, and those that failed, for each of the last five minutes.
+    minutes: Arc<Mutex<VecDeque<(u64, u64)>>>,
+}
 
 #[derive(Default)]
 struct Counted {
@@ -26,6 +30,13 @@ struct Counted {
 }
 
 impl Numbers {
+    /// Whether more than 1 of 100 requests failed in the last minutes. A handful of requests says nothing.
+    pub fn many_failed(&self) -> bool {
+        let minutes = self.minutes.lock().unwrap();
+        let (requests, failed) = minutes.iter().fold((0, 0), |sum, minute| (sum.0 + minute.0, sum.1 + minute.1));
+        requests >= 100 && failed * 100 > requests
+    }
+
     pub async fn count(State(numbers): State<Self>, request: Request, next: Next) -> Response {
         let start = Instant::now();
         let path = request.extensions().get::<MatchedPath>().map_or("other", MatchedPath::as_str);
@@ -36,7 +47,7 @@ impl Numbers {
     }
 
     fn add(&self, route: String, status: u16, took: Duration) {
-        let mut counted = self.0.lock().unwrap();
+        let mut counted = self.now.lock().unwrap();
         counted.requests += 1;
         counted.failed += u64::from(status >= 500);
         let slot = TIMES.iter().position(|limit| took <= Duration::from_millis(*limit)).unwrap_or(TIMES.len());
@@ -46,9 +57,15 @@ impl Numbers {
         *total += took;
     }
 
-    /// Describes the requests since the last call. None when there were none.
+    /// Ends a minute and describes its requests. None when there were none.
     pub fn line(&self) -> Option<String> {
-        let counted = std::mem::take(&mut *self.0.lock().unwrap());
+        let counted = std::mem::take(&mut *self.now.lock().unwrap());
+        let mut minutes = self.minutes.lock().unwrap();
+        minutes.push_back((counted.requests, counted.failed));
+        if minutes.len() > 5 {
+            minutes.pop_front();
+        }
+        drop(minutes);
         let mut seen = 0;
         let slot = counted.within.iter().position(|slot| {
             seen += slot;
@@ -86,10 +103,15 @@ mod tests {
             numbers.line().unwrap(),
             "last minute: 100 requests, 5 failed, 95 of 100 within 50 ms, most time in GET /slow (5 times, 4000 ms each)"
         );
+        assert!(numbers.many_failed(), "5 of 100");
         numbers.add("GET /a".into(), 200, Duration::from_secs(20));
         assert_eq!(
             numbers.line().unwrap(),
             "last minute: 1 requests, 0 failed, 95 of 100 over 10000 ms, most time in GET /a (1 times, 20000 ms each)"
         );
+        for _ in 0..4 {
+            numbers.line();
+        }
+        assert!(!numbers.many_failed(), "the bad minute is over");
     }
 }

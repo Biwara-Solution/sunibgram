@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/demo.css';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { onMount } from 'svelte';
   import { startPlayer } from '#lib/features/about/demo/player.ts';

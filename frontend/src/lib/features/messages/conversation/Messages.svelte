@@ -51,10 +51,11 @@
     onDiscard,
   }: MessagesProps = $props();
   let box = $state<HTMLDivElement>();
-  const { data, isError, isLoading, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } =
+  const { data, isError, isPending, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } =
     $derived(query);
   const older = useInfiniteScroll(() => ({
-    enabled: !!data && !isFetchNextPageError,
+    enabled: !!data,
+    isFetchNextPageError,
     hasNextPage,
     isFetchingNextPage,
     onLoadMore: fetchNextPage,
@@ -88,7 +89,7 @@
   {/if}
 {/snippet}
 
-{#if isLoading}
+{#if isPending}
   <div role="status" aria-label="Loading messages" class="messages-loading">
     {#each [46, 30, 62, 38, 24] as width, i (width)}
       <span class="bone" style:width={`${width}%`} style:align-self={i % 2 ? 'flex-end' : undefined}></span>

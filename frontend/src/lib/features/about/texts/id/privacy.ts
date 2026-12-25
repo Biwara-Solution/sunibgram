@@ -32,7 +32,7 @@ export const privacy: ReadingText = {
       text: [
         [
           '**Akunmu**: email BINUS, nama, username, fakultas, kampus, dan kata sandi. Kata sandi disimpan sebagai hash satu arah, jadi kami tidak bisa membacanya.',
-          '**Yang kamu tambahkan ke profil**: foto, banner, dan bio. Tanggal lahir dan gender hanya kalau kamu mengisinya. Dua hal itu hanya kamu yang melihat, dan tidak kami pakai untuk hal lain.',
+          '**Yang kamu tambahkan ke profil**: foto dan bio. Tanggal lahir dan gender hanya kalau kamu mengisinya. Dua hal itu hanya kamu yang melihat, dan tidak kami pakai untuk hal lain.',
           '**Yang kamu buat**: postingan, balasan, polling, acara, komunitas, pesan, foto, dan file lain.',
           '**Yang kamu lakukan**: suka, simpan, repost, suara di polling, mengikuti, memblokir, membisukan, komunitas dan acara yang kamu ikuti, dan feed buatanmu.',
           '**Kapan kamu membaca percakapan.** Orang lain di dalamnya bisa melihat sampai mana kamu membaca.',
@@ -40,7 +40,8 @@ export const privacy: ReadingText = {
           '**Postingan yang kamu lihat.** Postingan mana yang ada di layarmu, berapa kali dan berapa detik, dan apakah dari sana kamu membuka profil penulisnya atau mengikutinya. Penulis hanya melihat jumlahnya dan di mana postingan itu dilihat, tidak pernah namamu.',
           '**Postingan yang kamu tandai Not interested.**',
           '**Laporan dan masukan** yang kamu kirim ke kami.',
-          '**Alamat IP-mu.** Kami memakainya selama beberapa menit untuk menghentikan percobaan yang terlalu banyak. Alamat itu juga ada di email yang memberitahumu tentang login baru, bersama nama browsermu. Log server kami menyimpannya dalam beberapa kasus, misalnya saat seseorang menghapus acara atau admin memutuskan sesuatu.',
+          '**Kesalahan di situs.** Saat sebuah halaman rusak ketika kamu sedang masuk, halaman itu mengirim kepada kami pesan kesalahannya, alamat halamannya, dan nama browsermu.',
+          '**Alamat IP-mu.** Kami memakainya paling lama sehari untuk menghentikan percobaan yang terlalu banyak. Alamat itu juga ada di email yang memberitahumu tentang login baru, bersama nama browsermu. Log server kami menyimpannya dalam beberapa kasus, misalnya saat seseorang menghapus acara atau admin memutuskan sesuatu.',
         ],
         'Satu cookie membuatmu tetap masuk. Kami tidak meminta kontak atau lokasimu, dan kami tidak mengikutimu di situs lain.',
       ],
@@ -66,7 +67,7 @@ export const privacy: ReadingText = {
         [
           '**Postingan publik** dan postingan di komunitas publik: semua yang punya akun.',
           '**Postingan di komunitas privat**: hanya anggotanya.',
-          '**Akun privat**: hanya orang yang kamu setujui yang melihat postingan dan profil lengkapmu.',
+          '**Akun privat**: hanya orang yang kamu setujui yang melihat postinganmu. Nama, username, foto, bio, fakultas, kampus, dan jumlah pengikutmu tetap terlihat oleh semua yang punya akun.',
           '**Pesan**: orang di percakapan itu.',
           '**Dokumen acara resmi**: semua yang bisa membuka acaranya.',
           '**Postingan 24 jam**: hanya kamu yang melihat siapa yang menyukainya, dan balasannya masuk sebagai pesan.',
@@ -82,7 +83,7 @@ export const privacy: ReadingText = {
           '**Foto, video, dan dokumen** disimpan oleh Tencent Cloud di Jakarta.',
           '**Selebihnya** ada di database kami sendiri, di server yang kami sewa dari perusahaan hosting.',
           '**Email** yang kami kirim kepadamu, dan yang kamu kirim ke kami, lewat Google. Email itu bisa disimpan di luar Indonesia.',
-          '**GIF** di pesan berasal dari KLIPY. Saat kamu mencari atau melihat GIF, KLIPY menerima alamat IP-mu dan kata yang kamu cari, tetapi tidak menerima namamu.',
+          '**GIF** di postingan dan pesan berasal dari KLIPY. Saat kamu mencari GIF, atau melihatnya di pesan, KLIPY menerima alamat IP-mu dan kata yang kamu cari, tetapi tidak menerima namamu.',
         ],
         'Perusahaan-perusahaan itu hanya kami beri yang mereka perlukan untuk hal tersebut. Kami memberikan data ke pihak berwenang hanya saat undang-undang memintanya.',
       ],
@@ -106,7 +107,7 @@ export const privacy: ReadingText = {
           '**Kode lewat email**: berlaku 10 menit, dan kami hapus seminggu kemudian.',
           '**Log server**: ukurannya tetap. Baris yang paling lama hilang saat sudah penuh.',
         ],
-        '**Saat kamu menghapus akun**, sejak saat itu tidak ada yang bisa melihatnya. Setelah 30 hari kami menghapusnya bersama postingan, pesan, foto, dan filemu, dan kami mengirim email bahwa itu sudah selesai. Kalau kamu masuk dalam 30 hari itu, akunnya tetap ada. Yang tersisa: balasan yang ditulis orang lain kepadamu, komunitas yang punya anggota lain, dan laporan tentangmu, tanpa hubungan ke akunmu.',
+        '**Saat kamu menghapus akun**, sejak saat itu tidak ada yang bisa melihatnya. Setelah 30 hari kami menghapusnya bersama postingan, pesan, foto, dan filemu, dan kami mengirim email bahwa itu sudah selesai. Kalau kamu masuk dalam 30 hari itu, akunnya tetap ada. Yang tersisa: balasan yang ditulis orang lain kepadamu, komunitas yang punya anggota lain, dan laporan tentangmu atau yang kamu tulis, tanpa hubungan ke akunmu.',
       ],
     },
     {

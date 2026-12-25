@@ -3,7 +3,7 @@ use crate::platform::{
     http::Form,
     text,
 };
-use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
 const TITLE_MOST: usize = 255;
@@ -24,20 +24,10 @@ pub struct Fields {
     pub(super) invited: Option<Vec<i64>>,
 }
 
-/// The value of a date field, or a time with seconds or its own zone.
-fn read_time(value: &str) -> Option<DateTime<Utc>> {
-    let value = value.trim();
-    text::read_time(value).or_else(|| {
-        let at = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M"]
-            .iter()
-            .find_map(|format| NaiveDateTime::parse_from_str(value, format).ok())?;
-        Some(text::WIB.from_local_datetime(&at).single()?.to_utc())
-    })
-}
-
 pub(super) fn read_fields(form: &Form) -> Result<Fields> {
-    let time =
-        |name: &str| read_time(form.text(name)).ok_or_else(|| invalid("bad_request", format!("{name} is invalid")));
+    let time = |name: &str| {
+        text::read_event_time(form.text(name)).ok_or_else(|| invalid("bad_request", format!("{name} is invalid")))
+    };
     let (start, end) = (time("start_time")?, time("end_time")?);
     let title = form.text("title").trim();
     if title.is_empty() {
@@ -119,6 +109,7 @@ pub(super) async fn invite(change: &mut PgConnection, event: i64, invited: &[i64
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::text::read_event_time as read_time;
     use chrono::TimeDelta;
 
     #[test]

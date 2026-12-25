@@ -19,12 +19,16 @@ const token = (name: string) =>
 const [old, fresh] = [token('old'), token('fresh')];
 
 let asked: string[];
+let renewalSignal: AbortSignal | null | undefined;
 /** The server knows only the fresh token. `renewal` is what it says when the old one is renewed. */
 function serverSays(renewal: () => Response) {
   asked = [];
   globalThis.fetch = async (url, options) => {
     asked.push(String(url));
-    if (String(url) === '/api/auth/refresh') return renewal();
+    if (String(url) === '/api/auth/refresh') {
+      renewalSignal = options?.signal;
+      return renewal();
+    }
     const sent = new Headers(options?.headers).get('Authorization');
     return sent === `Bearer ${fresh}` ? Response.json({ ok: true }) : Response.json({ message: 'unauthorized' }, { status: 401 });
   };
@@ -38,6 +42,7 @@ test('requests that fail together renew the token once and are sent again', asyn
   const answers = await Promise.all([api.get('/a', old), api.get('/b', old), api.get('/c', old)]);
   assert.deepEqual(answers, [{ ok: true }, { ok: true }, { ok: true }]);
   assert.equal(renewals(), 1);
+  assert.ok(renewalSignal, 'a renewal that never answers would hold up every request');
   assert.equal(auth.token, fresh);
 });
 

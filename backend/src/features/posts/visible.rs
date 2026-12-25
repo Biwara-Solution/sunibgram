@@ -126,10 +126,12 @@ pub async fn why_hidden(app: &App, viewer: i64, id: i64) -> Result<Error> {
     let Some((why, reason)) = why.and_then(|mut why| why.reason.take().map(|reason| (why, reason))) else {
         return Ok(post_not_found());
     };
-    let mut hidden = json!({ "reason": reason, "user_id": why.user_id, "username": why.user_name });
-    if let (Some(id), Some(name)) = (why.community_id, why.community_name) {
-        hidden["community_id"] = id.into();
-        hidden["community_name"] = name.into();
-    }
+    // Only what the person can act on. Someone outside a community does not learn who posts there.
+    let hidden = match reason.as_str() {
+        "members" | "banned" => {
+            json!({ "reason": reason, "community_id": why.community_id, "community_name": why.community_name })
+        }
+        _ => json!({ "reason": reason, "user_id": why.user_id, "username": why.user_name }),
+    };
     Ok(forbidden("post_hidden", "you cannot see this post").with("hidden", hidden))
 }

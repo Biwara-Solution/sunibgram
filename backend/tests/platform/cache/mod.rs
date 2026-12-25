@@ -169,17 +169,17 @@ async fn after_many_changes_at_once_every_copy_equals_the_database(db: PgPool) {
             let post = posts[dice % 6];
             let path = format!("/api/threads/{post}");
             match dice % 7 {
-                0 => drop(site.post(&format!("{path}/like"), who, Value::Null).await),
-                1 => drop(site.delete(&format!("{path}/like"), who).await),
-                2 => drop(site.post(&format!("{path}/bookmark"), who, Value::Null).await),
-                3 => drop(site.delete(&format!("{path}/bookmark"), who).await),
+                0 => drop(site.post(&format!("{path}/like"), who, Value::Null).await.ok()),
+                1 => drop(site.delete(&format!("{path}/unlike"), who).await.ok()),
+                2 => drop(site.post(&format!("{path}/bookmark"), who, Value::Null).await.ok()),
+                3 => drop(site.delete(&format!("{path}/unbookmark"), who).await.ok()),
                 4 => {
                     let text = format!("{worker} wrote {step}");
                     let owner = &people[posts.iter().position(|id| *id == post).unwrap() % 4];
-                    drop(site.form(Method::PUT, &path, Some(owner), &[("content", &text)], &[]).await);
+                    drop(site.form(Method::PUT, &path, Some(owner), &[("content", &text)], &[]).await.ok());
                 }
                 5 => drop(site.post(&format!("/api/users/{}/follow", people[(dice + 1) % 4].id), who, json!({})).await),
-                _ => {}
+                _ => drop(site.delete(&format!("/api/users/{}/unfollow", people[(dice + 1) % 4].id), who).await),
             }
             site.get(&path, who).await.ok();
             site.get("/api/explore/people?q=a", who).await.ok();

@@ -1,9 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(go vet *)",
       "Bash(xargs cat *)",
-      "Bash(node \"C:/Users/ASUS/.claude/plugins/cache/openai-codex/codex/1.0.4/scripts/codex-companion.mjs\" *)",
       "Skill(codex:codex-rescue)",
       "Agent(codex:codex-rescue)"
     ]

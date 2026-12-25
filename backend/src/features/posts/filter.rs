@@ -29,8 +29,6 @@ pub enum Sort {
     Recent,
     /// Most reactions first.
     Top,
-    /// Most likes first.
-    Likes,
 }
 
 /// Which posts are in a list. What is not set does not matter.

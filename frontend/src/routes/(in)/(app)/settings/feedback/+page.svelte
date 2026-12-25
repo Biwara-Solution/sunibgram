@@ -9,6 +9,7 @@
   import { errorText } from '#lib/platform/errors/errorText.ts';
   import { offWhile } from '#lib/ui/form/offWhile.ts';
   import { FEEDBACK_MAX, sendFeedback, type FeedbackType } from '#lib/features/feedback/send-feedback/feedback.ts';
+  import { sendOnce } from '#lib/platform/api/sendOnce.ts';
   import { auth } from '#lib/platform/session/auth.svelte.ts';
 
   const MAX_MB = 5;
@@ -21,14 +22,12 @@
   let text = $state('');
   let files = $state<Attachment[]>([]);
   let preparing = $state(false);
+  const once = sendOnce();
   const send = createMutation(() => ({
-    mutationFn: () =>
-      sendFeedback(
-        type,
-        text,
-        files.map((f) => f.file),
-        auth.token!,
-      ),
+    mutationFn: () => {
+      const chosen = files.map((f) => f.file);
+      return once([type, text, chosen], (key) => sendFeedback(type, text, chosen, auth.token!, key));
+    },
     onSuccess: () => {
       files.forEach((f) => URL.revokeObjectURL(f.url));
       text = '';

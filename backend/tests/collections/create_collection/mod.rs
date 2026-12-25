@@ -8,7 +8,6 @@ async fn a_collection_is_only_for_its_owner(db: PgPool) {
     let at = format!("/api/bookmark-collections/{folder}");
     let post = site.write_post(&other, "x").await;
 
-    site.get(&at, &other).await.refused(403, "not_your_collection");
     site.get(&format!("{at}/threads"), &other).await.refused(403, "not_your_collection");
     put_in(&site, &other, folder, post).await.refused(403, "not_your_collection");
     site.patch(&at, &other, json!({ "name": "Mine" })).await.refused(403, "not_your_collection");
@@ -36,9 +35,8 @@ async fn fifty_collections_with_their_own_names_are_the_most(db: PgPool) {
     let at = format!("/api/bookmark-collections/{second}");
     site.patch(&at, &who, json!({ "name": "Study" })).await.refused(400, "collection_name_taken");
     site.patch(&at, &who, json!({ "name": "Meals", "description": "d" })).await.ok();
-    let shown = site.get(&at, &who).await.ok();
-    assert_eq!((&shown["name"], &shown["description"]), (&json!("Meals"), &json!("d")));
     let list = site.get("/api/bookmark-collections", &who).await.ok();
+    assert_eq!((&list["data"][0]["name"], &list["data"][0]["description"]), (&json!("Meals"), &json!("d")));
     assert_eq!(ids(&list["data"], "id"), [second, study], "newest first");
 
     site.run(&format!(

@@ -73,7 +73,7 @@
         oninput={(e) => (text = e.currentTarget.value)}
       />
     </label>
-    {#if people.isError}
+    {#if people.isError && !people.data}
       <Empty title="Couldn't load people">
         <button type="button" class="button" onclick={() => void people.refetch()}> Try again</button>
       </Empty>

@@ -15,8 +15,8 @@ function toForm(fields: CommunityEventFields): FormData {
   return form;
 }
 
-export function createCommunityEvent(communityId: number, fields: CommunityEventFields, token: string): Promise<CommunityEvent> {
-  return api.post(`/api/communities/${communityId}/community-events`, toForm(fields), token);
+export function createCommunityEvent(communityId: number, fields: CommunityEventFields, token: string, key?: string): Promise<CommunityEvent> {
+  return api.post(`/api/communities/${communityId}/community-events`, toForm(fields), token, false, key);
 }
 
 export function updateCommunityEvent(id: number, fields: CommunityEventFields, token: string): Promise<CommunityEvent> {

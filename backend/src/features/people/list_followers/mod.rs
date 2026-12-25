@@ -1,7 +1,7 @@
 use super::{
     paging::NextPage,
     person::{FollowView, views_with_follow},
-    privacy::{is_private, tie},
+    privacy::may_see,
 };
 use crate::{
     app::App,
@@ -40,10 +40,7 @@ pub(super) async fn followers(
 
 /// The people around a private account are as private as its posts.
 async fn people_around(app: &App, viewer: i64, user: i64, at: Cursor, followers: bool) -> Result<Json<People>> {
-    let tie = tie(app, viewer, user).await?;
-    if viewer != user && tie.private && !tie.following {
-        return Err(is_private());
-    }
+    may_see(app, viewer, user).await?;
     let (before, id) = start_of(&at)?;
     let found = sqlx::query!(
         r#"SELECT u.user_id, f.created_at AS "created_at!" FROM (

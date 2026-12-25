@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 use tokio::time::timeout;
 
 /// 503 when this server cannot work, so the load balancer sends people elsewhere. Without Redis the app
-/// is slower but works, so that is only reported, like jobs and emails that are late.
-pub async fn health(State(app): State<App>, _: Request) -> Response {
+/// is slower but works, so that is only reported, like jobs and emails that are late or many errors.
+pub async fn health(State((app, numbers)): State<(App, Numbers)>, _: Request) -> Response {
     static STARTED: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
     let second = Duration::from_secs(2);
     let up = |up: bool, otherwise: &'static str| if up { "up" } else { otherwise };
@@ -34,8 +34,8 @@ pub async fn health(State(app): State<App>, _: Request) -> Response {
         "database": up(database, "down"),
         "cache": up(app.cache.ping().await.is_ok(), "down"),
         "jobs": up(late.is_ok_and(|late| late.is_empty()), "late"),
-        // A few wait now and then. This many means that the mailbox does not take them.
-        "email": up(app.mail.waiting().await.is_some_and(|waiting| waiting <= 50), "late"),
+        "email": up(app.mail.works().await, "late"),
+        "errors": up(!numbers.many_failed(), "many"),
     });
     (if database { StatusCode::OK } else { StatusCode::SERVICE_UNAVAILABLE }, Json(state)).into_response()
 }

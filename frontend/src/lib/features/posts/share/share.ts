@@ -41,9 +41,9 @@ export interface ShareViaChatParams {
   message?: string;
 }
 
-export function shareViaChat(params: ShareViaChatParams, token: string): Promise<ChatShareResponse> {
+export function shareViaChat(params: ShareViaChatParams, token: string, key?: string): Promise<ChatShareResponse> {
   const body: { user_ids: number[]; message?: string } = { user_ids: params.userIds };
   const trimmed = params.message?.trim();
   if (trimmed) body.message = trimmed;
-  return api.post<ChatShareResponse>(`/api/threads/${params.threadId}/share/chat`, body, token);
+  return api.post<ChatShareResponse>(`/api/threads/${params.threadId}/share/chat`, body, token, false, key);
 }

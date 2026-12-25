@@ -48,3 +48,21 @@ test('a test lies in the folder of what it tests', () => {
     'There is no such feature or use case',
   );
 });
+
+test('the styles keep to the weights and corners of DESIGN.md', () => {
+  const styles = readdirSync('src/styles').filter((name) => name.endsWith('.css'));
+  const used = styles.flatMap((name) =>
+    [...readFileSync(`src/styles/${name}`, 'utf8').matchAll(/(font-weight|border-radius): ([^;]+);/g)].map(
+      ([, rule, value]) => ({ name, rule, value }),
+    ),
+  );
+  assert.ok(used.length > 100);
+  const fits = ({ name, rule, value }: (typeof used)[number]) =>
+    rule === 'font-weight'
+      ? /^(400|500|600|inherit)$/.test(value)
+      : value.split(' ').every((part) =>
+          // 1 px is the end of a thin line. The admin site has the corners of its own layout.
+          /^(0|[1248]px|12px|16px|50%|inherit|var\(.+\))$/.test(part) || (name === 'admin.css' && part === '6px'),
+        );
+  wrong(used.filter((u) => !fits(u)).map(({ name, rule, value }) => `${name} ${rule}: ${value}`), 'Use 400, 500 or 600, and 2, 4, 8 or 12 px');
+});

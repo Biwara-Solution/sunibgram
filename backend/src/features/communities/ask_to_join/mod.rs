@@ -1,6 +1,6 @@
 use super::{
     answer_request::request_not_found,
-    community::{changed_for, community_not_found, lock},
+    community::{community_not_found, lock},
     member::{already_member, find_member, is_banned},
 };
 use crate::{
@@ -54,7 +54,6 @@ pub(super) async fn ask(State(app): State<App>, me: Me, Path(id): Path<i64>) -> 
             .fetch_all(&mut *change)
             .await?;
     change.commit().await?;
-    changed_for(&app, me.id).await;
     activity::tell(&app, Kind::CommunityRequest, me.id, id, admins);
     done("join request sent")
 }
@@ -70,6 +69,5 @@ pub(super) async fn cancel(State(app): State<App>, me: Me, Path(id): Path<i64>) 
     if gone.rows_affected() == 0 {
         return Err(request_not_found());
     }
-    changed_for(&app, me.id).await;
     done("join request cancelled")
 }

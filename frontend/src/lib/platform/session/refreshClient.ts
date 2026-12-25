@@ -5,13 +5,16 @@ export type RefreshResult =
   /** The server did not answer well. Try again later, and sign nobody out. */
   | { status: 'transient'; retryAfterMs?: number };
 
+/** Every request waits for this one, so it may not wait for good. app.html has the same number. */
+const LONGEST_MS = 15_000;
+
 let inflight: Promise<RefreshResult> | null = null;
 
 async function refresh(): Promise<RefreshResult> {
   const early = window.earlySession;
   window.earlySession = undefined;
   try {
-    const response = (await early) ?? (await fetch('/api/auth/refresh', { method: 'POST', cache: 'no-store' }));
+    const response = (await early) ?? (await fetch('/api/auth/refresh', { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(LONGEST_MS) }));
     if (response.status === 429) {
       const seconds = Number(response.headers.get('retry-after') ?? '1') || 1;
       return { status: 'transient', retryAfterMs: seconds * 1000 };

@@ -2,6 +2,7 @@ mod campuses;
 mod categories;
 mod clear_cache;
 mod close_user;
+pub mod delete_old_actions;
 mod faculties;
 mod list_users;
 mod naming;

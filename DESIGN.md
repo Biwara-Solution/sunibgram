@@ -37,7 +37,7 @@ Colours are CSS variables. Never write a colour in a component.
 
 - **One accent.** Blue means a link, something unread, or yours. The main button is white on dark and black on light.
 - **Type:** DM Sans. Post text is 15 px on 21 px lines. Column title 17 px. Weights 400, 500, 600.
-- **Corners:** 2, 4, 8 or 12 px. Photos in posts 8 px.
+- **Corners:** 2, 4, 8 or 12 px, and 6 px in Admin. Photos in posts 8 px.
 - **Shadow:** only on menus, because they sit above the page.
 - **Theme:** follows the device until the student picks light or dark. Both must work on every screen.
 - **Admin** uses the Biwara Payment Gateway layout: top bar, and a left bar down to the bottom of the window.

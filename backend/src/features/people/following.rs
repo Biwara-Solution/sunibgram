@@ -1,47 +1,44 @@
-use super::follow_requests::request_not_found;
 use crate::{
     app::App,
     platform::error::{Result, invalid},
 };
 use sqlx::{Postgres, Transaction};
 
-pub(super) async fn connect(app: &App, follower: i64, following: i64, must_have_asked: bool) -> Result<()> {
-    let mut change = app.write.begin().await?;
-    hold(&mut change, follower, following).await?;
-    let asked = take_request(&mut change, follower, following).await?;
-    if must_have_asked && !asked {
-        return Err(request_not_found());
-    }
+/// After [`hold`], and after the caller checked that the follow is allowed.
+pub(super) async fn connect(change: &mut Transaction<'_, Postgres>, follower: i64, following: i64) -> Result<()> {
     let made = sqlx::query!(
         "INSERT INTO follows (follower_id, following_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         follower,
         following
     )
-    .execute(&mut *change)
+    .execute(&mut **change)
     .await?;
     if made.rows_affected() == 0 {
         return Err(invalid("already_following", "already following"));
     }
-    count(&mut change, follower, following, 1).await?;
-    change.commit().await?;
-    app.cache.forget_tags(&[found_by(follower), found_by(following)]).await;
-    Ok(())
+    count(change, follower, following, 1).await
 }
 
 /// Also takes back a request. False when there was nothing to end.
 pub async fn disconnect(app: &App, follower: i64, following: i64) -> Result<bool> {
     let mut change = app.write.begin().await?;
     hold(&mut change, follower, following).await?;
-    let ended = sqlx::query!("DELETE FROM follows WHERE follower_id = $1 AND following_id = $2", follower, following)
-        .execute(&mut *change)
-        .await?;
-    let asked = take_request(&mut change, follower, following).await?;
-    let followed = ended.rows_affected() > 0;
-    if followed {
-        count(&mut change, follower, following, -1).await?;
-    }
+    let ended = cut(&mut change, follower, following).await?;
     change.commit().await?;
     app.cache.forget_tags(&[found_by(follower), found_by(following)]).await;
+    Ok(ended)
+}
+
+/// The same inside a change, after [`hold`].
+pub(super) async fn cut(change: &mut Transaction<'_, Postgres>, follower: i64, following: i64) -> Result<bool> {
+    let ended = sqlx::query!("DELETE FROM follows WHERE follower_id = $1 AND following_id = $2", follower, following)
+        .execute(&mut **change)
+        .await?;
+    let asked = take_request(change, follower, following).await?;
+    let followed = ended.rows_affected() > 0;
+    if followed {
+        count(change, follower, following, -1).await?;
+    }
     Ok(followed || asked)
 }
 
@@ -60,7 +57,7 @@ pub(super) async fn take_request(change: &mut Transaction<'_, Postgres>, request
 
 /// Locks both people before anything else, for the same reason as in `posts::post::hold`. In the order of the
 /// ids, so two people who follow each other at the same moment never wait for one another.
-async fn hold(change: &mut Transaction<'_, Postgres>, follower: i64, following: i64) -> Result<()> {
+pub(super) async fn hold(change: &mut Transaction<'_, Postgres>, follower: i64, following: i64) -> Result<()> {
     sqlx::query_scalar!(
         "SELECT user_id FROM users WHERE user_id IN ($1, $2) ORDER BY user_id FOR NO KEY UPDATE",
         follower,

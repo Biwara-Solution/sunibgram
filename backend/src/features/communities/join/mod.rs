@@ -1,5 +1,5 @@
 use super::{
-    community::{changed_for, lock},
+    community::lock,
     member::{add_member, already_member, find_member, is_banned, keep_an_admin, member_not_found, remove_member},
 };
 use crate::{
@@ -27,7 +27,6 @@ pub(super) async fn join(State(app): State<App>, me: Me, Path(id): Path<i64>) ->
     }
     add_member(&mut change, id, me.id).await?;
     change.commit().await?;
-    changed_for(&app, me.id).await;
     done("joined community successfully")
 }
 
@@ -39,6 +38,5 @@ pub(super) async fn leave(State(app): State<App>, me: Me, Path(id): Path<i64>) -
         return Err(member_not_found());
     }
     change.commit().await?;
-    changed_for(&app, me.id).await;
     done("left community successfully")
 }

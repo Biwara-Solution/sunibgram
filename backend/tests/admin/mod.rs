@@ -1,6 +1,7 @@
 mod access;
 mod clear_cache;
 mod close_user;
+mod delete_old_actions;
 mod faculties;
 mod naming;
 mod overview;

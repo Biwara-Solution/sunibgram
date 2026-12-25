@@ -25,6 +25,9 @@ async fn only_the_owner_changes_a_shared_feed(db: PgPool) {
     assert!(shown.get("people").is_none(), "only the owner gets the names");
     site.put(&at, &reader, body.clone()).await.refused(403, "not_your_feed");
     site.delete(&at, &reader).await.refused(403, "not_your_feed");
+    let other = made(&site, &owner, "Other", &["other"], &[], false).await;
+    site.delete(&format!("/api/feeds/{other}"), &owner).await.ok();
+    site.get(&format!("/api/feeds/{other}"), &owner).await.refused(404, "feed_not_found");
 
     let mine = async |who| ids(&site.get("/api/feeds", who).await.ok()["data"], "id");
     site.post(&format!("{at}/add"), &reader, Value::Null).await.ok();

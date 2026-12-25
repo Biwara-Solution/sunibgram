@@ -210,8 +210,9 @@ pub(super) async fn behind(app: &App, id: i64) -> Result<i64> {
     Ok(post.original_id.filter(|_| post.is_repost()).unwrap_or(id))
 }
 
-/// Makes others who change a counter of this post wait until the change ends. Call it before you insert a row
-/// that points to the post. The row takes a shared lock on the post, and when hundreds like one post at the
+/// Makes others who change a counter of this post wait until the change ends. Call it before you insert or delete a
+/// row that points to the post: when one locks the row first and another the post, both wait for each other
+/// and one is refused. A new row takes a shared lock on the post, and when hundreds like one post at the
 /// same moment, everyone who reads the post has to look through the list of all these locks.
 pub async fn hold(change: &mut PgConnection, id: i64) -> Result<()> {
     sqlx::query_scalar!("SELECT thread_id FROM threads WHERE thread_id = $1 FOR NO KEY UPDATE", id)

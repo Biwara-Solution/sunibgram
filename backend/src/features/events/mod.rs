@@ -10,7 +10,10 @@ mod review_event;
 mod show_event;
 mod update_event;
 
-use crate::{app::App, platform::http::admins_only};
+use crate::{
+    app::App,
+    platform::http::{admins_only, once},
+};
 use axum::{
     Router,
     middleware::from_fn_with_state,
@@ -25,7 +28,10 @@ pub fn routes(app: &App) -> Router<App> {
         .route("/events/{id}/revision", patch(review_event::ask_revision))
         .route_layer(from_fn_with_state(app.clone(), admins_only));
     Router::new()
-        .route("/events", get(list_events::all).post(create_event::create))
+        .route(
+            "/events",
+            get(list_events::all).merge(post(create_event::create).layer(from_fn_with_state(app.clone(), once))),
+        )
         .route("/events/{id}", get(show_event::one).put(update_event::update).delete(cancel_event::remove))
         .route("/events/{id}/threads", get(list_posts::posts))
         .route("/events/{id}/threads/{thread_id}/pin", post(pin_post::pin))

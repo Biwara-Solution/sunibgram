@@ -88,7 +88,8 @@ async fn a_community_shows_its_posts_to_those_who_may_see_them(db: PgPool) {
     run(&site, &format!("DELETE FROM community_members WHERE user_id = {}", member.id)).await;
     assert_eq!(list(&site, &member, &profile).await, [101]);
     let why = site.get("/api/threads/102/chain", &member).await;
-    assert_eq!(why.body["hidden"]["reason"], "members", "{}", why.body);
+    let community = json!({ "reason": "members", "community_id": 2, "community_name": "Closed" });
+    assert_eq!(why.body["hidden"], community, "someone outside does not learn who wrote it");
     reply(&site, &member, 102, "re").await.refused(403, "members_only");
 }
 

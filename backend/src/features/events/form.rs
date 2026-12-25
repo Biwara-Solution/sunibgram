@@ -9,7 +9,7 @@ use crate::{
     },
 };
 use axum::Json;
-use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// What the form says.
@@ -39,15 +39,7 @@ fn read_time(text: &str) -> Result<Option<DateTime<Utc>>> {
     if text.is_empty() {
         return Ok(None);
     }
-    text::read_time(text)
-        .or_else(|| {
-            let at = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M"]
-                .iter()
-                .find_map(|layout| NaiveDateTime::parse_from_str(text, layout).ok())?;
-            Some(text::WIB.from_local_datetime(&at).single()?.to_utc())
-        })
-        .map(Some)
-        .ok_or_else(|| invalid("invalid_event_time", "invalid event time"))
+    text::read_event_time(text).map(Some).ok_or_else(|| invalid("invalid_event_time", "invalid event time"))
 }
 
 impl Fields {
@@ -183,7 +175,7 @@ pub(super) async fn saved(app: &App, me: i64, id: Uuid) -> Result<Json<Item>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeDelta;
+    use chrono::{TimeDelta, TimeZone};
 
     #[test]
     fn event_times_are_those_of_campus() {

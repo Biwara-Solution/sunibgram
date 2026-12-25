@@ -11,8 +11,8 @@ export function getCommunityEventComments(id: number, params: CursorParams, toke
   return api.get(comments(id) + cursorQuery(params), token);
 }
 
-export function addCommunityEventComment(id: number, content: string, token: string): Promise<CommunityEventComment> {
-  return api.post(comments(id), { content }, token);
+export function addCommunityEventComment(id: number, content: string, token: string, key?: string): Promise<CommunityEventComment> {
+  return api.post(comments(id), { content }, token, false, key);
 }
 
 export function editCommunityEventComment(id: number, commentId: number, content: string, token: string): Promise<CommunityEventComment> {

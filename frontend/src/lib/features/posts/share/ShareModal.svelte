@@ -18,14 +18,14 @@
   let query = $state('');
   let chosen = $state.raw<ShareUser[]>([]);
   const chatRoomsResult = useChatRooms();
-  const { data: rooms, isLoading: roomsLoading, isError: roomsFailed, refetch: loadRooms } = $derived(chatRoomsResult);
+  const { data: rooms, isPending: roomsLoading, isError: roomsFailed, refetch: loadRooms } = $derived(chatRoomsResult);
   const search = useSearchShareUsers(() => query);
   const send = useShareViaChat();
   const copyLink = useCopyLink(() => postId);
   const searching = $derived(query.trim().length > 0);
   const people = $derived(searching ? (search.data ?? []) : (rooms ?? []).flatMap((room) => room.other_user ?? []));
   const shown = $derived([...chosen, ...people.filter((p) => !chosen.some((c) => c.user_id === p.user_id))]);
-  const loading = $derived(searching ? search.isLoading : roomsLoading);
+  const loading = $derived(searching ? search.isPending : roomsLoading);
   const failed = $derived(searching ? search.isError : roomsFailed && !rooms);
   const full = $derived(chosen.length >= MAX_PEOPLE);
   const toggle = (person: ShareUser) => {

@@ -42,7 +42,7 @@ async fn a_change_that_fails_saves_nothing_and_keeps_no_file(db: PgPool) {
     change(&site, &ana, &[("username", "bella"), ("bio", "new")], avatar).await.refused(400, "username_taken");
     change(&site, &ana, &[("clear_avatar", "true")], avatar).await.refused(400, "bad_request");
     change(&site, &ana, &[("bio", &"a".repeat(161))], avatar).await.refused(400, "bio_too_long");
-    change(&site, &ana, &[], &[("banner", "b.png", b"<html>")]).await.refused(400, "image_type");
+    change(&site, &ana, &[], &[("avatar", "b.png", b"<html>")]).await.refused(400, "image_type");
     assert!(site.stored.names().is_empty(), "{:?}", site.stored.names());
     assert_eq!(site.get("/api/profile/me", &ana).await.ok()["bio"], "");
 
@@ -53,4 +53,13 @@ async fn a_change_that_fails_saves_nothing_and_keeps_no_file(db: PgPool) {
     assert_eq!((&own["avatar_url"], &own["bio"]), (&json!(""), &json!("")));
     let noted: i64 = sqlx::query_scalar("SELECT count(*) FROM deleted_files").fetch_one(site.db()).await.unwrap();
     assert_eq!(noted, 1, "the old photo waits to be deleted");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nobody_moves_to_another_faculty(db: PgPool) {
+    let site = Site::new(db).await;
+    let ana = site.student("ana").await;
+    site.run(&format!("UPDATE users SET faculty_id = 1 WHERE user_id = {}", ana.id)).await;
+    change(&site, &ana, &[("bio", "hi"), ("faculty_id", "2")], &[]).await.ok();
+    assert_eq!(site.number(&format!("SELECT faculty_id FROM users WHERE user_id = {}", ana.id)).await, 1);
 }

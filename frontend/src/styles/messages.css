@@ -165,7 +165,7 @@ button.chat-row:hover,
 .messages-loading > .bone {
   max-width: 420px;
   height: 41px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .messages-day {
   margin: 18px 0 4px;
@@ -230,7 +230,7 @@ button.chat-row:hover,
 .bubble {
   max-width: 100%;
   padding: 10px 14px;
-  border-radius: 10px 10px 10px 3px;
+  border-radius: 12px 12px 12px 4px;
   background: var(--hover);
   font-size: 15px;
   line-height: 21px;
@@ -242,7 +242,7 @@ button.chat-row:hover,
 .is-mine .bubble {
   /* Links and the keyboard ring have to show on the blue. */
   --link: #fff;
-  border-radius: 10px 10px 3px 10px;
+  border-radius: 12px 12px 4px 12px;
   background: var(--fill);
   color: #fff;
 }
@@ -305,7 +305,7 @@ button.bubble-quote:hover {
   width: 240px;
   max-width: 100%;
   height: 160px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--media);
   object-fit: cover;
 }

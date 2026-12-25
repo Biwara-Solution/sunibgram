@@ -40,6 +40,7 @@ async fn a_body_without_a_length_or_too_large_is_refused(db: PgPool) {
     let picture = crate::support::photo();
     let form = site.form(Method::POST, "/api/threads", Some(&ana), &[], &[("files", "a.png", &picture)]).await;
     form.refused(429, "too_many");
+    request("Multipart/Form-Data; boundary=x", 1 << 20, false).await.refused(429, "too_many");
     assert!(site.stored.names().is_empty());
 }
 
@@ -138,8 +139,12 @@ async fn health_says_what_is_down(db: PgPool) {
         let answer = site.ask(Request::builder().uri("/health").body(Body::empty()).unwrap()).await;
         (answer.status.as_u16(), answer.body)
     };
-    let up = json!({ "database": "up", "cache": "up", "jobs": "up", "email": "up" });
+    let up = json!({ "database": "up", "cache": "up", "jobs": "up", "email": "up", "errors": "up" });
     assert_eq!(health().await, (200, up));
+    let since = Utc::now() - TimeDelta::minutes(6);
+    site.app.cache.set("email:failing", &since, Duration::from_secs(60)).await.unwrap();
+    let (status, state) = health().await;
+    assert_eq!((status, &state["email"]), (200, &json!("late")), "the mailbox refuses everything");
     switch.off();
     let (status, state) = health().await;
     assert_eq!((status, &state["database"], &state["cache"]), (200, &json!("up"), &json!("down")), "still works");

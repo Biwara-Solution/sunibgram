@@ -15,12 +15,12 @@
   let { words, rooms, openId }: { words: string; rooms: ChatRoom[]; openId: number | null } = $props();
   const open = useCreatePrivateRoom();
   const peopleHintsResult = usePeopleHints(() => words);
-  const { data, isLoading, isError, refetch } = $derived(peopleHintsResult);
+  const { data, isPending, isError, refetch } = $derived(peopleHintsResult);
   const known = $derived(new Set(rooms.map((r) => r.other_user?.user_id)));
   const people = $derived((data?.data ?? []).filter((p) => p.userId !== auth.user?.id && !known.has(p.userId)));
 </script>
 
-{#if isLoading}
+{#if isPending}
   <RowsLoading />
 {:else if isError}
   <p role="alert" class="messages-day">

@@ -1,5 +1,5 @@
 use super::{
-    community::{changed_for, lock, require_admin},
+    community::{lock, require_admin},
     member::{add_member, already_member, is_banned},
     person::{Person, person},
 };
@@ -45,7 +45,6 @@ pub(super) async fn approve(State(app): State<App>, me: Me, Path((id, user)): Pa
         return Err(already_member());
     }
     change.commit().await?;
-    changed_for(&app, user).await;
     activity::tell(&app, Kind::CommunityAccepted, me.id, id, [user]);
     done("request approved")
 }
@@ -63,7 +62,6 @@ pub(super) async fn decline(State(app): State<App>, me: Me, Path((id, user)): Pa
     if declined.rows_affected() == 0 {
         return Err(request_not_found());
     }
-    changed_for(&app, user).await;
     done("request declined")
 }
 

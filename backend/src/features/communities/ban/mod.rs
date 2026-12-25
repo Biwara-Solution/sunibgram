@@ -1,5 +1,5 @@
 use super::{
-    community::{changed_for, lock, require_admin},
+    community::{lock, require_admin},
     member::{find_member, remove_member},
     person::{Listed, Person, person},
 };
@@ -111,7 +111,6 @@ pub(super) async fn ban(
     .execute(&mut *change)
     .await?;
     change.commit().await?;
-    changed_for(&app, user).await;
     done("person banned successfully")
 }
 
@@ -127,6 +126,5 @@ pub(super) async fn lift_ban(
     if lifted.rows_affected() == 0 {
         return Err(not_found("ban_not_found", "ban not found"));
     }
-    changed_for(&app, user).await;
     done("ban lifted successfully")
 }

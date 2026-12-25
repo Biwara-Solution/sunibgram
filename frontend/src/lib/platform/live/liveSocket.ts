@@ -8,6 +8,8 @@ export interface LiveEvent {
 
 const FIRST_WAIT_MS = 5_000;
 const LONGEST_WAIT_MS = 30_000;
+/** After this long in the background the connection can be dead without the browser knowing. */
+const HIDDEN_MS = 60_000;
 
 const address = () => `${location.origin.replace(/^http/, 'ws')}/ws`;
 
@@ -43,11 +45,14 @@ export function openLiveSocket(onEvent: (event: LiveEvent) => void, onReturn: ()
       onReturn();
     };
     current.onmessage = ({ data }: MessageEvent<string>) => {
-      if (!stopped) onEvent(JSON.parse(data) as LiveEvent);
+      const event = JSON.parse(data) as LiveEvent;
+      // The reader has too many tabs open. This one connects again when they look at it.
+      if (event.event === 'replaced') socket = null;
+      else if (!stopped) onEvent(event);
     };
     current.onclose = () => {
-      if (socket === current) socket = null;
-      if (stopped) return;
+      if (socket !== current) return; // another one took its place, or the reader left
+      socket = null;
       // All of the wait is random, so a server restart spreads everyone over the first seconds.
       // Each failed try doubles the range, up to the limit.
       const wait = Math.random() * Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** attempt++);
@@ -60,20 +65,37 @@ export function openLiveSocket(onEvent: (event: LiveEvent) => void, onReturn: ()
     };
   };
 
+  let hiddenAt = Date.now();
+  let doubtful = false;
   const connectNow = () => {
     if (document.visibilityState !== 'visible') return;
     attempt = 0;
+    if (doubtful && socket?.readyState === WebSocket.OPEN) {
+      const old = socket;
+      socket = null;
+      old.close(1000);
+    }
+    doubtful = false;
     connect();
   };
-  window.addEventListener('online', connectNow);
-  document.addEventListener('visibilitychange', connectNow);
+  const onOnline = () => {
+    doubtful = true; // the network is another one now
+    connectNow();
+  };
+  const onVisibility = () => {
+    if (document.visibilityState !== 'visible') hiddenAt = Date.now();
+    else if (Date.now() - hiddenAt > HIDDEN_MS) doubtful = true;
+    connectNow();
+  };
+  window.addEventListener('online', onOnline);
+  document.addEventListener('visibilitychange', onVisibility);
   connect();
 
   return () => {
     stopped = true;
     clearTimeout(timer);
-    window.removeEventListener('online', connectNow);
-    document.removeEventListener('visibilitychange', connectNow);
+    window.removeEventListener('online', onOnline);
+    document.removeEventListener('visibilitychange', onVisibility);
     // Closing while it connects logs a browser error, so onopen closes that one.
     if (socket?.readyState === WebSocket.OPEN) socket.close(1000);
     socket = null;

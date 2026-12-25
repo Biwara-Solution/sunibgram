@@ -4,7 +4,7 @@ import { sendMessage, type OutgoingMessage } from './api.ts';
 import type { ChatMessage } from '#lib/features/messages/room.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { chat } from '#lib/features/messages/chat.svelte.ts';
-import { addMessage, roomKey, roomsKey } from '#lib/features/messages/chatCache.ts';
+import { addMessage, loadAgain, messagesKey, roomKey, roomsKey } from '#lib/features/messages/chatCache.ts';
 
 let lastId = 0;
 
@@ -29,7 +29,8 @@ export function useSendMessage(roomId: () => number) {
     },
     onSuccess: (sent, m) => {
       discardOutgoing(m);
-      addMessage(queryClient, sent);
+      if ('sender' in sent) addMessage(queryClient, sent);
+      else void loadAgain(queryClient, messagesKey(m.room_id));
     },
     onError: (error, m) => {
       const problem = errorText(error, 'Not sent.');

@@ -64,3 +64,13 @@ async fn a_sign_in_is_told_once_for_each_device_and_five_times_a_day(db: PgPool)
     }
     assert_eq!(site.emails().await.len(), 5);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn emails_about_sign_ins_leave_room_for_the_codes(db: PgPool) {
+    let site = Site::with(db, |config| config.codes_per_day = 20).await;
+    for name in ["ana", "bella", "citra"] {
+        let person = site.student(name).await;
+        login(&site, &person.email, PASSWORD).await.ok();
+    }
+    assert_eq!(site.emails().await.len(), 2, "a tenth of the codes of a day");
+}

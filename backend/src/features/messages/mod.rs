@@ -9,7 +9,7 @@ mod list_chats;
 mod list_members;
 mod list_messages;
 mod live;
-mod message;
+pub mod message;
 mod mute;
 mod open_private;
 mod react;
@@ -41,7 +41,7 @@ pub fn routes(app: &App) -> Router<App> {
         .route("/chats/messages/{id}/reactions", post(react::react))
         .route("/chats/messages/{id}/reactions/{emoji}", delete(react::unreact))
         .route("/chats/rooms/private", post(open_private::create_private))
-        .route("/chats/rooms/group", post(create_group::create_group))
+        .route("/chats/rooms/group", post(create_group::create_group).layer(from_fn_with_state(app.clone(), once)))
         .route("/chats/rooms", get(list_chats::list))
         .route("/chats/unread", get(list_chats::unread))
         .route(
@@ -52,7 +52,7 @@ pub fn routes(app: &App) -> Router<App> {
         .route("/chats/rooms/{id}/members/{user_id}", delete(remove_member::remove_member))
         .route("/chats/rooms/{id}/leave", delete(leave_group::leave))
         .route("/chats/rooms/{id}/mute", post(mute::mute))
-        .route("/threads/{id}/share/chat", post(share_post::share))
+        .route("/threads/{id}/share/chat", post(share_post::share).layer(from_fn_with_state(app.clone(), once)))
 }
 
 /// Outside of /api: the token comes in another header here.

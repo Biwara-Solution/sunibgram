@@ -39,7 +39,7 @@ pub(super) async fn update(State(app): State<App>, me: Me, Path(id): Path<Uuid>,
         return Err(error);
     }
     // The posts of the event show its name.
-    posts::forget(&app, &posts::newest_of_event(&app, id).await?).await;
+    posts::forget(&app, &posts::newest_of_event(&app, id).await.unwrap_or_default()).await;
     saved(&app, me.id, id).await
 }
 

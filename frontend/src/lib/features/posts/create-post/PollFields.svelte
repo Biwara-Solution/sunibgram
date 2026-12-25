@@ -27,18 +27,25 @@
   const id = $props.id();
   const changeChoice = (choiceId: string, change: Partial<PollChoice>) =>
     onChange((p) => ({ ...p, choices: p.choices.map((c) => (c.id === choiceId ? { ...c, ...change } : c)) }));
+  /** The newest photo that was picked for each choice. An earlier one that is ready later is dropped. */
+  const picked = new Map<string, File>();
   const setImage = async (choice: PollChoice, file?: File) => {
     if (choice.imageUrl) URL.revokeObjectURL(choice.imageUrl);
-    if (!file) return changeChoice(choice.id, { image: undefined, imageUrl: undefined });
+    const none = { image: undefined, imageUrl: undefined, preparing: false };
+    if (!file) return changeChoice(choice.id, none);
+    picked.set(choice.id, file);
+    changeChoice(choice.id, { ...none, preparing: true });
     const image = await compressImage(file).catch(() => undefined);
+    if (picked.get(choice.id) !== file) return;
     if (!image) {
-      changeChoice(choice.id, { image: undefined, imageUrl: undefined });
+      changeChoice(choice.id, none);
       toast.error(UNREADABLE);
       return;
     }
-    changeChoice(choice.id, { image, imageUrl: URL.createObjectURL(image) });
+    changeChoice(choice.id, { image, imageUrl: URL.createObjectURL(image), preparing: false });
   };
   const someText = $derived(poll.choices.some((c) => c.label.trim()));
+  const preparing = $derived(poll.choices.some((c) => c.preparing));
   const problem = $derived(someText ? pollProblem(poll) : undefined);
 </script>
 
@@ -74,7 +81,8 @@
               accept="image/jpeg,image/png,image/webp"
               aria-label={`Add a photo to choice ${i + 1}`}
               onchange={(e) => {
-                void setImage(choice, e.currentTarget.files?.[0]);
+                const file = e.currentTarget.files?.[0];
+                if (file) void setImage(choice, file);
                 e.currentTarget.value = '';
               }}
             />
@@ -96,7 +104,9 @@
       </div>
     </div>
   {/each}
-  {#if problem}
+  {#if preparing}
+    <p role="status" class="part-note">Preparing photos</p>
+  {:else if problem}
     <p class="error-text">{problem}</p>
   {/if}
   <div class="poll-foot">

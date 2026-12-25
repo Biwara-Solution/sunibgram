@@ -6,6 +6,7 @@ use crate::{
         text,
     },
 };
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 pub(super) const EMOJI_MOST: usize = 32;
@@ -21,6 +22,31 @@ pub(super) fn not_yours() -> Error {
 /// The words of a stored message. None when they cannot be read, which is in the log.
 pub fn read_text(key: &[u8; 32], sealed: &str) -> Option<String> {
     crypto::open(key, sealed).ok().and_then(|plain| String::from_utf8(plain).ok())
+}
+
+/// Everything that a person wrote, in words, for a copy of their data.
+pub async fn written_by(app: &App, user: i64) -> Result<Vec<Value>> {
+    let rows = sqlx::query!(
+        "SELECT c.chat_id, c.room_id, c.message, c.gif_url, c.shared_thread_id, c.created_at, r.encrypted_key
+        FROM chats c JOIN chat_rooms r ON r.room_id = c.room_id
+        WHERE c.sender_id = $1 AND c.deleted_at IS NULL ORDER BY c.chat_id",
+        user
+    )
+    .fetch_all(&app.write)
+    .await?;
+    rows.into_iter()
+        .map(|row| {
+            let key = crypto::room_key(&app.config.chat_master_key, &row.encrypted_key)?;
+            Ok(json!({
+                "chat_id": row.chat_id,
+                "room_id": row.room_id,
+                "message": row.message.and_then(|sealed| read_text(&key, &sealed)),
+                "gif_url": row.gif_url,
+                "shared_post": row.shared_thread_id,
+                "created_at": row.created_at,
+            }))
+        })
+        .collect()
 }
 
 /// After new messages: their rooms move to the top of the list, and the sender has read them.

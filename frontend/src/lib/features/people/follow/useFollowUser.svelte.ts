@@ -29,6 +29,14 @@ export function useFollowUser(userId: () => number, onPost: () => number | undef
           })),
         },
     );
+    for (const queryKey of [
+      ['explore', 'suggested-people'],
+      ['explore', 'suggested-preview'],
+    ]) {
+      queryClient.setQueriesData<ExplorePerson[]>({ queryKey }, (old) =>
+        old?.map((p) => (p.userId === userId() ? { ...p, isFollowing: is_following } : p)),
+      );
+    }
     queryClient.setQueryData<UserProfile>(
       ['profile', userId()],
       (old) => old && { ...old, is_following, followers_count: Math.max(0, (old.followers_count ?? 0) + by) },

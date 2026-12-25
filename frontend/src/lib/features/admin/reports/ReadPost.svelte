@@ -1,6 +1,7 @@
 <script lang="ts">
   import PostHead from '#lib/features/posts/view/PostHead.svelte';
   import PostMedia from '#lib/features/posts/media/PostMedia.svelte';
+  import { isVideo } from '#lib/features/posts/media/postMedia.ts';
   import PostPhoto from '#lib/features/posts/view/PostPhoto.svelte';
   import PostText from '#lib/features/posts/view/PostText.svelte';
   import DialogShell from '#lib/ui/dialog/DialogShell.svelte';
@@ -45,7 +46,8 @@
       <PhotoStage
         photos={media.map((m) => ({
           url: m.url,
-          alt: `Photo by ${author.username}`,
+          isVideo: isVideo(m.url),
+          alt: `${isVideo(m.url) ? 'Video' : 'Photo'} by ${author.username}`,
           width: m.width,
           height: m.height,
         }))}

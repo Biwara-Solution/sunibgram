@@ -12,10 +12,9 @@ export function usePinCommunityPost(post: () => ThreadItem) {
   const queryClient = useQueryClient();
   const communityId = $derived(post().community?.id ?? 0);
   const id = $derived(postIdOf(post()));
-  const on = $derived(!post().pinned_by_admin);
   return createMutation(() => ({
-    mutationFn: () => pinCommunityPost(communityId, id, on, auth.token!),
-    onSuccess: () => {
+    mutationFn: (on: boolean) => pinCommunityPost(communityId, id, on, auth.token!),
+    onSuccess: (_data, on) => {
       patchPost(queryClient, id, (item) => ({ ...item, pinned_by_admin: on }));
       void queryClient.invalidateQueries({ queryKey: ['community', communityId, 'threads'] });
       toast(on ? 'Pinned in the community' : 'Unpinned');

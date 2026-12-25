@@ -10,6 +10,12 @@ export interface OutgoingMessage extends ChatMessage {
   problem?: string;
 }
 
+/** The message is saved, but the server could not read it back. */
+interface SentUnread {
+  chat_id: number;
+  room_id: number;
+}
+
 export async function sendMessage(
   roomId: number,
   message: string | null,
@@ -18,12 +24,12 @@ export async function sendMessage(
   gifUrl?: string | null,
   replyToId?: number | null,
   key?: string,
-): Promise<ChatMessage> {
+): Promise<ChatMessage | SentUnread> {
   const form = new FormData();
   if (message) form.append('message', message);
   if (gifUrl) form.append('gif_url', gifUrl);
   if (replyToId) form.append('reply_to_id', String(replyToId));
   files.forEach((f) => form.append('files', f));
-  const res = await api.post<{ data: ChatMessage }>(`/api/chats/rooms/${roomId}/messages`, form, token, false, key);
+  const res = await api.post<{ data: ChatMessage | SentUnread }>(`/api/chats/rooms/${roomId}/messages`, form, token, false, key);
   return res.data;
 }

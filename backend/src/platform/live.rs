@@ -19,6 +19,9 @@ const CHANNEL: &str = "live";
 /// loads what it missed, so one bad phone never holds up the others.
 const MOST_WAITING: usize = 64;
 
+/// Open apps of one person on one server. One more closes the oldest.
+const MOST_OF_ONE: usize = 10;
+
 #[derive(Clone)]
 pub struct Live {
     server: Uuid,
@@ -74,7 +77,12 @@ impl Live {
         let id = Uuid::new_v4();
         let mut people = self.people.lock().unwrap();
         if !people.closed {
-            people.connections.entry(user).or_default().push(Connection { id, session: session.into(), messages });
+            let connections = people.connections.entry(user).or_default();
+            if connections.len() >= MOST_OF_ONE {
+                // Without this word it would come back at once and close the next one, for ever.
+                let _ = connections.remove(0).messages.try_send(Utf8Bytes::from_static(r#"{"event":"replaced"}"#));
+            }
+            connections.push(Connection { id, session: session.into(), messages });
         }
         (id, receiver)
     }
@@ -123,13 +131,16 @@ impl Live {
         for user in &signal.users {
             if let Some(connections) = people.connections.get_mut(user) {
                 connections.retain(|connection| connection.messages.try_send(message.clone()).is_ok());
+                if connections.is_empty() {
+                    people.connections.remove(user);
+                }
             }
         }
         if !signal.end_sessions.is_empty() {
             for connections in people.connections.values_mut() {
                 connections.retain(|connection| !signal.end_sessions.contains(&connection.session));
             }
+            people.connections.retain(|_, connections| !connections.is_empty());
         }
-        people.connections.retain(|_, connections| !connections.is_empty());
     }
 }

@@ -9,7 +9,7 @@ use crate::{
         seed,
         site::website,
     },
-    features::messages,
+    features::{auth::export_account, messages},
     platform::{
         cache::Cache,
         config::Config,
@@ -53,7 +53,7 @@ const PLACES: usize = 512;
 pub async fn run() -> Result<(), String> {
     let config = Config::from_env()?;
     db::migrate(&config.db).await?;
-    let port = config.port;
+    let address = SocketAddr::new(config.host, config.port);
     let app = build(config)?;
     seed::start(&app).await?;
 
@@ -68,7 +68,7 @@ pub async fn run() -> Result<(), String> {
         stop.cancel();
     });
 
-    let listener = TcpListener::bind(address(port)).await.map_err(|error| format!("port {port}: {error}"))?;
+    let listener = TcpListener::bind(address).await.map_err(|error| format!("{address}: {error}"))?;
     tracing::info!("listening on {}", listener.local_addr().map_err(|error| error.to_string())?);
     serve(listener, router(&app), &app.stopping, || app.live.close_all()).await;
     app.tasks.close();
@@ -78,17 +78,18 @@ pub async fn run() -> Result<(), String> {
     Ok(())
 }
 
-/// In a container the server must listen for everyone. Outside of one, `HOST=127.0.0.1` keeps it private.
-fn address(port: u16) -> SocketAddr {
-    let host = std::env::var("HOST").ok().and_then(|host| host.parse().ok());
-    SocketAddr::new(host.unwrap_or(std::net::Ipv4Addr::UNSPECIFIED.into()), port)
+/// Everything that the app has of one person, as JSON.
+pub async fn export(email: &str) -> Result<String, String> {
+    let app = build(Config::from_env()?)?;
+    let copy = export_account::export(&app, email).await.map_err(|error| error.message)?;
+    serde_json::to_string_pretty(&copy).map_err(|error| error.to_string())
 }
 
 pub fn build(config: Config) -> Result<App, String> {
     let (write, read) = db::pools(&config.db);
     let cache = Cache::connect(&config).map_err(|error| format!("REDIS_ADDR: {error}"))?;
     Ok(App::new(Parts {
-        files: Files::new(&config.storage),
+        files: Files::new(&config.storage, write.clone()),
         mail: Mail::new(&config.smtp, cache.clone())?,
         live: Live::new(cache.clone()),
         tasks: TaskTracker::new(),
@@ -156,6 +157,7 @@ async fn serve(listener: TcpListener, router: Router, stopping: &CancellationTok
 pub fn router(app: &App) -> Router {
     let numbers = Numbers::default();
     tokio::spawn(log_numbers(app.clone(), numbers.clone()));
+    let health = get(health).with_state((app.clone(), numbers.clone()));
     let site: Vec<HeaderValue> = app.config.allowed_origins.iter().filter_map(|origin| origin.parse().ok()).collect();
 
     let api = Router::new()
@@ -190,10 +192,8 @@ pub fn router(app: &App) -> Router {
         .layer(from_fn(named))
         .layer(from_fn_with_state(numbers, Numbers::count));
 
-    let router = Router::new()
-        .nest("/api", api)
-        .merge(messages::live_routes().with_state(app.clone()))
-        .route("/health", get(health).with_state(app.clone()));
+    let router =
+        Router::new().nest("/api", api).merge(messages::live_routes().with_state(app.clone())).route("/health", health);
     website(router, &app.config.web_dir)
         .layer(CompressionLayer::new())
         .layer(fixed(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))

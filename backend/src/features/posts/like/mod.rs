@@ -33,6 +33,7 @@ pub(super) async fn like(State(app): State<App>, me: Me, Path(id): Path<i64>) ->
 pub(super) async fn unlike(State(app): State<App>, me: Me, Path(id): Path<i64>) -> Result<Json<Value>> {
     let id = behind(&app, id).await?;
     let mut change = app.write.begin().await?;
+    hold(&mut change, id).await?;
     let ended = sqlx::query!("DELETE FROM likes WHERE user_id = $1 AND thread_id = $2", me.id, id)
         .execute(&mut *change)
         .await?;

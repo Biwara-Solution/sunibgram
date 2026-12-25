@@ -32,7 +32,7 @@ export const privacy: ReadingText = {
       text: [
         [
           '**Your account**: BINUS email, name, username, faculty, campus and password. The password is stored as a one-way hash, so we cannot read it.',
-          '**What you add to your profile**: photo, banner and bio. Birthday and gender only if you fill them in. Only you see those two, and we use them for nothing else.',
+          '**What you add to your profile**: photo and bio. Birthday and gender only if you fill them in. Only you see those two, and we use them for nothing else.',
           '**What you make**: posts, replies, polls, events, communities, messages, photos and other files.',
           '**What you do**: likes, saves, reposts, votes, follows, blocks, mutes, the communities and events you join, and your own feeds.',
           '**When you read a conversation.** The others in it can see how far you read.',
@@ -40,7 +40,8 @@ export const privacy: ReadingText = {
           '**Posts you saw.** Which posts were on your screen, how often and for how many seconds, and whether you opened the profile of the author from there or followed them. The author sees only totals and where people saw the post, never your name.',
           '**Posts you marked Not interested.**',
           '**Reports and feedback** you send us.',
-          '**Your IP address.** We use it for a few minutes to stop too many tries. It is also in the email that tells you about a new login, with the name of your browser. Our server log keeps it in a few cases, for example when somebody deletes an event or an admin decides something.',
+          '**Errors in the website.** When a page breaks while you are logged in, it sends us the error, the address of the page and the name of your browser.',
+          '**Your IP address.** We use it for up to a day to stop too many tries. It is also in the email that tells you about a new login, with the name of your browser. Our server log keeps it in a few cases, for example when somebody deletes an event or an admin decides something.',
         ],
         'One cookie keeps you logged in. We do not ask for your contacts or your location, and we do not follow you on other sites.',
       ],
@@ -66,7 +67,7 @@ export const privacy: ReadingText = {
         [
           '**Public posts** and posts in a public community: everyone with an account.',
           '**Posts in a private community**: only its members.',
-          '**A private account**: only people you approve see your posts and your full profile.',
+          '**A private account**: only people you approve see your posts. Your name, username, photo, bio, faculty, campus and number of followers stay visible to everyone with an account.',
           '**Messages**: the people in the conversation.',
           '**Documents of an official event**: everyone who can open the event.',
           '**24-hour posts**: only you see who liked them, and replies reach you as a message.',
@@ -82,7 +83,7 @@ export const privacy: ReadingText = {
           '**Photos, videos and documents** are stored by Tencent Cloud in Jakarta.',
           '**Everything else** is in our own database, on a server that we rent from a hosting company.',
           '**Emails** that we send you, and that you send us, go through Google. They can be stored outside Indonesia.',
-          '**GIFs** in messages come from KLIPY. When you search for one or look at one, KLIPY receives your IP address and the words you searched for, but not your name.',
+          '**GIFs** in posts and messages come from KLIPY. When you search for one, or look at one in a message, KLIPY receives your IP address and the words you searched for, but not your name.',
         ],
         'We give these companies only what they need for this. We give data to an authority only when a law asks for it.',
       ],
@@ -106,7 +107,7 @@ export const privacy: ReadingText = {
           '**Codes by email**: they work for 10 minutes, and we delete them a week later.',
           '**The server log**: a fixed size. The oldest lines go when it is full.',
         ],
-        '**When you delete your account**, nobody can see it from that moment. After 30 days we delete it with your posts, messages, photos and files, and we email you that it is done. Logging in during those 30 days keeps the account. What stays: replies that others wrote to you, communities that have other members, and reports about you, without the link to your account.',
+        '**When you delete your account**, nobody can see it from that moment. After 30 days we delete it with your posts, messages, photos and files, and we email you that it is done. Logging in during those 30 days keeps the account. What stays: replies that others wrote to you, communities that have other members, and reports about you or written by you, without the link to your account.',
       ],
     },
     {

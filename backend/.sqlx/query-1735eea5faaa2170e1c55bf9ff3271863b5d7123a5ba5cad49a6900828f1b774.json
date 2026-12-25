@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM reports WHERE reported_post_id = $1 AND status = 'pending'",
+  "query": "SELECT thread_id FROM threads WHERE thread_id = $1 FOR UPDATE",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
-        "type_info": "Uuid",
+        "name": "thread_id",
+        "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "reports",
-            "name": "id"
+            "table": "threads",
+            "name": "thread_id"
           }
         }
       }
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "61e9692ba0bd51b3cb631c7e98cad677da73ba0fa60ecf5712e67efeae2a11e1"
+  "hash": "1735eea5faaa2170e1c55bf9ff3271863b5d7123a5ba5cad49a6900828f1b774"
 }

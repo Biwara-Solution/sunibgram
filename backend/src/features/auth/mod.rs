@@ -6,6 +6,7 @@ mod code;
 pub mod delete_account;
 pub mod delete_old_codes;
 pub mod delete_old_sessions;
+pub mod export_account;
 mod forgot_password;
 mod guard;
 pub mod keep_account;

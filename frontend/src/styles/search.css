@@ -110,7 +110,7 @@ header.search-title:has(> .button:not(.is-plain)) {
 .post-text mark {
   background: none;
   color: inherit;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Activity: one row for each thing that happened. The whole row opens the post, community or event. */

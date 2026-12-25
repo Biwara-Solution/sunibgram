@@ -1,7 +1,4 @@
-use super::{
-    event::Item,
-    form::{Fields, Input, Stored, campuses, document_required, saved, store},
-};
+use super::form::{Fields, Input, Stored, campuses, document_required, saved, store};
 use crate::{
     app::App,
     platform::{
@@ -11,9 +8,10 @@ use crate::{
 };
 use axum::{Json, extract::State, http::StatusCode};
 use chrono::Utc;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
-pub(super) async fn create(State(app): State<App>, me: Me, form: Form) -> Result<(StatusCode, Json<Item>)> {
+pub(super) async fn create(State(app): State<App>, me: Me, form: Form) -> Result<(StatusCode, Json<Value>)> {
     let input = Fields::read(&form)?.check(Utc::now())?;
     if input.kind == "official" && form.file("document").is_none() {
         return Err(document_required());
@@ -30,7 +28,12 @@ pub(super) async fn create(State(app): State<App>, me: Me, form: Form) -> Result
             return Err(error);
         }
     };
-    Ok((StatusCode::CREATED, saved(&app, me.id, id).await?))
+    // The event is saved. An error now would make the person make it again.
+    let answer = match saved(&app, me.id, id).await {
+        Ok(Json(event)) => serde_json::to_value(event)?,
+        Err(_) => json!({ "id": id }),
+    };
+    Ok((StatusCode::CREATED, Json(answer)))
 }
 
 async fn insert(app: &App, me: i64, input: &Input, campuses: &[i64], stored: &Stored) -> Result<Uuid> {

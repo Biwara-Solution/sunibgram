@@ -39,7 +39,6 @@ pub(super) struct Profile {
     birthday_date: String,
     bio: String,
     avatar_url: String,
-    banner_url: String,
     follower_count: i32,
     following_count: i32,
     is_following: bool,
@@ -74,7 +73,7 @@ async fn read(app: &App, viewer: i64, user: i64) -> Result<Profile> {
     let row = sqlx::query!(
         r#"SELECT u.name, u.user_name, u.email, u.is_private, u.follower_count, u.following_count,
             u.onboarding_completed, u.created_at, p.gender, p.birthday_date, p.bio, p.avatar_object_name,
-            p.banner_object_name, f.faculty_id AS "faculty_id?", f.faculty_name AS "faculty_name?",
+            f.faculty_id AS "faculty_id?", f.faculty_name AS "faculty_name?",
             l.id AS "campus_id?", l.name AS "campus_name?", l.region AS "campus_region?",
             EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) AS "is_following!",
             EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND following_id = $1) AS "follows_you!",
@@ -115,7 +114,6 @@ async fn read(app: &App, viewer: i64, user: i64) -> Result<Profile> {
     }
     let mut profile = Profile {
         bio: row.bio,
-        banner_url: app.files.url(&row.banner_object_name),
         follower_count: row.follower_count,
         following_count: row.following_count,
         is_following: row.is_following,

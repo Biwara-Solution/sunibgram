@@ -1,5 +1,5 @@
 use super::{
-    community::{changed_for, lock},
+    community::lock,
     member::{check_can_manage, remove_member},
 };
 use crate::{
@@ -18,6 +18,5 @@ pub(super) async fn remove(State(app): State<App>, me: Me, Path((id, user)): Pat
     check_can_manage(&mut change, id, me.id, user).await?;
     remove_member(&mut change, id, user).await?;
     change.commit().await?;
-    changed_for(&app, user).await;
     done("member removed successfully")
 }

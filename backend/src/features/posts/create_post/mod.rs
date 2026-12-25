@@ -28,6 +28,7 @@ use axum::{
 };
 use chrono::Utc;
 use serde_json::json;
+use sqlx::PgExecutor;
 use uuid::Uuid;
 
 /// Lets the organiser and the people who joined post to an event.
@@ -52,7 +53,7 @@ async fn check_event(app: &App, me: i64, event: Uuid) -> Result<()> {
     Ok(())
 }
 
-async fn check_member(app: &App, me: i64, community: i64) -> Result<()> {
+async fn check_member(db: impl PgExecutor<'_>, me: i64, community: i64) -> Result<()> {
     let member = sqlx::query_scalar!(
         r#"SELECT EXISTS (SELECT 1 FROM community_members m
             WHERE m.community_id = c.community_id AND m.user_id = $2) AS "member!"
@@ -60,7 +61,7 @@ async fn check_member(app: &App, me: i64, community: i64) -> Result<()> {
         community,
         me
     )
-    .fetch_optional(&app.read)
+    .fetch_optional(db)
     .await?;
     match member {
         Some(true) => Ok(()),
@@ -71,6 +72,28 @@ async fn check_member(app: &App, me: i64, community: i64) -> Result<()> {
 
 pub fn banned() -> Error {
     forbidden("banned", "forbidden: you are banned from this community")
+}
+
+/// Refuses who may not write in a community: banned, or not in a private one.
+pub(super) async fn may_write_in(db: impl PgExecutor<'_>, me: i64, community: i64) -> Result<()> {
+    let place = sqlx::query!(
+        r#"SELECT visibility = 'PUBLIC' AS "public!",
+            EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = $1 AND m.user_id = $2) AS "member!",
+            EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = $1 AND b.user_id = $2) AS "banned!"
+        FROM communities WHERE community_id = $1"#,
+        community,
+        me
+    )
+    .fetch_optional(db)
+    .await?
+    .ok_or_else(|| not_found("community_not_found", "community not found"))?;
+    if place.banned {
+        return Err(banned());
+    }
+    if !place.public && !place.member {
+        return Err(forbidden("members_only", "you must be a member of the community to write here"));
+    }
+    Ok(())
 }
 
 /// Says whether this person may answer a post, and why not.
@@ -98,23 +121,7 @@ async fn check_reply(app: &App, me: i64, parent: &Post) -> Result<()> {
         }
     }
     if let Some(community) = parent.community_id {
-        let place = sqlx::query!(
-            r#"SELECT visibility = 'PUBLIC' AS "public!",
-                EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = $1 AND m.user_id = $2) AS "member!",
-                EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = $1 AND b.user_id = $2) AS "banned!"
-            FROM communities WHERE community_id = $1"#,
-            community,
-            me
-        )
-        .fetch_optional(&app.read)
-        .await?
-        .ok_or_else(|| not_found("community_not_found", "community not found"))?;
-        if place.banned {
-            return Err(banned());
-        }
-        if !place.public && !place.member {
-            return Err(forbidden("members_only", "you must be a member of the community to reply"));
-        }
+        may_write_in(&app.read, me, community).await?;
     }
     if can_see(app, me, parent.id).await? { Ok(()) } else { Err(gone()) }
 }
@@ -167,7 +174,7 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
         if permission != EVERYONE {
             return Err(invalid("bad_request", "members can reply in a community"));
         }
-        check_member(app, me, community).await?;
+        check_member(&app.read, me, community).await?;
     }
     let quoted = match quote {
         Some(_) if parent.is_some() => return Err(invalid("bad_request", "a reply cannot quote a post")),
@@ -209,9 +216,26 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
     let ends_at = for_a_day.then(|| Utc::now() + DAY_POST_LASTS);
     let saving = async {
         let mut change = app.write.begin().await?;
-        if let Some(parent) = &parent {
-            hold(&mut change, parent.id).await?;
-        }
+        // Asked again, because storing the files can take minutes: an admin may have banned this person or taken
+        // the post out of the community.
+        let community = match &parent {
+            Some(parent) => {
+                hold(&mut change, parent.id).await?;
+                let now = sqlx::query_scalar!("SELECT community_id FROM threads WHERE thread_id = $1", parent.id)
+                    .fetch_one(&mut *change)
+                    .await?;
+                if let Some(community) = now {
+                    may_write_in(&mut *change, me, community).await?;
+                }
+                now
+            }
+            None => {
+                if let Some(community) = community {
+                    check_member(&mut *change, me, community).await?;
+                }
+                community
+            }
+        };
         let id = sqlx::query_scalar!(
             "INSERT INTO threads (user_id, type, content, reply_permission, parent_id, root_id, original_thread_id,
                 community_id, event_id, archived_at, archive_rule)
@@ -223,7 +247,7 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
             parent.as_ref().map(|parent| parent.id),
             parent.as_ref().map(|parent| parent.root_id.unwrap_or(parent.id)),
             quoted.as_ref().map(|quoted| quoted.id),
-            parent.as_ref().map_or(community, |parent| parent.community_id),
+            community,
             event,
             ends_at,
             ends_at.map(|_| "day")

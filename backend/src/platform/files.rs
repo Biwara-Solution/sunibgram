@@ -15,6 +15,7 @@ use futures_util::{
     future::{join_all, try_join_all},
     stream,
 };
+use sqlx::PgPool;
 use tokio::time::timeout;
 use uuid::Uuid;
 
@@ -40,7 +41,6 @@ pub const MB: usize = 1024 * 1024;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Place {
     Avatar,
-    Banner,
     Post,
     Poll,
     CommunityBanner,
@@ -56,7 +56,6 @@ impl Place {
     fn folder(self) -> &'static str {
         match self {
             Self::Avatar => "avatar",
-            Self::Banner => "banner",
             Self::Post | Self::Feedback => "post",
             Self::Poll => "poll",
             Self::CommunityBanner => "community-banner",
@@ -77,7 +76,7 @@ impl Place {
             Self::Post | Self::Feedback => &[320, 640, 1080],
             Self::Chat => &[640],
             Self::CommunityBanner | Self::CommunityEventBanner | Self::EventBanner => &[640, 1080],
-            Self::Banner | Self::EventDocument => &[],
+            Self::EventDocument => &[],
         }
     }
 }
@@ -88,10 +87,12 @@ pub struct Files {
     media: String,
     private: String,
     public_url: String,
+    /// For names of files that could not be deleted.
+    db: PgPool,
 }
 
 impl Files {
-    pub fn new(config: &Storage) -> Self {
+    pub fn new(config: &Storage, db: PgPool) -> Self {
         let endpoint = config.endpoint.clone().unwrap_or_else(|| format!("https://cos.{}.myqcloud.com", config.region));
         let client = Client::from_conf(
             Config::builder()
@@ -111,6 +112,7 @@ impl Files {
             media: config.media_bucket.clone(),
             private: config.private_bucket.clone(),
             public_url: config.public_url.clone(),
+            db,
         }
     }
 
@@ -129,6 +131,11 @@ impl Files {
     /// The same for the smallest copy, for a small round photo.
     pub fn small_url(&self, name: &str) -> String {
         self.url(copy_names(name).first().map_or(name, String::as_str))
+    }
+
+    /// Where a file can be opened now, public or private.
+    pub async fn address(&self, name: &str) -> Result<String> {
+        if self.bucket(name) == self.private { self.link(name).await } else { Ok(self.url(name)) }
     }
 
     /// A link to a private file. Everyone gets the same one for half a day, so a browser finds a photo
@@ -164,7 +171,7 @@ impl Files {
             .extend(copies.into_iter().map(|(width, jpeg)| (copy_name(&name, &width.to_string()), jpeg, "image/jpeg")));
         let sent = try_join_all(parts.into_iter().map(|(name, data, kind)| self.put(name, data, kind))).await;
         if let Err(error) = sent {
-            let _ = self.delete(&name).await;
+            self.drop(&[name]).await;
             return Err(error);
         }
         Ok(name)
@@ -181,11 +188,16 @@ impl Files {
         Err(errors.into_iter().find_map(Result::err).expect("one of them failed"))
     }
 
-    /// Deletes files that nothing in the database names, after the change that needed them failed.
+    /// Deletes files that nothing in the database names, after the change that needed them failed. One that
+    /// cannot be deleted now is left to the job.
     pub async fn drop(&self, names: &[String]) {
         for (name, result) in names.iter().zip(join_all(names.iter().map(|name| self.delete(name))).await) {
             if result.is_err() {
-                tracing::error!("a file stays in storage that nothing uses: {name}");
+                let noted =
+                    sqlx::query!("INSERT INTO deleted_files (object_name) VALUES ($1) ON CONFLICT DO NOTHING", name);
+                if let Err(error) = noted.execute(&self.db).await {
+                    tracing::error!("a file stays in storage that nothing uses: {name}: {error}");
+                }
             }
         }
     }
@@ -225,7 +237,8 @@ impl Files {
 }
 
 /// Deletes the files that the database noted when it deleted their rows. A file that cannot be deleted now
-/// waits behind the others, so it does not hold them up.
+/// waits behind the others, so it does not hold them up. After a day the job counts as failed, and `/health`
+/// tells it: the Privacy page promises that these files go.
 pub async fn delete_waiting(app: App) -> Result<()> {
     let waiting = sqlx::query_scalar!("SELECT object_name FROM deleted_files ORDER BY tries, created_at LIMIT 500")
         .fetch_all(&app.write)
@@ -247,6 +260,14 @@ pub async fn delete_waiting(app: App) -> Result<()> {
     sqlx::query!("UPDATE deleted_files SET tries = tries + 1 WHERE object_name = ANY($1)", &names(stay))
         .execute(&app.write)
         .await?;
+    let stuck = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "stuck!" FROM deleted_files WHERE tries > 0 AND created_at < now() - interval '1 day'"#
+    )
+    .fetch_one(&app.write)
+    .await?;
+    if stuck > 0 {
+        return Err(internal(format!("{stuck} files could not be deleted for more than a day")));
+    }
     Ok(())
 }
 

@@ -1,8 +1,4 @@
-use crate::{
-    app::App,
-    features::people::following::found_by,
-    platform::error::{Error, Result, forbidden, not_found},
-};
+use crate::platform::error::{Error, Result, forbidden, not_found};
 use sqlx::PgConnection;
 
 pub(super) const PUBLIC: &str = "PUBLIC";
@@ -41,9 +37,4 @@ pub async fn require_admin(db: &mut PgConnection, community: i64, user: i64) -> 
         Some(false) => Err(forbidden("community_admins_only", "forbidden")),
         None => Err(community_not_found()),
     }
-}
-
-/// Drops the cached search pages of one person, which say where they are a member.
-pub(super) async fn changed_for(app: &App, user: i64) {
-    app.cache.forget_tags(&[found_by(user)]).await;
 }

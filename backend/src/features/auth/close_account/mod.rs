@@ -36,11 +36,7 @@ pub async fn close(app: &App, admin: i64, user: i64, reason: &str) -> Result<()>
     if marked.rows_affected() == 0 {
         return Err(invalid("cannot_close", "this account cannot be closed"));
     }
-    hidden(app, change, user).await?;
-    if app.mail.account_closed(&email, reason).await.is_err() {
-        tracing::error!("the email about a closed account is not sent");
-    }
-    Ok(())
+    hidden(app, change, user, app.mail.account_closed(&email, reason)).await
 }
 
 pub async fn reopen(app: &App, user: i64) -> Result<()> {

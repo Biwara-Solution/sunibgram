@@ -3,7 +3,7 @@ use crate::{
     app::App,
     features::{
         activity,
-        posts::{delete_post, post::post_not_found},
+        posts::{self, delete_post, post::post_not_found},
     },
     platform::{
         error::Result,
@@ -65,18 +65,23 @@ pub(super) async fn remove_post(State(app): State<App>, me: Me, Path(id): Path<U
         return Err(answered());
     }
     let post = found.reported_post_id.ok_or_else(post_not_found)?;
-    // Read before the delete, because afterwards the reports no longer name the post.
-    let about: Vec<Uuid> =
-        sqlx::query_scalar!("SELECT id FROM reports WHERE reported_post_id = $1 AND status = 'pending'", post)
-            .fetch_all(&app.write)
-            .await?;
-    delete_post::remove(&app, post).await?;
     let mut change = app.write.begin().await?;
+    // The post before its reports, as when the author deletes it at the same moment.
+    delete_post::hold(&mut change, post).await?;
+    // Read before the delete, because afterwards the reports no longer name the post.
+    let about: Vec<Uuid> = sqlx::query_scalar!(
+        "SELECT id FROM reports WHERE reported_post_id = $1 AND status = 'pending' ORDER BY id",
+        post
+    )
+    .fetch_all(&mut *change)
+    .await?;
     if !mark(&mut change, &about, me.id, "resolved").await?.contains(&id) {
         return Err(answered());
     }
     let notices = activity::save_post_removed(&mut change, id).await?;
+    let changed = delete_post::remove_in(&mut change, post).await?;
     change.commit().await?;
+    posts::forget(&app, &changed).await;
     notices.announce(&app).await;
     Ok(done())
 }

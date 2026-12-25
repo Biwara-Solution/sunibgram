@@ -5,7 +5,7 @@ The website of Sunibgram. Read this and [DESIGN.md](../DESIGN.md) before you cha
 | Part | Used here |
 |---|---|
 | Framework | Svelte 5 with runes, SvelteKit as a static website, TypeScript strict |
-| Look | `src/styles/`: named classes, one file for each part of the app. `app.css` puts them in order, `admin.css` is for the admin |
+| Look | `src/styles/`: named classes, one file for each part of the app. `app.css` puts them in order, the public pages load theirs in `routes/about`, `admin.css` is for the admin |
 | Data from the server | TanStack Query |
 | Forms | TanStack Form with Zod |
 | Sign-in | The access token lives in memory, the session in the httpOnly cookie `sid` |
@@ -30,6 +30,7 @@ tests/browser/<feature>/            clicks through a running app
 
 ## Rules
 
+- There is no formatter, by choice. Turn off format on save, and write like the lines around yours.
 - No `any`. No `fetch()` in a component: requests go through `platform/api`, which adds the token, renews it once on a 401 and throws an `ApiError`. Status 0 means the server was not reached.
 - No `$state` for data from the server. It comes from a query.
 - Colours come from the variables in `styles/base.css`, never as a fixed value. Phone rules come after the base rules.
@@ -45,7 +46,7 @@ tests/browser/<feature>/            clicks through a running app
 - Change a post only through `posts/threadCache.ts`. It finds the post in every list. `removePost` gives back a function that undoes it.
 - `posts/list` unloads posts that are far away, keeps their height, and brings people back to the same place.
 - Give each new list a `seenIn` value, so Insights knows where a post was seen.
-- Photos: pass `width` and `height` from the server, and take the small copies from `platform/photos/photo.ts`. The sizes are the ones of `backend/src/platform/photos.rs`.
+- Photos: pass `width` and `height` from the server, and take the small copies from `platform/photos/photo.ts`. The sizes are the ones of `backend/src/platform/files.rs`.
 - `compressImage.ts` draws every JPEG again before the upload. That also removes the place where it was taken, so do not skip it.
 
 ## Public pages

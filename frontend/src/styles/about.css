@@ -61,7 +61,7 @@
   background: var(--text);
   color: var(--bg);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   place-items: center;
 }
@@ -459,7 +459,7 @@
 }
 .about-footer-end a[aria-current] {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 .about-footer-end .icon-button {
   width: 48px;

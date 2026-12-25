@@ -48,5 +48,5 @@ async fn two_sign_ups_at_once_make_one_account_and_leave_no_photos(db: PgPool) {
     );
     assert_eq!([&one, &two].iter().filter(|answer| answer.status.is_success()).count(), 1);
     assert_eq!(count(&site, "SELECT count(*) FROM users").await, 1);
-    assert_eq!(site.stored.names().len(), 2, "only the photos of the account that exists: {:?}", site.stored.names());
+    assert_eq!(site.stored.names().len(), 1, "only the photo of the account that exists: {:?}", site.stored.names());
 }

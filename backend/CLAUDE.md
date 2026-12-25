@@ -36,13 +36,14 @@ There are no interfaces or layers around the database. There is one database, th
 
 ## Patterns
 
-- **Changes** use `app.write`, lists use `app.read`. A row and its counter change in one transaction, and the counter only when a row was really added or removed. Lock first (`posts::post::hold`), see `docs/database.md`.
+- **Changes** use `app.write`, lists use `app.read`. A row and its counter change in one transaction, and the counter only when a row was really added or removed. Lock first (`posts::post::hold`), also before a delete, see `docs/database.md`.
 - **After a change of a post** call `posts::forget`, of a person `people::forget`, of something in lists of people `cache.forget_tags`. After `commit`, never before.
 - **A new copy** is read with `cache.look` and `fill`, `or_read`, `tagged` or `shared_list`. `cache.set` is only for what exists in Redis alone.
+- **After a commit nothing returns an error.** The change is there, and an error makes people do it again. Log it and go on, as `send_message` does.
 - **Errors**: `invalid`, `forbidden`, `not_found` and the others in `platform/error.rs`, with a code that never changes. What broke inside goes to the log, and people get "internal error".
 - **Lists of posts** always go through `posts::list` with a `Filter`. It has the privacy rules (`posts/visible.rs`): blocks, mutes, private accounts, communities, archive, 24-hour posts. A new reason to hide a post goes there.
 - **People who are leaving** (`users.delete_after`) are hidden everywhere at once. A list of people must leave them out. An empty name means a deleted account.
-- **A new counter or file column** needs a line in `auth/delete_account`.
+- **A new counter or file column** needs a line in `auth/delete_account`, and a counter one in `loadtest/counts.sql`. A new table about a person needs one in `auth/export_account`.
 - **Notices**: `activity::tell` after the change was saved. It runs in the background and follows blocks, mutes and settings.
 - **Live events**: `app.live.send(&people, event, data)`. Send to people, never to a room, so someone who left gets nothing.
 - **Files**: `app.files.store_all` before the transaction, and `drop` when it fails. Files of deleted rows are deleted by a job.
@@ -52,9 +53,10 @@ There are no interfaces or layers around the database. There is one database, th
 
 ## Tests
 
-`DATABASE_URL` in `backend/.env` is used while building and for the tests, which make a new database for each test. `TEST_REDIS_ADDR` is a Redis that holds nothing else.
+`DATABASE_URL` in `backend/.env` is used while building and for the tests, which make a new database for each test. `TEST_REDIS_ADDR` is a Redis that holds nothing else, 127.0.0.1:6399 when empty. The one of the app is on 6379.
 
 ```bash
 cargo fmt --check && cargo clippy --all-targets -- -D warnings
-TEST_REDIS_ADDR=127.0.0.1:6379 cargo test
+docker run --rm -d --name sunibgram-test-redis -p 127.0.0.1:6399:6379 redis:8-alpine
+cargo test
 ```

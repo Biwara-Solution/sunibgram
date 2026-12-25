@@ -17,6 +17,6 @@ k6 run --include-system-env-vars -e POST=<id of a public post> busy_post.js
 
 `HOST` is `127.0.0.1:8090` when empty. Two servers: `-e HOST=one:8080,two:8080`.
 
-4. Check the numbers afterwards: `psql ... -f counts.sql`. Every line has to be 0.
+4. Check the numbers afterwards: `psql ... -f counts.sql`. It has to answer with no rows.
 
 It passes when 95 of 100 answers are faster than 200 ms for For you, 500 ms for other pages and 800 ms for writing, fewer than 1 of 100 fail, and no live connection drops.

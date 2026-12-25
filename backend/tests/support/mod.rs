@@ -107,7 +107,7 @@ impl Site {
         change(&mut config);
         let cache = Cache::connect(&config).unwrap();
         let app = App::new(Parts {
-            files: Files::new(&config.storage),
+            files: Files::new(&config.storage, db.clone()),
             // Its worker does not run, so emails stay in Redis, where `emails` finds them.
             mail: Mail::new(&config.smtp, cache.clone()).unwrap(),
             live: Live::new(cache.clone()),
@@ -346,6 +346,7 @@ pub fn photo() -> Vec<u8> {
 
 fn config(redis_addr: String, storage: Storage) -> Config {
     Config {
+        host: std::net::Ipv4Addr::LOCALHOST.into(),
         port: 0,
         db: Database {
             host: String::new(),
@@ -353,7 +354,7 @@ fn config(redis_addr: String, storage: Storage) -> Config {
             user: String::new(),
             password: String::new(),
             name: String::new(),
-            ssl_mode: String::new(),
+            ssl_mode: Default::default(),
             max_connections: 6,
         },
         redis_addr,
@@ -371,6 +372,7 @@ fn config(redis_addr: String, storage: Storage) -> Config {
             encrypted: false,
             username: String::new(),
             password: String::new(),
+            from: String::new(),
         },
         allowed_origins: vec![ORIGIN.into()],
         trusted_proxies: Vec::new(),
@@ -450,7 +452,7 @@ const MARK: &str = "only-for-tests";
 
 impl Number {
     fn address(&self) -> String {
-        let server = std::env::var("TEST_REDIS_ADDR").unwrap_or_else(|_| "127.0.0.1:6379".into());
+        let server = std::env::var("TEST_REDIS_ADDR").unwrap_or_else(|_| "127.0.0.1:6399".into());
         format!("{server}/{}", self.0)
     }
 
@@ -462,7 +464,13 @@ impl Number {
             tokio::time::sleep(Duration::from_millis(20)).await;
         };
         let client = redis::Client::open(format!("redis://{}", number.address())).unwrap();
-        let mut redis = client.get_multiplexed_async_connection().await.expect("tests need Redis: set TEST_REDIS_ADDR");
+        // Half a second is the normal wait, too short while the computer also builds something.
+        let slow = Some(Duration::from_secs(20));
+        let slow = redis::AsyncConnectionConfig::new().set_connection_timeout(slow).set_response_timeout(slow);
+        let mut redis = client
+            .get_multiplexed_async_connection_with_config(&slow)
+            .await
+            .expect("tests need Redis: set TEST_REDIS_ADDR");
         let (keys, marked): (i64, bool) =
             redis::pipe().cmd("DBSIZE").cmd("EXISTS").arg(MARK).query_async(&mut redis).await.unwrap();
         assert!(keys == 0 || marked, "this Redis holds other data: use an empty one");

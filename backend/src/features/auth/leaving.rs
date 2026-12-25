@@ -35,7 +35,14 @@ pub(super) async fn hide(app: &App, user: i64) -> Result<Transaction<'static, Po
 }
 
 /// Communities get another admin, events that others joined are cancelled, and every device is signed out.
-pub(super) async fn hidden(app: &App, mut change: Transaction<'static, Postgres>, user: i64) -> Result<()> {
+/// `email` queues what the person is told. It goes before the end of the change, so nobody is hidden without
+/// a word.
+pub(super) async fn hidden(
+    app: &App,
+    mut change: Transaction<'static, Postgres>,
+    user: i64,
+    email: impl Future<Output = Result<()>>,
+) -> Result<()> {
     give_communities_an_admin(&mut change, user).await?;
     let cancelled: Vec<Uuid> = sqlx::query_scalar!(
         "UPDATE events SET status = 'cancelled', updated_at = now()
@@ -51,6 +58,7 @@ pub(super) async fn hidden(app: &App, mut change: Transaction<'static, Postgres>
     let ended = sqlx::query_scalar!("DELETE FROM sessions WHERE user_id = $1 RETURNING id", user)
         .fetch_all(&mut *change)
         .await?;
+    email.await?;
     change.commit().await?;
     session::forget(app, ended).await;
     forget(app, user).await;
@@ -58,7 +66,8 @@ pub(super) async fn hidden(app: &App, mut change: Transaction<'static, Postgres>
         notices.announce(app).await;
     }
     // Again: somebody can sign in up to the moment it is hidden.
-    session::end_all(app, user, "").await
+    let _ = session::end_all(app, user, "").await;
+    Ok(())
 }
 
 /// Picks the longest member where this person is the only admin that others can reach. Someone who is

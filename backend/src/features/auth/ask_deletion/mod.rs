@@ -51,10 +51,7 @@ pub async fn start_deletion(
     if marked.rows_affected() == 0 {
         return Err(user_not_found());
     }
-    hidden(&app, change, me.id).await?;
-    if app.mail.deletion_planned(&account.email, at).await.is_err() {
-        tracing::error!("the email about a planned deletion is not sent");
-    }
+    hidden(&app, change, me.id, app.mail.deletion_planned(&account.email, at)).await?;
     let answer = json!({ "message": "account deletion started", "delete_after": at });
     Ok((sign_in::no_cookie(jar), Json(answer)))
 }

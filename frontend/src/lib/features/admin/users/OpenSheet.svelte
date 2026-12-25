@@ -26,7 +26,7 @@
     <a href={`/profile/${user.user_id}`} class="button">Open profile</a>
   {/snippet}
   <Person {user} />
-  {#if isError}
+  {#if isError && !data}
     <Failed title="Couldn't load the numbers" {error} retry={() => void refetch()} />
   {:else}
     <Card

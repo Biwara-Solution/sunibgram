@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/svelte-query';
 import {
   addMessage,
   emptyMessage,
+  loadAgain,
   messagesKey,
   roomKey,
   roomsKey,
@@ -53,7 +54,7 @@ export function useLiveEvents() {
       (event) => handle(queryClient, me, event),
       () => {
         chat.typing.clear();
-        void queryClient.invalidateQueries({ queryKey: ['chat'] });
+        void loadAgain(queryClient, ['chat']);
         activityChanged(queryClient);
       },
     );

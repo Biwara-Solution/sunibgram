@@ -115,3 +115,13 @@ async fn the_same_post_sent_again_is_made_once(db: PgPool) {
     }
     assert_eq!(number(&site, "SELECT count(*) FROM threads").await, 3);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_community_has_no_24_hour_posts(db: PgPool) {
+    let site = Site::new(db).await;
+    let admin = site.admin("boss").await;
+    let community = site.community(&admin, "Chess", "PUBLIC").await;
+    let form = [("content", "today"), ("day", "true")];
+    let path = format!("/api/communities/{community}/threads");
+    site.form(Method::POST, &path, Some(&admin), &form, &[]).await.refused(400, "day_post_in_community");
+}

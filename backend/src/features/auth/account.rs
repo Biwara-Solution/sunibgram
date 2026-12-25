@@ -37,7 +37,6 @@ pub struct NewAccount<'a> {
     pub birthday: Option<NaiveDate>,
     pub bio: &'a str,
     pub avatar: &'a str,
-    pub banner: &'a str,
     pub onboarded: bool,
 }
 
@@ -46,12 +45,12 @@ pub async fn add_account(db: &mut PgConnection, new: &NewAccount<'_>) -> Result<
     let added = sqlx::query_scalar!(
         r#"WITH person AS (
             INSERT INTO users (name, user_name, email, password, role_id, faculty_id, terms_accepted, onboarding_completed)
-            SELECT $1, $2, $3, $4, role_id, $6, true, $13 FROM roles WHERE name = $5
+            SELECT $1, $2, $3, $4, role_id, $6, true, $12 FROM roles WHERE name = $5
             RETURNING user_id
         ), profile AS (
             INSERT INTO user_profiles
-                (user_id, faculty_location_id, gender, birthday_date, bio, avatar_object_name, banner_object_name)
-            SELECT user_id, $7, $8, $9, $10, $11, $12 FROM person
+                (user_id, faculty_location_id, gender, birthday_date, bio, avatar_object_name)
+            SELECT user_id, $7, $8, $9, $10, $11 FROM person
         ), settings AS (
             INSERT INTO user_settings (user_id) SELECT user_id FROM person
         )
@@ -67,7 +66,6 @@ pub async fn add_account(db: &mut PgConnection, new: &NewAccount<'_>) -> Result<
         new.birthday,
         new.bio,
         new.avatar,
-        new.banner,
         new.onboarded
     )
     .fetch_one(db)

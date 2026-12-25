@@ -1,4 +1,4 @@
-import type { InfiniteData, QueryClient } from '@tanstack/svelte-query';
+import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/svelte-query';
 import type {
   ChatMessage,
   ChatMessagesResponse,
@@ -15,8 +15,27 @@ export const unreadKey = ['chat', 'unread'] as const;
 export const roomKey = (roomId: number | null) => ['chat', 'room', roomId] as const;
 export const messagesKey = (roomId: number | null) => ['chat', 'messages', roomId] as const;
 
+/** Loads it again. An answer that is on its way can be older than what just happened, also the very first one. */
+export async function loadAgain(queryClient: QueryClient, queryKey: QueryKey) {
+  await queryClient.cancelQueries({ queryKey });
+  await queryClient.invalidateQueries({ queryKey });
+}
+
+function loadAgainIfLoading(queryClient: QueryClient, queryKey: QueryKey) {
+  if (queryClient.isFetching({ queryKey })) void loadAgain(queryClient, queryKey);
+}
+
+/** Before a change of the reader: an answer that is on its way does not know it. Says if there was one. */
+export async function stopLoadingMessages(queryClient: QueryClient, roomId: number): Promise<boolean> {
+  const queryKey = messagesKey(roomId);
+  const wasLoading = queryClient.isFetching({ queryKey }) > 0;
+  await queryClient.cancelQueries({ queryKey });
+  return wasLoading;
+}
+
 /** Every change to the loaded rooms. They become one page, so rooms can move between pages. */
 export function updateRooms(queryClient: QueryClient, change: (rooms: ChatRoom[]) => ChatRoom[]) {
+  loadAgainIfLoading(queryClient, roomsKey);
   queryClient.setQueryData<Pages<ChatRoomsResponse>>(roomsKey, (old) => {
     if (!old) return old;
     const rooms = change(old.pages.flatMap((page) => page.data));
@@ -31,6 +50,7 @@ export function updateRoom(queryClient: QueryClient, roomId: number, change: (ro
 
 /** Keeps the Messages badge right. A room that is read also loses its own count. */
 export function setRoomUnread(queryClient: QueryClient, roomId: number, unread: boolean) {
+  loadAgainIfLoading(queryClient, unreadKey);
   queryClient.setQueryData<UnreadRooms>(unreadKey, (old) => {
     if (!old || old.unread.includes(roomId) === unread) return old;
     return { ...old, unread: unread ? [...old.unread, roomId] : old.unread.filter((id) => id !== roomId) };
@@ -66,9 +86,7 @@ export function getMessages(queryClient: QueryClient, roomId: number): ChatMessa
 }
 
 export function addMessage(queryClient: QueryClient, message: ChatMessage) {
-  // An answer that is on its way may be older than this message.
-  const queryKey = messagesKey(message.room_id);
-  if (queryClient.isFetching({ queryKey })) void queryClient.invalidateQueries({ queryKey });
+  loadAgainIfLoading(queryClient, messagesKey(message.room_id));
   if (getMessages(queryClient, message.room_id).some((m) => m.chat_id === message.chat_id)) return;
   // Newest first by number. A photo gets its number before the upload ends, so it can arrive after newer ones.
   changePages(queryClient, message.room_id, (page, index) => {

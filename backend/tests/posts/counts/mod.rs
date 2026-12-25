@@ -32,6 +32,14 @@ async fn counts_never_drift_from_their_rows(db: PgPool) {
         });
         assert_eq!((number(&site, &counter).await, number(&site, &rows).await), (0, 0), "{undone}");
     }
+    // Both at once: each has to lock the post before its own row.
+    for _ in 0..8 {
+        for (action, undone) in [("like", "unlike"), ("bookmark", "unbookmark"), ("repost", "unrepost")] {
+            let (done, taken_back) = tokio::join!(act(&site, &bella, post, action), undo(&site, &bella, post, undone));
+            done.ok();
+            taken_back.ok();
+        }
+    }
     join_all((0..6).map(|_| reply(&site, &bella, post, "re"))).await.into_iter().for_each(|answer| {
         answer.ok();
     });

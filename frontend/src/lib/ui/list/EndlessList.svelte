@@ -21,7 +21,7 @@
   /** People, communities or events that load page by page. Posts have their own list. */
   let { query, id, row, group, empty, loading, failed, class: className }: EndlessListProps<T> = $props();
   const edge = useInfiniteScroll(() => ({
-    enabled: !query.isFetchNextPageError,
+    isFetchNextPageError: query.isFetchNextPageError,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     onLoadMore: () => void query.fetchNextPage(),

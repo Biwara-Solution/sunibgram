@@ -26,6 +26,9 @@ async fn a_block_ends_both_follows_and_requests_and_hides_both_ways(db: PgPool) 
     profile(&site, &bella, &ana).await.refused(404, "user_not_found");
     site.get(&format!("/api/profile/{}/username-history", ana.id), &bella).await.refused(404, "user_not_found");
     site.get(&format!("/api/threads/user/{}", ana.id), &bella).await.refused(403, "blocked");
+    for list in ["followers", "following"] {
+        site.get(&format!("/api/follows/{}/{list}", ana.id), &bella).await.refused(403, "blocked");
+    }
     assert_eq!(people(&site.get("/api/users/me/blocks", &ana).await.ok()), [bella.id]);
     assert_eq!(people(&site.get("/api/users/me/blocks", &bella).await.ok()), Vec::<i64>::new());
 
@@ -61,4 +64,21 @@ async fn blocked_people_have_pages_without_those_who_are_leaving(db: PgPool) {
     let second = site.get(&format!("/api/users/me/blocks?limit=2&cursor={cursor}"), &ana).await.ok();
     assert_eq!(people(&second), [blocked[0]]);
     assert_eq!(second["meta"].get("next_cursor"), None);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_follow_at_the_moment_of_a_block_does_not_stay(db: PgPool) {
+    let site = Site::new(db).await;
+    let ana = site.student("ana").await;
+    for turn in 0..10 {
+        let other = site.student(&format!("other{turn}")).await;
+        let block = format!("/api/users/{}/block", other.id);
+        let (blocked, _, _) = tokio::join!(
+            site.post(&block, &ana, Value::Null),
+            follow(&site, &other, &ana),
+            follow(&site, &ana, &other)
+        );
+        blocked.ok();
+        assert_eq!((followers(&site, &ana).await, following(&site, &ana).await), (0, 0), "{turn}");
+    }
 }

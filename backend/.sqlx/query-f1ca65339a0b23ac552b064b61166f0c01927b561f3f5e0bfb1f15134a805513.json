@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT visibility = 'PUBLIC' AS \"public!\",\n                EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = $1 AND m.user_id = $2) AS \"member!\",\n                EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = $1 AND b.user_id = $2) AS \"banned!\"\n            FROM communities WHERE community_id = $1",
+  "query": "SELECT visibility = 'PUBLIC' AS \"public!\",\n            EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = $1 AND m.user_id = $2) AS \"member!\",\n            EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = $1 AND b.user_id = $2) AS \"banned!\"\n        FROM communities WHERE community_id = $1",
   "describe": {
     "columns": [
       {
@@ -34,5 +34,5 @@
       null
     ]
   },
-  "hash": "beae8e03c714b2080c65c1b221064224932e92a1287cc959904a9c3ebf55872a"
+  "hash": "f1ca65339a0b23ac552b064b61166f0c01927b561f3f5e0bfb1f15134a805513"
 }

@@ -31,8 +31,7 @@ pub(super) async fn threads(
     let sort = match order.sort.as_deref() {
         None | Some("" | "latest") => Sort::Recent,
         Some("top") => Sort::Top,
-        Some("likes") => Sort::Likes,
-        Some(_) => return Err(invalid("bad_request", "invalid sort; allowed: top, latest, likes")),
+        Some(_) => return Err(invalid("bad_request", "invalid sort; allowed: top, latest")),
     };
     list::may_read_community(&app, me.id, id).await?;
     let filter = Filter { community: Some(id), sort, ..Filter::default() };

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.name, u.user_name, u.email, u.is_private, u.follower_count, u.following_count,\n            u.onboarding_completed, u.created_at, p.gender, p.birthday_date, p.bio, p.avatar_object_name,\n            p.banner_object_name, f.faculty_id AS \"faculty_id?\", f.faculty_name AS \"faculty_name?\",\n            l.id AS \"campus_id?\", l.name AS \"campus_name?\", l.region AS \"campus_region?\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) AS \"is_following!\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND following_id = $1) AS \"follows_you!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $1 AND blocked_id = $2) AS \"is_blocked!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $2 AND blocked_id = $1) AS \"blocks_viewer!\",\n            EXISTS (SELECT 1 FROM user_mutes WHERE user_id = $1 AND muted_user_id = $2) AS \"is_muted!\",\n            ARRAY(SELECT friend.user_name FROM follows them\n                JOIN follows mine ON mine.following_id = them.follower_id AND mine.follower_id = $1\n                JOIN users friend ON friend.user_id = them.follower_id\n                WHERE $1 <> $2 AND them.following_id = $2 AND them.follower_id <> $1 AND friend.delete_after IS NULL\n                ORDER BY them.created_at DESC LIMIT 2) AS \"followed_by!: Vec<String>\"\n        FROM users u\n        JOIN user_profiles p ON p.user_id = u.user_id\n        LEFT JOIN faculties f ON f.faculty_id = u.faculty_id\n        LEFT JOIN faculty_locations l ON l.id = p.faculty_location_id\n        WHERE u.user_id = $2 AND u.delete_after IS NULL",
+  "query": "SELECT u.name, u.user_name, u.email, u.is_private, u.follower_count, u.following_count,\n            u.onboarding_completed, u.created_at, p.gender, p.birthday_date, p.bio, p.avatar_object_name,\n            f.faculty_id AS \"faculty_id?\", f.faculty_name AS \"faculty_name?\",\n            l.id AS \"campus_id?\", l.name AS \"campus_name?\", l.region AS \"campus_region?\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) AS \"is_following!\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND following_id = $1) AS \"follows_you!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $1 AND blocked_id = $2) AS \"is_blocked!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $2 AND blocked_id = $1) AS \"blocks_viewer!\",\n            EXISTS (SELECT 1 FROM user_mutes WHERE user_id = $1 AND muted_user_id = $2) AS \"is_muted!\",\n            ARRAY(SELECT friend.user_name FROM follows them\n                JOIN follows mine ON mine.following_id = them.follower_id AND mine.follower_id = $1\n                JOIN users friend ON friend.user_id = them.follower_id\n                WHERE $1 <> $2 AND them.following_id = $2 AND them.follower_id <> $1 AND friend.delete_after IS NULL\n                ORDER BY them.created_at DESC LIMIT 2) AS \"followed_by!: Vec<String>\"\n        FROM users u\n        JOIN user_profiles p ON p.user_id = u.user_id\n        LEFT JOIN faculties f ON f.faculty_id = u.faculty_id\n        LEFT JOIN faculty_locations l ON l.id = p.faculty_location_id\n        WHERE u.user_id = $2 AND u.delete_after IS NULL",
   "describe": {
     "columns": [
       {
@@ -137,17 +137,6 @@
       },
       {
         "ordinal": 12,
-        "name": "banner_object_name",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "user_profiles",
-            "name": "banner_object_name"
-          }
-        }
-      },
-      {
-        "ordinal": 13,
         "name": "faculty_id?",
         "type_info": "Int8",
         "origin": {
@@ -158,7 +147,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 13,
         "name": "faculty_name?",
         "type_info": "Varchar",
         "origin": {
@@ -169,7 +158,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 14,
         "name": "campus_id?",
         "type_info": "Int8",
         "origin": {
@@ -180,7 +169,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 15,
         "name": "campus_name?",
         "type_info": "Varchar",
         "origin": {
@@ -191,7 +180,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 16,
         "name": "campus_region?",
         "type_info": "Varchar",
         "origin": {
@@ -202,37 +191,37 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 17,
         "name": "is_following!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 19,
+        "ordinal": 18,
         "name": "follows_you!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 20,
+        "ordinal": 19,
         "name": "is_blocked!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 21,
+        "ordinal": 20,
         "name": "blocks_viewer!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 22,
+        "ordinal": 21,
         "name": "is_muted!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 23,
+        "ordinal": 22,
         "name": "followed_by!: Vec<String>",
         "type_info": "VarcharArray",
         "origin": "Expression"
@@ -257,7 +246,6 @@
       true,
       false,
       false,
-      false,
       true,
       true,
       true,
@@ -271,5 +259,5 @@
       null
     ]
   },
-  "hash": "510494d0dbcec37b5d98bb5a8e8ba5b6d3ba41e83f366dd6d10550cf7271c9d7"
+  "hash": "100c16756d830bc5d41e77a1da76be2cb10debbd9d174d297b0cd8a8d92c9f31"
 }

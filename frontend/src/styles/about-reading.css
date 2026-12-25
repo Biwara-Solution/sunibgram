@@ -116,7 +116,7 @@
 }
 .about-contents a[aria-current] {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 .about-contents a[aria-current]::before {
   border-color: var(--text);
@@ -202,7 +202,7 @@
   border-top: 1px solid var(--line);
 }
 .about-jump a[aria-current] {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* What a long text says, before the text itself. */

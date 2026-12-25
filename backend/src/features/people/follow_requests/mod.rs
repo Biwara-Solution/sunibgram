@@ -1,4 +1,4 @@
-use super::following::{connect, take_request};
+use super::following::{connect, found_by, hold, take_request};
 use crate::{
     app::App,
     features::activity::{self, kind::Kind},
@@ -10,19 +10,21 @@ use crate::{
 use axum::{Json, extract::State};
 use serde_json::{Value, json};
 
-pub(super) fn request_not_found() -> crate::platform::error::Error {
+fn request_not_found() -> crate::platform::error::Error {
     not_found("request_not_found", "request not found")
 }
 
 pub(super) async fn accept(State(app): State<App>, me: Me, Path(requester): Path<i64>) -> Result<Json<Value>> {
-    accept_request(&app, me.id, requester).await?;
+    let mut change = app.write.begin().await?;
+    hold(&mut change, requester, me.id).await?;
+    if !take_request(&mut change, requester, me.id).await? {
+        return Err(request_not_found());
+    }
+    connect(&mut change, requester, me.id).await?;
+    change.commit().await?;
+    app.cache.forget_tags(&[found_by(requester), found_by(me.id)]).await;
+    activity::tell(&app, Kind::FollowAccepted, me.id, requester, [requester]);
     Ok(Json(json!({ "message": "request accepted successfully" })))
-}
-
-pub async fn accept_request(app: &App, me: i64, requester: i64) -> Result<()> {
-    connect(app, requester, me, true).await?;
-    activity::tell(app, Kind::FollowAccepted, me, requester, [requester]);
-    Ok(())
 }
 
 pub(super) async fn decline(State(app): State<App>, me: Me, Path(requester): Path<i64>) -> Result<Json<Value>> {

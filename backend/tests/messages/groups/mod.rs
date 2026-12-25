@@ -117,3 +117,49 @@ async fn members_change_the_name_and_photo_of_a_group(db: PgPool) {
     assert_ne!(site.get(&at, &owner).await.ok()["avatar_url"], first);
     assert_eq!(site.number("SELECT count(*) FROM deleted_files").await, 1, "the old photo goes");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn the_owner_deletes_a_group_with_everything_in_it(db: PgPool) {
+    let site = Site::new(db).await;
+    let (owner, member) = (site.student("owner").await, site.student("member").await);
+    let room = made_group(&site, &owner, &[&member]).await;
+    let picture = photo();
+    send_form(&site, room, &member, &[], &[("files", "a.png", &picture)]).await.ok();
+    let at = format!("/api/chats/rooms/{room}");
+    site.delete(&at, &member).await.refused(403, "not_owner");
+    site.delete(&at, &owner).await.ok();
+    site.get(&at, &member).await.refused(404, "room_not_found");
+    assert_eq!(site.number("SELECT count(*) FROM chats").await, 0);
+    assert_eq!(site.number("SELECT count(*) FROM deleted_files").await, 1);
+
+    let two = private(&site, &owner, &member).await;
+    site.delete(&format!("/api/chats/rooms/{two}"), &owner).await.refused(400, "not_a_group");
+    add(&site, two, &owner, &[member.id]).await.refused(400, "not_a_group");
+}
+
+/// The app sends the same key when it did not get the answer.
+#[sqlx::test(migrations = "./migrations")]
+async fn a_second_try_makes_nothing_twice(db: PgPool) {
+    let site = Site::new(db).await;
+    let (owner, member) = (site.student("owner").await, site.student("member").await);
+    let post = site.write_post(&owner, "x").await;
+    let again = async |path: &str, body: Value| {
+        let key = uuid::Uuid::new_v4().to_string();
+        let mut answers = Vec::new();
+        for _ in 0..2 {
+            let request = Request::builder()
+                .method(Method::POST)
+                .uri(path)
+                .header(header::ORIGIN, ORIGIN)
+                .header(header::AUTHORIZATION, format!("Bearer {}", owner.token))
+                .header(header::CONTENT_TYPE, "application/json")
+                .header("idempotency-key", &key);
+            answers.push(site.ask(request.body(Body::from(body.to_string())).unwrap()).await.ok());
+        }
+        assert_eq!(answers[0], answers[1], "{path}");
+    };
+    again("/api/chats/rooms/group", json!({ "name": "Study", "member_ids": [member.id] })).await;
+    assert_eq!(site.number("SELECT count(*) FROM chat_rooms").await, 1);
+    again(&format!("/api/threads/{post}/share/chat"), json!({ "user_ids": [member.id] })).await;
+    assert_eq!(site.number("SELECT count(*) FROM chats WHERE shared_thread_id IS NOT NULL").await, 1);
+}

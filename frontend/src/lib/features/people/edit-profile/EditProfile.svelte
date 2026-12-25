@@ -179,7 +179,7 @@
       <label class="field">
         Faculty
         <input value={profile.faculty.faculty_name} readonly {...hintProps('faculty-hint')} />
-        <FieldHint id="faculty-hint" text="Set from your student account. Ask support if it is wrong." />
+        <FieldHint id="faculty-hint" text="You chose this when you signed up. Ask support if it is wrong." />
       </label>
     {/if}
   </form>

@@ -135,6 +135,9 @@ async fn a_due_account_goes_with_everything_of_it_and_the_counts_of_others_go_do
         "INSERT INTO event_participants (user_id, event_id) SELECT u, id FROM events, unnest(ARRAY[$1, $3]) u
             WHERE title = 'Theirs'",
         "INSERT INTO event_participants (user_id, event_id) SELECT $2, id FROM events WHERE title = 'Mine' AND $1 > 0",
+        "INSERT INTO community_events (id, community_id, created_by_user_id, title, start_time, end_time, comment_count)
+            VALUES (1, 1, $2, 'Meeting', now(), now() + interval '1 hour', 2)",
+        "INSERT INTO community_event_comments (community_event_id, user_id, content) VALUES (1, $1, 'x'), (1, $2, 'x')",
         "INSERT INTO chat_rooms (room_id, type, name, member_count, encrypted_key) VALUES
             (1, 'group', 'Group', 3, 'k'), (2, 'group', 'Alone', 1, 'k')",
         "INSERT INTO chat_room_members (room_id, user_id) VALUES (1, $1), (1, $2), (1, $3), (2, $1)",
@@ -207,6 +210,8 @@ async fn a_due_account_goes_with_everything_of_it_and_the_counts_of_others_go_do
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+    let drift: Vec<String> = sqlx::query_scalar(crate::database::DRIFT).fetch_all(site.db()).await.unwrap();
+    assert!(drift.is_empty(), "{drift:?}");
     let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM threads WHERE thread_id = $1")
         .bind(answered)
         .fetch_one(site.db())
@@ -223,4 +228,25 @@ async fn a_due_account_goes_with_everything_of_it_and_the_counts_of_others_go_do
     send_code(&site, &gone.email, "REGISTER").await.ok();
     let free = site.send(Method::GET, "/api/auth/username-available?username=gone", None, None, None).await.ok();
     assert_eq!(free["available"], true);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nobody_is_deleted_or_hidden_without_an_email(db: PgPool) {
+    let switch = crate::support::RedisSwitch::new().await;
+    let site = Site::with(db, |config| {
+        let number = config.redis_addr.split_once('/').unwrap().1;
+        config.redis_addr = format!("127.0.0.1:{}/{number}", switch.port);
+    })
+    .await;
+    let (admin, ana) = (site.admin("boss").await, site.student("ana").await);
+    let close = async || sunibgram::features::auth::close_account::close(&site.app, admin.id, ana.id, "spam").await;
+    switch.off();
+    assert!(close().await.is_err());
+    assert_eq!(
+        count(&site, "SELECT count(*) FROM users WHERE delete_after IS NOT NULL OR closed_at IS NOT NULL").await,
+        0
+    );
+    site.run(&format!("UPDATE users SET delete_after = now() - interval '1 minute' WHERE user_id = {}", ana.id)).await;
+    assert!(delete_account::delete_due(site.app.clone()).await.is_err());
+    assert_eq!(count(&site, "SELECT count(*) FROM users").await, 2, "the job tries again");
 }

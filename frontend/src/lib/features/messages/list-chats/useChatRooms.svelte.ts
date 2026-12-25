@@ -1,5 +1,6 @@
 import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 import { getMyRooms, getRoom } from './api.ts';
+import { ApiError } from '#lib/platform/api/api.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
 import { roomKey, roomsKey } from '#lib/features/messages/chatCache.ts';
 
@@ -32,8 +33,10 @@ export function useChatRoom(roomId: () => number) {
     get room() {
       return listed ?? data;
     },
+    /** A room that is on the screen stays there, unless the server says that the reader is not in it any more. */
     get error() {
-      return listed ? null : error;
+      const gone = error instanceof ApiError && (error.status === 403 || error.status === 404);
+      return listed || (data && !gone) ? null : error;
     },
     get refetch() {
       return refetch;

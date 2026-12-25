@@ -32,5 +32,5 @@ async fn the_number_on_a_collection_follows_the_saved_posts(db: PgPool) {
     put_in(&site, &who, folder, first).await.ok();
     site.delete(&at, &who).await.ok();
     assert_eq!(site.number("SELECT count(*) FROM bookmarks").await, 2, "the posts stay saved");
-    site.get(&at, &who).await.refused(404, "collection_not_found");
+    site.get(&format!("{at}/threads"), &who).await.refused(404, "collection_not_found");
 }

@@ -54,8 +54,8 @@ pub(super) async fn register(
     check_bio(bio)?;
     check_faculty(&app, faculty).await?;
     check_campus(&app, campus).await?;
-    let (avatar, banner) = (form.file("avatar"), form.file("banner"));
-    for photo in [avatar, banner].into_iter().flatten() {
+    let avatar = form.file("avatar");
+    if let Some(photo) = avatar {
         check_image(photo)?;
     }
     code::confirm(&app, &email, form.text("code"), Kind::Register).await?;
@@ -67,21 +67,11 @@ pub(super) async fn register(
     }
 
     let password = session::hash_password(password).await?;
-    // The photos first: a slow upload must not hold a transaction open.
-    let mut stored = Vec::new();
-    for (place, photo) in [(Place::Avatar, avatar), (Place::Banner, banner)] {
-        let name = match photo {
-            None => String::new(),
-            Some(photo) => match app.files.store(place, photo).await {
-                Ok(name) => name,
-                Err(error) => {
-                    app.files.drop(&stored).await;
-                    return Err(error);
-                }
-            },
-        };
-        stored.push(name);
-    }
+    // The photo first: a slow upload must not hold a transaction open.
+    let stored = match avatar {
+        None => String::new(),
+        Some(photo) => app.files.store(Place::Avatar, photo).await?,
+    };
     let new = NewAccount {
         name,
         username,
@@ -93,8 +83,7 @@ pub(super) async fn register(
         gender: Some(&gender),
         birthday,
         bio,
-        avatar: &stored[0],
-        banner: &stored[1],
+        avatar: &stored,
         onboarded: false,
     };
     let added = async {
@@ -107,8 +96,9 @@ pub(super) async fn register(
     let user = match added.await {
         Ok(user) => user,
         Err(error) => {
-            stored.retain(|name| !name.is_empty());
-            app.files.drop(&stored).await;
+            if !stored.is_empty() {
+                app.files.drop(&[stored]).await;
+            }
             return Err(error);
         }
     };

@@ -1,6 +1,7 @@
-use super::follow_requests::accept_request;
+use super::following::found_by;
 use crate::{
     app::App,
+    features::activity::{self, kind::Kind},
     platform::{
         error::{Result, invalid},
         http::{Json as Body, Me},
@@ -34,19 +35,47 @@ pub(super) struct Private {
 }
 
 pub(super) async fn set_private(State(app): State<App>, me: Me, Body(wish): Body<Private>) -> Result<Json<Value>> {
+    let mut change = app.write.begin().await?;
+    // Locked in the order of `following::hold`.
+    sqlx::query!(
+        "SELECT user_id FROM users WHERE user_id = $1
+            OR NOT $2 AND user_id IN (SELECT requester_id FROM follow_requests WHERE target_id = $1)
+        ORDER BY user_id FOR NO KEY UPDATE",
+        me.id,
+        wish.is_private
+    )
+    .fetch_all(&mut *change)
+    .await?;
     sqlx::query!("UPDATE users SET is_private = $2 WHERE user_id = $1", me.id, wish.is_private)
-        .execute(&app.write)
+        .execute(&mut *change)
         .await?;
+    let mut accepted = Vec::new();
     if !wish.is_private {
         // A public account has nobody to accept, so everyone who waited follows it now.
-        let waiting = sqlx::query_scalar!("SELECT requester_id FROM follow_requests WHERE target_id = $1", me.id)
-            .fetch_all(&app.write)
-            .await?;
-        for requester in waiting {
-            match accept_request(&app, me.id, requester).await {
-                Err(error) if !error.is("request_not_found") && !error.is("already_following") => return Err(error),
-                _ => {}
-            }
+        accepted = sqlx::query_scalar!(
+            "WITH waited AS (DELETE FROM follow_requests WHERE target_id = $1 RETURNING requester_id)
+            INSERT INTO follows (follower_id, following_id) SELECT requester_id, $1 FROM waited
+            ON CONFLICT DO NOTHING RETURNING follower_id",
+            me.id
+        )
+        .fetch_all(&mut *change)
+        .await?;
+        sqlx::query!(
+            "UPDATE users SET following_count = following_count + (user_id <> $1)::int,
+                follower_count = follower_count + CASE WHEN user_id = $1 THEN cardinality($2::bigint[]) ELSE 0 END
+            WHERE user_id = $1 OR user_id = ANY($2)",
+            me.id,
+            &accepted
+        )
+        .execute(&mut *change)
+        .await?;
+    }
+    change.commit().await?;
+    if !accepted.is_empty() {
+        let lists: Vec<String> = accepted.iter().chain([&me.id]).map(|person| found_by(*person)).collect();
+        app.cache.forget_tags(&lists).await;
+        for requester in accepted {
+            activity::tell(&app, Kind::FollowAccepted, me.id, requester, [requester]);
         }
     }
     Ok(Json(json!({ "message": "user settings updated successfully" })))

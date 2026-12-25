@@ -9,7 +9,7 @@ mod tell_answer;
 
 pub use self::{
     tell::{tell, tell_mentioned},
-    tell_answer::{save_about_event, save_post_removed},
+    tell_answer::{save_about_event, save_follow_request, save_post_removed},
 };
 
 use crate::app::App;

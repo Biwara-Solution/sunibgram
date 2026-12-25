@@ -34,6 +34,12 @@ const TEXTS: Record<string, string> = {
   file_empty: 'This file is empty.',
   file_too_large: 'This file is too big.',
   group_full: 'A group can have 100 people.',
+  too_many_people: 'That is too many people at once.',
+  too_many_invitees: 'You can invite 200 people.',
+  too_many_pins: 'You can keep 3 communities on top.',
+  too_many_reactions: 'You can put up to 6 reactions on one message.',
+  feed_limit: 'You can have 20 feeds, together with the ones you follow.',
+  password_too_long: 'A password can have 72 characters.',
 };
 
 /** A short reason for a failed action. */

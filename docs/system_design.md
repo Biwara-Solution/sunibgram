@@ -30,11 +30,13 @@ A copy may never be wrong by accident. This is how:
 
 Old on purpose: the order of For you stays the same for one visit, the parts of it that everyone shares are up to 15 seconds old, and Top lists up to a minute. Most copies end after 5 minutes, lists of people after 10. That is also the longest that something can be old when Redis cannot be reached and the server crashes at the same moment.
 
+The app works without Redis, only slower. Two things then wait, because their email must not be lost: closing an account and deleting one.
+
 Redis has a fixed size and drops what was not used for the longest time (`volatile-lru`). Do not use `volatile-ttl`: it would drop the marks first.
 
 ## When there is too much to do
 
-- A server works on 512 requests at a time. The next one gets `503 try_again` with `Retry-After` at once, which costs almost nothing. `/health` and open live connections do not count.
+- A server works on 512 requests at a time. The next one gets `503 try_again` with `Retry-After` at once, which costs almost nothing. `/health`, open live connections and requests with a body (new posts, uploads) do not count. Forms over 1 MB may take 250 MB of memory together, at most 3 at a time for one person, and 60 MB more for people who are not signed in.
 - A request waits 3 seconds at most for a database connection, and a query runs 10 seconds at most.
 - The website waits a random, growing time before it asks again, and follows `Retry-After`. Otherwise everyone would come back at the same moment.
 - One person can make 240 changes a minute. Sign-in, codes and uploads have limits of their own.
@@ -79,7 +81,9 @@ Measured with `backend/loadtest` on 10,000 students and 200,000 posts. A student
 1. **More servers behind the load balancer.** Two were tried: a message from one reaches the other in about 12 ms, and a change on one shows on the other at once. Keep `DB_MAX_CONNS` of all servers together under the limit of Postgres.
 2. **A larger Postgres.** It is what gets full first. For you is about half of its work.
 3. **The CDN for the website files too**, not only for photos.
-4. **A second Postgres for reading.** The code already separates reading and changing (`app.read`, `app.write`).
+4. **A second Postgres for reading.** The code already separates reading and changing (`app.read`, `app.write`), but it is not ready: a second Postgres is always a moment behind. Reads that fill a copy in Redis, check a session or decide who may see something must first move to `app.write`, or a change would come back as an old copy.
+
+Not decided: whether a second university shares the feed, or has one of its own. Today everybody sees everybody. Decide it before the second one gets in, because every list of posts and people would need the university in it.
 
 Not built, because one university does not need it: a database split over many machines, a message queue such as Kafka, and writing every new post into the feed of every follower.
 

@@ -33,7 +33,7 @@ pub(super) fn check_media_count(count: usize) -> Result<()> {
 
 pub(super) fn check_media(file: &Upload) -> Result<()> {
     let extension = file.extension();
-    let known = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov", ".avi"];
+    let known = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov"];
     if !known.contains(&extension.as_str()) {
         return Err(invalid("file_type", format!("unsupported file type: {}", file.name)));
     }

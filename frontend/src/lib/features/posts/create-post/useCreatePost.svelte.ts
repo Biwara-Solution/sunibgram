@@ -4,6 +4,7 @@ import { encodeMentions } from '#lib/features/people/mention/mentions.ts';
 import { createPost } from './api.ts';
 import type { ThreadItem } from '#lib/features/posts/post.ts';
 import { auth } from '#lib/platform/session/auth.svelte.ts';
+import { sendOnce } from '#lib/platform/api/sendOnce.ts';
 import type { ComposeTarget } from './compose.svelte.ts';
 import { addPost, postIdOf } from '#lib/features/posts/threadCache.ts';
 
@@ -21,8 +22,7 @@ export interface NewPosts extends ComposeTarget {
 /** Sends one post, or several in a row that each answer the one before. Returns the first new id. */
 export function useCreatePost() {
   const queryClient = useQueryClient();
-  // The post that was tried last. Posted again without a change it keeps its key, so it is not made twice.
-  let tried: { what: string; key?: string } | undefined;
+  const once = sendOnce();
   return createMutation(() => ({
     mutationFn: async ({
       parts,
@@ -41,37 +41,34 @@ export function useCreatePost() {
       let firstId = 0;
       for (const part of parts) {
         const isReply = aboveId !== undefined;
-        const what = JSON.stringify([
+        const content = [
           aboveId,
           quote?.id,
           community?.id,
           event?.id,
           part.text,
           part.poll,
-          part.files.map(({ file }) => [file.name, file.size, file.lastModified]),
-        ]);
-        if (tried?.what !== what) tried = { what, key: crypto.randomUUID?.() }; // missing on a page without https
-        const sent = await createPost(
-          {
-            content: encodeMentions(part.text.trim(), mentions),
-            files: part.files.map((f) => f.file),
-            poll: part.poll && {
-              options: part.poll.choices.map((c) => ({ label: c.label.trim(), image: c.image })),
-              durationSeconds: part.poll.hours * 3600,
-            },
-            parentId: aboveId,
-            ...(!isReply && {
-              quoteId: quote && postIdOf(quote),
-              communityId: community?.id,
-              eventId: event?.id,
-              replyPermission: community || day ? undefined : replyPermission,
-              day,
-            }),
+          part.files.map(({ file }) => file),
+          replyPermission,
+          day,
+        ];
+        const post = {
+          content: encodeMentions(part.text.trim(), mentions),
+          files: part.files.map((f) => f.file),
+          poll: part.poll && {
+            options: part.poll.choices.map((c) => ({ label: c.label.trim(), image: c.image })),
+            durationSeconds: part.poll.hours * 3600,
           },
-          auth.token!,
-          tried.key,
-        );
-        tried = undefined;
+          parentId: aboveId,
+          ...(!isReply && {
+            quoteId: quote && postIdOf(quote),
+            communityId: community?.id,
+            eventId: event?.id,
+            replyPermission: community || day ? undefined : replyPermission,
+            day,
+          }),
+        };
+        const sent = await once(content, (key) => createPost(post, auth.token!, key));
         if ('stats' in sent) addPost(queryClient, sent, above);
         onSent?.(part, sent.id);
         firstId ||= sent.id;

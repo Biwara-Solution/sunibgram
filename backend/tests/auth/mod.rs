@@ -3,6 +3,7 @@
 mod change_password;
 mod close_account;
 mod delete_account;
+mod export_account;
 mod forgot_password;
 mod login;
 mod register;
@@ -96,7 +97,7 @@ async fn register(site: &Site, email: &str, username: &str, code: &str, change: 
         }
     }
     let picture = photo();
-    let photos = [("avatar", "a.png", picture.as_slice()), ("banner", "b.png", picture.as_slice())];
+    let photos = [("avatar", "a.png", picture.as_slice())];
     let files: &[_] = if files { &photos } else { &[] };
     site.form(Method::POST, "/api/auth/register", None, &fields, files).await
 }

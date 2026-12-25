@@ -103,7 +103,9 @@
     () => query,
     () => true,
   );
-  const { data, isLoading, isError, refetch } = $derived(mentionSearchResult);
+  const { data, isPending, isError, refetch } = $derived(mentionSearchResult);
+  // Without a word nothing is asked, and it would wait for good.
+  const searching = $derived(isPending && !!query.trim());
   const results = $derived(data ?? []);
   let popoverRef: HTMLDivElement;
   $effect(() => {
@@ -113,7 +115,7 @@
   const count = $derived(results.length);
   $effect(() => {
     // These change the size of the list, so it is placed again.
-    void [count, isLoading, isError];
+    void [count, searching, isError];
     const box = popoverRef;
     const anchorEl = anchor;
     if (!anchorEl) return;
@@ -150,7 +152,7 @@
 </script>
 
 <div bind:this={popoverRef} {id} popover="manual" role="listbox" aria-label="People" class="menu mention-list">
-  {#if isLoading}
+  {#if searching}
     <p role="status">Searching</p>
   {/if}
   {#if isError && !data}
@@ -161,7 +163,7 @@
         Try again
       </button>
     </p>
-  {:else if !isLoading && count === 0}
+  {:else if !searching && count === 0}
     <p>No one found</p>
   {/if}
   {#each results as user, i (user.user_id)}

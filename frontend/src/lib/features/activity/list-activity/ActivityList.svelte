@@ -39,7 +39,7 @@
   const { data, isError, refetch, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     $derived(activityResult);
   const edge = useInfiniteScroll(() => ({
-    enabled: !isFetchNextPageError,
+    isFetchNextPageError,
     hasNextPage,
     isFetchingNextPage,
     onLoadMore: () => void fetchNextPage(),

@@ -1,6 +1,7 @@
 use super::{
     crypto,
     message::{check_text, message_not_found, sent},
+    room::room_changed,
     seat::{seat, tell},
     view::{answers, stored},
 };
@@ -45,10 +46,8 @@ fn check_gif(url: &str) -> Result<()> {
 /// the codecs inside, tell which of the two it is.
 fn media_type(file: &Upload) -> Result<String> {
     let extension = file.extension();
-    let known = [
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".mov", ".avi", ".mkv", ".webm", ".ogg", ".mp3", ".m4a",
-        ".wav",
-    ];
+    let known =
+        [".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".mov", ".mkv", ".webm", ".ogg", ".mp3", ".m4a", ".wav"];
     if !known.contains(&extension.as_str()) {
         return Err(invalid("file_type", "only image, video, and audio files are allowed"));
     }
@@ -105,6 +104,10 @@ pub(super) async fn send(
     let names = app.files.store_all(Place::Chat, &files).await?;
     let sizes: Vec<i64> = files.iter().map(|file| file.data.len() as i64).collect();
     let saving = async {
+        // Asked again, because storing the files can take minutes.
+        if !names.is_empty() {
+            super::seat::seat(&app, me.id, room).await?.may_write()?;
+        }
         let mut change = app.write.begin().await?;
         let chat = sqlx::query_scalar!(
             "INSERT INTO chats (room_id, sender_id, reply_to_id, message, gif_url) VALUES ($1, $2, $3, $4, $5)
@@ -140,10 +143,22 @@ pub(super) async fn send(
             return Err(error);
         }
     };
-    let rows = stored(&app.write, room, chat + 1, 1).await?;
-    let message = answers(&app, me.id, &seat.key, rows).await?.pop().ok_or_else(message_not_found)?;
-    let message = serde_json::to_value(message)?;
-    tell(&app, room, "message:new", message.clone()).await;
+    let read = async {
+        let rows = stored(&app.write, room, chat + 1, 1).await?;
+        let message = answers(&app, me.id, &seat.key, rows).await?.pop().ok_or_else(message_not_found)?;
+        Ok::<Value, Error>(serde_json::to_value(message)?)
+    };
+    let message = match read.await {
+        Ok(message) => {
+            tell(&app, room, "message:new", message.clone()).await;
+            message
+        }
+        // The message is saved. An error now would make the person send it again.
+        Err(_) => {
+            room_changed(&app, room).await;
+            json!({ "chat_id": chat, "room_id": room })
+        }
+    };
     Ok((StatusCode::CREATED, Json(json!({ "data": message }))))
 }
 

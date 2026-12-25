@@ -18,7 +18,7 @@ pub fn routes(app: &App) -> Router<App> {
         .merge(admin::routes(app))
         .merge(auth::routes())
         .merge(communities::routes(app))
-        .merge(community_events::routes())
+        .merge(community_events::routes(app))
         .merge(events::routes(app))
         .merge(explore::routes())
         .merge(messages::routes(app))

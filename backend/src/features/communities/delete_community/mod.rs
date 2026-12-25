@@ -1,4 +1,4 @@
-use super::community::{changed_for, lock, require_admin};
+use super::community::{lock, require_admin};
 use crate::{
     app::App,
     features::posts,
@@ -27,6 +27,5 @@ pub(super) async fn delete(State(app): State<App>, me: Me, Path(id): Path<i64>) 
     .await?;
     change.commit().await?;
     posts::forget(&app, &newest).await;
-    changed_for(&app, me.id).await;
     Ok(Json(json!({ "message": "community deleted successfully" })))
 }

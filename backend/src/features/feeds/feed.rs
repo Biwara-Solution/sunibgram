@@ -96,10 +96,10 @@ pub(super) async fn open(app: &App, viewer: i64, only: Option<i64>) -> Result<Ve
         r#"SELECT f.feed_id AS id, f.user_id AS owner_id, u.user_name AS owner_name, f.name, f.topics, f.is_public,
             EXISTS (SELECT 1 FROM feed_followers a WHERE a.feed_id = f.feed_id AND a.user_id = $1) AS "added!"
         FROM feeds f JOIN users u ON u.user_id = f.user_id AND u.delete_after IS NULL
-        WHERE (f.user_id = $1 OR f.is_public) AND CASE
-            WHEN $2::bigint IS NULL THEN f.user_id = $1
-                OR f.feed_id IN (SELECT feed_id FROM feed_followers WHERE user_id = $1)
-            ELSE f.feed_id = $2 END
+        WHERE (f.user_id = $1 OR f.is_public) AND f.feed_id = ANY(ARRAY(
+            SELECT $2::bigint WHERE $2 IS NOT NULL
+            UNION SELECT feed_id FROM feeds WHERE user_id = $1 AND $2 IS NULL
+            UNION SELECT feed_id FROM feed_followers WHERE user_id = $1 AND $2 IS NULL))
         ORDER BY f.feed_id"#,
         viewer,
         only

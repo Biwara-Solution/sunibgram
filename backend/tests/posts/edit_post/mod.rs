@@ -41,3 +41,25 @@ async fn only_the_author_changes_or_deletes_a_post(db: PgPool) {
         .await
         .refused(400, "bad_request");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn someone_banned_from_a_community_only_deletes_there(db: PgPool) {
+    let site = Site::new(db).await;
+    let (admin, member) = (site.admin("boss").await, site.student("member").await);
+    let community = site.community(&admin, "Chess", "PUBLIC").await;
+    site.join(community, &admin, &member).await;
+    let form = [("content", "nice")];
+    let path = format!("/api/communities/{community}/threads");
+    let post = post_id(&site.form(Method::POST, &path, Some(&member), &form, &[]).await.ok());
+    let at = format!("/api/threads/{post}");
+    site.form(Method::PUT, &at, Some(&member), &[("content", "nicer")], &[]).await.ok();
+    site.put(&format!("/api/communities/{community}/bans/{}", member.id), &admin, json!({ "reason": "rude" }))
+        .await
+        .ok();
+    let picture = photo();
+    site.form(Method::PUT, &at, Some(&member), &[("content", "rude")], &[("files", "a.png", &picture)])
+        .await
+        .refused(403, "banned");
+    assert!(site.stored.names().is_empty());
+    site.delete(&at, &member).await.ok();
+}

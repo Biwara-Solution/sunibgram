@@ -7,6 +7,7 @@
   import type { ThreadItem } from '#lib/features/posts/post.ts';
   import { postIdOf } from '#lib/features/posts/threadCache.ts';
   import Panel from './Panel.svelte';
+  import { isVideo } from './postMedia.ts';
   import PostActions from '#lib/features/posts/view/PostActions.svelte';
 
   let { post, start, onClose }: { post: ThreadItem; start: number; onClose: () => void } = $props();
@@ -15,7 +16,8 @@
   const photos = $derived(
     post.media.map((m, i) => ({
       url: m.url,
-      alt: `Photo ${i + 1} of ${post.media.length} by ${post.author.username}`,
+      isVideo: isVideo(m.url),
+      alt: `${isVideo(m.url) ? 'Video' : 'Photo'} ${i + 1} of ${post.media.length} by ${post.author.username}`,
       width: m.width,
       height: m.height,
     })),

@@ -1,6 +1,6 @@
 use super::{
-    following::{connect, disconnect},
-    privacy::{is_blocked, tie},
+    following::{connect, disconnect, found_by, hold, take_request},
+    privacy::{is_blocked, tie_in},
 };
 use crate::{
     app::App,
@@ -17,7 +17,10 @@ pub(super) async fn follow(State(app): State<App>, me: Me, Path(other): Path<i64
     if me.id == other {
         return Err(invalid("follow_self", "cannot follow yourself"));
     }
-    let tie = tie(&app, me.id, other).await?;
+    let mut change = app.write.begin().await?;
+    // First, so a block or a change to private at the same moment is seen here, or waits for this.
+    hold(&mut change, me.id, other).await?;
+    let tie = tie_in(&mut *change, me.id, other).await?;
     if tie.blocked {
         return Err(is_blocked());
     }
@@ -30,14 +33,19 @@ pub(super) async fn follow(State(app): State<App>, me: Me, Path(other): Path<i64
             other,
             me.id
         )
-        .execute(&app.write)
+        .execute(&mut *change)
         .await?;
         if asked.rows_affected() > 0 {
-            activity::tell(&app, Kind::FollowRequest, me.id, other, [other]);
+            let notice = activity::save_follow_request(&mut change, me.id, other).await?;
+            change.commit().await?;
+            notice.announce(&app).await;
         }
         return Ok(Json(json!({ "message": "requested successfully", "requested": true })));
     }
-    connect(&app, me.id, other, false).await?;
+    take_request(&mut change, me.id, other).await?;
+    connect(&mut change, me.id, other).await?;
+    change.commit().await?;
+    app.cache.forget_tags(&[found_by(me.id), found_by(other)]).await;
     activity::tell(&app, Kind::Follow, me.id, other, [other]);
     Ok(Json(json!({ "message": "followed successfully", "requested": false })))
 }

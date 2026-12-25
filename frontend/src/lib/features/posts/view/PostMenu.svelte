@@ -89,12 +89,12 @@
     </button>
   {/snippet}
   {#if isAdmin && !post.parent_id}
-    <MenuItem icon={post.pinned_by_admin ? 'PinOff' : 'Pin'} onSelect={() => pinInCommunity.mutate()}>
+    <MenuItem icon={post.pinned_by_admin ? 'PinOff' : 'Pin'} onSelect={() => pinInCommunity.mutate(!post.pinned_by_admin)}>
       {post.pinned_by_admin ? 'Unpin in community' : 'Pin in community'}
     </MenuItem>
   {/if}
   {#if eventOrganiser && !post.parent_id}
-    <MenuItem icon={post.pinned_by_event_admin ? 'PinOff' : 'Pin'} onSelect={() => pinInEvent.mutate()}>
+    <MenuItem icon={post.pinned_by_event_admin ? 'PinOff' : 'Pin'} onSelect={() => pinInEvent.mutate(!post.pinned_by_event_admin)}>
       {post.pinned_by_event_admin ? 'Unpin in event' : 'Pin in event'}
     </MenuItem>
   {/if}
@@ -102,7 +102,7 @@
     <MenuItem icon="Pencil" onSelect={onEdit}>Edit</MenuItem>
   {/if}
   {#if mine && !post.parent_id && !post.ends_at}
-    <MenuItem icon={post.is_pin ? 'PinOff' : 'Pin'} onSelect={() => pin.mutate()}>
+    <MenuItem icon={post.is_pin ? 'PinOff' : 'Pin'} onSelect={() => pin.mutate(!post.is_pin)}>
       {post.is_pin ? 'Unpin from profile' : 'Pin to profile'}
     </MenuItem>
   {/if}

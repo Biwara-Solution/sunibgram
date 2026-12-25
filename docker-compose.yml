@@ -25,7 +25,13 @@ services:
     restart: unless-stopped
     # When full, what nobody used for the longest time goes first. Not volatile-ttl: that would first drop the
     # marks that keep old copies away.
-    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-lru
+    # Every change is written down within a second. After a crash an older snapshot would bring back copies that
+    # were already forgotten.
+    command: >-
+      redis-server --maxmemory 512mb --maxmemory-policy volatile-lru --appendonly yes
+      --requirepass "${REDIS_PASSWORD:-}"
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis:/data
     healthcheck:
@@ -35,6 +41,8 @@ services:
       retries: 10
 
   app:
+    # A release has a name of its own, so the one before can be started again.
+    image: ${APP_IMAGE:-sunibgram}:${APP_VERSION:-latest}
     build:
       context: .
       args:
@@ -42,6 +50,9 @@ services:
     restart: unless-stopped
     env_file:
       - ./backend/.env.docker
+    # The port below and the check are about this one, whatever the file says.
+    environment:
+      PORT: "8080"
     # APP_ADDRESS=0.0.0.0 when the load balancer is another machine.
     ports:
       - "${APP_ADDRESS:-127.0.0.1}:8080:8080"
@@ -61,6 +72,9 @@ services:
       retries: 3
       start_period: 30s
     stop_grace_period: 40s
+    # Every open app holds a connection, and each needs a file. The usual limit can be 1024.
+    ulimits:
+      nofile: 65536
     # A leak then restarts the app, not the whole server.
     mem_limit: 1g
     # Old lines go when it is full. The Privacy page says so, because some lines have an IP address.

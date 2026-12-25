@@ -1,5 +1,6 @@
 use super::{
     content::{check_content, check_media, check_media_count, save_hashtags, save_media},
+    create_post::may_write_in,
     poll::POLL_FIELDS,
     post::{find_own, forget},
 };
@@ -34,6 +35,9 @@ pub(super) async fn edit(State(app): State<App>, me: Me, Path(id): Path<i64>, fo
     let own = find_own(&app, me.id, id).await?;
     if own.is_repost() {
         return Err(invalid("bad_request", "cannot edit a repost"));
+    }
+    if let Some(community) = own.community_id {
+        may_write_in(&app.read, me.id, community).await?;
     }
     let files = form.files("files");
     files.iter().try_for_each(check_media)?;

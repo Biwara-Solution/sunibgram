@@ -64,7 +64,7 @@ export function useThreadChain(id: () => number, sort: () => ReplySort = () => '
       return query;
     },
     get post() {
-      return post ?? (top.isError ? undefined : known);
+      return post ?? known;
     },
     get ancestors() {
       return ancestors;
@@ -86,8 +86,9 @@ export function useThreadChain(id: () => number, sort: () => ReplySort = () => '
     get hidden() {
       return (error?.body as { hidden?: HiddenPost } | undefined)?.hidden;
     },
+    /** Only when there is nothing to show. A page that fails later must not take away the post, or a reply that is being written. */
     get failed() {
-      return top.isError;
+      return top.isError && !top.data && !known;
     },
     retry: () => void top.refetch(),
   };

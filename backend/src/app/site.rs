@@ -5,9 +5,9 @@ use crate::features::auth::sign_in::COOKIE;
 use axum::{
     Router,
     extract::Request,
-    http::{HeaderName, HeaderValue, header},
-    middleware::{Next, from_fn},
-    response::{Redirect, Response},
+    http::{HeaderName, HeaderValue, StatusCode, header},
+    middleware::{Next, from_fn, map_response},
+    response::{IntoResponse, Redirect, Response},
     routing::get,
 };
 use axum_extra::extract::cookie::CookieJar;
@@ -32,7 +32,14 @@ pub fn website(router: Router, folder: &str) -> Router {
     // The names in this folder change when the files do.
     let kept = Router::new()
         .fallback_service(ServeDir::new(format!("{folder}/_app/immutable")).precompressed_br().precompressed_gzip())
-        .layer(fixed(header::CACHE_CONTROL, "public, max-age=31536000, immutable"));
+        .layer(map_response(async |mut answer: Response| {
+            // While a new version starts, an old server does not have its files yet. A CDN that kept this answer
+            // for a year would break the site for as long.
+            let there = answer.status().is_success() || answer.status() == StatusCode::NOT_MODIFIED;
+            let keep = if there { "public, max-age=31536000, immutable" } else { "no-store" };
+            answer.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(keep));
+            answer
+        }));
     let pages = ServeDir::new(folder)
         .precompressed_br()
         .precompressed_gzip()
@@ -67,6 +74,11 @@ async fn page(jar: CookieJar, mut request: Request, next: Next) -> Response {
         path if is_public(path) && !is_file => Some(path),
         _ => None,
     };
+    if public.is_some() && !path.is_empty() && request.uri().path().ends_with('/') {
+        // The page names its files from where it stands, so one level deeper it finds none of them.
+        let query = request.uri().query().map(|query| format!("?{query}")).unwrap_or_default();
+        return Redirect::permanent(&format!("{path}{query}")).into_response();
+    }
     if let Some(file) = public.and_then(|page| format!("{page}.html").parse().ok()) {
         *request.uri_mut() = file;
     }

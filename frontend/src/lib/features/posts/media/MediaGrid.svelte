@@ -2,8 +2,7 @@
   import Icon from '#lib/ui/icon/Icon.svelte';
   import { photoSizes } from '#lib/platform/photos/photo.ts';
   import type { MediaThreadItem } from './mediaGrid.ts';
-
-  const isVideo = (url: string) => /\.(mp4|webm|mov|ogg)$/i.test(url.split('?')[0]);
+  import { isVideo } from './postMedia.ts';
 </script>
 
 <script lang="ts">

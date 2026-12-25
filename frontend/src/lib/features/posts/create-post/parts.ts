@@ -5,7 +5,7 @@ export const MAX_FILES = 4;
 
 const POST_MB = 5;
 
-const FILE_TYPES = /\.(jpe?g|png|webp|gif|mp4|mov|avi)$/i;
+const FILE_TYPES = /\.(jpe?g|png|webp|gif|mp4|mov)$/i;
 
 export interface Attachment {
   id: string;
@@ -21,6 +21,8 @@ export interface PollChoice {
   label: string;
   image?: File;
   imageUrl?: string;
+  /** The photo is still being made smaller. */
+  preparing?: boolean;
 }
 
 export interface PollDraft {
@@ -56,6 +58,7 @@ export const hasContent = ({ text, files, poll, preparing }: Part) =>
 
 export function pollProblem(poll: PollDraft): string | undefined {
   if (poll.choices.some((c) => !c.label.trim())) return 'Fill in every choice.';
+  if (poll.choices.some((c) => c.preparing)) return 'Preparing photos';
   if (poll.choices.some((c) => c.image) && !poll.choices.every((c) => c.image)) {
     return 'Add a photo to every choice, or to none.';
   }

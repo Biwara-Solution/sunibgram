@@ -154,10 +154,9 @@ pub async fn recent(app: &App, viewer: i64, filter: &Filter, skip: &[i64], at: &
 /// count.
 async fn top(app: &App, viewer: i64, filter: &Filter) -> Result<Vec<i64>> {
     let read = async || {
-        let score = if filter.sort == Sort::Likes { "threads.like_count" } else { ENGAGEMENT };
         let mut query = for_viewer(
             viewer,
-            format!("SELECT thread_id FROM (SELECT threads.thread_id, threads.created_at, {score} AS score"),
+            format!("SELECT thread_id FROM (SELECT threads.thread_id, threads.created_at, {ENGAGEMENT} AS score"),
         );
         filter.write(&mut query);
         if let Some(Owners { all, owner, .. }) = filter.owners() {

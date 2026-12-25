@@ -36,7 +36,10 @@ const BODY_TIME: Duration = Duration::from_secs(15);
 /// Enough for the largest file on a slow phone connection.
 const UPLOAD_TIME: Duration = Duration::from_secs(3 * 60);
 
-const ONCE_WORKING: Duration = Duration::from_secs(4 * 60); // longer than the longest request
+/// A sender that is quiet for this long is gone, and gives its memory back.
+const QUIET: Duration = Duration::from_secs(30);
+
+const ONCE_WORKING: Duration = Duration::from_secs(6 * 60); // longer than an upload and storing it
 
 const ONCE_KEPT: Duration = Duration::from_secs(10 * 60);
 
@@ -48,10 +51,10 @@ fn is_form(headers: &HeaderMap) -> bool {
     headers
         .get(header::CONTENT_TYPE)
         .and_then(|kind| kind.to_str().ok())
-        .is_some_and(|kind| kind.starts_with("multipart/form-data"))
+        .is_some_and(|kind| kind.get(..19).is_some_and(|start| start.eq_ignore_ascii_case("multipart/form-data")))
 }
 
-fn length(headers: &HeaderMap) -> Option<u64> {
+pub(super) fn length(headers: &HeaderMap) -> Option<u64> {
     headers.get(header::CONTENT_LENGTH)?.to_str().ok()?.parse().ok()
 }
 
@@ -124,7 +127,13 @@ pub async fn finished(State(app): State<App>, request: Request, next: Next) -> R
 }
 
 /// Behind [`signed_in`]. It also writes down every change that an admin makes.
-pub async fn admins_only(ip: ClientIp, me: Me, request: Request, next: Next) -> Result<Response> {
+pub async fn admins_only(
+    State(app): State<App>,
+    ip: ClientIp,
+    me: Me,
+    request: Request,
+    next: Next,
+) -> Result<Response> {
     if !me.is_admin() {
         return Err(forbidden("admins_only", "admin access required"));
     }
@@ -132,13 +141,18 @@ pub async fn admins_only(ip: ClientIp, me: Me, request: Request, next: Next) -> 
     let answer = next.run(request).await;
     if method != Method::GET && answer.status().as_u16() < 400 {
         tracing::info!("AUDIT {method} {path} admin_id={} ip={}", me.id, ip.0);
+        let action = format!("{method} {path}");
+        let kept = sqlx::query!("INSERT INTO admin_actions (admin_id, action) VALUES ($1, $2)", me.id, action);
+        if let Err(error) = kept.execute(&app.write).await {
+            tracing::error!("an action of an admin is only in the log: {error}");
+        }
     }
     Ok(answer)
 }
 
-/// Lets a request in before its body has arrived, so the sign-in check comes first and strangers cannot
-/// fill the memory. What a refused request still sends is thrown away: the browser then gets the
-/// answer instead of a broken connection.
+/// Lets a request in before its body has arrived, so the sign-in check comes first. How much memory all forms
+/// may take together is decided where they are read, in `Form`. What a refused request still sends is thrown
+/// away: the browser then gets the answer instead of a broken connection.
 pub async fn uploads(request: Request, next: Next) -> Response {
     let refuse = |status, code, message| {
         let mut answer = Error::new(status, code, message).into_response();
@@ -167,7 +181,7 @@ pub async fn uploads(request: Request, next: Next) -> Response {
     answer
 }
 
-/// The same stream, which breaks when the time is over.
+/// The same stream, which breaks when the time is over or nothing comes any more.
 fn until(
     body: impl Stream<Item = Result<Bytes, axum::Error>> + Unpin,
     limit: tokio::time::Sleep,
@@ -178,7 +192,7 @@ fn until(
         }
         tokio::select! {
             part = body.next() => part.map(|part| (part, (body, limit, false))),
-            () = &mut limit => Some((Err(axum::Error::new("the body came too slowly")), (body, limit, true))),
+            () = async { tokio::select! { () = &mut limit => {}, () = tokio::time::sleep(QUIET) => {} } } => Some((Err(axum::Error::new("the body came too slowly")), (body, limit, true))),
         }
     })
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import Attachments from '#lib/features/posts/create-post/Attachments.svelte';
   import EmojiPanel from '#lib/features/posts/create-post/EmojiPanel.svelte';
   import { MAX_FILES, newId, prepareFiles, type Attachment } from '#lib/features/posts/create-post/parts.ts';
@@ -11,7 +11,7 @@
   import { offWhile } from '#lib/ui/form/offWhile.ts';
   import { nameOf } from '#lib/ui/text/names.ts';
   import { quoteText } from '#lib/features/messages/conversation/message.ts';
-  import type { Working } from './messageField.ts';
+  import { addFitting, TOGETHER_MB, type Working } from './messageField.ts';
   import { minutes } from '#lib/features/messages/voice-note/voiceNote.ts';
 
   const MAX_LENGTH = 5000;
@@ -28,6 +28,7 @@
   let { roomId, name, working, onStopWorking, onSend }: MessageFieldProps = $props();
   let field = $state<HTMLTextAreaElement>();
   let input = $state<HTMLInputElement>();
+  let recordButton = $state<HTMLButtonElement>();
   const noteId = $props.id();
   let text = $state('');
   let files = $state<Attachment[]>([]);
@@ -120,11 +121,22 @@
     preparing = preparing + taken.length;
     try {
       const ready = await prepareFiles(taken, MAX_MB);
-      files = [...files, ...ready];
+      const all = addFitting(files, ready);
+      if (all.length < files.length + ready.length) {
+        note = `All files of a message together can be ${TOGETHER_MB} MB.`;
+        ready.filter((f) => !all.includes(f)).forEach((f) => URL.revokeObjectURL(f.url));
+      }
+      files = all;
     } finally {
       preparing = preparing - taken.length;
     }
     field?.focus();
+  };
+  /** The row of the recording goes away with its buttons, so the keyboard goes back to the one that started it. */
+  const stopRecording = async (onFile?: (file: File) => void) => {
+    voice.stop(onFile);
+    await tick();
+    recordButton?.focus();
   };
   const insert = (emoji: string) => {
     const { selectionStart: from, selectionEnd: to } = field!;
@@ -136,13 +148,13 @@
 {#if voice.seconds !== null}
   <div class="message-field is-recording">
     <p role="timer">Recording, {minutes(voice.seconds)}</p>
-    <button type="button" class="button" onclick={() => voice.stop()}> Delete</button>
+    <button type="button" class="button" onclick={() => stopRecording()}> Delete</button>
     <button
       type="button"
       class="button is-solid"
-      data-autofocus
+      {@attach (button: HTMLButtonElement) => button.focus()}
       onclick={() =>
-        voice.stop((file) =>
+        stopRecording((file) =>
           onSend({ files: [{ id: newId(), file, url: URL.createObjectURL(file), isVideo: false }] }),
         )}
     >
@@ -213,7 +225,7 @@
         type="file"
         hidden
         multiple
-        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime"
         onchange={(e) => {
           void addFiles([...(e.currentTarget.files ?? [])]);
           e.currentTarget.value = '';
@@ -262,6 +274,7 @@
         }}></textarea>
       {#if isEmpty && !editing && canRecord()}
         <button
+          bind:this={recordButton}
           type="button"
           class="icon-button"
           aria-label="Record a voice note"

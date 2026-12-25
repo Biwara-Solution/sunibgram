@@ -28,10 +28,10 @@
       </div>
     </div>
   </div>
-  {#if thread.query.isLoading}
+  {#if thread.query.isPending}
     <span class="bone" style:height="96px" style:margin="20px"></span>
   {/if}
-  {#if thread.failed}
+  {#if thread.query.isError && !thread.query.data}
     <p class="viewer-note">Couldn't load the replies.</p>
   {/if}
   {#if thread.query.data && all.length === 0}

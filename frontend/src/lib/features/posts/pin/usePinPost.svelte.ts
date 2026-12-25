@@ -10,10 +10,9 @@ import { pinThread } from './api.ts';
 export function usePinPost(post: () => ThreadItem) {
   const queryClient = useQueryClient();
   const id = $derived(postIdOf(post()));
-  const on = $derived(!post().is_pin);
   return createMutation(() => ({
-    mutationFn: () => pinThread(id, on, auth.token!),
-    onSuccess: () => {
+    mutationFn: (on: boolean) => pinThread(id, on, auth.token!),
+    onSuccess: (_data, on) => {
       patchPostsBy(queryClient, post().author.id, (item) => ({ ...item, is_pin: on && postIdOf(item) === id }));
       void queryClient.invalidateQueries({ queryKey: ['threads', 'me'], exact: true });
       toast(on ? 'Pinned to your profile' : 'Unpinned');

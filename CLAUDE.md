@@ -22,7 +22,7 @@ Sunibgram: university-exclusive social media platform, meant for every campus. F
 
 - **UI and text:** use the antislop skills. No pill shapes, no invented numbers, no long dashes.
 - **Code:** use ponytail, the smallest change that fully does the task. Reuse what the repo already has.
-- **Folders:** one folder for each use case, with the same name in `tests`. Tests check this in both projects.
+- **Folders:** one folder for each use case, with the same name in `tests`. Tests check the length of files and the names of folders.
 - **Commits:** one commit per finished task, in the existing style (`feat : ...`, `fix : ...`), under the developer's own git name. Never add a Claude author, co-author, link or "Generated with" line.
 - **Before a commit:** the checks below for the part that changed.
 
@@ -43,7 +43,7 @@ npm run check && npm run lint && npm test && npm run build && npm run size
 npm run test:browser                            # clicks through the running app
 ```
 
-The Rust version is in `backend/rust-toolchain.toml`. Building needs no database: `backend/.sqlx` has the checked queries. Tests need Postgres and an empty Redis (`TEST_REDIS_ADDR`), and make a new database for each test. GitHub runs all checks for every push (`.github/workflows/checks.yml`). The load test is in `backend/loadtest`.
+The Rust version is in `backend/rust-toolchain.toml`. Building needs no database: `backend/.sqlx` has the checked queries. Tests need Postgres and an empty Redis (`TEST_REDIS_ADDR`, 127.0.0.1:6399 when empty), and make a new database for each test. GitHub runs all checks for every pull request and every push to `main` and `development`, except for text only (`.github/workflows/checks.yml`). The load test is in `backend/loadtest`.
 
 Demo accounts, when `SEED_DEV=true`: `devin@binus.ac.id`, `bella@binus.ac.id` and `octa@binus.ac.id`, with the password in `SEED_DEV_PASSWORD`.
 
@@ -57,16 +57,17 @@ There is no example file. The server reads `backend/.env`, and `backend/.env.doc
 | `DB_MAX_CONNS` | Optional: connections of one server, 40 when empty. All servers together must stay below the limit of Postgres |
 | `DATABASE_URL` | Only for tests and `cargo sqlx`: the same database as an address |
 | `REDIS_ADDR`, `REDIS_PASSWORD` | Redis |
-| `JWT_SECRET`, `OTP_HMAC_SECRET`, `CHAT_MASTER_KEY` | Secrets. Messages cannot be read again when `CHAT_MASTER_KEY` changes |
+| `JWT_SECRET`, `OTP_HMAC_SECRET`, `CHAT_MASTER_KEY` | Secrets, the first two 32 characters at least. Messages cannot be read again when `CHAT_MASTER_KEY` changes |
 | `JWT_ACCESS_TOKEN_DURATION`, `JWT_SESSION_DURATION` | Optional: how long a token (1 hour) and a login that is not used (7 days) last. Every login ends after 90 days |
 | `CODES_PER_DAY` | Optional: codes that the app sends by email in a day, for all people together. 1800 when empty |
 | `COS_REGION`, `COS_BUCKET_MEDIA`, `COS_BUCKET_PRIVATE`, `COS_CDN_BASE_URL`, `COS_SECRET_ID`, `COS_SECRET_KEY` | Photos and documents on Tencent COS |
 | `COS_ENDPOINT` | Only for development: the address of SeaweedFS. Empty means Tencent |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |
+| `SMTP_FROM` | Optional: the sender, when `SMTP_USERNAME` is not an address |
 | `SMTP_TLS` | Only for development: `off` for a mailbox without encryption, such as Mailpit |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start |
 | `CORS_ALLOW_ORIGINS`, `TRUSTED_PROXIES` | Address of the site, and of the load balancer in front |
-| `HOST`, `PORT`, `WEB_DIR` | Optional: where the server listens, 8080 when empty, and the folder with the built website (set in the image) |
+| `HOST`, `PORT`, `WEB_DIR` | Optional: the address and port where the server listens, 8080 when empty, and the folder with the built website (set in the image) |
 | `SEED_DEV`, `SEED_DEV_PASSWORD` | Demo data, for development only |
 
 The website has one: `PUBLIC_KLIPY_API_KEY`, optional, for GIFs.

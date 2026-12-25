@@ -6,9 +6,10 @@
 
   /** The photos and videos of a profile or a community, page by page. */
   let { query, empty }: { query: ReturnType<typeof useProfileMedia>; empty: Snippet } = $props();
-  const { data, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = $derived(query);
+  const { data, isError, refetch, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = $derived(query);
   const edge = useInfiniteScroll(() => ({
     enabled: !!data && !isError,
+    isFetchNextPageError,
     hasNextPage,
     isFetchingNextPage,
     onLoadMore: () => void fetchNextPage(),

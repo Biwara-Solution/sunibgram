@@ -3,6 +3,7 @@ use crate::{
     app::App,
     platform::error::{Error, Result, forbidden},
 };
+use sqlx::PgExecutor;
 
 pub fn is_private() -> Error {
     forbidden("account_private", "this account is private")
@@ -23,6 +24,11 @@ pub struct Tie {
 
 /// Reads the tie from `viewer` to `user`. Someone who is leaving is not found.
 pub async fn tie(app: &App, viewer: i64, user: i64) -> Result<Tie> {
+    tie_in(&app.read, viewer, user).await
+}
+
+/// The same inside a change.
+pub(super) async fn tie_in(db: impl PgExecutor<'_>, viewer: i64, user: i64) -> Result<Tie> {
     sqlx::query_as!(
         Tie,
         r#"SELECT u.is_private AS private,
@@ -32,7 +38,7 @@ pub async fn tie(app: &App, viewer: i64, user: i64) -> Result<Tie> {
         viewer,
         user
     )
-    .fetch_optional(&app.read)
+    .fetch_optional(db)
     .await?
     .ok_or_else(user_not_found)
 }

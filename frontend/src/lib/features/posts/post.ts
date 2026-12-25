@@ -154,8 +154,9 @@ export type ThreadItem = FeedItemResponse;
 /** What the server says about a post that the reader may not open. */
 export interface HiddenPost {
   reason: 'private' | 'members' | 'banned' | 'muted' | 'ended';
-  user_id: number;
-  username: string;
+  /** Who wrote it, or for `members` and `banned` only the community. */
+  user_id?: number;
+  username?: string;
   community_id?: number;
   community_name?: string;
 }

@@ -35,7 +35,7 @@ export function usePostInsights(id: () => number) {
       return status === 403;
     },
     get failed() {
-      return post.isError || numbers.isError;
+      return (post.isError && !post.data) || (numbers.isError && !numbers.data);
     },
     retry: () => {
       void post.refetch();

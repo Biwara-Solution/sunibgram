@@ -14,7 +14,7 @@ use crate::{
         http::{Json as Body, Me, Path},
     },
 };
-use axum::{Json, extract::State};
+use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -49,7 +49,7 @@ pub(super) async fn share(
     me: Me,
     Path(id): Path<i64>,
     Body(share): Body<Share>,
-) -> Result<Json<Value>> {
+) -> Result<(StatusCode, Json<Value>)> {
     let asked = recipients(me.id, &share.user_ids)?;
     let post = find_visible(&app, me.id, id).await?;
     let message = check_text(share.message.as_deref().unwrap_or_default())?;
@@ -91,7 +91,8 @@ pub(super) async fn share(
     for room in &opened {
         app.live.send(&[me.id, room.other], "room:changed", json!({ "room_id": room.room })).await;
     }
-    Ok(Json(json!({ "message": "shared via chat successfully", "recipient_count": opened.len() })))
+    let answer = json!({ "message": "shared via chat successfully", "recipient_count": opened.len() });
+    Ok((StatusCode::CREATED, Json(answer)))
 }
 
 #[cfg(test)]

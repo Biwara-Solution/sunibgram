@@ -1,7 +1,4 @@
-use super::{
-    community::{changed_for, community_not_found},
-    pin_post::PINS_MOST,
-};
+use super::{community::community_not_found, pin_post::PINS_MOST};
 use crate::{
     app::App,
     platform::{
@@ -44,7 +41,6 @@ pub(super) async fn keep_on_top(State(app): State<App>, me: Me, Path(id): Path<i
         .execute(&mut *change)
         .await?;
     change.commit().await?;
-    changed_for(&app, me.id).await;
     done("community pinned successfully")
 }
 
@@ -55,6 +51,5 @@ pub(super) async fn take_off_top(State(app): State<App>, me: Me, Path(id): Path<
     if ended.rows_affected() == 0 {
         return Err(invalid("not_pinned", "not pinned"));
     }
-    changed_for(&app, me.id).await;
     done("community unpinned successfully")
 }

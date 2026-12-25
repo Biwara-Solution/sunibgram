@@ -24,19 +24,22 @@ pub(super) async fn block(State(app): State<App>, me: Me, Path(other): Path<i64>
         return Err(invalid("block_self", "cannot block yourself"));
     }
     exists(&app, other).await?;
+    let mut change = app.write.begin().await?;
+    following::hold(&mut change, me.id, other).await?;
     let made = sqlx::query!(
         "INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         me.id,
         other
     )
-    .execute(&app.write)
+    .execute(&mut *change)
     .await?;
     if made.rows_affected() == 0 {
         return Err(invalid("already_blocked", "already blocked"));
     }
-    following::disconnect(&app, me.id, other).await?;
-    following::disconnect(&app, other, me.id).await?;
-    changed(&app, me.id, other).await?;
+    following::cut(&mut change, me.id, other).await?;
+    following::cut(&mut change, other, me.id).await?;
+    change.commit().await?;
+    changed(&app, me.id, other).await;
     Ok(Json(json!({ "message": "blocked successfully" })))
 }
 
@@ -47,19 +50,17 @@ pub(super) async fn unblock(State(app): State<App>, me: Me, Path(other): Path<i6
     if ended.rows_affected() == 0 {
         return Err(invalid("not_blocked", "not blocked"));
     }
-    changed(&app, me.id, other).await?;
+    changed(&app, me.id, other).await;
     Ok(Json(json!({ "message": "unblocked successfully" })))
 }
 
 /// An open conversation of the two shows at once whether they can write.
-async fn changed(app: &App, one: i64, other: i64) -> Result<()> {
+async fn changed(app: &App, one: i64, other: i64) {
     app.cache.forget_tags(&[following::found_by(one), following::found_by(other)]).await;
     let pair = format!("{}:{}", one.min(other), one.max(other));
-    let room = sqlx::query_scalar!("SELECT room_id FROM chat_rooms WHERE pair_key = $1", pair)
-        .fetch_optional(&app.read)
-        .await?;
-    if let Some(room) = room {
+    let room =
+        sqlx::query_scalar!("SELECT room_id FROM chat_rooms WHERE pair_key = $1", pair).fetch_optional(&app.read).await;
+    if let Ok(Some(room)) = room {
         app.live.send(&[one, other], "room:changed", json!({ "room_id": room })).await;
     }
-    Ok(())
 }

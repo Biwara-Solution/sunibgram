@@ -4,6 +4,8 @@ use std::process::ExitCode;
 async fn main() -> ExitCode {
     let settings = dotenvy::dotenv();
     tracing_subscriber::fmt()
+        // What `export` prints is a file, without lines of the log in it.
+        .with_writer(std::io::stderr)
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
         )
@@ -15,7 +17,13 @@ async fn main() -> ExitCode {
         tracing::error!("{}", unreadable(error));
         return ExitCode::FAILURE;
     }
-    match sunibgram::app::serve::run().await {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let done = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [] => sunibgram::app::serve::run().await,
+        ["export", email] => sunibgram::app::serve::export(email).await.map(|copy| println!("{copy}")),
+        _ => Err("use it without words to start, or with: export <email>".into()),
+    };
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!("{error}");

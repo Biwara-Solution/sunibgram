@@ -133,7 +133,7 @@
       type="file"
       hidden
       multiple
-      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime"
       onchange={(e) => {
         void addFiles([...(e.currentTarget.files ?? [])]);
         e.currentTarget.value = '';

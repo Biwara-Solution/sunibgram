@@ -12,7 +12,8 @@
 
   let { openId, onNew }: { openId: number | null; onNew: () => void } = $props();
   const chatRoomsResult = useChatRooms();
-  const { data: rooms, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = $derived(chatRoomsResult);
+  const { data: rooms, isError, refetch, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    $derived(chatRoomsResult);
   let text = $state('');
   const words = $derived(text.trim());
   const slowWords = useDebouncedValue(
@@ -21,6 +22,7 @@
   );
   const more = useInfiniteScroll(() => ({
     enabled: !!rooms && !words,
+    isFetchNextPageError,
     hasNextPage,
     isFetchingNextPage,
     onLoadMore: fetchNextPage,
@@ -70,5 +72,10 @@
   <div {@attach more}></div>
   {#if isFetchingNextPage}
     <RowsLoading />
+  {:else if isFetchNextPageError}
+    <p role="alert" class="list-note">
+      Couldn't load more.
+      <button type="button" class="link" onclick={() => void fetchNextPage()}>Try again</button>
+    </p>
   {/if}
 {/if}

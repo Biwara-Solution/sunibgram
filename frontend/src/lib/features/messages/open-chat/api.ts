@@ -15,11 +15,14 @@ export function createGroupRoom(
   name: string,
   memberIds: number[],
   description: string | undefined,
-  token: string
+  token: string,
+  key?: string
 ): Promise<{ room_id: number }> {
   return api.post<{ room_id: number }>(
     '/api/chats/rooms/group',
     { name, member_ids: memberIds, description },
-    token
+    token,
+    false,
+    key
   );
 }

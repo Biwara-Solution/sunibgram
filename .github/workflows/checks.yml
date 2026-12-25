@@ -2,8 +2,11 @@ name: checks
 
 on:
   push:
+    branches: [main, development] # other branches are checked by their pull request
+    paths-ignore: ['**.md']
   pull_request:
-  schedule:
+    paths-ignore: ['**.md']
+  schedule: # GitHub runs this only for the default branch
     - cron: '0 1 * * 1' # new holes in what we use show up without a change of ours
 
 permissions:
@@ -43,6 +46,14 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - name: The saved queries fit the tables
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/queries
+          SQLX_OFFLINE: 'false'
+        run: |
+          sqlx --version | grep -qF 0.9.1 || cargo install sqlx-cli --version 0.9.1 --locked --force --no-default-features --features rustls,postgres
+          sqlx database setup
+          cargo sqlx prepare --check -- --all-targets
       - run: command -v cargo-audit || cargo install --locked cargo-audit
       - run: cargo audit
 

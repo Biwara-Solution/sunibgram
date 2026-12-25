@@ -1,5 +1,5 @@
 use super::{
-    community::{PUBLIC, changed_for, lock, require_admin},
+    community::{PUBLIC, lock, require_admin},
     form::{
         RULES_MOST, add_rules, check_name_and_category, read_fields, read_kept, read_rules, saving_failed,
         too_many_rules,
@@ -84,7 +84,7 @@ pub(super) async fn update(State(app): State<App>, me: Me, Path(id): Path<i64>, 
         }
         return Err(error);
     }
-    posts::forget(&app, &posts::newest_in_community(&app, id).await?).await;
-    changed_for(&app, me.id).await;
+    // The change is saved, so a failure here is only in the log.
+    posts::forget(&app, &posts::newest_in_community(&app, id).await.unwrap_or_default()).await;
     Ok(Json(json!({ "message": "community updated successfully" })))
 }

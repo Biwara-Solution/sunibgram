@@ -1,7 +1,4 @@
-use super::{
-    community::changed_for,
-    form::{add_rules, check_name_and_category, read_fields, read_rules, saving_failed},
-};
+use super::form::{add_rules, check_name_and_category, read_fields, read_rules, saving_failed};
 use crate::{
     app::App,
     platform::{
@@ -58,6 +55,5 @@ pub(super) async fn create(State(app): State<App>, me: Me, form: Form) -> Result
             return Err(error);
         }
     };
-    changed_for(&app, me.id).await;
     Ok((StatusCode::CREATED, Json(json!({ "message": "community created successfully", "community_id": id }))))
 }

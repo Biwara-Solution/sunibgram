@@ -7,7 +7,7 @@ pub use self::{layers::*, numbers::Numbers};
 
 use crate::app::App;
 use crate::platform::{
-    error::{Error, Result, invalid},
+    error::{Error, Result, busy, invalid},
     session::{self, Claims},
 };
 use axum::{
@@ -23,8 +23,9 @@ use serde::Deserialize;
 use std::{
     collections::HashMap,
     net::{IpAddr, SocketAddr},
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 /// The person who is signed in. The route must be behind [`signed_in`].
 #[derive(Clone)]
@@ -135,12 +136,61 @@ impl Cursor {
 }
 
 /// A form, with files or without.
-// shortcut: a file waits in memory, at most 25 MB a request. Write it to disk when many large videos
-// arrive at once.
+// shortcut: a file waits in memory, and all forms together get at most what `FORMS` and `FORMS_OF_STRANGERS`
+// say. Write them to disk when people are often refused.
 #[derive(Default)]
 pub struct Form {
     texts: HashMap<String, Vec<String>>,
     files: Vec<(String, Upload)>,
+    /// Given back when the request is done with its files.
+    _place: Option<Place>,
+}
+
+/// Megabytes that forms may hold at the same time on one server. A server has 1 GB, and a video is there twice
+/// for a moment while the place where it was taken is removed.
+static FORMS: Semaphore = Semaphore::const_new(250);
+
+/// The same for people without an account, so they never take the place of a student.
+static FORMS_OF_STRANGERS: Semaphore = Semaphore::const_new(60);
+
+/// The photo and the texts of a sign-up.
+const MOST_OF_STRANGER: u64 = 6 << 20;
+
+/// Large forms of one person at the same time, so nobody takes the place of everyone.
+const FORMS_OF_ONE: usize = 3;
+
+/// Who sends a large form now, once for each form.
+static SENDING: Mutex<Vec<i64>> = Mutex::new(Vec::new());
+
+struct Place {
+    _memory: SemaphorePermit<'static>,
+    person: Option<i64>,
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let mut sending = SENDING.lock().unwrap();
+        if let Some(at) = sending.iter().position(|one| Some(*one) == self.person) {
+            sending.swap_remove(at);
+        }
+    }
+}
+
+/// Reserves the memory for a form before it is read. A form up to a megabyte is as small as any other request
+/// and always gets in, so a post or a sign-up without a photo works also when large files arrive.
+fn reserve(memory: &'static Semaphore, person: Option<i64>, size: u64) -> Result<Option<Place>> {
+    if size <= 1 << 20 {
+        return Ok(None);
+    }
+    let taken = memory.try_acquire_many(size.div_ceil(1 << 20) as u32).map_err(|_| busy())?;
+    if let Some(person) = person {
+        let mut sending = SENDING.lock().unwrap();
+        if sending.iter().filter(|one| **one == person).count() >= FORMS_OF_ONE {
+            return Err(busy());
+        }
+        sending.push(person);
+    }
+    Ok(Some(Place { _memory: taken, person }))
 }
 
 #[derive(Clone)]
@@ -196,9 +246,15 @@ impl<S: Send + Sync> FromRequest<S> for Form {
 
     async fn from_request(request: Request, state: &S) -> Result<Self> {
         let wrong = |_| invalid("bad_request", "invalid form");
+        let person = request.extensions().get::<Me>().map(|me| me.id);
+        let size = layers::length(request.headers()).unwrap_or(MOST_UPLOAD);
+        if person.is_none() && size > MOST_OF_STRANGER {
+            return Err(Error::new(StatusCode::PAYLOAD_TOO_LARGE, "file_too_large", "file is too large"));
+        }
+        let place = reserve(if person.is_some() { &FORMS } else { &FORMS_OF_STRANGERS }, person, size)?;
         let mut fields =
             Multipart::from_request(request, state).await.map_err(|_| invalid("bad_request", "invalid form"))?;
-        let mut form = Self::default();
+        let mut form = Self { _place: place, ..Self::default() };
         while let Some(field) = fields.next_field().await.map_err(wrong)? {
             let name = field.name().unwrap_or_default().to_owned();
             if let Some(file) = field.file_name().map(str::to_owned) {
@@ -252,6 +308,27 @@ pub fn done(message: &str) -> Result<axum::Json<serde_json::Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn large_forms_wait_for_memory_and_small_ones_do_not() {
+        static MEMORY: Semaphore = Semaphore::const_new(30);
+        let first = reserve(&MEMORY, None, 25 << 20).unwrap();
+        assert_eq!(reserve(&MEMORY, None, 10 << 20).err().unwrap().code, "try_again");
+        assert!(reserve(&MEMORY, None, 1 << 20).unwrap().is_none(), "a form without a large file");
+        drop(first);
+        assert!(reserve(&MEMORY, None, 10 << 20).unwrap().is_some());
+    }
+
+    #[test]
+    fn one_person_does_not_take_the_place_of_others() {
+        static MEMORY: Semaphore = Semaphore::const_new(30);
+        let mut open: Vec<_> = (0..FORMS_OF_ONE).map(|_| reserve(&MEMORY, Some(-1), 2 << 20).unwrap()).collect();
+        assert_eq!(reserve(&MEMORY, Some(-1), 2 << 20).err().unwrap().code, "try_again");
+        open.push(reserve(&MEMORY, Some(-2), 2 << 20).unwrap());
+        assert_eq!(MEMORY.available_permits(), 22, "a refused form keeps nothing");
+        open.remove(0);
+        assert!(reserve(&MEMORY, Some(-1), 2 << 20).unwrap().is_some());
+    }
 
     #[test]
     fn a_false_address_in_front_is_ignored() {

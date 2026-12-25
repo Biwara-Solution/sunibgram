@@ -17,6 +17,8 @@ impl Website {
             std::fs::write(folder.join(format!("{page}.html")), page).unwrap();
         }
         std::fs::write(folder.join("robots.txt"), "robots").unwrap();
+        std::fs::create_dir_all(folder.join("_app/immutable")).unwrap();
+        std::fs::write(folder.join("_app/immutable/a.js"), "code").unwrap();
         let web_dir = folder.to_str().unwrap().to_owned();
         Self { site: Site::with(db, |config| config.web_dir = web_dir).await, folder }
     }
@@ -63,7 +65,6 @@ async fn a_public_page_is_its_own_file_in_both_languages(db: PgPool) {
     for (path, file) in [
         ("/about", "about"),
         ("/about/help", "about/help"),
-        ("/about/help/", "about/help"),
         ("/id", "id/about"),
         ("/id/about", "id/about"),
         ("/id/about/help", "id/about/help"),
@@ -75,6 +76,8 @@ async fn a_public_page_is_its_own_file_in_both_languages(db: PgPool) {
     ] {
         assert_eq!(website.open(path, None).await.body, file, "{path}");
     }
+    let one = website.open("/about/help/?from=mail", None).await;
+    assert_eq!((one.status.as_u16(), header_of(&one, "location")), (308, "/about/help?from=mail"));
     let moved = website.open("/about/threads", None).await;
     assert_eq!((moved.status.as_u16(), header_of(&moved, "location")), (307, "/about/posts"));
 }
@@ -94,4 +97,13 @@ async fn only_the_demo_stands_in_a_frame_and_only_public_pages_are_for_search(db
         assert!(header_of(&answer, "content-security-policy").starts_with("frame-ancestors 'none';"), "{path}");
         assert_eq!(header_of(&answer, "x-robots-tag"), robots, "{path}");
     }
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_browser_keeps_code_for_a_year_and_never_that_it_was_not_there(db: PgPool) {
+    let website = Website::new(db).await;
+    let code = website.open("/_app/immutable/a.js", None).await;
+    assert!(header_of(&code, "cache-control").contains("immutable"), "{:?}", code.headers);
+    let gone = website.open("/_app/immutable/old.js", None).await;
+    assert_eq!((gone.status.as_u16(), header_of(&gone, "cache-control")), (404, "no-store"));
 }

@@ -23,6 +23,9 @@ const WRONG_LOGIN: Limit = Limit::new("login_fail", 10, 15 * 60);
 
 const ALERTS: Limit = Limit::new("login_alerts", 5, 24 * 60 * 60);
 
+/// For everyone together. The number is a part of `CODES_PER_DAY`.
+const ALERTS_OF_ALL: Limit = Limit::new("login_alerts_day", 0, 24 * 60 * 60);
+
 pub(super) fn account_closed() -> Error {
     forbidden("account_closed", "this account is closed")
 }
@@ -82,6 +85,11 @@ async fn alert(app: &App, email: &str, device: &str, ip: &str) {
     let device = if device.trim().is_empty() { "Unknown device" } else { device };
     let key = format!("login_alert:{}", hex::encode(Sha256::digest(format!("{email}|{device}|{ip}"))));
     if matches!(app.cache.set_new(&key, &1, DAY).await, Ok(false)) || ALERTS.allow(&app.cache, email).await.is_err() {
+        return;
+    }
+    // One mailbox sends everything. These must not use up what the codes need.
+    let of_all = Limit { most: (app.config.codes_per_day / 10).max(1), ..ALERTS_OF_ALL };
+    if of_all.allow(&app.cache, "all").await.is_err() {
         return;
     }
     if app.mail.login_alert(email, device, ip).await.is_err() {

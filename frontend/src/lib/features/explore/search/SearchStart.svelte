@@ -16,11 +16,11 @@
   const found = $derived(topics.data?.data ?? []);
 </script>
 
-{#if people.isLoading}
+{#if people.isPending}
   <h2 class="search-title">People you may know</h2>
   <PeopleLoading />
 {:else if !people.data?.length && !found.length}
-  {#if topics.isLoading}
+  {#if topics.isPending}
     <!-- Soon there are topics, or a reason. -->
   {:else if people.isError || topics.isError}
     <Empty icon="AlertTriangle" title="Couldn't load suggestions" text="You can still search.">

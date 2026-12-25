@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use crate::{
-    features::{activity, auth, posts},
+    features::{activity, admin, auth, posts},
     platform::{files, jobs::Job},
 };
 
@@ -37,5 +37,10 @@ pub const JOBS: &[Job] = &[
         name: "delete old notices",
         every: Duration::from_secs(24 * 60 * 60),
         run: |app| Box::pin(activity::delete_old_notices::delete_old(app)),
+    },
+    Job {
+        name: "delete old admin actions",
+        every: Duration::from_secs(24 * 60 * 60),
+        run: |app| Box::pin(admin::delete_old_actions::delete_old(app)),
     },
 ];

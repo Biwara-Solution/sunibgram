@@ -2,6 +2,7 @@
   export interface StagePhoto {
     url: string;
     alt: string;
+    isVideo?: boolean;
     width?: number;
     height?: number;
   }
@@ -28,13 +29,20 @@
 <div
   class="viewer-stage"
   onkeydown={(e) => {
+    // The arrow keys move the video itself.
+    if (e.target instanceof HTMLVideoElement) return;
     if (e.key === 'ArrowLeft') go(-1);
     if (e.key === 'ArrowRight') go(1);
   }}
 >
   <button type="button" class="icon-button viewer-close" aria-label="Close" onclick={onClose}><Icon name="X" size={24} /></button>
   {#key photo.url}
-    <img src={photo.url} alt={photo.alt} width={photo.width || undefined} height={photo.height || undefined} />
+    {#if photo.isVideo}
+      <!-- svelte-ignore a11y_media_has_caption -->
+      <video src={photo.url} aria-label={photo.alt} controls playsinline preload="metadata"></video>
+    {:else}
+      <img src={photo.url} alt={photo.alt} width={photo.width || undefined} height={photo.height || undefined} />
+    {/if}
   {/key}
   <!-- Both stay at the ends, so the pressed one keeps the keyboard focus and the arrow keys go on working. -->
   {#if photos.length > 1}

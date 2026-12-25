@@ -6,18 +6,26 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use html_escape::encode_safe;
 use lettre::{
-    AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor, message::header::ContentType,
+    AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
+    message::{Mailbox, header::ContentType},
     transport::smtp::authentication::Credentials,
 };
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
-use super::{cache::Cache, config::Smtp, error::Result, text::day_in_words};
+use super::{
+    cache::{Cache, DAY},
+    config::Smtp,
+    error::Result,
+    text::day_in_words,
+};
 
 const CODES: &str = "email:codes";
 const OTHERS: &str = "email:queue";
 const LATER: &str = "email:later";
+/// Since when the mailbox refuses everything. Gone after an email that it took.
+const FAILING: &str = "email:failing";
 
 pub const CODE_LASTS: TimeDelta = TimeDelta::minutes(10);
 /// An outage or a used-up daily limit of the mailbox passes. Codes are of no use by then.
@@ -30,8 +38,8 @@ const WORKERS: usize = 5;
 #[derive(Clone)]
 pub struct Mail {
     cache: Cache,
-    transport: Option<AsyncSmtpTransport<Tokio1Executor>>,
-    from: String,
+    /// The mailbox and the sender. None when there is no mailbox.
+    transport: Option<(AsyncSmtpTransport<Tokio1Executor>, Mailbox)>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -64,14 +72,23 @@ impl Mail {
                     .map_err(|error| format!("SMTP_HOST: {error}"))?
                     .credentials(Credentials::new(config.username.clone(), config.password.clone()))
             };
-            Some(builder.port(config.port).timeout(Some(Duration::from_secs(30))).build())
+            let from = config.from.parse().map_err(|_| "SMTP_FROM, or SMTP_USERNAME without it, is not an address")?;
+            Some((builder.port(config.port).timeout(Some(Duration::from_secs(30))).build(), from))
         };
-        Ok(Self { cache, transport, from: config.username.clone() })
+        Ok(Self { cache, transport })
     }
 
-    /// How many emails wait. Many means that the mailbox does not take them.
+    /// How many emails wait.
     pub async fn waiting(&self) -> Option<i64> {
         self.cache.waiting(&[CODES, OTHERS, LATER]).await.ok()
+    }
+
+    /// Whether the mailbox takes emails. A few wait now and then, and many mean that it does not. Codes never
+    /// pile up, because they end after ten minutes, so five minutes without any success count too.
+    pub async fn works(&self) -> bool {
+        let since: Option<DateTime<Utc>> = self.cache.get(FAILING).await;
+        since.is_none_or(|since| Utc::now() - since < TimeDelta::minutes(5))
+            && self.waiting().await.is_some_and(|waiting| waiting <= 50)
     }
 
     /// Tries again what could not be sent.
@@ -107,7 +124,11 @@ impl Mail {
                         Ok(email) => self.handle(email, &stopping).await,
                         Err(error) => tracing::error!("an email in the queue cannot be read: {error}"),
                     },
-                    Err(_) => break,
+                    Err(error) => {
+                        tracing::warn!("emails wait, the queue does not answer: {error}");
+                        tokio::time::sleep(Duration::from_secs(3)).await;
+                        break;
+                    }
                 }
             }
         }
@@ -119,13 +140,14 @@ impl Mail {
             return;
         }
         let error = match self.send(&email).await {
-            Ok(()) => return,
+            Ok(()) => return self.cache.delete(&[FAILING.to_owned()]).await,
             Err(Failed::NoSuchPerson(error)) => {
                 tracing::warn!("email given up: {:?}: {error}", email.subject);
                 return;
             }
             Err(Failed::Now(error)) => error,
         };
+        let _ = self.cache.set_new(FAILING, &Utc::now(), DAY).await;
         email.tries += 1;
         tracing::warn!("email not sent, try {}: {error}", email.tries);
         let mut queue = if email.until.is_some() { CODES } else { OTHERS };
@@ -150,9 +172,9 @@ impl Mail {
     }
 
     async fn send(&self, email: &Waiting) -> std::result::Result<(), Failed> {
-        let transport = self.transport.as_ref().ok_or_else(|| Failed::Now("SMTP_HOST is empty".into()))?;
+        let (transport, from) = self.transport.as_ref().ok_or_else(|| Failed::Now("SMTP_HOST is empty".into()))?;
         let message = Message::builder()
-            .from(self.from.parse().map_err(|_| Failed::Now("SMTP_USERNAME is not an email address".into()))?)
+            .from(from.clone())
             .to(email.to.parse().map_err(|_| Failed::NoSuchPerson("not an email address".into()))?)
             .subject(&email.subject)
             .header(ContentType::TEXT_HTML)

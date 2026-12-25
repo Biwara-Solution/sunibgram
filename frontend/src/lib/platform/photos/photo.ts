@@ -1,6 +1,6 @@
 // The server keeps smaller copies of a photo next to it. The name of the photo says which widths
 // exist: "abc-w320-640.jpg" has "abc-w320-640_320.jpg" and "abc-w320-640_640.jpg".
-// See backend/src/platform/photos.rs.
+// See backend/src/platform/files.rs.
 function copies(url: string) {
   const match = /^(.*-w(\d+(?:-\d+)*))\.\w+$/.exec(url);
   return match ? match[2].split('-').map((width) => ({ width: Number(width), url: `${match[1]}_${width}.jpg` })) : [];
