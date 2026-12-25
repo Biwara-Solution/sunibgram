@@ -16,8 +16,9 @@ html:has(dialog[open]) {
 }
 .dialog {
   width: calc(100% - 24px);
-  max-height: min(720px, calc(100dvh - 48px));
-  margin: 12vh auto auto;
+  --above: 12vh;
+  max-height: min(720px, calc(100dvh - var(--above) - 24px));
+  margin: var(--above) auto auto;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -66,7 +67,7 @@ html:has(dialog[open]) {
 }
 @media (max-width: 639px) {
   .dialog {
-    margin-top: 24px;
+    --above: 24px;
   }
 }
 .ask {

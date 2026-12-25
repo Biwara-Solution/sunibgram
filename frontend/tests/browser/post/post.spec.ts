@@ -26,3 +26,18 @@ test('a post gets a like and a reply, and its author sees both', async ({ browse
   await expect(own.getByRole('button', { name: 'Reply, 1' })).toBeVisible();
   await expect(devin.locator('article', { hasText: answer })).toBeVisible();
 });
+
+test('a 24-hour post is sent without an error on the page', async ({ browser }) => {
+  const page = await signIn(browser, 'devin');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.evaluate(() => localStorage.setItem('day-post-explained', 'yes'));
+  await page.getByRole('button', { name: 'New post', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Your post' }).fill(unique('Browser day post'));
+  await dialog.getByRole('button', { name: /24 hours/ }).click();
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});

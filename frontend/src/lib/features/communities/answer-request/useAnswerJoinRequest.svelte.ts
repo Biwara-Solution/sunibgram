@@ -12,11 +12,14 @@ export function useAnswerJoinRequest(id: () => number) {
   const mutation = createMutation(() => ({
     mutationFn: ({ person, accept }: { person: JoinRequest; accept: boolean }) =>
       answerCommunityJoinRequest(id(), person.user_id, accept, auth.token!),
-    onMutate: ({ person }) =>
+    onMutate: async ({ person }) => {
+      // A list that is still on its way would put the person back.
+      await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<{ data: JoinRequest[] }>(
         key,
         (old) => old && { data: old.data.filter((other) => other.user_id !== person.user_id) },
-      ),
+      );
+    },
     onSuccess: (_data, { person, accept }) => {
       if (accept) toast(`${person.username} joined`);
       refresh(queryClient, id());

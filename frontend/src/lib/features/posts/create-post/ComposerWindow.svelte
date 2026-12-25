@@ -66,7 +66,7 @@
   const dayProblem = $derived(
     !day
       ? ''
-      : parts[0].poll
+      : parts[0]?.poll
         ? 'Remove the poll to use 24 hours.'
         : community
           ? 'Posts in a community stay. Choose Everyone to use 24 hours.'

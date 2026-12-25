@@ -235,6 +235,8 @@ button.chat-row:hover,
   font-size: 15px;
   line-height: 21px;
   overflow-wrap: anywhere;
+}
+.bubble > p:not(.bubble-quote) {
   white-space: pre-wrap;
 }
 .is-mine .bubble {
@@ -320,6 +322,7 @@ button.bubble-quote:hover {
   gap: 12px;
   margin: -10px 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .voice-note > button {
   min-width: 48px;

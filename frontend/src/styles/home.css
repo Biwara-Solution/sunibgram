@@ -43,7 +43,7 @@
   margin-top: 12px;
 }
 .dialog.is-high {
-  margin-top: 60px;
+  --above: 60px;
 }
 .feed-form {
   padding: 20px 20px 0;
