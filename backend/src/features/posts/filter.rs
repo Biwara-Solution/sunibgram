@@ -121,10 +121,12 @@ impl Filter {
         if let Some(collection) = self.collection {
             query.push(" AND item.collection_id = ").push_bind(collection);
         }
+        // The inner SELECT hides the value. Without it Postgres plans these long rules again each time somebody
+        // opens a community, which takes several times longer than reading its posts.
         for (column, value) in [("user_id", self.author), ("parent_id", self.parent), ("community_id", self.community)]
         {
             if let Some(value) = value {
-                query.push(format!(" AND threads.{column} = ")).push_bind(value);
+                query.push(format!(" AND threads.{column} = (SELECT ")).push_bind(value).push(")");
             }
         }
         if self.archived {
