@@ -1,5 +1,5 @@
 use super::{
-    post::{add_to, behind, forget},
+    post::{add_to, behind, forget, hold},
     visible::find_visible,
 };
 use crate::{
@@ -27,6 +27,7 @@ pub(super) async fn repost(State(app): State<App>, me: Me, Path(id): Path<i64>) 
         }
     }
     let mut change = app.write.begin().await?;
+    hold(&mut change, post.id).await?;
     let made = sqlx::query!(
         "INSERT INTO threads (user_id, type, content, original_thread_id, community_id) VALUES ($1, 'REPOST', '', $2, $3)
         ON CONFLICT (user_id, original_thread_id) WHERE type = 'REPOST' DO NOTHING",

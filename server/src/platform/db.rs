@@ -43,6 +43,8 @@ pub fn limits(options: PgConnectOptions) -> PgConnectOptions {
         ("idle_in_transaction_session_timeout", "30000"),
         // Compiling the privacy rules of a list took seconds, running them takes milliseconds.
         ("jit", "off"),
+        // Starting helpers for one small query costs more than they save when many people ask at once.
+        ("max_parallel_workers_per_gather", "0"),
     ])
 }
 

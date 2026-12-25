@@ -1,5 +1,6 @@
 use super::*;
 use crate::support::{Person, RedisSwitch, ids};
+use futures_util::future::join_all;
 use std::time::Instant;
 use sunibgram::{features::posts, platform::cache::Cache};
 
@@ -84,6 +85,32 @@ async fn a_change_while_redis_is_away_is_forgotten_when_it_is_back(db: PgPool) {
     let key = format!("post:{post}");
     let kept: Option<Value> = site.app.cache.get(&key).await;
     assert_eq!(kept.expect("new copies are kept again")["content"], "after");
+}
+
+/// As when its machine is gone: nothing refuses the connection, it only never answers.
+#[sqlx::test(migrations = "./migrations")]
+async fn a_redis_that_never_answers_costs_one_short_wait(db: PgPool) {
+    let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let site = Site::with(db, |config| config.redis_addr = silent.local_addr().unwrap().to_string()).await;
+    let cache = &site.app.cache;
+    let start = Instant::now();
+    join_all((0..20).map(|_| copy(cache, "x"))).await;
+    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+
+    let start = Instant::now();
+    for _ in 0..1000 {
+        assert_eq!(copy(cache, "x").await, None);
+    }
+    assert!(start.elapsed() < Duration::from_millis(500), "{:?}", start.elapsed());
+
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let slow = join_all((0..50).map(async |_| {
+        let start = Instant::now();
+        copy(cache, "x").await;
+        start.elapsed() > Duration::from_millis(500)
+    }))
+    .await;
+    assert_eq!(slow.into_iter().filter(|slow| *slow).count(), 1, "one asks whether it is back");
 }
 
 #[sqlx::test(migrations = "./migrations")]

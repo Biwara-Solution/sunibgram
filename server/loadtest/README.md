@@ -12,9 +12,10 @@ k6 run --include-system-env-vars -e STUDENTS=1000 students.js
 k6 run --include-system-env-vars -e STUDENTS=1000 -e PLAN=rush students.js
 k6 run --include-system-env-vars -e STUDENTS=1000 -e HOLD=30m students.js
 k6 run --include-system-env-vars -e PLAN=climb students.js
+k6 run --include-system-env-vars -e POST=<id of a public post> busy_post.js
 ```
 
-`HOST` is `127.0.0.1:8090` when empty.
+`HOST` is `127.0.0.1:8090` when empty. Two servers: `-e HOST=one:8080,two:8080`.
 
 4. Check the numbers afterwards: `psql ... -f counts.sql`. Every line has to be 0.
 

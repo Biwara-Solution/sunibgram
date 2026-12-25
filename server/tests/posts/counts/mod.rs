@@ -42,3 +42,40 @@ async fn counts_never_drift_from_their_rows(db: PgPool) {
     act(&site, &bella, post, "share/copy").await.ok();
     assert_eq!(act(&site, &bella, post, "share/copy").await.ok()["share_count"], 2);
 }
+
+/// Not after the insert: see `posts::post::hold`.
+#[sqlx::test(migrations = "./migrations")]
+async fn who_changes_a_post_locks_it_before_anything_else(db: PgPool) {
+    let site = Site::new(db).await;
+    let (ana, bella) = (site.student("ana").await, site.student("bella").await);
+    let post = site.write_post(&ana, "x").await;
+    let lock = format!("SELECT thread_id FROM threads WHERE thread_id = {post} FOR UPDATE");
+    let waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()
+        AND wait_event_type = 'Lock' AND query LIKE '%FOR NO KEY UPDATE%'";
+    let actions =
+        [act(&site, &bella, post, "like"), act(&site, &bella, post, "bookmark"), act(&site, &bella, post, "repost")];
+    let while_held = async {
+        let mut other = site.db().begin().await.unwrap();
+        sqlx::query(AssertSqlSafe(lock)).execute(&mut *other).await.unwrap();
+        let all = async { tokio::join!(join_all(actions), reply(&site, &bella, post, "re")) };
+        let look = async {
+            let mut found = 0;
+            for _ in 0..50 {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                sqlx::query("SELECT pg_stat_clear_snapshot()").execute(&mut *other).await.unwrap();
+                found = sqlx::query_scalar::<_, i64>(waiting).fetch_one(&mut *other).await.unwrap();
+                if found == 4 {
+                    break;
+                }
+            }
+            other.commit().await.unwrap();
+            found
+        };
+        tokio::join!(all, look)
+    };
+    let ((acted, replied), found) = while_held.await;
+    assert_eq!(found, 4);
+    acted.into_iter().chain([replied]).for_each(|answer| {
+        answer.ok();
+    });
+}

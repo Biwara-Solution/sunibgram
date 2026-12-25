@@ -20,6 +20,10 @@ pub(super) async fn add(
     let content = read_content(&words.content)?;
     let access = must_see(&app, event, me.id, "forbidden: only tagged people can comment").await?;
     let mut change = app.write.begin().await?;
+    // First, for the same reason as in `posts::post::hold`.
+    sqlx::query!("UPDATE community_events SET comment_count = comment_count + 1 WHERE id = $1", event)
+        .execute(&mut *change)
+        .await?;
     let id = sqlx::query_scalar!(
         "INSERT INTO community_event_comments (community_event_id, user_id, content) VALUES ($1, $2, $3) RETURNING id",
         event,
@@ -28,9 +32,6 @@ pub(super) async fn add(
     )
     .fetch_one(&mut *change)
     .await?;
-    sqlx::query!("UPDATE community_events SET comment_count = comment_count + 1 WHERE id = $1", event)
-        .execute(&mut *change)
-        .await?;
     change.commit().await?;
     activity::tell_mentioned(&app, Kind::CommunityEventMention, me.id, event, content, None);
     // "@all" from an admin tells everyone who is invited.

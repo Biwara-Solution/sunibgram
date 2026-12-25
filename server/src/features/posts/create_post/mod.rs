@@ -4,7 +4,7 @@ use super::{
         EVERYONE, check_content, check_media, check_media_count, check_reply_permission, save_hashtags, save_media,
     },
     poll::{read_poll, save_poll},
-    post::{POST, Post, REPLY, add_to, find, forget},
+    post::{POST, Post, REPLY, add_to, find, forget, hold},
     view,
     visible::{can_see, find_visible},
 };
@@ -209,6 +209,9 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
     let ends_at = for_a_day.then(|| Utc::now() + DAY_POST_LASTS);
     let saving = async {
         let mut change = app.write.begin().await?;
+        if let Some(parent) = &parent {
+            hold(&mut change, parent.id).await?;
+        }
         let id = sqlx::query_scalar!(
             "INSERT INTO threads (user_id, type, content, reply_permission, parent_id, root_id, original_thread_id,
                 community_id, event_id, archived_at, archive_rule)

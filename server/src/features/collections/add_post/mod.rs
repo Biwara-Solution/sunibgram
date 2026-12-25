@@ -2,7 +2,7 @@ use super::collection::own;
 use crate::{
     app::App,
     features::posts::{
-        post::{add_to, forget},
+        post::{add_to, forget, hold},
         visible::find_visible,
     },
     platform::{
@@ -33,6 +33,7 @@ pub(super) async fn add_post(
     own(&app, me.id, id).await?;
     let post = find_visible(&app, me.id, sent.thread_id).await?;
     let mut change = app.write.begin().await?;
+    hold(&mut change, post.id).await?;
     let saved = sqlx::query!(
         "INSERT INTO bookmarks (user_id, thread_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         me.id,

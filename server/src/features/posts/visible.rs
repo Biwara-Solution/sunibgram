@@ -67,7 +67,12 @@ pub static PARENT_VISIBLE: LazyLock<String> = LazyLock::new(|| {
 /// Those of `ids` that the viewer may see.
 pub async fn among(app: &App, viewer: i64, ids: &[i64]) -> Result<Vec<i64>> {
     static AMONG: LazyLock<String> = LazyLock::new(|| {
-        format!("SELECT threads.thread_id FROM threads WHERE threads.thread_id = ANY($2) AND {}", *VISIBLE)
+        // The inner SELECT hides how many ids there are. Without it Postgres plans these long rules again for
+        // every short list, which takes forty times longer than running them.
+        format!(
+            "SELECT threads.thread_id FROM threads WHERE threads.thread_id = ANY(ARRAY(SELECT unnest($2))) AND {}",
+            *VISIBLE
+        )
     });
     if ids.is_empty() {
         return Ok(Vec::new());

@@ -7,4 +7,4 @@ UNION ALL SELECT 'saved', count(*) FROM threads t WHERE bookmark_count <> (SELEC
 UNION ALL SELECT 'reposts', count(*) FROM threads t WHERE repost_count <> (SELECT count(*) FROM threads r WHERE r.original_thread_id = t.thread_id AND r.type = 'REPOST')
 UNION ALL SELECT 'community members', count(*) FROM communities c WHERE member_count <> (SELECT count(*) FROM community_members m WHERE m.community_id = c.community_id)
 UNION ALL SELECT 'chat members', count(*) FROM chat_rooms r WHERE member_count <> (SELECT count(*) FROM chat_room_members m WHERE m.room_id = r.room_id)
-UNION ALL SELECT 'posts made twice', count(*) FROM (SELECT content FROM threads WHERE content LIKE 'Load %' GROUP BY content HAVING count(*) > 1) x;
+UNION ALL SELECT 'posts made twice', count(*) FROM (SELECT 1 FROM threads WHERE content LIKE 'Load %' GROUP BY user_id, content HAVING count(*) > 1) x;

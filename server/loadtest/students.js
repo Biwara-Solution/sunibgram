@@ -8,10 +8,12 @@ import { check, sleep } from 'k6';
 import { Counter, Rate } from 'k6/metrics';
 import { WebSocket } from 'k6/websockets';
 
-const HOST = __ENV.HOST || '127.0.0.1:8090';
-const API = `http://${HOST}/api`;
+// More servers, with a comma between them, share the students as a load balancer would.
+const HOSTS = (__ENV.HOST || '127.0.0.1:8090').split(',');
+const host = (id) => HOSTS[id % HOSTS.length];
 const N = Number(__ENV.STUDENTS || 300);
 const HOLD = __ENV.HOLD || '1m';
+const SOCKETS = 50;
 
 const plans = {
   steady: [{ duration: __ENV.RAMP || '20s', target: N }, { duration: HOLD, target: N }],
@@ -21,12 +23,11 @@ const plans = {
 };
 const stages = plans[__ENV.PLAN || 'steady'];
 const arrival = stages.slice(0, -1).reduce((ms, s) => ms + 1000 * Number(s.duration.replace('s', '')), 0);
-const most = Math.max(...stages.map((s) => s.target));
 
 export const options = {
   scenarios: {
     students: { executor: 'ramping-vus', exec: 'student', stages, gracefulRampDown: '5s', gracefulStop: '5s' },
-    live: { executor: 'ramping-vus', exec: 'live', stages, gracefulRampDown: '2s', gracefulStop: '2s' },
+    live: { executor: 'ramping-vus', exec: 'live', stages: stages.map((s) => ({ ...s, target: Math.ceil(s.target / SOCKETS) })), gracefulRampDown: '2s', gracefulStop: '2s' },
   },
   // "online" is the time after everybody arrived. The arrival is shown too, without a limit.
   thresholds: {
@@ -48,12 +49,14 @@ const dropped = new Counter('live_dropped');
 const b64 = (v) => encoding.b64encode(v, 'rawurl');
 let saved;
 function token(id) {
+  if (!saved || saved.until < Date.now()) saved = { until: Date.now() + 3000 * 1000, token: sign(id) };
+  return saved.token;
+}
+function sign(id) {
   const now = Math.floor(Date.now() / 1000);
-  if (saved && saved.until > now + 60) return saved.token;
   const head = b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = b64(JSON.stringify({ user_id: id, username: `student_${id - 1000}`, email: `student${id - 1000}@binus.ac.id`, role_id: 1, role_name: 'user', sid: `load-${id}`, iss: 'sunibgram-api', iat: now, exp: now + 3600 }));
-  saved = { until: now + 3600, token: `${head}.${body}.${crypto.hmac('sha256', __ENV.JWT_SECRET, `${head}.${body}`, 'base64rawurl')}` };
-  return saved.token;
+  return `${head}.${body}.${crypto.hmac('sha256', __ENV.JWT_SECRET, `${head}.${body}`, 'base64rawurl')}`;
 }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -64,7 +67,7 @@ const multipart = (form) => `${Object.entries(form).map(([name, value]) => `--lo
 
 function call(me, method, path, kind, body, name) {
   const json = body && !body.form;
-  const res = http.request(method, API + path, body ? (json ? JSON.stringify(body) : multipart(body.form)) : null, {
+  const res = http.request(method, `http://${host(me)}/api${path}`, body ? (json ? JSON.stringify(body) : multipart(body.form)) : null, {
     headers: {
       Authorization: `Bearer ${token(me)}`,
       'X-Forwarded-For': `10.${(me >> 16) & 255}.${(me >> 8) & 255}.${me & 255}`,
@@ -159,15 +162,21 @@ export function student() {
   }
 }
 
+// One worker of k6 holds many connections: a worker for each would need more memory than the server.
 export function live() {
-  if (exec.vu.iterationInScenario > 0) sleep(between(1, 5)); // the app waits before it connects again
-  const id = number();
-  const ws = new WebSocket(`ws://${HOST}/ws`, ['sunibgram.access.v1', token(id)]);
+  const first = (exec.vu.idInTest % 1000) * SOCKETS;
+  for (let n = 0; n < SOCKETS; n++) connect(1001 + (first + n) % 10000);
+}
+
+// On another server than the requests of the same student, when there are more.
+function connect(id) {
+  const ws = new WebSocket(`ws://${host(id + 1)}/ws`, ['sunibgram.access.v1', sign(id)]);
   let open = false;
   ws.onopen = () => (open = true);
   ws.onclose = () => {
-    // The end of the test closes them too.
-    if (exec.scenario.progress < 1 && exec.instance.vusActive >= most) dropped.add(1);
+    if (exec.scenario.progress >= 1) return; // the end of the test closes them too
+    dropped.add(1);
+    setTimeout(() => connect(id), 1000 * between(1, 5));
   };
   ws.onerror = () => check(open, { 'live connection opens': (v) => v });
 }

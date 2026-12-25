@@ -210,8 +210,18 @@ pub(super) async fn behind(app: &App, id: i64) -> Result<i64> {
     Ok(post.original_id.filter(|_| post.is_repost()).unwrap_or(id))
 }
 
-/// Adds to a counter of a post. A change must do this last: until it ends, everyone else who likes or
-/// answers the same post waits.
+/// Makes others who change a counter of this post wait until the change ends. Call it before you insert a row
+/// that points to the post. The row takes a shared lock on the post, and when hundreds like one post at the
+/// same moment, everyone who reads the post has to look through the list of all these locks.
+pub async fn hold(change: &mut PgConnection, id: i64) -> Result<()> {
+    sqlx::query_scalar!("SELECT thread_id FROM threads WHERE thread_id = $1 FOR NO KEY UPDATE", id)
+        .fetch_optional(change)
+        .await?
+        .ok_or_else(post_not_found)?;
+    Ok(())
+}
+
+/// Adds to a counter of a post. Until the change ends, everyone else who likes or answers the post waits.
 pub async fn add_to(change: &mut PgConnection, column: &'static str, id: i64, by: i32) -> Result<()> {
     let add = format!("UPDATE threads SET {column} = GREATEST({column} + $2, 0) WHERE thread_id = $1");
     sqlx::query(AssertSqlSafe(add)).bind(id).bind(by).execute(change).await?;

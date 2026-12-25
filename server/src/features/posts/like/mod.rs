@@ -1,5 +1,5 @@
 use super::{
-    post::{add_to, behind, forget},
+    post::{add_to, behind, forget, hold},
     visible::find_visible,
 };
 use crate::{
@@ -16,6 +16,7 @@ use serde_json::Value;
 pub(super) async fn like(State(app): State<App>, me: Me, Path(id): Path<i64>) -> Result<Json<Value>> {
     let post = find_visible(&app, me.id, id).await?;
     let mut change = app.write.begin().await?;
+    hold(&mut change, post.id).await?;
     let made =
         sqlx::query!("INSERT INTO likes (user_id, thread_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", me.id, post.id)
             .execute(&mut *change)

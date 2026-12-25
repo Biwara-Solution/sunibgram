@@ -64,6 +64,8 @@ pub(super) async fn connect(State(app): State<App>, headers: HeaderMap, upgrade:
     CONNECTS.allow(&app.cache, me.id).await?;
     Ok(upgrade
         .protocols([PROTOCOL])
+        // Every open app holds one of these all day. The usual 128 KB each filled the memory of the server.
+        .read_buffer_size(4 * 1024)
         .max_message_size(MOST_SIZE)
         .max_frame_size(MOST_SIZE)
         .on_upgrade(async move |socket| talk(app, me, socket).await))

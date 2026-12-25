@@ -15,7 +15,7 @@ use crate::{
     app::App,
     platform::{
         db::invalid_cursor,
-        error::{Result, internal},
+        error::{Result, busy},
         http::{Cursor, Me, Query},
     },
 };
@@ -34,7 +34,7 @@ static RANKING: Semaphore = Semaphore::const_new(8);
 const LONGEST_WAIT: Duration = Duration::from_secs(1);
 
 async fn rank_now(app: &App, viewer: i64) -> Result<Vec<Ranked>> {
-    let _turn = timeout(LONGEST_WAIT, RANKING.acquire()).await.map_err(|_| internal("too many at once"))?;
+    let _turn = timeout(LONGEST_WAIT, RANKING.acquire()).await.map_err(|_| busy())?;
     let now = Utc::now();
     let pool = gather(app, viewer, now).await?;
     // Without history the feed is less personal, but still a feed.

@@ -68,6 +68,9 @@ pub(super) async fn share(
         .iter()
         .map(|room| if message.is_empty() { Ok(None) } else { crypto::seal(&room.key, message.as_bytes()).map(Some) })
         .collect::<Result<Vec<_>>>()?;
+    // A message to the author about their 24-hour post is a comment on it.
+    let answer = post.is_day_post() && asked == [post.user_id];
+    add_to(&mut change, if answer { "comment_count" } else { "share_count" }, post.id, 1).await?;
     let made = sqlx::query!(
         "INSERT INTO chats (room_id, sender_id, message, shared_thread_id)
         SELECT new.room, $3, new.message, $4 FROM unnest($1::bigint[], $2::text[]) AS new (room, message)
@@ -81,9 +84,6 @@ pub(super) async fn share(
     .await?;
     let (in_rooms, chats): (Vec<i64>, Vec<i64>) = made.iter().map(|chat| (chat.room_id, chat.chat_id)).unzip();
     sent(&mut change, me.id, &in_rooms, &chats).await?;
-    // A message to the author about their 24-hour post is a comment on it.
-    let answer = post.is_day_post() && asked == [post.user_id];
-    add_to(&mut change, if answer { "comment_count" } else { "share_count" }, post.id, 1).await?;
     change.commit().await?;
     posts::forget(&app, &[post.id]).await;
 

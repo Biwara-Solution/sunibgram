@@ -21,7 +21,7 @@ use redis::{
     pipe,
 };
 use serde::{Serialize, de::DeserializeOwned};
-use tokio::sync::OnceCell;
+use tokio::{sync::OnceCell, time::timeout};
 
 pub use self::copies::{Ticket, found};
 use super::config::Config;
@@ -30,10 +30,12 @@ pub const MINUTE: Duration = Duration::from_secs(60);
 pub const USUAL: Duration = Duration::from_secs(5 * 60);
 pub const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// After this many failures in a row Redis is left alone for a moment, so an outage does not cost
-/// every request a timeout.
+/// After this many failures in a row Redis counts as down, so an outage does not cost every request a timeout.
+/// Then one caller after each pause tries whether it is back.
 const FAILURES: u32 = 10;
-const PAUSE_MILLIS: i64 = 3000;
+const PAUSE_MILLIS: i64 = 1000;
+/// Also covers a new connection. Without it a command waits until the connection gave up all its tries.
+const LONGEST_WAIT: Duration = Duration::from_secs(1);
 
 #[derive(Clone)]
 pub struct Cache {
@@ -45,6 +47,7 @@ pub struct Cache {
 struct State {
     started: Instant,
     failures: AtomicU32,
+    /// 0 while Redis works.
     paused_until: AtomicI64,
     hits: AtomicI64,
     misses: AtomicI64,
@@ -68,8 +71,8 @@ impl Cache {
         }
         let client = Client::open(url)?;
         let settings = ConnectionManagerConfig::new()
-            .set_connection_timeout(Some(Duration::from_secs(1)))
-            .set_response_timeout(Some(Duration::from_secs(1)))
+            .set_connection_timeout(Some(LONGEST_WAIT))
+            .set_response_timeout(Some(LONGEST_WAIT))
             .set_max_delay(Duration::from_secs(1));
         Ok(Self {
             // Not connected yet: the server also starts without Redis.
@@ -78,7 +81,7 @@ impl Cache {
             state: Arc::new(State {
                 started: Instant::now(),
                 failures: AtomicU32::new(0),
-                paused_until: AtomicI64::new(-1),
+                paused_until: AtomicI64::new(0),
                 hits: AtomicI64::new(0),
                 misses: AtomicI64::new(0),
                 reading: Mutex::default(),
@@ -114,19 +117,29 @@ impl Cache {
     where
         F: Future<Output = Answer<T>>,
     {
-        let now = self.state.started.elapsed().as_millis() as i64;
-        if now < self.state.paused_until.load(Relaxed) {
+        let State { started, failures, paused_until, .. } = &*self.state;
+        let pause = || started.elapsed().as_millis() as i64 + PAUSE_MILLIS;
+        let until = paused_until.load(Relaxed);
+        let is_down = until > 0;
+        if is_down
+            && (pause() - PAUSE_MILLIS < until
+                || paused_until.compare_exchange(until, pause(), Relaxed, Relaxed).is_err())
+        {
             return Err((ErrorKind::Io, "redis is down, skipped").into());
         }
-        let answer = command(self.connection.clone()).await;
+        let answer = timeout(LONGEST_WAIT, command(self.connection.clone()))
+            .await
+            .unwrap_or_else(|_| Err((ErrorKind::Io, "redis did not answer in time").into()));
         match &answer {
             Err(error) if error.is_io_error() || error.is_timeout() || error.is_connection_dropped() => {
-                if self.state.failures.fetch_add(1, Relaxed) + 1 >= FAILURES {
-                    self.state.failures.store(0, Relaxed);
-                    self.state.paused_until.store(now + PAUSE_MILLIS, Relaxed);
+                if is_down || failures.fetch_add(1, Relaxed) + 1 >= FAILURES {
+                    paused_until.store(pause(), Relaxed);
                 }
             }
-            _ => self.state.failures.store(0, Relaxed),
+            _ => {
+                failures.store(0, Relaxed);
+                paused_until.store(0, Relaxed);
+            }
         }
         answer
     }
