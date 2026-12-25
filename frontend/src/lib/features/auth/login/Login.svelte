@@ -57,8 +57,9 @@
 <svelte:head><title>Log in, Sunibgram</title></svelte:head>
 
 <AuthPage
+  withPicture
   title={auth.ended ? 'Please log in again' : 'Log in'}
-  text={auth.ended ? 'You were logged out because your session ended.' : 'Use your BINUS email.'}
+  text={auth.ended ? 'You were logged out because your session ended.' : 'Use your university email.'}
 >
   {#if enter.isError}
     <Problem>{problem(enter.error)}</Problem>

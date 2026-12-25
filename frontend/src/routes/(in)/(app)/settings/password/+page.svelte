@@ -19,14 +19,13 @@
 <Page title="Password" back="/settings">
   <div class="edit-profile">
     <p style:color="var(--sec)">
-      We send a code to your BINUS email. You need it to set a new password. Your other devices are logged out.
+      We send a code to your university email. You need it to set a new password. Your other devices are logged out.
     </p>
     {#if send.isSuccess && auth.user?.email}
       <NewPasswordForm
         email={auth.user?.email}
         type="CHANGE_PASSWORD"
-        save={({ password, again }) =>
-          changePasswordWithOtp({ newPassword: password, confirmPassword: again }, auth.token!)}
+        save={({ password }) => changePasswordWithOtp({ newPassword: password }, auth.token!)}
         onSaved={() => {
           toast('Password changed');
           send.reset();

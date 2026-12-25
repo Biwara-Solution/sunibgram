@@ -52,7 +52,7 @@
           <option value={String(f.faculty_id)}>{f.faculty_name}</option>
         {/each}
       </select>
-      <FieldHint id="faculty-hint" text="Cannot be changed later." error={wrong} />
+      <FieldHint id="faculty-hint" text="Cannot be changed later" error={wrong} />
     </label>
   {/snippet}
 </form.Field>
@@ -67,38 +67,40 @@
           <option value={String(campus.id)}>{campus.name}</option>
         {/each}
       </select>
-      <FieldHint id="campus-hint" text="Can be changed once every 6 months." error={wrong} />
+      <FieldHint id="campus-hint" text="Change it every 6 months at most" error={wrong} />
     </label>
   {/snippet}
 </form.Field>
-<form.Field name="gender">
-  {#snippet children(field: AnyFieldApi)}
-    <label class="field">
-      Gender
-      <select {...textProps(field)}>
-        <option value="prefer_not_to_say">Prefer not to say</option>
-        <option value="female">Female</option>
-        <option value="male">Male</option>
-        <option value="other">Other</option>
-      </select>
-    </label>
-  {/snippet}
-</form.Field>
-<form.Field name="birthdayDate" validators={{ onChange: birthdayRule }}>
-  {#snippet children(field: AnyFieldApi)}
-    {const wrong = $derived(problemOf(field))}
-    <label class="field">
-      Birthday (optional)
-      <input type="date" autocomplete="bday" {...textProps(field)} {...hintProps('birthday-hint', wrong)} />
-      <FieldHint id="birthday-hint" text="Only you can see this." error={wrong} />
-    </label>
-  {/snippet}
-</form.Field>
+<div class="field-pair">
+  <form.Field name="gender">
+    {#snippet children(field: AnyFieldApi)}
+      <label class="field">
+        Gender
+        <select {...textProps(field)}>
+          <option value="prefer_not_to_say">Prefer not to say</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+    {/snippet}
+  </form.Field>
+  <form.Field name="birthdayDate" validators={{ onChange: birthdayRule }}>
+    {#snippet children(field: AnyFieldApi)}
+      {const wrong = $derived(problemOf(field))}
+      <label class="field">
+        Birthday
+        <input type="date" autocomplete="bday" {...textProps(field)} {...hintProps('birthday-hint', wrong)} />
+        <FieldHint id="birthday-hint" text="Only you see it" error={wrong} />
+      </label>
+    {/snippet}
+  </form.Field>
+</div>
 <form.Field name="bio" validators={{ onChange: bioRule }}>
   {#snippet children(field: AnyFieldApi)}
     {const wrong = $derived(problemOf(field))}
     <label class="field">
-      Bio (optional)
+      Bio
       <textarea
         rows={3}
         placeholder="What should classmates know?"

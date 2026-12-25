@@ -32,7 +32,7 @@
   ];
 
   const IN_THE_APP: { key: keyof Overview; title: string; text: string }[] = [
-    { key: 'accounts', title: 'Accounts', text: 'Verified @binus.ac.id addresses' },
+    { key: 'accounts', title: 'Accounts', text: 'Verified university emails' },
     { key: 'communities', title: 'Communities', text: 'Public and private' },
     { key: 'upcoming_events', title: 'Events coming up', text: 'Approved, not over yet' },
   ];

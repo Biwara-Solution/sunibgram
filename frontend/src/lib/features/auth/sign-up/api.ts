@@ -6,7 +6,6 @@ export interface RegisterParams {
   username: string;
   email: string;
   password: string;
-  confirmPassword: string;
   gender: string;
   birthdayDate?: string;
   facultyId: number | string;
@@ -30,7 +29,7 @@ export function register(params: RegisterParams): Promise<AuthSessionResponse> {
   formData.append('username', params.username);
   formData.append('email', params.email);
   formData.append('password', params.password);
-  formData.append('confirm_password', params.confirmPassword);
+  formData.append('confirm_password', params.password); // the server asks for it twice, the form does not
   formData.append('gender', params.gender);
   appendOptionalString(formData, 'birthday_date', params.birthdayDate);
   formData.append('faculty_id', String(params.facultyId));

@@ -153,6 +153,18 @@ html:has(dialog[open]) {
   /* Under 16 px an iPhone zooms the page when a field gets the cursor. */
   font-size: 16px;
 }
+/* The browser's own arrow touches the border. */
+.field select {
+  appearance: none;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sec) 50%), linear-gradient(-45deg, transparent 50%, var(--sec) 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
 .field textarea {
   padding: 11px 14px;
   resize: vertical;

@@ -43,22 +43,22 @@
 <svelte:head><title>Reset your password, Sunibgram</title></svelte:head>
 
 <AuthPage
+  withPicture
   title={send.isSuccess ? 'Set a new password' : 'Reset your password'}
-  text={send.isSuccess ? `We sent a code to ${email}. Look in Junk if it is not there.` : 'We send a code to your BINUS email.'}
+  text={send.isSuccess ? `We sent a code to ${email}. Look in Junk if it is not there.` : 'We send a code to your university email.'}
 >
   {#if send.isSuccess}
     <NewPasswordForm
       {email}
       type="FORGOT_PASSWORD"
-      save={({ code, password, again }) => forgotPassword({ email, code, newPassword: password, confirmPassword: again })}
+      save={({ code, password }) => forgotPassword({ email, code, newPassword: password })}
       onSaved={() => {
         toast('Password changed. Log in with the new one.');
         void goto('/login', { replace: true });
       }}
-    />
-    <p class="auth-more">
+    >
       <button type="button" class="link" onclick={() => send.reset()}>Use another email</button>
-    </p>
+    </NewPasswordForm>
   {:else}
     <form
       bind:this={element}

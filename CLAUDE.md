@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Sunibgram: university-exclusive social media platform. Binus University students only (`@binus.ac.id`). Features: posts, replies, reposts, quotes, polls, 24-hour posts, saved posts with folders, follows, communities, events, messages, own feeds, columns, Insights and an admin site. No AI and no paid plan.
+Sunibgram: university-exclusive social media platform, meant for every campus. For now BINUS University students only (`@binus.ac.id`): the lists are in `backend/src/features/auth/rules.rs` and `frontend/src/lib/features/auth/universities.ts`. Features: posts, replies, reposts, quotes, polls, 24-hour posts, saved posts with folders, follows, communities, events, messages, own feeds, columns, Insights and an admin site. No AI and no paid plan.
 
 - `backend/`: server in Rust (axum, sqlx). It answers `/api` and `/ws` and gives out the website → see [backend/CLAUDE.md](backend/CLAUDE.md)
 - `frontend/`: website in Svelte (SvelteKit, built to files) → see [frontend/CLAUDE.md](frontend/CLAUDE.md)

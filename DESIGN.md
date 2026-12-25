@@ -134,6 +134,20 @@ This is the most important part of the app. Test it on a phone before you finish
 - **Two languages:** English at the short address, Indonesian with `/id` in front. A text changes in both.
 - One campus logo, and the line that Sunibgram is not an official BINUS product.
 
+## Sign-in pages
+
+Log in, sign up and forgot password: a form in the look of the app. From 1000 px a picture stands beside it.
+
+- **The picture is the one loud part:** students on a roof under a big cloud, in white dots and dark blue on our blue. It was made with an image tool, by decision of the owner. Nowhere else.
+- One line of text on it, the same on every page. The cloud stays below the line. A phone and a tablet do not load the picture.
+- One main button for each page, as wide as the form. With a second link in its row it stands on the right.
+- "Send it again" is a link beside the label of the code, never a second button.
+- A new password is typed once, with "Show" to check it.
+- Sign up shows its steps above the title: a bar with a name for each, filled when someone reaches it, the name of the current one bold.
+- Sunibgram is for every campus and starts with BINUS. Sign up asks for the university first, with its logo, and the email follows the choice. Elsewhere it is "your university email". "Campus" means a place, such as Kemanggisan.
+- Short fields stand side by side, on a phone under each other.
+- What fits in a field stands at the end of its label. So all fields are equally high, with the same space between them. Only a problem goes under a field.
+
 ## Messages and errors
 
 One look for each case, so a student knows at once what kind of message it is.

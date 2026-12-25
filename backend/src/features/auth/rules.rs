@@ -3,6 +3,9 @@ use crate::platform::{
     text,
 };
 
+/// The emails of the universities that can join. The website has the same list, in auth/universities.ts.
+const ENDINGS: [&str; 1] = ["@binus.ac.id"];
+
 pub fn clean_email(email: &str) -> String {
     email.trim().to_lowercase()
 }
@@ -11,9 +14,9 @@ pub fn check_email(email: &str) -> Result<()> {
     if email.is_empty() {
         return Err(invalid("email_required", "email is required"));
     }
-    match email.strip_suffix("@binus.ac.id") {
+    match ENDINGS.iter().find_map(|ending| email.strip_suffix(ending)) {
         Some(name) if !name.is_empty() && !name.contains(|c: char| c == '@' || c.is_whitespace()) => Ok(()),
-        _ => Err(invalid("email_domain", "email must use @binus.ac.id domain")),
+        _ => Err(invalid("email_domain", format!("email must end in {}", ENDINGS.join(" or ")))),
     }
 }
 
@@ -48,7 +51,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn emails_are_from_binus() {
+    fn emails_are_from_a_university_that_can_join() {
+        for ending in ENDINGS {
+            assert!(check_email(&format!("sari.putri{ending}")).is_ok());
+        }
         assert!(check_email("sari.putri@binus.ac.id").is_ok());
         for wrong in
             ["", "@binus.ac.id", "sari@gmail.com", "sari@x@binus.ac.id", "sari@binus.ac.id.evil.com", "a b@binus.ac.id"]

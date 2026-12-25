@@ -4,6 +4,7 @@
   import { createForm } from '@tanstack/svelte-form';
   import { createMutation, useQueryClient } from '@tanstack/svelte-query';
   import { tick } from 'svelte';
+  import { toast } from 'svelte-sonner';
   import { isCode } from '#lib/platform/api/api.ts';
   import { useUsernameFree } from '#lib/features/people/edit-profile/nameFields.svelte.ts';
   import type { PickedPhoto } from '#lib/features/people/edit-profile/photoField.ts';
@@ -15,13 +16,14 @@
   import { offWhile } from '#lib/ui/form/offWhile.ts';
   import AboutYou from './AboutYou.svelte';
   import { register as createAccount } from './api.ts';
-  import { fields, FIRST, forgetDraft, keepDraft, NOTHING, readDraft, rules, SECOND, type Name } from './signUp.ts';
+  import { emailProblem, fields, FIRST, forgetDraft, keepDraft, NOTHING, readDraft, rules, SECOND, STEPS, type Name } from './signUp.ts';
   import { sendVerification, verifyVerification } from '#lib/features/auth/send-code/api.ts';
   import { auth } from '#lib/platform/session/auth.svelte.ts';
   import AuthPage from '#lib/features/auth/AuthPage.svelte';
   import CodeField from '#lib/features/auth/send-code/CodeField.svelte';
-  import NewPasswordFields from '#lib/features/auth/new-password/NewPasswordFields.svelte';
-  import { codeRule, emailRule, OLD_CODE } from '#lib/features/auth/fields.ts';
+  import NewPasswordField from '#lib/features/auth/new-password/NewPasswordField.svelte';
+  import { codeRule, OLD_CODE } from '#lib/features/auth/fields.ts';
+  import { UNIVERSITIES, universityOf } from '#lib/features/auth/universities.ts';
   import { leave, problemOf, textProps } from '#lib/ui/form/form.ts';
   import { codeErrorText } from '#lib/features/auth/new-password/newPasswordForm.ts';
 
@@ -47,6 +49,7 @@
   const form = createForm(() => ({ defaultValues: draft }));
   const values = form.useSelector((state) => state.values);
   const email = $derived(values.current.email.trim().toLowerCase());
+  const university = $derived(universityOf(values.current.university));
   const username = useUsernameFree(
     () => values.current.username,
     () => '',
@@ -91,7 +94,10 @@
     onSuccess: (_answer, to) => {
       code = { email: to, accepted: false };
       form.resetField('code');
-      goTo(3);
+      if (step === 3) {
+        focus('code');
+        toast('Code sent');
+      } else goTo(3);
     },
     onError: (error) => {
       if (isCode(error, 'email_taken')) refuse('email', EMAIL_TAKEN);
@@ -105,7 +111,6 @@
       code = { email: all.email, accepted: true };
       return createAccount({
         ...all,
-        confirmPassword: all.again,
         agreeToTerms: all.terms,
         avatar: photo?.file,
       });
@@ -164,16 +169,16 @@
   const isAtField = $derived(!!refusal && refusedAt(refusal.name, values.current[refusal.name]) !== undefined);
   const heading = $derived(
     [
-      { title: 'Create your account', text: 'You need an email that ends in @binus.ac.id.' },
+      { title: 'Create your account', text: `Join with your ${university.short} email.` },
       { title: 'About you', text: 'Faculty and campus shape your feed. The rest is optional.' },
-      { title: 'Check your BINUS email', text: `We sent a code to ${email}. Look in Junk if it is not there.` },
+      { title: `Check your ${university.short} email`, text: `We sent a code to ${email}. Look in Junk if it is not there.` },
     ][step - 1],
   );
 </script>
 
 <svelte:head><title>Create your account, Sunibgram</title></svelte:head>
 
-<AuthPage {...heading} step={`Step ${step} of 3`}>
+<AuthPage withPicture {...heading} steps={STEPS} {step}>
   <form
     bind:this={element}
     method="post"
@@ -185,57 +190,88 @@
     }}
   >
     {#if step === 1}
-      <form.Field name="name" validators={{ onChange: nameRule }}>
+      <form.Field name="university">
         {#snippet children(field)}
-          {const wrong = $derived(problemOf(field))}
-          <label class="field">
-            Full name
-            <input
-              autocomplete="name"
-              placeholder="Your full name"
-              {...textProps(field)}
-              {...problemProps('name-problem', wrong)}
-            />
-            <FieldProblem id="name-problem" text={wrong} />
-          </label>
+          <div class="field" role="radiogroup" aria-labelledby="university-label" aria-describedby="university-hint">
+            <span id="university-label">University</span>
+            <small id="university-hint">Only {UNIVERSITIES.map((one) => one.short).join(' and ')} for now</small>
+            {#each UNIVERSITIES as one (one.id)}
+              <label class="university">
+                <img {...one.logo} alt="" />
+                <span>
+                  <b>{one.name}</b>
+                  {one.ending}
+                </span>
+                <input
+                  type="radio"
+                  name="university"
+                  checked={one.id === university.id}
+                  onchange={() => field.handleChange(one.id)}
+                />
+              </label>
+            {/each}
+          </div>
         {/snippet}
       </form.Field>
-      <form.Field name="username" validators={{ onChange: usernameRule }}>
-        {#snippet children(field)}
-          {const wrong = $derived(refusedAt('username', field.state.value) ??
-            problemOf(field) ??
-            (isFree === false ? NAME_TAKEN : undefined))}
-          <label class="field">
-            Username
-            <input
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck={false}
-              placeholder="username"
-              {...textProps(field)}
-              {...hintProps('username-hint', wrong)}
-            />
-            <FieldHint
-              id="username-hint"
-              text={isFree
-                ? 'Free to use.'
-                : username.isFetching
-                  ? 'Checking if it is free.'
-                  : '3 to 30 letters, numbers or underscores.'}
-              error={wrong}
-            />
-          </label>
-        {/snippet}
-      </form.Field>
-      <form.Field name="email" validators={{ onChange: emailRule }}>
+      <div class="field-pair">
+        <form.Field name="name" validators={{ onChange: nameRule }}>
+          {#snippet children(field)}
+            {const wrong = $derived(problemOf(field))}
+            <label class="field">
+              Full name
+              <input
+                autocomplete="name"
+                placeholder="Your full name"
+                {...textProps(field)}
+                {...problemProps('name-problem', wrong)}
+              />
+              <FieldProblem id="name-problem" text={wrong} />
+            </label>
+          {/snippet}
+        </form.Field>
+        <form.Field name="username" validators={{ onChange: usernameRule }}>
+          {#snippet children(field)}
+            {const wrong = $derived(refusedAt('username', field.state.value) ??
+              problemOf(field) ??
+              (isFree === false ? NAME_TAKEN : undefined))}
+            <label class="field">
+              Username
+              <input
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck={false}
+                placeholder="username"
+                {...textProps(field)}
+                {...hintProps('username-hint', wrong)}
+              />
+              <FieldHint
+                id="username-hint"
+                text={isFree
+                  ? 'Free to use'
+                  : username.isFetching
+                    ? 'Checking'
+                    : 'Letters, numbers, _'}
+                error={wrong}
+              />
+            </label>
+          {/snippet}
+        </form.Field>
+      </div>
+      <form.Field
+        name="email"
+        validators={{
+          onChangeListenTo: ['university'],
+          onChange: ({ value, fieldApi }) => emailProblem(value, fieldApi.form.getFieldValue('university')),
+        }}
+      >
         {#snippet children(field)}
           {const wrong = $derived(refusedAt('email', field.state.value) ?? problemOf(field))}
           <label class="field">
-            BINUS email
+            {university.short} email
             <input
               type="email"
               autocomplete="username"
-              placeholder="you@binus.ac.id"
+              placeholder="you{university.ending}"
               {...textProps(field)}
               {...problemProps('email-problem', wrong)}
             />
@@ -246,7 +282,7 @@
       {#if refusedAt('email', values.current.email) === EMAIL_TAKEN}
         <a href="/login" class="button">Log in instead</a>
       {/if}
-      <NewPasswordFields {form} label="Password" againLabel="Password again" />
+      <NewPasswordField {form} label="Password" />
       <form.Field name="terms" validators={{ onChange: rules.terms }}>
         {#snippet children(field)}
           {const wrong = $derived(problemOf(field))}
@@ -278,7 +314,13 @@
     {#if step === 3}
       <form.Field name="code" validators={{ onChange: codeRule }}>
         {#snippet children(field)}
-          <CodeField {...textProps(field)} problem={refusedAt('code', field.state.value) ?? problemOf(field)} />
+          <CodeField {...textProps(field)} problem={refusedAt('code', field.state.value) ?? problemOf(field)}>
+            {#snippet resend()}
+              <button type="button" class="link" {...offWhile(busy)} onclick={() => send.mutate(email)}>
+                Send it again
+              </button>
+            {/snippet}
+          </CodeField>
         {/snippet}
       </form.Field>
     {/if}
@@ -312,10 +354,6 @@
     </p>
   {/if}
   {#if step === 3}
-    <p class="auth-more">
-      Nothing arrived?
-      <button type="button" class="link" {...offWhile(busy)} onclick={() => send.mutate(email)}>Send it again</button>
-    </p>
     <p class="auth-more">
       <a href="/signup">Use another email</a>
     </p>
