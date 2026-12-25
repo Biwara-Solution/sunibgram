@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT visibility = 'PUBLIC' OR EXISTS (SELECT 1 FROM community_members m\n            WHERE m.community_id = c.community_id AND m.user_id = $2) AS \"open!\"\n        FROM communities c WHERE c.community_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ea3079cbf71bf5844c10c8bf0ca8ff464cd8c07acb191158173541c6388ea784"
+}

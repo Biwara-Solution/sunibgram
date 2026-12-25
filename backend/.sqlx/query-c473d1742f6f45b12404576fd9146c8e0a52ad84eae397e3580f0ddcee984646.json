@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.relname::text AS \"table!\", COALESCE(obj_description(c.oid, 'pg_class'), '') AS \"about!\",\n            a.attname::text AS \"name!\", format_type(a.atttypid, NULL) AS \"kind!\", NOT a.attnotnull AS \"nullable!\",\n            EXISTS (SELECT 1 FROM pg_constraint k\n                WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY(k.conkey)) AS \"is_pk!\",\n            EXISTS (SELECT 1 FROM pg_constraint k\n                WHERE k.conrelid = c.oid AND k.contype = 'u' AND a.attnum = ANY(k.conkey)) AS \"is_unique!\"\n        FROM pg_class c\n        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped\n        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> '_sqlx_migrations'\n        ORDER BY c.relname, a.attnum",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "about!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "nullable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "is_pk!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_unique!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c473d1742f6f45b12404576fd9146c8e0a52ad84eae397e3580f0ddcee984646"
+}

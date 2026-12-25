@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.user_id FROM feed_people p JOIN users u ON u.user_id = p.user_id AND u.delete_after IS NULL\n        WHERE p.feed_id = $1 ORDER BY u.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5375d2c02e8efcc9b472465459374e824b1ce39417f00463f87b32db629119df"
+}

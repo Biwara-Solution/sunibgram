@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE events SET status = 'cancelled', updated_at = now()\n        WHERE user_id = $1 AND status = 'approved' AND end_time > now() AND participant_count > 0 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "events",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "97d3e2541c0c8dfadd4a67c6ac3085e9d20d938ebb3f8f73e45298fde902764c"
+}

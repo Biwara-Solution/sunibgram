@@ -1,0 +1,14 @@
+/* As wide as its text. */
+[data-sonner-toaster][data-x-position='center'] [data-sonner-toast][data-styled='true'] {
+  right: 0;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+[data-sonner-toast] [data-close-button],
+[data-sonner-toast] [data-close-button]:hover {
+  border-color: var(--ctl);
+  background: var(--raise);
+  color: var(--text);
+}

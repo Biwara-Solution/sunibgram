@@ -1,0 +1,186 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.chat_id, c.room_id, c.sender_id, c.message, c.gif_url, c.shared_thread_id, c.edited_at,\n            c.deleted_at, c.created_at, q.chat_id AS \"quoted_id?\", q.sender_id AS \"quoted_sender?\",\n            q.message AS \"quoted_message?\", q.gif_url AS \"quoted_gif?\", q.deleted_at AS \"quoted_deleted?\"\n        FROM chats c LEFT JOIN chats q ON q.chat_id = c.reply_to_id AND c.deleted_at IS NULL\n        WHERE c.room_id = $1 AND c.chat_id < $2\n        ORDER BY c.chat_id DESC LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "chat_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "chat_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "room_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "room_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "sender_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "gif_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "gif_url"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "shared_thread_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "shared_thread_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "edited_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "edited_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "deleted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "deleted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "quoted_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "chat_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "quoted_sender?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "sender_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "quoted_message?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "quoted_gif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "gif_url"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "quoted_deleted?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "chats",
+            "name": "deleted_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "5133d504c4d5df424da8d3a54f72f7cd5df8c39ce7ca3bb3b8dece9ca1defc89"
+}

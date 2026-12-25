@@ -1,0 +1,399 @@
+/* Public pages about the app: /about and everything under it */
+.about {
+  min-height: 100dvh;
+}
+.about-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1180px;
+  height: 72px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+.about-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.about-header nav {
+  display: flex;
+  gap: 24px;
+  margin: 0 auto;
+}
+.about-header nav a,
+.about-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sec);
+  font-size: 15px;
+}
+.about-header nav a:hover,
+.about-footer a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.about-header > div {
+  display: flex;
+  gap: 10px;
+}
+.about-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 64px 32px 0;
+}
+.about-main > section + section {
+  margin-top: 104px;
+}
+.about h1 {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.about h2 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.about-main p {
+  max-width: 34em;
+  margin-top: 14px;
+  color: var(--sec);
+  font-size: 17px;
+  line-height: 27px;
+}
+.about-hero,
+.about-communities,
+.about-two {
+  display: grid;
+  gap: 64px;
+}
+.about-hero {
+  grid-template-columns: 6fr 5fr;
+  align-items: center;
+}
+.about-hero > div > p {
+  margin-top: 22px;
+  font-size: 18px;
+  line-height: 28px;
+}
+.about-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.about-communities {
+  grid-template-columns: 5fr 6fr;
+  align-items: center;
+}
+.about-two {
+  grid-template-columns: 1fr 1fr;
+  gap: 72px;
+}
+.about-list {
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.about-list > div {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 4px 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 26px;
+}
+.about-list dt {
+  font-weight: 600;
+}
+.about-list dd {
+  color: var(--sec);
+}
+.about-list.is-small {
+  border-bottom: 0;
+}
+.about-list.is-small > div {
+  grid-template-columns: 220px 1fr;
+  padding: 12px 0;
+  font-size: 15.5px;
+  line-height: 23px;
+}
+.about-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 40px;
+  border-radius: 16px;
+  background: var(--raise);
+}
+.about-end h2 {
+  max-width: 20em;
+  font-size: 26px;
+}
+.about-footer {
+  margin-top: 72px;
+  border-top: 1px solid var(--line);
+}
+.about-footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 32px 32px;
+}
+.about-footer a {
+  font-size: 14.5px;
+}
+.about-footer p {
+  margin-left: auto;
+  color: var(--ter);
+  font-size: 13.5px;
+}
+/* Pictures of the app on /about */
+.sample {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.sample > :last-child {
+  border-bottom: 0;
+}
+.sample .post {
+  border-bottom: 1px solid var(--line);
+  cursor: auto;
+}
+.about .sample p,
+.about .sample-chat {
+  max-width: none;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 21px;
+}
+.about .sample .post-text {
+  margin-top: 2px;
+}
+.about .sample .community-row p {
+  margin-top: 2px;
+  color: var(--ter);
+  font-size: 13px;
+}
+.sample .community-row {
+  align-items: center;
+}
+.sample-actions {
+  display: flex;
+  gap: 24px;
+  padding: 12px 0;
+  color: var(--sec);
+}
+.about figcaption {
+  margin-top: 12px;
+  color: var(--ter);
+  font-size: 13.5px;
+}
+.sample-event {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.about-two > div > [role='img'] {
+  margin-top: 24px;
+}
+.sample-chat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sample-chat > .is-mine {
+  align-self: flex-end;
+}
+.sample-chat .bubble {
+  display: block;
+}
+/* Pages that are read from top to bottom */
+.about-text {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 56px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 32px 0;
+}
+.about-text > nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--sec);
+  font-size: 15px;
+}
+.about-text > nav a:hover,
+.about-text > nav a[aria-current] {
+  background: var(--hover);
+  color: var(--text);
+}
+.about-text > nav a[aria-current] {
+  font-weight: 600;
+}
+.prose {
+  min-width: 0;
+  max-width: 680px;
+  font-size: 17px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+.about .prose h1 {
+  font-size: 40px;
+  line-height: 46px;
+}
+.about .prose h2 {
+  margin-top: 36px;
+  font-size: 20px;
+  line-height: 27px;
+}
+.prose p,
+.prose ul {
+  margin-top: 12px;
+}
+.prose ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.prose li + li {
+  margin-top: 8px;
+}
+.prose time {
+  display: block;
+  margin-top: 10px;
+  color: var(--ter);
+  font-size: 15px;
+}
+.prose a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-feed {
+  max-width: 824px;
+  margin: 0 auto;
+  padding: 56px 32px 0;
+}
+.about .about-feed h1 {
+  font-size: 48px;
+  line-height: 1.1;
+}
+.about .about-feed h2 {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  font-size: 22px;
+  line-height: 29px;
+}
+@media (max-width: 960px) {
+  .about-hero,
+  .about-communities,
+  .about-two {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .about-two {
+    gap: 72px;
+  }
+  .about-main > section + section {
+    margin-top: 72px;
+  }
+  .about h1 {
+    font-size: 48px;
+  }
+  .about-text {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 24px;
+  }
+  .about-text > nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 -14px;
+  }
+  .about-list > div {
+    grid-template-columns: 220px 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .about-header nav {
+    display: none;
+  }
+  .about-header > div {
+    margin-left: auto;
+  }
+  /* One button fits. Create account stands right below, in the page. */
+  .has-login > .is-solid {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .about-header,
+  .about-main,
+  .about-text,
+  .about-feed,
+  .about-footer > div {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  .about-main,
+  .about-feed {
+    padding-top: 28px;
+  }
+  .about-main > section + section,
+  .about-two {
+    margin-top: 48px;
+  }
+  .about-two {
+    gap: 48px;
+  }
+  .about h1 {
+    font-size: 40px;
+  }
+  .about h2 {
+    font-size: 26px;
+  }
+  .about .prose h1,
+  .about .about-feed h1 {
+    font-size: 34px;
+    line-height: 40px;
+  }
+  .about-list > div,
+  .about-list.is-small > div {
+    grid-template-columns: 1fr;
+  }
+  .about-end {
+    padding: 28px 24px;
+  }
+  .about-end h2 {
+    font-size: 22px;
+  }
+  .about-footer {
+    margin-top: 56px;
+  }
+  .about-footer p {
+    margin-left: 0;
+  }
+}

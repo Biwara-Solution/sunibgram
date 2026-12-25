@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO community_members (community_id, user_id, role, admin_since) VALUES ($1, $2, 'ADMIN', now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e35661191c9f56cd51ca9da588fb07c2fec629844b481898eaae7c280314ae43"
+}

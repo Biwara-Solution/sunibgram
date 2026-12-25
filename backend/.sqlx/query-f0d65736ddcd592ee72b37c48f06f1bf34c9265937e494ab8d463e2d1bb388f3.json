@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO community_rules (community_id, order_num, text)\n        SELECT $1, $2 + rule.place, rule.text FROM unnest($3::text[]) WITH ORDINALITY AS rule (text, place)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0d65736ddcd592ee72b37c48f06f1bf34c9265937e494ab8d463e2d1bb388f3"
+}

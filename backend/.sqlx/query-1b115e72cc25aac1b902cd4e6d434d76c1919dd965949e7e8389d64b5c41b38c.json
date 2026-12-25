@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, ran_for FROM job_runs",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "job_runs",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ran_for",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "job_runs",
+            "name": "ran_for"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1b115e72cc25aac1b902cd4e6d434d76c1919dd965949e7e8389d64b5c41b38c"
+}

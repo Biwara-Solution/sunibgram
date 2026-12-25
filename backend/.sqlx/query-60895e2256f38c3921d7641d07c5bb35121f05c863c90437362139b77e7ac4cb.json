@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM community_event_invitees i USING community_events e\n        WHERE e.id = i.community_event_id AND e.community_id = $1 AND i.user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "60895e2256f38c3921d7641d07c5bb35121f05c863c90437362139b77e7ac4cb"
+}

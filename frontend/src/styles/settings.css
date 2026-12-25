@@ -1,0 +1,336 @@
+/* Archive */
+.archive-note {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 20px;
+}
+.archive-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.archive-row > div:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.archive-row p {
+  color: var(--ter);
+  font-size: 13.5px;
+}
+/* Settings */
+.settings-list h3 {
+  padding: 20px 20px 4px;
+  color: var(--ter);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.settings-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+.settings-list a:hover,
+.settings-list a[aria-current='page'] {
+  background: var(--hover);
+}
+.settings-list a > span {
+  flex: 1;
+}
+.settings-list svg {
+  color: var(--sec);
+}
+.settings-list a > svg:last-child {
+  color: var(--ter);
+}
+.settings-list > .button {
+  margin: 18px 16px;
+}
+.edit-profile > .button {
+  align-self: flex-start;
+}
+.edit-profile > div > small {
+  display: block;
+  margin-top: 10px;
+}
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 999px) {
+  .settings-list a[aria-current='page']:not(:hover) {
+    background: none;
+  }
+}
+
+.group-look {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.group-look > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (min-width: 1000px) {
+  .chat-head > .icon-button:first-child {
+    display: none;
+  }
+}
+@media (max-width: 999px) {
+  .messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .messages[data-show='list'] > section:last-child,
+  .messages[data-show='page'] > section:first-child {
+    display: none;
+  }
+  .chat-head {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 639px) {
+  .messages[data-show='list'] {
+    display: block;
+    height: auto;
+  }
+  .messages > section:first-child {
+    border: 0;
+    overflow: visible;
+  }
+  .messages .column {
+    padding-top: 10px;
+  }
+  body:has(.messages[data-show='page']) .bottom-bar {
+    display: none;
+  }
+  .app-main:has(.messages[data-show='page']) {
+    padding-bottom: 0;
+  }
+  .messages-scroll,
+  .messages-loading {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+/* Without a mouse the menu opens when the message is held. A screen reader still finds the button. */
+@media (hover: none) {
+  .message-menu {
+    width: 0;
+    pointer-events: none;
+  }
+  .message-menu .menu {
+    pointer-events: auto;
+  }
+  .message:hover .message-menu > .icon-button {
+    opacity: 0;
+  }
+  .message-row {
+    max-width: min(420px, 78%);
+  }
+  .message-body {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+/* ── Logging in, joining, the first people to follow ───────────────── */
+.app-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+}
+.app-start p {
+  min-height: 21px;
+  color: var(--sec);
+  font-size: 15px;
+}
+.auth-page > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 40px;
+  color: var(--ter);
+  font-size: 14px;
+}
+.auth-page > header a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+.auth-page > main {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 56px 20px;
+}
+.auth-page h1 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+}
+.auth-page h1:focus {
+  outline: none;
+}
+.auth-page h1 + p {
+  margin: 8px 0 26px;
+  overflow-wrap: anywhere;
+  color: var(--sec);
+  font-size: 15.5px;
+  line-height: 23px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.auth-page .stack > .button.is-solid,
+.auth-foot .button {
+  width: 100%;
+}
+.auth-page .stack > .button:not(.is-solid) {
+  align-self: flex-start;
+}
+.auth-page a:not(.button, header a),
+.auth-page .auth-more button {
+  color: var(--link);
+}
+.auth-page main a:not(.button):hover,
+.auth-page .auth-more button:hover {
+  text-decoration: underline;
+}
+.auth-page .field [aria-invalid] {
+  border-color: var(--danger);
+}
+.auth-page .field .choice input {
+  min-height: 0;
+}
+.auth-page .people .person-row {
+  padding-inline: 0;
+}
+.auth-more {
+  margin-top: 8px;
+  color: var(--sec);
+  font-size: 14.5px;
+}
+.auth-more :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.auth-more.is-last {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.auth-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-bottom: 20px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--hover);
+}
+.auth-progress::-webkit-progress-bar {
+  background: var(--hover);
+}
+.auth-progress::-webkit-progress-value {
+  background: var(--fill);
+}
+.auth-progress::-moz-progress-bar {
+  background: var(--fill);
+}
+/* The button stays in reach under a long list. */
+.auth-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+}
+.auth-page main > .problem {
+  margin: 0 0 18px;
+}
+.auth-foot .problem {
+  margin: 0 0 10px;
+}
+.password-rules {
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 26px;
+}
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.password-rules .is-met {
+  color: var(--ok);
+}
+.code-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.code-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border: 1px solid var(--ctl);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+}
+.code-field > input,
+.code-field > input:focus-visible {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  cursor: text;
+}
+.code-field > input::selection {
+  background: transparent;
+}
+.code-field > input[aria-invalid] ~ span {
+  border-color: var(--danger);
+}
+.code-field > input:focus ~ .is-next {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+@media (max-width: 639px) {
+  .auth-page > header {
+    padding: 0 20px;
+  }
+  .auth-page > main {
+    padding-top: 24px;
+  }
+}

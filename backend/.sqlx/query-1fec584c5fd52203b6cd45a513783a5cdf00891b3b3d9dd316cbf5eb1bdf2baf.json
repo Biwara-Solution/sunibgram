@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH gone AS (DELETE FROM community_events WHERE id = $1 RETURNING title)\n        INSERT INTO deletions (kind, name, actor_user_id) SELECT 'community_event', title, $2 FROM gone",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1fec584c5fd52203b6cd45a513783a5cdf00891b3b3d9dd316cbf5eb1bdf2baf"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO job_runs AS j (name, ran_for)\n         SELECT $1, $2 WHERE pg_try_advisory_xact_lock(hashtext('job:' || $1))\n         ON CONFLICT (name) DO UPDATE SET ran_for = EXCLUDED.ran_for WHERE j.ran_for < EXCLUDED.ran_for",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8bf0d7ba0737574618425987c022a2513b378d7a22388b4a52564163f8163a3d"
+}

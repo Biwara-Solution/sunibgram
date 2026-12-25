@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bookmark_collections SET name = $3, description = $4, updated_at = now()\n        WHERE id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Varchar",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca1e302b1bd3f02f39a30903077987f5e0bfef19f1818e6a01deb494261cdc9b"
+}

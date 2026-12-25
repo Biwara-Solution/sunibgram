@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.user_id AS \"user_id!\" FROM community_event_guests g\n        JOIN users u ON u.user_id = g.user_id AND u.delete_after IS NULL\n        WHERE g.community_event_id = $1 ORDER BY g.created_at, g.user_id LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "community_event_guests",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "6ba33d4f9d2ab4fce46d2a81c221dc0085b932c6e551922f160be6848740a61e"
+}

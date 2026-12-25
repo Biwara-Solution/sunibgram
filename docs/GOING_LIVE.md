@@ -6,9 +6,9 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 
 | Setting | Live value |
 |---|---|
-| `DB_*` | A new, empty database. One from before the redesign is refused at the start |
-| `DB_PASSWORD` | New. `docker-compose.yml` has `postgres` as the password and opens the ports 5440 and 6379, which is only for your own computer |
-| `DB_MAX_CONNS` | Connections of one backend server, 40 when empty. All servers together stay below the limit of Postgres, which is 100 when nobody changed it |
+| `DB_*` | A new, empty database, Postgres 19. One from the old version is refused at the start |
+| `DB_PASSWORD` | New, and the same value as `POSTGRES_PASSWORD` when Postgres runs in Docker (see below) |
+| `DB_MAX_CONNS` | Connections of one server, 40 when empty. All servers together stay below the limit of Postgres, which is 100 when nobody changed it |
 | `JWT_SECRET`, `OTP_HMAC_SECRET` | New and random: `openssl rand -base64 48` |
 | `CHAT_MASTER_KEY` | New: `openssl rand -base64 32`. Keep a copy in a safe place. Without it no message can ever be read again |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start. Use a password that was never used before: an old one is in the public commits |
@@ -17,19 +17,29 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `TRUSTED_PROXIES` | The addresses of the load balancer or web server in front. Without it everybody shares one address, and one person who types a wrong password can slow down the rest |
 | `SMTP_*` | The email account that sends the codes. A Google Workspace account stops at 2000 emails a day, and every sign-up needs one. For the launch, use a company that sends email for apps, with SPF and DKIM set for your domain |
 | `CODES_PER_DAY` | How many codes go out in a day at most, 1800 when empty. Keep it a little under the limit of the email account |
-| `REDIS_ADDR`, `REDIS_PASSWORD` | Start Redis with the same command as in `docker-compose.yml`. When it is full it must drop pages first, not sign-ins. It must not be open to the internet |
+| `REDIS_ADDR`, `REDIS_PASSWORD` | Redis 8, started with the same command as in `docker-compose.yml`. The rule for a full Redis must be `volatile-lru`: `volatile-ttl` can bring old copies back. It must not be open to the internet |
 | `PORT` | 8080 when empty |
 | `COS_*` | See step 3 |
 
-`POSTGRES_SHARED_BUFFERS` is read by `docker-compose.yml`, not by the backend. Put it in a file `.env` next to it, or in the settings of your database service: a quarter of the memory of the server, for example `2GB` of 8 GB.
+Leave `COS_ENDPOINT` and `SMTP_TLS` out. They are only for the storage and the mailbox on your own computer.
 
-## 2. Website settings (when it is built)
+`docker-compose.yml` itself reads a file `.env` next to it: `POSTGRES_PASSWORD`, `POSTGRES_SHARED_BUFFERS` (a quarter of the memory of the server, for example `2GB` of 8 GB), `APP_ADDRESS` (`0.0.0.0` when the load balancer is another machine, and then only the load balancer may reach port 8080) and `PUBLIC_KLIPY_API_KEY` (optional, for GIFs).
 
-`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_APP_URL` are the public address. `API_URL` is the address of the backend as the website server sees it. It is needed at the build and again when the website runs, with the same value. The first three are fixed at the build, so a change needs a new build.
+## 2. Start it
 
-**The web server in front** (Nginx, or the load balancer of Tencent) sends `/ws` to the backend, port 8080, with the `Upgrade` and `Connection` headers and at least 90 seconds without data before it closes. When `NEXT_PUBLIC_API_URL` is the address of the site, `/api` goes to the backend too. Everything else goes to the website, port 3000. It must allow uploads of 25 MB and set `X-Forwarded-For`.
+```bash
+docker compose -f docker-compose.yml up --build -d
+```
 
-`.github/workflows/deploy.yml` still deploys to the old Amazon server, so it no longer runs on a push. Do not start it by hand before it points to the new server.
+Name the file. Without it Docker also reads `docker-compose.override.yml`, which is for development: it sends no real email and fills the site with demo people.
+
+The image has the server and the website together, so there is one program and one port, 8080. The database gets its tables at the first start.
+
+**The web server in front** (Nginx, or the load balancer of Tencent) sends everything to port 8080. For `/ws` it passes on the `Upgrade` and `Connection` headers and waits at least 90 seconds without data before it closes. It must allow uploads of 25 MB and set `X-Forwarded-For`. `/health` is the address for its check.
+
+**More than one server:** start the same image again with the same settings. See [system_design.md](system_design.md).
+
+Nothing is deployed by itself. The old way to Amazon is gone from GitHub.
 
 ## 3. Photos and files on Tencent Cloud (COS)
 
@@ -62,9 +72,9 @@ The server does not start when one of these is missing.
 - Somebody with legal knowledge has read the Terms and the Privacy page.
 - `/health` answers `200`, an email code arrives, and the email about a new login shows your real address, not the one of the load balancer. If it does not, `TRUSTED_PROXIES` is wrong and all students share one limit.
 - Two browsers with two accounts: a message appears in the other one without a reload. If it does not, `/ws` does not reach the backend.
-- The news item "Sunibgram enters beta" gets the date of the launch: `frontend/lib/news.ts` and its page.
+- The news item "Sunibgram enters beta" gets the date of the launch: `frontend/src/lib/features/about/news/news.ts` and its page.
 - `Checks` on GitHub are green, and Dependabot alerts are on (Settings, Advanced Security).
-- The database is copied every day, and you have restored one copy to see that it works: `pg_restore` into an empty database, start a backend on it with the same `CHAT_MASTER_KEY`, log in, open an old message and a photo.
+- The database is copied every day, and you have restored one copy to see that it works: `pg_restore` into an empty database, start a server on it with the same `CHAT_MASTER_KEY`, log in, open an old message and a photo.
 - The buckets keep old versions of files for up to 30 days. The database copy does not hold photos.
 - A service outside the server opens `/health` every minute and writes to you when it does not answer `200`, or when the answer has the word `down` or `late`: then the site still opens, but Redis, a job or the email does not work.
 - Old copies are deleted within 30 days, or deleted accounts live on in them. Say in the Privacy page how long you keep copies.
@@ -77,7 +87,7 @@ The privacy law (UU 27/2022) gives you 3 x 24 hours for most of these, counted f
 | Somebody asks | You do |
 |---|---|
 | A copy of their data | Send it in a file that a computer can read, such as CSV or JSON |
-| To correct their faculty, or to remove their birthday or gender | Change `user_faculties` or `user_profiles` in the database, then press Clear copies in Admin, or the old one shows for a day |
+| To correct their faculty, or to remove their birthday or gender | Change `users.faculty_id` or `user_profiles` in the database, then press Clear copies in Admin, or the old one shows for 5 minutes |
 | To delete at once, without the 30 days | They delete the account in Settings first. Then `UPDATE users SET delete_after = now() WHERE email = '...' AND delete_after IS NOT NULL;` The job does the rest within an hour |
 | (Terms) You close the account of somebody who breaks the rules | Admin, Users, the account, Close account. They are logged out, get the reason by email, and cannot log in or register again. After an appeal: Open account again. They can still ask you to delete everything: the line above, and then the email can make a new account |
 | A parent to delete the account of a child | Check who is asking, then the same |

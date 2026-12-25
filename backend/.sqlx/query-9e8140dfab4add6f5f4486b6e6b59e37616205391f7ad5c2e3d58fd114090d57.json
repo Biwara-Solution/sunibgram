@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            (SELECT count(*) FROM reports WHERE status = 'pending') AS \"open_reports!\",\n            (SELECT count(*) FROM events WHERE status = 'pending') AS \"pending_events!\",\n            (SELECT count(*) FROM feedbacks WHERE status = 'open') AS \"open_feedback!\",\n            (SELECT count(*) FROM users) AS \"accounts!\",\n            (SELECT count(*) FROM communities) AS \"communities!\",\n            (SELECT count(*) FROM events WHERE status = 'approved' AND end_time > now()) AS \"upcoming_events!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "open_reports!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pending_events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "open_feedback!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "accounts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "communities!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "upcoming_events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9e8140dfab4add6f5f4486b6e6b59e37616205391f7ad5c2e3d58fd114090d57"
+}

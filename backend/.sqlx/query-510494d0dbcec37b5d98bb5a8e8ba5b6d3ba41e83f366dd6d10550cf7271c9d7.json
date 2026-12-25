@@ -1,0 +1,275 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.name, u.user_name, u.email, u.is_private, u.follower_count, u.following_count,\n            u.onboarding_completed, u.created_at, p.gender, p.birthday_date, p.bio, p.avatar_object_name,\n            p.banner_object_name, f.faculty_id AS \"faculty_id?\", f.faculty_name AS \"faculty_name?\",\n            l.id AS \"campus_id?\", l.name AS \"campus_name?\", l.region AS \"campus_region?\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) AS \"is_following!\",\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND following_id = $1) AS \"follows_you!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $1 AND blocked_id = $2) AS \"is_blocked!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $2 AND blocked_id = $1) AS \"blocks_viewer!\",\n            EXISTS (SELECT 1 FROM user_mutes WHERE user_id = $1 AND muted_user_id = $2) AS \"is_muted!\",\n            ARRAY(SELECT friend.user_name FROM follows them\n                JOIN follows mine ON mine.following_id = them.follower_id AND mine.follower_id = $1\n                JOIN users friend ON friend.user_id = them.follower_id\n                WHERE $1 <> $2 AND them.following_id = $2 AND them.follower_id <> $1 AND friend.delete_after IS NULL\n                ORDER BY them.created_at DESC LIMIT 2) AS \"followed_by!: Vec<String>\"\n        FROM users u\n        JOIN user_profiles p ON p.user_id = u.user_id\n        LEFT JOIN faculties f ON f.faculty_id = u.faculty_id\n        LEFT JOIN faculty_locations l ON l.id = p.faculty_location_id\n        WHERE u.user_id = $2 AND u.delete_after IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_private",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_private"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "follower_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "follower_count"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "following_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "following_count"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "onboarding_completed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "onboarding_completed"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "gender",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "gender"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "birthday_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "birthday_date"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "bio",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "bio"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "avatar_object_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "avatar_object_name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "banner_object_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "banner_object_name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "faculty_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "faculties",
+            "name": "faculty_id"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "faculty_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "faculties",
+            "name": "faculty_name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "campus_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "faculty_locations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "campus_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "faculty_locations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "campus_region?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "faculty_locations",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "is_following!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "follows_you!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 20,
+        "name": "is_blocked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "blocks_viewer!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 22,
+        "name": "is_muted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 23,
+        "name": "followed_by!: Vec<String>",
+        "type_info": "VarcharArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "510494d0dbcec37b5d98bb5a8e8ba5b6d3ba41e83f366dd6d10550cf7271c9d7"
+}

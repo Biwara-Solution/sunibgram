@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE community_members m SET role = 'ADMIN', admin_since = COALESCE(m.admin_since, now())\n        FROM (\n            SELECT DISTINCT ON (mine.community_id) mine.community_id, next.user_id\n            FROM community_members mine\n            JOIN community_members next ON next.community_id = mine.community_id AND next.user_id <> $1\n            JOIN users person ON person.user_id = next.user_id\n            WHERE mine.user_id = $1 AND mine.role = 'ADMIN' AND NOT EXISTS (\n                SELECT 1 FROM community_members a JOIN users u ON u.user_id = a.user_id AND u.delete_after IS NULL\n                WHERE a.community_id = mine.community_id AND a.role = 'ADMIN' AND a.user_id <> $1)\n            ORDER BY mine.community_id, person.delete_after IS NULL DESC, next.joined_at, next.user_id\n        ) heir\n        WHERE m.community_id = heir.community_id AND m.user_id = heir.user_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f959ac3ac5c7e536873ef565327506ca5b3064334badd0e2c27a9ccc2b22aa88"
+}

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.name, NULLIF(c.description, '') AS description,\n            (SELECT count(*) FROM bookmark_collection_items i WHERE i.collection_id = c.id) AS \"item_count!\",\n            EXISTS (SELECT 1 FROM bookmark_collection_items i\n                WHERE i.collection_id = c.id AND i.thread_id = $2) AS \"has_post!\"\n        FROM bookmark_collections c WHERE c.user_id = $1 AND ($3::bigint IS NULL OR c.id = $3)\n        ORDER BY c.created_at DESC, c.id DESC LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bookmark_collections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "bookmark_collections",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "item_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "has_post!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "d15fbaf032ef9d138761db5f73e08b272d7d84f3adeb7f40fa694f6bcd724644"
+}

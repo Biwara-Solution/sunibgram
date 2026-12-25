@@ -1,6 +1,6 @@
 # How the feed works
 
-For people who change the feed. The page for students is `/about/algorithm`. The code is in `backend/infrastructure/repository/thread/`: `for_you.go` gathers the posts, `for_you_rank.go` puts them in order and holds every number. When a number changes there, change this file and that page too.
+For people who change the feed. The page for students is `/about/algorithm`. The code is in `backend/src/features/posts/for_you/`: `candidates.rs` gathers the posts, `rank.rs` puts them in order and holds every number. When a number changes there, change this file and that page too.
 
 There is no AI model. For you is a formula. It never reads messages.
 

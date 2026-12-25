@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO community_requests AS r (community_id, user_id) VALUES ($1, $2)\n        ON CONFLICT (community_id, user_id) DO UPDATE\n            SET status = 'PENDING', created_at = now(), updated_at = now() WHERE r.status <> 'PENDING'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "433fa57d1c1ce16b29d1f10de731a04e8135546dc176e2ac180d13b63dc159c1"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pair_key AS \"pair!\" FROM chat_rooms WHERE pair_key = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pair!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "chat_rooms",
+            "name": "pair_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "b04ac8a0a8fe8777272991e40276a75a720c9dfa1eca36d32b700906de0c2a01"
+}

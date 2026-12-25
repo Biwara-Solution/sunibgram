@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT requester_id FROM follow_requests WHERE target_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "requester_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "follow_requests",
+            "name": "requester_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a0c9724bd079469f47a548499b34eee0eae13c58453d7943585189da044402ee"
+}

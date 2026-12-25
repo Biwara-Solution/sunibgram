@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET delete_after = NULL\n        WHERE user_id = $1 AND closed_at IS NULL AND (delete_after IS NULL OR delete_after > now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "868d07ffb0440ffce15dbe35689d0394ef62015f306a06ec5322d8ce1982ae99"
+}

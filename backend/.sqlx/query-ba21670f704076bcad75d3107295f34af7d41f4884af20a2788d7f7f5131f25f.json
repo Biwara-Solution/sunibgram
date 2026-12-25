@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE thread_polls SET total_votes = total_votes + 1 WHERE poll_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ba21670f704076bcad75d3107295f34af7d41f4884af20a2788d7f7f5131f25f"
+}

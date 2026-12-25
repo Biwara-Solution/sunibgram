@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT visibility = 'PUBLIC' AS \"public!\",\n                EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = $1 AND m.user_id = $2) AS \"member!\",\n                EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = $1 AND b.user_id = $2) AS \"banned!\"\n            FROM communities WHERE community_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "public!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "banned!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "beae8e03c714b2080c65c1b221064224932e92a1287cc959904a9c3ebf55872a"
+}

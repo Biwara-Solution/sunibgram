@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO chat_room_members (room_id, user_id, joined_at)\n        SELECT $1, person, CASE WHEN person = $3 THEN now() ELSE now() + interval '1 microsecond' END\n        FROM unnest($2::bigint[]) AS person",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4e338585c45118869abd8e7b92f78e81c1fa760a2d9a85cac964e6eae4624fbd"
+}

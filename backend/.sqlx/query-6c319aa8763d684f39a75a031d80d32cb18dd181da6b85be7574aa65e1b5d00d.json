@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_room_members SET is_muted = NOT is_muted WHERE room_id = $1 AND user_id = $2 RETURNING is_muted",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_muted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "chat_room_members",
+            "name": "is_muted"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6c319aa8763d684f39a75a031d80d32cb18dd181da6b85be7574aa65e1b5d00d"
+}

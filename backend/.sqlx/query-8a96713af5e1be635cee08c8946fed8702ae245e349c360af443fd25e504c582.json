@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.visibility = 'PUBLIC' AS \"public!\", m.user_id IS NOT NULL AS \"member!\",\n            COALESCE(m.role = 'ADMIN', false) AS \"admin!\", m.admin_since AS \"admin_since?\"\n        FROM communities c LEFT JOIN community_members m ON m.community_id = c.community_id AND m.user_id = $2\n        WHERE c.community_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "public!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "admin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "admin_since?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "community_members",
+            "name": "admin_since"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "8a96713af5e1be635cee08c8946fed8702ae245e349c360af443fd25e504c582"
+}

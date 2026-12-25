@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notifications WHERE id = ANY(ARRAY(\n                SELECT id FROM notifications WHERE created_at < now() - interval '180 days'\n                    AND type NOT IN ('follow_request', 'community_request') LIMIT 10000))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "8d1766107cc2e39b63af9171a57167a0c9d1aef0dbea48968742a45d57a73085"
+}

@@ -1,0 +1,79 @@
+/* A person in a list */
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0;
+}
+.person-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.person-row p {
+  color: var(--ter);
+  font-size: 13px;
+  line-height: 18px;
+}
+.person-row p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.people .person-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+/* The reason of a ban is for reading, so it is not cut off. */
+.people.is-banned p:last-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A community in a list. The whole row opens it. */
+.community-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.community-row > .is-square,
+.community-row > .is-square > * {
+  border-radius: 8px;
+}
+.community-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.community-row > div > a {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 21px;
+}
+.community-row > div > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.community-row p {
+  color: var(--sec);
+  font-size: 14px;
+  line-height: 20px;
+}
+.community-row p:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--ter);
+  font-size: 13px;
+}
+.community-row > .button {
+  z-index: 1;
+  align-self: center;
+}

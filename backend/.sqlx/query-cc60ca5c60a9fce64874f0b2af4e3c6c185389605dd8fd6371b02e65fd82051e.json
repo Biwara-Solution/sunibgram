@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM deleted_files WHERE object_name = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc60ca5c60a9fce64874f0b2af4e3c6c185389605dd8fd6371b02e65fd82051e"
+}

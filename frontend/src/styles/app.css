@@ -1,0 +1,24 @@
+/* The order matters: a later file wins over an earlier one. Within a file the rules for phones come last. */
+@import 'tailwindcss';
+@import '@fontsource-variable/dm-sans';
+
+@import './base.css';
+@import './frame.css';
+@import './two-panes.css';
+@import './phone-menu.css';
+@import './controls.css';
+@import './event-page.css';
+@import './windows.css';
+@import './post.css';
+@import './photo-viewer.css';
+@import './home.css';
+@import './write-post.css';
+@import './post-page.css';
+@import './profile.css';
+@import './people.css';
+@import './community-page.css';
+@import './search.css';
+@import './messages.css';
+@import './settings.css';
+@import './about.css';
+@import './toasts.css';

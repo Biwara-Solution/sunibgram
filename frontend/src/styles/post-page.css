@@ -1,0 +1,120 @@
+/* The page of one post */
+.open-post-rest {
+  /* The post can always move to the top, also when it has no replies. */
+  min-height: calc(100dvh - 62px);
+  scroll-margin-top: 62px;
+}
+.open-post > .post:not(.is-main) {
+  padding-bottom: 0;
+}
+.reply-box {
+  padding: 12px 20px 8px;
+  border-block: 1px solid var(--line);
+}
+.reply-box .post-text {
+  margin: 0;
+}
+.cannot-reply {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 20px;
+  border-block: 1px solid var(--line);
+  color: var(--sec);
+  font-size: 14.5px;
+}
+.reply-sort {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.reply-sort .button {
+  min-height: 44px;
+}
+.reply-sort > :last-child {
+  color: var(--sec);
+  font-weight: 500;
+}
+.post-activity-post {
+  padding: 6px 20px 16px;
+}
+.post-activity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ter);
+  text-align: left;
+}
+.post-activity-post + .post-activity-row {
+  border-top: 1px solid var(--line);
+}
+.post-activity-row b {
+  flex: 1;
+  color: var(--text);
+  font-weight: 500;
+}
+.post-activity-row > svg:first-child {
+  color: var(--sec);
+}
+button.post-activity-row:hover {
+  background: var(--hover);
+}
+.post-chain {
+  border-bottom: 1px solid var(--line);
+}
+.post-chain > .post:not(:last-child) {
+  padding-bottom: 0;
+}
+
+.author-card {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.author-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.author-card-head > div:first-child {
+  min-width: 0;
+}
+.author-card-head a {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+.author-card-head p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.author-card-bio {
+  display: -webkit-box;
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: 14.5px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.author-card-count {
+  margin-top: 8px;
+  color: var(--ter);
+  font-size: 14px;
+}
+.author-card-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}

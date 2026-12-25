@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE community_rules r SET order_num = kept.place, updated_at = now()\n            FROM unnest($2::bigint[]) WITH ORDINALITY AS kept (id, place)\n            WHERE r.id = kept.id AND r.community_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed26d53e7c9aee1e16d5111edd60b2c87f7a4538c73beadbae43bb880c94bcc5"
+}

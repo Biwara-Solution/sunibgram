@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT 'liked' AS \"flag!\", thread_id AS \"id!\", NULL::bigint AS choice\n            FROM likes WHERE user_id = $1 AND thread_id = ANY($2)\n        UNION ALL SELECT 'saved', thread_id, NULL FROM bookmarks WHERE user_id = $1 AND thread_id = ANY($2)\n        UNION ALL SELECT 'reposted', original_thread_id, NULL FROM threads\n            WHERE user_id = $1 AND type = 'REPOST' AND original_thread_id = ANY($2)\n        UNION ALL SELECT 'pinned', pinned_thread_id, NULL FROM users\n            WHERE user_id = $1 AND pinned_thread_id = ANY($2)\n        UNION ALL SELECT 'following', t.thread_id, NULL FROM threads t\n            JOIN follows f ON f.follower_id = $1 AND f.following_id = t.user_id WHERE t.thread_id = ANY($2)\n        UNION ALL SELECT 'voted', p.thread_id, v.option_id FROM thread_polls p\n            JOIN thread_poll_votes v ON v.poll_id = p.poll_id AND v.user_id = $1 WHERE p.thread_id = ANY($2)\n        UNION ALL SELECT 'closed', t.thread_id, NULL FROM threads t\n            JOIN threads root ON root.thread_id = COALESCE(t.root_id, t.thread_id)\n            WHERE t.thread_id = ANY($2) AND root.reply_permission <> 'EVERYONE' AND root.user_id <> $1 AND NOT (\n                EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = root.user_id AND f.following_id = $1)\n                AND (root.reply_permission = 'FOLLOWING' OR\n                    EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.following_id = root.user_id)))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "flag!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "choice",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c4677515bf0b56f3694f2f959ecf99be42694451c6b63d06b3a70c65e7c8f8dd"
+}

@@ -16,34 +16,35 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     services:
       postgres:
-        image: postgres:16
+        image: postgres:19-alpine
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
-        image: redis:7
+        image: redis:8-alpine
         ports: ['6379:6379']
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
     env:
-      TEST_DATABASE_URL: host=127.0.0.1 port=5432 user=postgres password=postgres dbname=postgres sslmode=disable
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       TEST_REDIS_ADDR: 127.0.0.1:6379
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install # the version is in rust-toolchain.toml
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      - run: test -z "$(gofmt -l . | tee /dev/stderr)"
-      - run: go vet ./...
-      - run: go test -p 1 ./...
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+          workspaces: backend
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: command -v cargo-audit || cargo install --locked cargo-audit
+      - run: cargo audit
 
   frontend:
     runs-on: ubuntu-latest
@@ -52,19 +53,48 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npm run check
       - run: npm run lint
       - run: npm test
       - run: npm run build
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:8080
-          NEXT_PUBLIC_SOCKET_URL: http://localhost:8080
       - run: npm run size
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
+
+  # The whole app as it is on a server, with a storage and a mailbox of its own, clicked through by a browser.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SITE_URL: http://127.0.0.1:8080
+      MAIL_URL: http://127.0.0.1:8026
+      SEED_DEV_PASSWORD: Sunibgram123
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Settings for this run only
+        run: |
+          cat > backend/.env.docker <<END
+          DB_HOST=postgres
+          DB_USER=postgres
+          DB_PASSWORD=postgres
+          DB_NAME=sunibgram
+          REDIS_ADDR=redis:6379
+          JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
+          CHAT_MASTER_KEY=$(openssl rand -base64 32)
+          END
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: npm ci && npx playwright install --with-deps chromium && npm run test:browser
+        working-directory: frontend
+      - if: failure()
+        run: docker compose logs --tail 200 app

@@ -1,0 +1,92 @@
+/* Photo viewer: always black, whatever the theme. */
+.viewer {
+  display: none;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: #000;
+}
+.viewer[open] {
+  display: flex;
+}
+.viewer-stage {
+  --text: #f3f4f6;
+  --sec: #d3d6db;
+  --hover: #2a2d32;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  color: var(--text);
+}
+.viewer-stage > img {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.viewer-stage > .icon-button {
+  position: absolute;
+  background: rgb(0 0 0 / 0.55);
+}
+.viewer-stage > [aria-disabled='true'] {
+  opacity: 0.35;
+}
+.viewer-close {
+  top: 12px;
+  left: 12px;
+}
+.viewer-toggle {
+  top: 12px;
+  right: 12px;
+}
+.viewer-prev,
+.viewer-next {
+  top: calc(50% - 22px);
+}
+.viewer-prev {
+  left: 12px;
+}
+.viewer-next {
+  right: 12px;
+}
+.viewer-stage > .post-actions {
+  padding: 6px 0;
+}
+.viewer-panel {
+  flex: none;
+  width: 380px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+.viewer-panel .post + .post {
+  border-bottom: 1px solid var(--line);
+}
+.viewer-note {
+  padding: 28px 20px;
+  color: var(--sec);
+  text-align: center;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ter);
+  text-align: left;
+}
+.composer-row > .button {
+  margin-left: auto;
+}
+.composer-row:hover > .button {
+  background: var(--hover);
+}

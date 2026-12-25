@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_room_members m SET last_read_chat_id = GREATEST(m.last_read_chat_id, sent.chat)\n        FROM unnest($1::bigint[], $2::bigint[]) AS sent (room, chat)\n        WHERE m.room_id = sent.room AND m.user_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int8Array",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed34577a102b4871441fca0ee63bdf6e81948159bf0b2d80deffa54a33b43baf"
+}

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH person AS (\n                SELECT u.user_id, u.user_name, p.n FROM unnest($4::text[]) WITH ORDINALITY AS p (name, n)\n                JOIN users u ON u.user_name = p.name\n            ), room AS (\n                INSERT INTO chat_rooms (type, name, encrypted_key, member_count, pair_key, created_at)\n                SELECT CASE WHEN $1::text IS NULL THEN 'private' ELSE 'group' END, $1, $2, count(*),\n                    CASE WHEN $1::text IS NULL THEN min(user_id) || ':' || max(user_id) END, now() - interval '1 day'\n                FROM person RETURNING room_id\n            ), said AS (\n                INSERT INTO chats (room_id, sender_id, message, created_at)\n                SELECT room.room_id, person.user_id, line.words, now() - interval '3 hours' + line.n * interval '2 minutes'\n                FROM room, unnest($3::text[], $5::text[]) WITH ORDINALITY AS line (words, who, n)\n                JOIN person ON person.user_name = line.who ORDER BY line.n\n                RETURNING chat_id\n            )\n            INSERT INTO chat_room_members (room_id, user_id, joined_at, last_read_chat_id)\n            SELECT room.room_id, person.user_id, now() - interval '1 day' + person.n * interval '1 second',\n                (SELECT max(chat_id) FROM said)\n            FROM room, person",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18df906c66bd6ade648ba526553c7b93c089d535b49e1d7d05526b852e27bf11"
+}

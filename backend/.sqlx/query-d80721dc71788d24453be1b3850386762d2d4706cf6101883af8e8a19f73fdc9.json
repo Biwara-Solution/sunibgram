@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.faculty_id, f.faculty_name,\n            (SELECT count(*) FROM users u WHERE u.faculty_id = f.faculty_id) AS \"students!\"\n        FROM faculties f ORDER BY f.faculty_name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "faculty_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "faculties",
+            "name": "faculty_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "faculty_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "faculties",
+            "name": "faculty_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "students!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d80721dc71788d24453be1b3850386762d2d4706cf6101883af8e8a19f73fdc9"
+}

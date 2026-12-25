@@ -1,68 +1,67 @@
+# The parts that a server needs. On your own computer docker-compose.override.yml is added by itself: it has a
+# storage for files, a mailbox, and open ports. On a server: docker compose -f docker-compose.yml up -d
 services:
   postgres:
-    image: postgres:16-alpine
-    container_name: sunibgram_postgres
+    image: postgres:19-alpine
     restart: unless-stopped
     # Memory for data that is read often. On a server give it a quarter of the memory.
     command: postgres -c shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: sunibgram
-    ports:
-      - "5440:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - database:/var/lib/postgresql
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     # Time to write everything down. Stopped too early, it has to repair itself at the next start.
     stop_grace_period: 60s
 
   redis:
-    image: redis:7-alpine
-    container_name: sunibgram_redis
+    image: redis:8-alpine
     restart: unless-stopped
-    # When full, what ends soonest goes first: pages kept for minutes, long before a sign-in.
-    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-ttl
-    ports:
-      - "6379:6379"
+    # When full, what nobody used for the longest time goes first. Not volatile-ttl: that would first drop the
+    # marks that keep old copies away.
+    command: redis-server --maxmemory 512mb --maxmemory-policy volatile-lru
     volumes:
-      - redis_data:/data
+      - redis:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   app:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: sunibgram_app
+      context: .
+      args:
+        PUBLIC_KLIPY_API_KEY: ${PUBLIC_KLIPY_API_KEY:-}
     restart: unless-stopped
     env_file:
       - ./backend/.env.docker
+    # APP_ADDRESS=0.0.0.0 when the load balancer is another machine.
     ports:
-      - "8080:8080"
-    dns:
-      - 8.8.8.8
-      - 8.8.4.4
+      - "${APP_ADDRESS:-127.0.0.1}:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8080/health" ]
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /health HTTP/1.0\r\n\r\n" >&3 && grep -q "200 OK" <&3'
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 30s
     stop_grace_period: 40s
-    # 5,000 students online stayed under this. A leak then restarts the app, not the whole server.
+    # A leak then restarts the app, not the whole server.
     mem_limit: 1g
     # Old lines go when it is full. The Privacy page says so, because some lines have an IP address.
     logging:
@@ -71,20 +70,6 @@ services:
         max-size: 10m
         max-file: "5"
 
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     args:
-  #       - NEXT_PUBLIC_API_URL=http://localhost:8080
-  #       - NEXT_PUBLIC_SOCKET_URL=http://localhost:8080
-  #   container_name: sunibgram_frontend
-  #   env_file:
-  #     - ./frontend/.env.docker
-  #   ports:
-  #     - "3000:3000"
-  #   depends_on:
-  #     - app
-
 volumes:
-  postgres_data:
-  redis_data:
+  database:
+  redis:

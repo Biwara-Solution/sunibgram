@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM chat_rooms WHERE room_id = $1\n                AND NOT EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d013965b0e6d4e42f6bb59dc74c032d89484fe5f3e76fd19fb3722cc1968e5d2"
+}

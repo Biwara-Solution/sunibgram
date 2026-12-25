@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH found AS (\n            UPDATE event_participants p SET reminded_for = e.start_time FROM events e\n            WHERE e.id = p.event_id AND e.status = 'approved'\n                AND e.start_time > now() AND e.start_time <= now() + interval '1 day'\n                AND p.joined_at < e.start_time - interval '1 day' AND p.reminded_for IS DISTINCT FROM e.start_time\n            RETURNING e.user_id AS organiser, p.user_id AS recipient, e.id AS event\n        )\n        INSERT INTO notifications (type, sender_user_id, recipient_user_id, event_id)\n        SELECT 'event_reminder', organiser, recipient, event FROM found\n        ON CONFLICT (event_id, type, recipient_user_id) WHERE event_id IS NOT NULL\n            DO UPDATE SET created_at = EXCLUDED.created_at\n        RETURNING recipient_user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipient_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "notifications",
+            "name": "recipient_user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2872976afd2285229439cb3f181c47abf6488381e91b677d4b9b0622e87b4385"
+}

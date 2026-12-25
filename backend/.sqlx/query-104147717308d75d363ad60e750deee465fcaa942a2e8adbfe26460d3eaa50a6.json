@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM chat_rooms WHERE room_id = $1 AND type = 'group'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "104147717308d75d363ad60e750deee465fcaa942a2e8adbfe26460d3eaa50a6"
+}

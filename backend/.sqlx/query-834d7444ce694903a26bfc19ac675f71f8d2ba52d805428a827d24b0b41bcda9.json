@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT emoji, count(*) AS \"count!\" FROM community_event_reactions WHERE community_event_id = $1\n        GROUP BY emoji ORDER BY count(*) DESC, emoji",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "emoji",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "community_event_reactions",
+            "name": "emoji"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "834d7444ce694903a26bfc19ac675f71f8d2ba52d805428a827d24b0b41bcda9"
+}

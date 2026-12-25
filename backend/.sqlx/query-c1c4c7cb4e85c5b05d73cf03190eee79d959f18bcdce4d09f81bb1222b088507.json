@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_rooms SET member_count = GREATEST(member_count - 1, 0) WHERE room_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c1c4c7cb4e85c5b05d73cf03190eee79d959f18bcdce4d09f81bb1222b088507"
+}

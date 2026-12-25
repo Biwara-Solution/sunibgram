@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE community_members SET role = $3::varchar,\n            admin_since = CASE WHEN $3::varchar = 'ADMIN' THEN COALESCE(admin_since, now()) END\n        WHERE community_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2ddf4067b12d3d8b94f1ac08733fdcc722d214899d9d0fc51d729c7d4364ff89"
+}

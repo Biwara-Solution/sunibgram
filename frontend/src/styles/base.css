@@ -1,0 +1,110 @@
+/* Colours. DESIGN.md says what each one is for. Never write a colour in a component. */
+:root {
+  --bg: #101113;
+  --raise: #1a1c1f;
+  --hover: #212428;
+  --line: #2a2d32;
+  --ctl: #737982;
+  --text: #f3f4f6;
+  --sec: #aeb3bb;
+  --ter: #959ba4;
+  --link: #6ba6ff;
+  --fill: #2f6fe0;
+  --like: #ff6b7f;
+  --danger: #ff7a7a;
+  --danger-soft: #361f22;
+  --ok: #7ccf9a;
+  --ok-soft: #1c3023;
+  --warn: #e3b35c;
+  --warn-soft: #33290f;
+  --media: #24272c;
+  --scrim: rgb(0 0 0 / 0.62);
+  --shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+  --font: 'DM Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+[data-theme='white'] {
+  --bg: #ffffff;
+  --raise: #f4f5f7;
+  --hover: #ebedf0;
+  --line: #e1e4e8;
+  --ctl: #7b828c;
+  --text: #14161a;
+  --sec: #4b515a;
+  --ter: #5f656e;
+  --link: #1f5fd0;
+  --fill: #1f5fd0;
+  --like: #c81e3c;
+  --danger: #b91c1c;
+  --danger-soft: #fbe9e9;
+  --ok: #1d7a45;
+  --ok-soft: #e3f3e9;
+  --warn: #855400;
+  --warn-soft: #f8eed8;
+  --media: #dfe3e8;
+  --scrim: rgb(20 22 26 / 0.45);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+a[href],
+button,
+summary,
+select,
+label[for],
+[role='button'],
+[role='tab'],
+[role='switch'],
+[role='menuitem'],
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* Beats the outline that older fields switch off, so the keyboard position is always visible. */
+:focus-visible {
+  outline: 2px solid var(--link) !important;
+  outline-offset: 2px;
+}
+h1[tabindex='-1']:focus {
+  outline: none !important;
+}
+
+::placeholder {
+  color: var(--ter);
+  opacity: 1;
+}
+
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 12px;
+  z-index: 60;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}

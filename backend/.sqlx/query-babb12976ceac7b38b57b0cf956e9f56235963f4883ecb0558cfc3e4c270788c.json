@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bookmark_collection_items (collection_id, user_id, thread_id) VALUES ($1, $2, $3)\n        ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "babb12976ceac7b38b57b0cf956e9f56235963f4883ecb0558cfc3e4c270788c"
+}

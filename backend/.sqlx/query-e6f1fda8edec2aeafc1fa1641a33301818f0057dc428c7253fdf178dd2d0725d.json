@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM threads tagged WHERE tagged.event_id = $2 AND tagged.thread_id IN (\n            t.thread_id, CASE WHEN t.type = 'REPOST' THEN t.original_thread_id END, t.root_id, t.parent_id)) AS \"belongs!\"\n        FROM threads t WHERE t.thread_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "belongs!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e6f1fda8edec2aeafc1fa1641a33301818f0057dc428c7253fdf178dd2d0725d"
+}

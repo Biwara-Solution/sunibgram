@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET name = COALESCE($2, name), user_name = COALESCE($3, user_name),\n                faculty_id = COALESCE($4, faculty_id), updated_at = now() WHERE user_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Varchar",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6751c6c2743ab617454b0659e901a4a7b6cb6e59362810e602dbf2281c31a610"
+}

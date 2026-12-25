@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.note, COALESCE(u.name, '') AS \"admin!\", v.created_at\n        FROM event_reviews v LEFT JOIN users u ON u.user_id = v.admin_id\n        WHERE v.event_id = $1 AND v.action IN ('declined', 'revision')\n        ORDER BY v.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event_reviews",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "admin!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "event_reviews",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "db99e5b335e4c0ad51013ca552a13dbf3728f19e8876b9448b260a90e691ae7a"
+}

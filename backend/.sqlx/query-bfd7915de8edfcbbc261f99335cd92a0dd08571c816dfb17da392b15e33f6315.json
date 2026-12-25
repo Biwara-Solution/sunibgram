@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE threads SET share_count = share_count + 1 WHERE thread_id = $1 RETURNING share_count",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "share_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "share_count"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bfd7915de8edfcbbc261f99335cd92a0dd08571c816dfb17da392b15e33f6315"
+}

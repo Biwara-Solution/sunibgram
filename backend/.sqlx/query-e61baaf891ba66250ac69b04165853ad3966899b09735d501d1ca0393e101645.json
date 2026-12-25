@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET delete_after = '9999-01-01', closed_at = now(), closed_by = $1, closed_reason = $2\n        WHERE user_id = $3 AND delete_after IS NULL AND role_id <> (SELECT role_id FROM roles WHERE name = $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e61baaf891ba66250ac69b04165853ad3966899b09735d501d1ca0393e101645"
+}

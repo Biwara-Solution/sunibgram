@@ -1,3 +1,0 @@
-# More at once needs so much memory that Windows fills the disk with its page file.
-[build]
-jobs = 8

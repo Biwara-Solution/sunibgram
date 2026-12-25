@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.is_private AS private,\n            EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) AS \"following!\",\n            EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_id, blocked_id) IN (($1, $2), ($2, $1))) AS \"blocked!\"\n        FROM users u WHERE u.user_id = $2 AND u.delete_after IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "private",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_private"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "following!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "blocked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "d1f80878c227c7ea9abaa2c5ce77621fb8750a2d7dd0c4a691ab16b5c93084f2"
+}

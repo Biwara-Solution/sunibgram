@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.faculty_id, p.faculty_location_id FROM users u JOIN user_profiles p ON p.user_id = u.user_id\n        WHERE u.user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "faculty_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "faculty_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "faculty_location_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_profiles",
+            "name": "faculty_location_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "d02193cbc3cdbaea970fdb3741a4799fe48fbd2e80dde21234fc0e9ce35b24c7"
+}

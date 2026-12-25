@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO community_event_reactions (community_event_id, user_id, emoji) VALUES ($1, $2, $3)\n        ON CONFLICT (community_event_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e1fb6a9fd3380beb604fa9e45d3955cad5dd6baa28ebdc08e5ac50436e6fbf0"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM post_hidden WHERE user_id = $1 AND thread_id IN (\n            SELECT CASE WHEN type = 'REPOST' THEN original_thread_id ELSE thread_id END FROM threads\n            WHERE thread_id = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3ebded436f2dc4ad956035531b593e0852d88a0fe163ec3ad776cbc3c54181d"
+}

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT field, max(changed_at) AS \"at!\" FROM profile_field_changes WHERE user_id = $1 GROUP BY field",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "field",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "profile_field_changes",
+            "name": "field"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "72e1d97012ea62a8b0616f264ca50042cccd82dc9f48a832923a3185d46da1b7"
+}

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH changed AS (\n            UPDATE events SET status = $2, updated_at = now()\n            WHERE id = $1 AND status = ANY($3) AND ($4::timestamptz IS NULL OR updated_at = $4)\n            RETURNING id\n        )\n        INSERT INTO event_reviews (event_id, admin_id, action, note) SELECT id, $5, $2, $6 FROM changed",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Varchar",
+        "TextArray",
+        "Timestamptz",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84960bab7b2f33f201e5c5a60d5f409af2d1b0f7ae252e02db10155b274df2c2"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE thread_poll_options SET vote_count = GREATEST(vote_count + CASE WHEN option_id = $2 THEN 1 ELSE -1 END, 0)\n            WHERE poll_id = $1 AND (option_id = $2 OR option_id = $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9eccf45c5846a86bc9a35e06994c289c64687b6f2c4e938e0c973bb3d49c271a"
+}

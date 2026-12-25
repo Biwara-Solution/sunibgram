@@ -1,7 +1,6 @@
-sunibgram.postman_collection.json
 .env
 .env.*
-/server/target/
+/backend/target/
 node_modules/
-/web/.svelte-kit/
-/web/build/
+/frontend/.svelte-kit/
+/frontend/build/

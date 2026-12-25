@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bookmark_collection_items WHERE collection_id = $1 AND user_id = $2 AND thread_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6ef2a34bdcc793d05a49583e95e445ff7bb680973d446ef3999c1259d5195f77"
+}

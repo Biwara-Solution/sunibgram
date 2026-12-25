@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE communities SET member_count = member_count + 1 WHERE community_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8eb0ef800acb8f2d0775e435d0dccdadd570fc94023eee8646501ecbe395bd54"
+}

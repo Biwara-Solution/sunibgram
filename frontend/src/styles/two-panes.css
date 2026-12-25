@@ -1,0 +1,222 @@
+/* A list on the left, the chosen page on the right */
+.two-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 620px);
+  gap: 16px;
+}
+.two-pane > section {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+.pane-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ter);
+  font-size: 13.5px;
+}
+.pane-link:hover,
+.pane-link[aria-current='page'] {
+  background: var(--hover);
+}
+.pane-link > :first-child {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--media);
+  color: var(--sec);
+}
+.pane-link > :last-child {
+  min-width: 0;
+}
+.pane-link b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.column > .pane-link:first-child {
+  border-radius: 16px 16px 0 0;
+}
+@media (min-width: 1000px) {
+  .two-pane .column-head > .icon-button:first-child {
+    display: none;
+  }
+  .two-pane .column-head.has-back {
+    padding-left: 20px;
+  }
+}
+@media (max-width: 999px) {
+  .app-main.is-wide:has(.two-pane) {
+    max-width: 620px;
+  }
+  .two-pane {
+    display: block;
+  }
+  .two-pane > section {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .two-pane .column-head h1:has(+ h2) {
+    display: block;
+  }
+  .two-pane .column-head h2 {
+    display: none;
+  }
+  .two-pane[data-show='list'] > div,
+  .two-pane[data-show='page'] > section {
+    display: none;
+  }
+  .pane-link[aria-current='page']:not(:hover) {
+    background: none;
+  }
+}
+
+@media (max-width: 1159px) {
+  .right-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 999px) {
+  .shell {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .side {
+    align-items: center;
+  }
+  .side-top {
+    flex-direction: column;
+    padding: 0 0 8px;
+  }
+  .side-item {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .side-label,
+  .side-item.is-wide,
+  .side-feeds {
+    display: none !important;
+  }
+  .side .count-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .feed-links {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side,
+  .column-head {
+    display: none;
+  }
+  .shell-main {
+    padding: 0;
+  }
+  .app-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .column {
+    border: 0;
+    border-radius: 0;
+  }
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    height: 52px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .top-bar h1,
+  .top-bar h2 {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html {
+    /* What gets the focus never stops behind the bottom bar. */
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .bottom-bar > * {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 48px;
+    border-radius: 8px;
+    color: var(--ter);
+  }
+  .bottom-bar > [aria-current='page'] {
+    color: var(--text);
+  }
+  .bottom-bar > .is-new {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .bottom-bar .count-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+  }
+}
+
+.feed-links > a {
+  flex: 1 0 auto;
+  max-width: 200px;
+  padding: 14px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ter);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+.feed-links > [aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--text);
+  color: var(--text);
+  font-weight: 600;
+}

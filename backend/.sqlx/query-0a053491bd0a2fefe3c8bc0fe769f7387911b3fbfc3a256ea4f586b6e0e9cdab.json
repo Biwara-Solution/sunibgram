@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE community_events SET comment_count = comment_count + 1 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a053491bd0a2fefe3c8bc0fe769f7387911b3fbfc3a256ea4f586b6e0e9cdab"
+}

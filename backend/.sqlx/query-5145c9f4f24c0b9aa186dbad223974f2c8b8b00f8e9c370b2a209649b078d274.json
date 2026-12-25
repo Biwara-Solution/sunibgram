@@ -1,0 +1,169 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.user_id, u.name, u.user_name, u.email, r.name AS role_name,\n            COALESCE(p.avatar_object_name, '') AS \"avatar!\", u.faculty_id, f.faculty_name AS \"faculty_name?\",\n            u.created_at, u.closed_at, u.closed_reason, u.follower_count,\n            (SELECT count(*) FROM threads t WHERE t.user_id = u.user_id AND t.type <> 'REPOST') AS \"posts!\",\n            (SELECT count(*) FROM reports s WHERE s.reported_user_id = u.user_id) AS \"reports!\"\n        FROM users u\n        JOIN roles r ON r.role_id = u.role_id\n        LEFT JOIN user_profiles p ON p.user_id = u.user_id\n        LEFT JOIN faculties f ON f.faculty_id = u.faculty_id\n        WHERE u.user_id = $1 AND (u.delete_after IS NULL OR u.closed_at IS NOT NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "role_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "roles",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "avatar!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "faculty_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "faculty_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "faculty_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "faculties",
+            "name": "faculty_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "closed_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "closed_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "follower_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "follower_count"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "posts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "reports!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "5145c9f4f24c0b9aa186dbad223974f2c8b8b00f8e9c370b2a209649b078d274"
+}
