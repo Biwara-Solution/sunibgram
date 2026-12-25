@@ -52,7 +52,26 @@ All of these were tried with 1,000 students online. Afterwards every counter and
 
 ## How much it carries
 
-<!-- load table -->
+Measured with `backend/loadtest` on 10,000 students and 200,000 posts. A student does something every 2 to 8 seconds. The app, Postgres, Redis and the program that acts as students shared one laptop, so a real server gives other numbers. The times are what 95 of 100 answers stay under.
+
+| Students at once | Servers | For you (limit 200 ms) | Reading (500 ms) | Writing (800 ms) | Refused (1%) |
+|---|---|---|---|---|---|
+| 300 | 1 | 38 ms | 14 ms | 8 ms | 0% |
+| 1,000 | 1 | 41 ms | 10 ms | 8 ms | 0% |
+| 1,000, who all open the app at the same moment | 1 | 39 ms | 10 ms | 8 ms | 0% |
+| 1,000 for 30 minutes, while the laptop also built the app | 1 | 92 ms | 40 ms | 66 ms | 0% |
+| 2,000 | 1 | 41 ms | 12 ms | 9 ms | 0% |
+| 3,000 | 1 | 54 ms | 18 ms | 28 ms | 0% |
+| **4,000** | 1 | **177 ms** | 100 ms | 85 ms | 0% |
+| 5,000 | 1 | 835 ms, missed | 226 ms | 184 ms | 0.27% |
+| 5,000 | 2 | 281 ms, missed | 165 ms | 109 ms | 0% |
+
+- **The limit is about 4,000 students** on such a computer. Before that, nothing is refused and no live connection drops.
+- **Far too many:** with 8,000 at once an earlier build refused 48% and dropped 57 live connections. It did not crash, and answered normally as soon as they were gone.
+- **Memory:** 140 MB for one server with 3,000 students. In the 30 minutes it stayed at 86 MB after the first minutes.
+- **One very busy post:** 2,000 students who all like and answer the same post refuse at most 0.6%.
+- **Something breaks with 1,000 students online:** without Redis for 15 seconds nothing is refused and the slowest answer takes 2 seconds. A restart of Postgres refuses 0.6%. Without the file storage and the mailbox nobody notices.
+- After every run all counts matched, and no copy in Redis differed from the database.
 
 ## What to add first
 
