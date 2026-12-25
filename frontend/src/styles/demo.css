@@ -1,0 +1,89 @@
+/* The app playing by itself on the public pages. It has the width of a big phone, or with .is-wide all there is. */
+.demo {
+  width: 100%;
+  max-width: 540px;
+  min-width: 0;
+  margin: 0 auto;
+}
+.demo.is-wide {
+  max-width: none;
+}
+.demo-app {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.demo-app {
+  --zoom: 1;
+  height: 600px;
+}
+.is-wide > .demo-app {
+  height: 760px;
+}
+/* A window for a computer is wider than the page, so it is shown a little smaller. */
+.demo-app > iframe {
+  display: block;
+  width: calc(100% / var(--zoom));
+  height: calc(100% / var(--zoom));
+  border: 0;
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+}
+.demo-wait {
+  position: absolute;
+  inset: 45% 20px auto;
+  color: var(--sec);
+  text-align: center;
+}
+/* Shows where the demo taps. It lies above the menus and windows of the app. */
+.demo-pointer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  translate: 60vw 60vh;
+  transition: translate 560ms cubic-bezier(0.3, 0, 0.2, 1);
+  pointer-events: none;
+}
+.demo-pointer::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.45;
+  transition: scale 120ms;
+}
+.demo-pointer[data-down]::before {
+  scale: 0.7;
+}
+/* Nobody can type or tab in the frame of the demo, so it shows no keyboard ring. */
+body:has(> .demo-pointer) :focus-visible {
+  outline: none !important;
+}
+/* What is longer than its box can still be scrolled by the demo. Nobody else scrolls here. */
+html:has(> body > .demo-pointer),
+body:has(> .demo-pointer),
+body:has(> .demo-pointer) * {
+  scrollbar-width: none !important;
+}
+/* On a phone it is as large as the screen allows, so the app in it has the size that people know. */
+@media (max-width: 640px) {
+  .demo,
+  .demo.is-wide {
+    width: auto;
+    max-width: none;
+    margin-inline: -12px;
+  }
+  .demo > .demo-app {
+    height: clamp(520px, calc(100svh - 140px), 700px);
+  }
+}

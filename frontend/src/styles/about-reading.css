@@ -1,0 +1,450 @@
+/* The public pages with more to read: help, privacy, terms and the changelog. */
+.about-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .about-link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+.about-hero.is-plain {
+  align-items: start;
+  padding: 72px 32px 56px;
+  text-align: left;
+}
+.about-hero.is-plain h1 {
+  max-width: 16em;
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+}
+.about-hero.is-plain > p {
+  margin-top: 16px;
+  color: var(--sec);
+}
+.about-hero > time {
+  margin-top: 16px;
+  color: var(--ter);
+  font-size: 15px;
+}
+.about-prose {
+  display: grid;
+  gap: 16px;
+  max-width: 42em;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+.about-prose :is(b, a) {
+  color: var(--text);
+}
+.about-prose ul {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* The parts on the left stay in sight while the text goes by. The square marks the one on the screen. */
+/* The text stands in the middle, below the title. The list is in the space on its left. */
+.about-reading {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 620px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 0 32px 88px;
+}
+.about-reading.is-versions {
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 680px) minmax(0, 1fr);
+}
+.about-reading > * {
+  min-width: 0;
+}
+.about-contents {
+  position: sticky;
+  top: 59px;
+  align-self: start;
+  max-height: calc(100dvh - 61px);
+  padding: 40px 0;
+  /* Room for the squares on the line, which stand out to the left. */
+  margin-left: -6px;
+  padding-left: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.about-contents > :is(h2, h3) {
+  color: var(--ter);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.about-contents > h2 {
+  margin-bottom: 8px;
+}
+.about-contents > h3 {
+  margin: 16px 0 4px;
+}
+.about-contents ul {
+  border-left: 1px solid var(--line);
+}
+.about-contents a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 4px 8px 4px 20px;
+  color: var(--sec);
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+.about-contents a::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ctl);
+  background: var(--bg);
+}
+@media (hover: hover) {
+  .about-contents a:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+.about-contents a[aria-current] {
+  color: var(--text);
+  font-weight: 700;
+}
+.about-contents a[aria-current]::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+.about-contents a > span {
+  min-width: 1.4em;
+  font-variant-numeric: tabular-nums;
+}
+.about-reading section {
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.about-reading section:first-child {
+  border-top: 0;
+}
+.about-reading section > h2 {
+  margin-bottom: 16px;
+  font-size: 1.625rem;
+}
+.about-reading.is-text .about-prose {
+  max-width: 38em;
+}
+
+/* On a phone, instead of the parts on the left */
+.about-reading > :is(.about-tabs, .about-jump) {
+  display: none;
+}
+.about-jump {
+  position: sticky;
+  top: 59px;
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.about-jump > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 20px;
+  color: var(--sec);
+  list-style: none;
+}
+.about-jump > summary::-webkit-details-marker {
+  display: none;
+}
+.about-jump > summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.about-jump b {
+  color: var(--text);
+  font-weight: 600;
+}
+.about-jump svg {
+  flex: none;
+}
+.about-jump[open] > summary > svg {
+  rotate: 180deg;
+}
+.about-jump > ul {
+  position: absolute;
+  right: 0;
+  left: 0;
+  max-height: calc(100dvh - 118px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.about-jump li a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 20px;
+  font-size: 16px;
+}
+.about-jump li + li {
+  border-top: 1px solid var(--line);
+}
+.about-jump a[aria-current] {
+  font-weight: 700;
+}
+
+/* What a long text says, before the text itself. */
+.about-in-short {
+  display: grid;
+  /* The columns of the text below it */
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 620px) minmax(0, 1fr);
+  gap: 24px 32px;
+  padding: 40px 32px;
+  border-block: 1px solid var(--line);
+  background: var(--raise);
+}
+.about-in-short > h2 {
+  font-size: 1.625rem;
+}
+.about-in-short > ul {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 40px;
+}
+.about-in-short li {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* Help */
+.about-search {
+  width: min(100%, 34rem);
+  margin-top: 32px;
+  text-align: left;
+}
+.about-search > label {
+  font-weight: 600;
+}
+.about-search > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+.about-search svg {
+  position: absolute;
+  left: 16px;
+  color: var(--sec);
+}
+.about-search input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px 0 48px;
+  border: 1px solid var(--text);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+.about .about-search input:focus-visible {
+  outline-offset: 2px;
+}
+.about-found {
+  padding-top: 40px;
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+.about-found:empty {
+  padding: 0;
+}
+.about-found + section {
+  border-top: 0;
+}
+.about-ask {
+  padding-top: 24px;
+  color: var(--sec);
+  font-size: 1.0625rem;
+}
+
+/* The line of the next topic follows right after. */
+.about-reading .about-questions > details:last-child {
+  border-bottom: 0;
+}
+
+/* The changelog */
+.about-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--sec);
+  font-size: 15.5px;
+}
+.about-version > b {
+  padding: 3px 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+.about-version > span {
+  color: var(--ter);
+}
+.about-reading.is-versions section {
+  padding: 56px 0;
+}
+.about-reading.is-versions section > h2 {
+  max-width: 17em;
+  margin: 16px 0 8px;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+.about-changes {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 8px 24px;
+  margin-top: 32px;
+}
+/* Stays in view beside a long list. */
+.about-changes > h3 {
+  position: sticky;
+  top: 84px;
+  align-self: start;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.about-version-text {
+  max-width: 36em;
+  color: var(--sec);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.about-changes h4 {
+  margin-bottom: 8px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.about-changes ul {
+  display: grid;
+  gap: 8px;
+  max-width: 38em;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about-changes ul + h4 {
+  margin-top: 28px;
+}
+.about-changes li {
+  position: relative;
+  text-wrap: pretty;
+  padding-left: 20px;
+}
+/* A small square, like the ones in the list of versions. */
+.about-changes li::before {
+  position: absolute;
+  top: calc(0.8em - 3px);
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--ter);
+  content: '';
+}
+.about-reading.is-versions section > .about-link,
+.about-back > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.about-reading.is-versions section > .about-link {
+  margin-top: 16px;
+}
+.about-hero.is-article {
+  align-items: start;
+  text-align: left;
+}
+.about-hero.is-article h1 {
+  max-width: 14em;
+  margin-top: 20px;
+}
+.about .is-article > .about-version {
+  margin: 0;
+  color: var(--text);
+}
+.about-section.about-back {
+  padding-block: 32px;
+}
+
+@media (max-width: 759px) {
+  .about-in-short {
+    display: block;
+  }
+  .about-in-short > h2 {
+    margin-bottom: 16px;
+  }
+  /* Not a grid, so the bar can stay on the screen for the whole text. */
+  .about-reading {
+    display: block;
+  }
+  .about-reading > :is(.about-tabs, .about-jump) {
+    display: block;
+    margin-inline: -32px;
+  }
+  .about .about-reading section {
+    scroll-margin-top: 117px;
+  }
+  .about-contents {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .about-hero.is-plain {
+    padding: 48px 20px 40px;
+  }
+  .about-reading {
+    padding: 0 20px 48px;
+  }
+  .about-reading > :is(.about-tabs, .about-jump) {
+    margin-inline: -20px;
+  }
+  .about-search {
+    margin-top: 24px;
+  }
+  .about-questions p {
+    padding-right: 0;
+  }
+  .about-in-short {
+    padding: 32px 20px;
+  }
+  .about-in-short > ul {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .about-reading.is-versions section {
+    padding: 40px 0;
+  }
+  .about-changes {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .about-changes > h3 {
+    position: static;
+    font-size: 1.25rem;
+  }
+}

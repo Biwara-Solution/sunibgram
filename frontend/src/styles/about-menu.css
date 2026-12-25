@@ -1,0 +1,362 @@
+/* The bar on top of the public pages, and its menu. */
+.about-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 60px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.about-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.about-header > nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+}
+.about-header summary,
+.about-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  list-style: none;
+}
+.about-header summary::-webkit-details-marker,
+.about-questions summary::-webkit-details-marker {
+  display: none;
+}
+.about-header details[open] > summary {
+  background: var(--hover);
+}
+@media (hover: hover) {
+  .about-header summary:hover,
+  .about-menu-link:hover {
+    background: var(--hover);
+  }
+}
+.about-header details[open] > summary > svg {
+  rotate: 180deg;
+}
+.about-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: calc(100dvh - 61px);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.about-panel-main {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 300px;
+  gap: 24px 20px;
+  padding: 16px 32px 20px;
+}
+.about-panel-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.about-panel-title > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.about-panel-title > a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .about-panel-title > a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+}
+.about-panel-main ul {
+  margin-left: -10px;
+}
+.about-panel-main ul + p {
+  margin-top: 8px;
+}
+.about-panel li > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 10px;
+}
+/* Here the text of some links needs two lines, and the rows of all columns stand in line. */
+.about-panel-main:not(.is-group) li > a {
+  align-items: start;
+  min-height: 74px;
+}
+.about-panel li > a[aria-current] {
+  background: var(--hover);
+}
+@media (hover: hover) {
+  .about-panel li > a:hover {
+    background: var(--hover);
+  }
+}
+.about-panel-icon {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  place-items: center;
+}
+.about-panel b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.about-panel small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ter);
+  font-size: 14px;
+  line-height: 1.35;
+}
+/* The four links on the left half, the card on the right. */
+.about-panel-main.is-group {
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+.about-panel-main.is-group > ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+  align-content: center;
+}
+.about .about-panel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+.about-panel-card p {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.about-panel-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -10px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.is-group > .about-panel-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 32px;
+}
+.is-group > .about-panel-card > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-menu-end {
+  margin-left: auto;
+}
+.about-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.about .about-menu-button {
+  display: none;
+}
+/* What a finger or a mouse holds down changes at once. */
+.about :is(.button, .icon-button):active {
+  background: var(--hover);
+}
+.about .button.is-solid:active {
+  background: var(--text);
+  opacity: 0.7;
+}
+.about :is(summary, .about-panel li > a, .about-tabs a, .about-contents a, .about-jump a):active,
+.about-sheet-list :is(a, button):active {
+  background: var(--hover);
+}
+.about :is(.about-link, .about-footer a, .about-cards a, .about-logo):active {
+  opacity: 0.6;
+}
+
+/* The menu on a phone and a tablet */
+.about-sheet {
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border: 0;
+  background: var(--bg);
+  overscroll-behavior: contain;
+}
+.about-sheet[open] {
+  display: flex;
+}
+.about-sheet-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 61px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.about .about-header :is(.about-menu-button, .about-sheet-bar > .button) {
+  margin-right: -12px;
+  padding: 0 12px;
+  border-color: transparent;
+  font-size: 16px;
+}
+.about .about-header .about-sheet-back {
+  margin: 0 0 0 -12px;
+}
+.about-sheet-list {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.about .about-sheet-list > h2 {
+  margin: 20px 0 8px;
+  font-size: 1.75rem;
+}
+.about-sheet-list :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 40px);
+  min-height: 72px;
+  margin: 0 -20px;
+  padding: 10px 20px;
+  text-align: left;
+}
+.about-sheet-list li + li {
+  border-top: 1px solid var(--line);
+}
+.about-sheet-list > .is-first :is(a, button) {
+  justify-content: space-between;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.about-sheet-list [aria-current] b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.about-sheet-list b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+.about-sheet-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ter);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.about-sheet-end {
+  display: grid;
+  flex: none;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+.about .about-sheet-end > .button {
+  min-height: 52px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+/* The next list comes from the side it stands on, and Back brings the first one from the other. */
+@media (prefers-reduced-motion: no-preference) {
+  .about-sheet[open] {
+    animation: about-sheet 200ms ease-out;
+  }
+  .about-sheet-list {
+    animation: about-list 200ms ease-out;
+  }
+  .about-sheet-list.is-back {
+    animation-name: about-list-back;
+  }
+}
+@keyframes about-sheet {
+  from {
+    translate: 48px 0;
+    opacity: 0;
+  }
+}
+@keyframes about-list {
+  from {
+    translate: 48px 0;
+    opacity: 0;
+  }
+}
+@keyframes about-list-back {
+  from {
+    translate: -48px 0;
+    opacity: 0;
+  }
+}
+@media (min-width: 641px) {
+  .about-sheet {
+    width: 400px;
+    border-left: 1px solid var(--line);
+  }
+}
+
+/* The menu no longer fits in one row. */
+@media (max-width: 1160px) {
+  .about .about-menu-button {
+    display: inline-flex;
+  }
+  .about-header > nav {
+    display: none;
+  }
+  .about-header-end {
+    margin-left: auto;
+  }
+}
+@media (max-width: 640px) {
+  .about-header {
+    padding: 0 20px;
+  }
+  /* The same button stands right below, in the page, and in the menu. */
+  .about-header-end > .is-solid {
+    display: none;
+  }
+}

@@ -44,8 +44,8 @@
 
 <svelte:head>
   <title>Sunibgram</title>
-  <!-- The pages of /about bring their own. -->
-  {#if !page.url.pathname.startsWith('/about')}<meta name="description" content="Where BINUS students talk." />{/if}
+  <!-- The public pages bring their own. -->
+  {#if !page.data.isPublic}<meta name="description" content="Where university students talk." />{/if}
 </svelte:head>
 
 <QueryClientProvider client={queryClient}>

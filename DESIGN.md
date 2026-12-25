@@ -120,6 +120,20 @@ This is the most important part of the app. Test it on a phone before you finish
 - Keyboard use with a visible blue ring, a name on every button, a label on every field.
 - Text contrast of at least 4.5 to 1, and 3 to 1 for borders of controls.
 
+## Public pages
+
+`/`, `/id` and everything under `/about` are for people without an account. They have their own look, on top of the colours and the type above.
+
+- **Dial:** ENERGY 2 / RHYTHM 3 / MOTION 1
+- **The app is the picture.** Every demo is the real app in a frame, played by a script with made-up people. No drawings, no stock photos, no AI pictures. Change the app, and the demos change with it.
+- **One blue**, only at the top and the end of a page and in the menu. It moves slowly and follows the mouse. Text on it keeps 4.5 to 1 at the brightest spot.
+- **Parts of the site are square, parts of the app are round.** So a visitor sees where the page ends and the app begins.
+- **Three layouts:** phone up to 640 px, tablet up to 1160 px, computer. The menu fills a phone and is a panel of 400 px on a tablet.
+- **Demos have no pause button**, by decision of the owner. With reduced motion the demos and the blue stand still.
+- **No numbers about users** and no quotes until there are real ones. The numbers of the feed are the ones in `rank.rs`.
+- **Two languages:** English at the short address, Indonesian with `/id` in front. A text changes in both.
+- One campus logo, and the line that Sunibgram is not an official BINUS product.
+
 ## Messages and errors
 
 One look for each case, so a student knows at once what kind of message it is.

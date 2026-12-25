@@ -1,0 +1,28 @@
+# Sunibgram
+
+> The social app for BINUS University students in Indonesia. Students post, run communities, find campus events and message each other. It is free, has no ads, and needs an @binus.ac.id email. Students make it. It is not an official BINUS product.
+
+- Runs in the browser of a phone or computer. There is nothing to install.
+- Posts have up to 500 characters, with four photos or videos, GIFs or a poll. A 24-hour post is gone a day later.
+- Feeds: For you, Following (newest first), My faculty, and own feeds made from topics and people.
+- Communities are public or private. Any student can put an event on the campus calendar. An admin checks a document before an event is called official.
+- Messages go to one person or a group of up to 100. Their text is encrypted in the database, but not end to end.
+- The order of For you is a published formula without an AI model. Messages are never read for it.
+
+## Pages
+
+- [Front page](https://sunibgram.com/): what it does, its limits, common questions
+- [Posts](https://sunibgram.com/about/posts): replies, reposts, polls, 24-hour posts
+- [Communities](https://sunibgram.com/about/communities): joining, finding one, tools for admins
+- [Messages](https://sunibgram.com/about/messages): groups, voice notes, requests
+- [Events](https://sunibgram.com/about/events): the campus calendar, official events, adding your own
+- [Feeds](https://sunibgram.com/about/feeds): My faculty, own feeds, columns, saved posts
+- [How the feed works](https://sunibgram.com/about/algorithm): the whole formula of For you
+- [Help](https://sunibgram.com/about/help): joining, account, communities, events, reports
+- [Use cases](https://sunibgram.com/about/use-cases): a week on campus with the app
+- [Mission](https://sunibgram.com/about/mission), [Story](https://sunibgram.com/about/story), [Company](https://sunibgram.com/about/company): who makes it and why
+- [Changelog](https://sunibgram.com/about/news): every version, and what changed in it
+- [Privacy](https://sunibgram.com/about/privacy): what is stored, who sees it, how long
+- [Terms](https://sunibgram.com/about/terms)
+
+Every page is also in Indonesian, with /id in front: https://sunibgram.com/id/about/help

@@ -72,7 +72,8 @@ The server does not start when one of these is missing.
 - Somebody with legal knowledge has read the Terms and the Privacy page.
 - `/health` answers `200`, an email code arrives, and the email about a new login shows your real address, not the one of the load balancer. If it does not, `TRUSTED_PROXIES` is wrong and all students share one limit.
 - Two browsers with two accounts: a message appears in the other one without a reload. If it does not, `/ws` does not reach the backend.
-- The news item "Sunibgram enters beta" gets the date of the launch: `frontend/src/lib/features/about/news/news.ts` and its page.
+- The changelog has the real version and date of the launch: `versions.ts` and `news.ts` in `frontend/src/lib/features/about/texts/en` and `texts/id`.
+- Google Search Console knows the site and has read `https://sunibgram.com/sitemap.xml`.
 - `Checks` on GitHub are green, and Dependabot alerts are on (Settings, Advanced Security).
 - The database is copied every day, and you have restored one copy to see that it works: `pg_restore` into an empty database, start a server on it with the same `CHAT_MASTER_KEY`, log in, open an old message and a photo.
 - The buckets keep old versions of files for up to 30 days. The database copy does not hold photos.

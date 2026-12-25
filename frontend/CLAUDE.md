@@ -48,6 +48,17 @@ tests/browser/<feature>/            clicks through a running app
 - Photos: pass `width` and `height` from the server, and take the small copies from `platform/photos/photo.ts`. The sizes are the ones of `backend/src/platform/photos.rs`.
 - `compressImage.ts` draws every JPEG again before the upload. That also removes the place where it was taken, so do not skip it.
 
+## Public pages
+
+`features/about` and `routes/[[lang=language]]/about`. They become HTML at build time, so they work without JavaScript and search engines read them. The rules for their look are in [DESIGN.md](../DESIGN.md), "Public pages".
+
+- All words are in `about/texts/en` and `texts/id`, with the same parts in both. A test compares them.
+- A new page: a text file in both languages, a route, and its link in `texts/*/site.ts`. The menu, the footer and the sitemap read that list. A test fails when a page is missing there. Add it to `static/llms.txt` too.
+- The language comes from the address, with `languageOf(page.url)` and not from `page.params`: the server also shows the front page at `/` and `/id`.
+- The demo is the real app at `/about/demo`. `demo/sampleServer.ts` answers in place of the server and keeps the frame from touching the storage, the history or the keyboard focus of the page around it. `demo/play*.ts` press the buttons, `demo/sample*.ts` have the people and posts.
+- **A new request in the app that a demo reaches needs an answer in `sampleServer.ts`**, and a changed label or class in the app can stop a scene. The console then says `Demo, <scene>:`.
+- `static/share-en.png` and `share-id.png` are pictures of the front page for links in chats. Take them again when its top changes.
+
 ## Commands
 
 ```bash

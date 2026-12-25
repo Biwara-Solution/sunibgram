@@ -12,6 +12,7 @@ photos and videos come from the CDN in front of the photo bucket               â
 ```
 
 - **One program.** The server gives out the built website, answers the API and holds the live connections. There is no Node server. A server keeps nothing of its own that matters, so more of them can run side by side.
+- **`/` is two pages.** Without the cookie `sid` it is the public front page, with it the app. The answer says `Vary: Cookie`, so a copy in between must not mix them up.
 - **Postgres is the only truth.** Everything else can be lost and is made again from it, except emails that wait and limits that are being counted.
 - **Work that can wait goes after the answer**: notices, emails, live events. Jobs (scores of the feed, counting views, deleting what ended) run on one server at a time, two at once at most.
 

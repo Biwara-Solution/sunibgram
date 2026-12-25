@@ -17,7 +17,7 @@ mod refresh;
 mod register;
 mod rules;
 mod send_code;
-mod sign_in;
+pub mod sign_in;
 mod username_available;
 mod verify_code;
 

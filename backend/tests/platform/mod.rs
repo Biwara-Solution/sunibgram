@@ -5,6 +5,7 @@ mod files;
 mod http;
 mod jobs;
 mod mail;
+mod site;
 
 use crate::{
     posts::number,

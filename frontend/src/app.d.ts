@@ -1,5 +1,9 @@
 declare global {
   namespace App {
+    interface PageData {
+      /** One of the public pages under /about. */
+      isPublic?: boolean;
+    }
     interface PageState {
       /** A photo covers the screen. Back closes it. */
       viewer?: boolean;

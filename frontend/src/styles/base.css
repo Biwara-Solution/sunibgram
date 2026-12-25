@@ -18,6 +18,14 @@
   --warn: #e3b35c;
   --warn-soft: #33290f;
   --media: #24272c;
+  /* The one blue of the public pages: the top and the end of a page. */
+  --blue: linear-gradient(115deg, #17489a 0%, #143568 50%, #14233b 100%);
+  --blue-line: #35507d;
+  /* The colours that move in it */
+  --cloud-blue: #2a66d1;
+  --cloud-sky: #1b6a9f;
+  --cloud-deep: #4350b5;
+  --cloud-near: #1a6f9c;
   --scrim: rgb(0 0 0 / 0.62);
   --shadow: 0 10px 28px rgb(0 0 0 / 0.28);
   --font: 'DM Sans Variable', 'Segoe UI', system-ui, sans-serif;
@@ -43,6 +51,12 @@
   --warn: #855400;
   --warn-soft: #f8eed8;
   --media: #dfe3e8;
+  --blue: linear-gradient(115deg, #4a9dff 0%, #7cc0ff 50%, #b9e2ff 100%);
+  --blue-line: #2b6cb8;
+  --cloud-blue: #4a9dff;
+  --cloud-sky: #a4dcff;
+  --cloud-deep: #93a8ff;
+  --cloud-near: #56d2f7;
   --scrim: rgb(20 22 26 / 0.45);
   color-scheme: light;
 }

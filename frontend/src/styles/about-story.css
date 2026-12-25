@@ -1,0 +1,303 @@
+/* The public pages about us: mission, story, company and use cases. */
+
+/* One question in the size of a headline, and where it goes. */
+.about-question > h2 {
+  max-width: 13em;
+  font-size: clamp(2.5rem, 7vw, 5.75rem);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.about-question > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 72px;
+  margin-top: 56px;
+}
+.about-question > div > p {
+  max-width: 22em;
+  color: var(--sec);
+  font-size: clamp(1.1875rem, 1.9vw, 1.5rem);
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+.about-question > div > p:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.about-question > p {
+  max-width: 38em;
+  margin-top: 48px;
+  color: var(--sec);
+  font-size: 1.0625rem;
+}
+
+/* A promise, and the app keeping it */
+.about-promises > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 32px 72px;
+  margin-top: 64px;
+}
+.about-promises > div > * {
+  min-width: 0;
+}
+.about-promises > div:nth-of-type(even) > .about-piece {
+  order: -1;
+}
+.about-promises > div > .about-piece {
+  justify-self: center;
+}
+.about-promises h3 {
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.about-promises > div p {
+  max-width: 28em;
+  margin-top: 12px;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about-promises > div .about-link,
+.about-contact .about-link,
+.about-line .about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.about-promises > .about-answers {
+  margin-top: 80px;
+}
+
+/* A short text in a large size */
+.about-large > h2,
+.about-letter > h2 {
+  color: var(--sec);
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+.about-large > p {
+  max-width: 24em;
+  margin-top: 16px;
+  font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+  text-wrap: pretty;
+}
+.about-large > .is-calm {
+  max-width: 36em;
+  margin-top: 28px;
+  color: var(--sec);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+/* The months on a line, as in the changelog */
+.about-line {
+  margin: 48px 0 0 5px;
+  border-left: 1px solid var(--line);
+}
+.about-line > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 4px 32px;
+  padding: 0 0 48px 32px;
+}
+.about-line > li:last-child {
+  padding-bottom: 0;
+}
+.about-line > li::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -6px;
+  width: 11px;
+  height: 11px;
+  background: var(--text);
+}
+.about-line b {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.about-line p {
+  max-width: 32em;
+  color: var(--sec);
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+/* A letter. The ways to answer it stand below. */
+.about-letter {
+  padding-block: 88px;
+}
+.about-letter > h2 {
+  color: var(--text);
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  letter-spacing: -0.025em;
+}
+.about-letter > :is(h2, div) {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.about-letter p {
+  margin-top: 1em;
+  font-size: clamp(1.1875rem, 2vw, 1.5rem);
+  letter-spacing: -0.015em;
+  line-height: 1.5;
+}
+.about-letter p:last-child {
+  margin-top: 2em;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+.about-contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 44px;
+}
+.about-contact > li {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 28px;
+  border: 1px solid var(--line);
+}
+.about-contact h3 {
+  font-size: 1.625rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.about-contact p {
+  max-width: 28em;
+  margin: 8px 0 20px;
+  color: var(--sec);
+}
+.about-contact .about-link {
+  margin-top: auto;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* Five weeks. The open one plays beside the list. */
+.about-weeks {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 48px 72px;
+}
+.about-weeks > * {
+  min-width: 0;
+}
+.about-weeks h2 {
+  margin-bottom: 24px;
+}
+.about-weeks details {
+  padding-left: 24px;
+  border-left: 3px solid var(--line);
+}
+.about-weeks details[open] {
+  padding-bottom: 20px;
+  border-color: var(--text);
+}
+.about-weeks summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  color: var(--sec);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  list-style: none;
+}
+.about-weeks summary::-webkit-details-marker {
+  display: none;
+}
+.about-weeks [open] > summary {
+  color: var(--text);
+}
+@media (hover: hover) {
+  .about-weeks summary:hover {
+    color: var(--text);
+  }
+}
+.about-weeks [open] > summary > svg {
+  rotate: 180deg;
+}
+.about-weeks details > p {
+  max-width: 28em;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about-weeks details > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 1160px) {
+  .about-promises > div,
+  .about-weeks,
+  .about-question > div {
+    column-gap: 40px;
+  }
+  .about-line > li {
+    grid-template-columns: 11rem 1fr;
+  }
+}
+/* The demo stands inside the open week, and is as wide as the page. */
+@media (max-width: 860px) {
+  .about-weeks {
+    grid-template-columns: 1fr;
+  }
+  .about-weeks details > .demo {
+    max-width: none;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .about-promises > div,
+  .about-line > li {
+    grid-template-columns: 1fr;
+  }
+  .about-promises > div:nth-of-type(n) > .about-piece {
+    order: 0;
+    justify-self: start;
+  }
+  .about-weeks details > .demo {
+    width: auto;
+    margin-inline: -39px -12px;
+  }
+  .about-question > div,
+  .about-contact {
+    grid-template-columns: 1fr;
+  }
+  .about-question > div {
+    margin-top: 32px;
+  }
+  .about-question > p {
+    margin-top: 32px;
+  }
+  .about-promises > div {
+    margin-top: 48px;
+  }
+  .about-letter {
+    padding-block: 56px;
+  }
+  .about-contact > li {
+    padding: 20px;
+  }
+  .about-line > li {
+    padding: 0 0 32px 24px;
+  }
+}

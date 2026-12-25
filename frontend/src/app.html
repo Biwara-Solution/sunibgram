@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101113" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script>
@@ -13,10 +14,17 @@
           theme = localStorage.getItem('sunibgram-theme');
         } catch (e) {}
         if (theme !== 'white' && theme !== 'black') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'black' : 'white';
-        document.documentElement.dataset.theme = theme;
+        // The bar of the browser has the colour of the page, also after a change of the theme.
+        var root = document.documentElement;
+        var bar = document.querySelector('meta[name="theme-color"]');
+        new MutationObserver(function () {
+          bar.content = root.dataset.theme === 'white' ? '#ffffff' : '#101113';
+        }).observe(root, { attributeFilter: ['data-theme'] });
+        root.dataset.theme = theme;
       })();
       // Asks for the session while the page still loads its code. refreshClient.ts takes the answer.
-      if (!/^\/(login|signup|forgot-password|about)(\/|$)/.test(location.pathname))
+      // hooks.server.ts marks the public pages, because the front page has the same address as the feed.
+      if (!('public' in document.documentElement.dataset) && !/^\/(login|signup|forgot-password)$/.test(location.pathname))
         window.earlySession = fetch('/api/auth/refresh', { method: 'POST', cache: 'no-store' }).catch(function () {});
     </script>
     %sveltekit.head%

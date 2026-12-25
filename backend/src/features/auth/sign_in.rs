@@ -8,7 +8,7 @@ use crate::{
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar};
 
-pub(super) const COOKIE: &str = "sid";
+pub const COOKIE: &str = "sid";
 
 pub(super) fn cookie(app: &App, secret: String) -> Cookie<'static> {
     let secure = if app.config.secure_cookie { "; Secure" } else { "" };

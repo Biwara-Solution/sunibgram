@@ -1,0 +1,85 @@
+import type { AlgorithmText } from '#lib/features/about/texts/page.ts';
+
+export const algorithm: AlgorithmText = {
+  title: 'Cara kerja feed di Sunibgram: yang menentukan urutan di For you',
+  description:
+    'For you adalah rumus, bukan model AI. Lihat apa yang menaikkan atau menurunkan postingan, berapa lama ia kuat, dan cara mengoreksinya.',
+  heading: 'Cara kerja feed.',
+  lead: 'For you menebak postingan mana yang akan kamu balas, bagikan, atau simpan, lalu menampilkannya duluan. Following tidak menebak. Isinya orang yang kamu ikuti, dari yang terbaru.',
+  onPage: 'Di halaman ini',
+  sections: [
+    {
+      id: 'why',
+      tab: 'Tanya kenapa',
+      scene: 'why',
+      name: 'Tanya kenapa postingan itu muncul',
+      text: 'Buka menu sebuah postingan di For you dan pilih Why you see this. Alasannya ditulis dalam satu kalimat.',
+      points: [
+        'Kamu sering membalas orang ini',
+        'Asalnya dari komunitas atau fakultasmu',
+        'Orang yang kamu ikuti menyukainya',
+      ],
+      demo: 'Menu dua postingan dibuka, dan masing-masing menjelaskan kenapa ada di feed',
+    },
+    {
+      id: 'correct',
+      tab: 'Koreksi',
+      scene: 'hide',
+      name: 'Bilang kalau tebakannya salah',
+      text: 'Pilih Not interested di menu yang sama. Postingannya hilang, dan yang mirip akan lebih jarang muncul.',
+      points: [
+        'Bisa langsung dibatalkan',
+        'Blokir atau bisukan seseorang, dan postingannya tidak masuk feed-mu',
+        'Following selalu bisa dibuka dengan satu tekan',
+      ],
+      demo: 'Satu postingan ditandai tidak menarik, hilang dari feed, lalu kembali lewat Undo',
+    },
+  ],
+  weights: {
+    id: 'points',
+    tab: 'Poin',
+    name: 'Nilai setiap hal.',
+    text: 'Untuk setiap postingan, aplikasi memperkirakan seberapa mungkin kamu melakukan hal-hal ini. Poinnya dijumlahkan, dan yang tertinggi tampil duluan.',
+    up: 'Menaikkan',
+    down: 'Menurunkan',
+    rows: [
+      { key: 'reply', name: 'Kamu membalasnya', text: 'Aplikasi ini memang untuk mengobrol.' },
+      { key: 'share', name: 'Kamu membagikannya', text: 'Mengirim postingan ke teman berarti banyak.' },
+      { key: 'follow', name: 'Kamu mengikuti penulisnya', text: 'Kamu ingin lebih banyak dari orang ini.' },
+      { key: 'save', name: 'Kamu menyimpannya', text: 'Kamu ingin membukanya lagi nanti.' },
+      { key: 'profile', name: 'Kamu membuka profilnya', text: 'Kamu ingin tahu siapa yang menulis.' },
+      { key: 'time', name: 'Kamu membacanya lama', text: 'Dihitung hanya selama postingannya ada di layarmu.' },
+      { key: 'like', name: 'Kamu menyukainya', text: 'Memberi suka itu gampang.' },
+      { key: 'skip', name: 'Kamu melewatinya', text: 'Ternyata bukan untukmu.' },
+      { key: 'hide', name: 'Kamu memilih Not interested', text: 'Kamu sendiri yang bilang.' },
+      { key: 'report', name: 'Kamu melaporkannya', text: 'Lebih mungkin kalau orang lain sudah melapor.' },
+    ],
+    note: 'Ini angka yang ada di kode aplikasinya. Kalau angkanya berubah, halaman ini ikut berubah.',
+  },
+  age: {
+    id: 'age',
+    tab: 'Umur',
+    name: 'Dua belas jam, sisa setengah.',
+    text: 'Makin lama, postingan makin lemah. Postingan bagus dari pagi masih bisa mengalahkan yang baru tapi biasa saja.',
+    label: 'Jam sejak diposting',
+    now: 'Setelah {hours} jam: {part}% dari kekuatannya',
+  },
+  turns: {
+    id: 'turns',
+    tab: 'Giliran',
+    name: 'Semua dapat giliran.',
+    text: 'Orang yang posting seharian tidak memenuhi layarmu, dan orang baru tetap dapat kesempatan.',
+    first: 'Postingannya paling tinggi',
+    again: 'Muncul lagi setelah giliran orang lain. Paling sedikit tiga.',
+    fresh: 'Tempat kelima disimpan untuk postingan baru yang belum banyak dilihat',
+  },
+  also: {
+    title: 'Yang juga perlu kamu tahu.',
+    rows: [
+      { name: 'Pengulangan', text: 'Postingan turun setiap kali lewat di layarmu. Setelah tiga kali, ia pindah ke paling akhir.' },
+      { name: 'Ingatan', text: 'Postingan yang kamu lihat kami catat selama 30 hari, lalu catatannya dihapus.' },
+      { name: 'Pesan', text: 'For you tidak pernah memakainya.' },
+      { name: 'AI', text: 'Tidak ada model AI di feed. Isinya rumus.' },
+    ],
+  },
+};
