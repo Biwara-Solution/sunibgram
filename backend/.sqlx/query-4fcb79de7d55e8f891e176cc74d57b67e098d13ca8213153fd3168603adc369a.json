@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH person AS (\n            INSERT INTO users (name, user_name, email, password, role_id, faculty_id, terms_accepted, onboarding_completed)\n            SELECT $1, $2, $3, $4, role_id, $6, true, $12 FROM roles WHERE name = $5\n            RETURNING user_id\n        ), profile AS (\n            INSERT INTO user_profiles\n                (user_id, faculty_location_id, gender, birthday_date, bio, avatar_object_name)\n            SELECT user_id, $7, $8, $9, $10, $11 FROM person\n        ), settings AS (\n            INSERT INTO user_settings (user_id) SELECT user_id FROM person\n        )\n        SELECT user_id AS \"user_id!\" FROM person",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Varchar",
+        "Date",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4fcb79de7d55e8f891e176cc74d57b67e098d13ca8213153fd3168603adc369a"
+}

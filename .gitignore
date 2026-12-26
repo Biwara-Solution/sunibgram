@@ -1,1 +1,8 @@
-sunibgram.postman_collection.json
+.env
+.env.*
+/backend/target/
+node_modules/
+/frontend/.svelte-kit/
+/frontend/build/
+/.claude/settings.local.json
+/.claude/scheduled_tasks.lock

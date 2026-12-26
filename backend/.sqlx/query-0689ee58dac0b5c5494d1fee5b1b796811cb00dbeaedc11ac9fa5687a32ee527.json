@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH start AS (SELECT (now() AT TIME ZONE 'Asia/Jakarta')::date - $2::integer + 1 AS day)\n        SELECT place, COALESCE(sum(views) FILTER (WHERE post_views.day >= start.day), 0) AS \"views!\",\n            COALESCE(sum(views) FILTER (WHERE post_views.day < start.day), 0) AS \"past!\"\n        FROM post_views, start WHERE author_id = $1 AND post_views.day >= start.day - $2::integer\n        GROUP BY place",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "place",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "post_views",
+            "name": "place"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "views!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "past!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "0689ee58dac0b5c5494d1fee5b1b796811cb00dbeaedc11ac9fa5687a32ee527"
+}

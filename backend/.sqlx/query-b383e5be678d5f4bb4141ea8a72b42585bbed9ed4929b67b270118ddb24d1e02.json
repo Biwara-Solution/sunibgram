@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.user_id, u.user_name, c.community_id AS \"community_id?\", c.name AS \"community_name?\", CASE\n            WHEN t.user_id = $1 THEN 'ended'\n            WHEN u.is_private AND NOT EXISTS (\n                SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.following_id = t.user_id) THEN 'private'\n            WHEN EXISTS (SELECT 1 FROM community_bans ban\n                WHERE ban.community_id = c.community_id AND ban.user_id = $1) THEN 'banned'\n            WHEN c.visibility <> 'PUBLIC' AND NOT EXISTS (SELECT 1 FROM community_members m\n                WHERE m.community_id = c.community_id AND m.user_id = $1) THEN 'members'\n            WHEN t.archived_at <= now() THEN CASE t.archive_rule WHEN 'day' THEN 'ended' END\n            WHEN EXISTS (SELECT 1 FROM user_mutes m WHERE m.user_id = $1 AND m.muted_user_id = t.user_id) THEN 'muted'\n            END AS reason\n        FROM threads opened\n        JOIN threads t ON t.thread_id =\n            CASE WHEN opened.type = 'REPOST' THEN opened.original_thread_id ELSE opened.thread_id END\n        JOIN users u ON u.user_id = t.user_id AND u.delete_after IS NULL\n        LEFT JOIN communities c ON c.community_id = t.community_id\n        WHERE opened.thread_id = $2\n            AND (t.user_id <> $1 OR t.archived_at <= now() AND t.archive_rule = 'day')\n            AND NOT EXISTS (SELECT 1 FROM user_blocks b\n                WHERE (b.blocker_id, b.blocked_id) IN (($1, t.user_id), (t.user_id, $1)))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "community_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "communities",
+            "name": "community_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "community_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "communities",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "b383e5be678d5f4bb4141ea8a72b42585bbed9ed4929b67b270118ddb24d1e02"
+}

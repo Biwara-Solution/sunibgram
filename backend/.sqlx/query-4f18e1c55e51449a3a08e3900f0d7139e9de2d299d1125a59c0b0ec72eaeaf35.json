@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO thread_hashtags (thread_id, hashtag_id) SELECT $1, id FROM hashtags WHERE name = ANY($2)\n        ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f18e1c55e51449a3a08e3900f0d7139e9de2d299d1125a59c0b0ec72eaeaf35"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO thread_polls (thread_id, question, ends_at) VALUES ($1, $2, $3) RETURNING poll_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "poll_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "thread_polls",
+            "name": "poll_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d02cf17cd7538cc0ea522880e54f52fe886859d67171a35c63a8aa5eb205501b"
+}

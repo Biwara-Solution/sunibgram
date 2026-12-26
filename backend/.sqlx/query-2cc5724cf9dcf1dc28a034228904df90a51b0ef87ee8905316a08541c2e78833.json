@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH scored AS (\n            SELECT thread_id, (like_count + 3 * comment_count + 5 * repost_count + 4 * bookmark_count\n                + 2 * share_count)::float8 AS score\n            FROM threads WHERE created_at > now() - interval '7 days'\n        ), changed AS (\n            SELECT t.thread_id, scored.score FROM threads t JOIN scored USING (thread_id)\n            WHERE t.feed_score <> scored.score ORDER BY t.thread_id FOR NO KEY UPDATE OF t SKIP LOCKED\n        )\n        UPDATE threads t SET feed_score = changed.score FROM changed WHERE t.thread_id = changed.thread_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2cc5724cf9dcf1dc28a034228904df90a51b0ef87ee8905316a08541c2e78833"
+}

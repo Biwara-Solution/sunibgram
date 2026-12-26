@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO chat_media (chat_id, object_name, media_type, file_size)\n            SELECT $1, file.name, file.kind, file.size\n            FROM unnest($2::text[], $3::text[], $4::bigint[]) WITH ORDINALITY AS file (name, kind, size, place)\n            ORDER BY place",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "15c345793bb765ae20048fe892a787dca86cc70d1a31b6bff076afeb26b09414"
+}

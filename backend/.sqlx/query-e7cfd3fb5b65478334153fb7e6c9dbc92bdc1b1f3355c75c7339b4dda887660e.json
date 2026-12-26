@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO reports (reporter_id, about, reported_user_id, violation_id, explanation)\n                VALUES ($1, 'person', $2, $3, $4)\n                ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e7cfd3fb5b65478334153fb7e6c9dbc92bdc1b1f3355c75c7339b4dda887660e"
+}

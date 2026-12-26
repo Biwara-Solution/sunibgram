@@ -1,0 +1,193 @@
+/* Profile */
+.profile-head {
+  padding: 22px 20px 16px;
+}
+.profile-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile-top > div {
+  min-width: 0;
+}
+.profile-top h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+.profile-top p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 15px;
+}
+.profile-top > button {
+  flex: none;
+  align-self: flex-start;
+  border-radius: 50%;
+}
+.profile-bio {
+  max-width: 460px;
+  margin-top: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.profile-facts {
+  margin-top: 12px;
+  color: var(--ter);
+  font-size: 14px;
+  line-height: 21px;
+}
+.profile-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.profile-buttons > .button {
+  flex: 1;
+  min-width: 0;
+}
+.profile-photo {
+  display: block;
+  width: 100%;
+}
+.profile-photo > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.profile-todo {
+  padding: 0 20px 18px;
+}
+.profile-todo > h2 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-todo > button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.profile-todo > button:hover {
+  background: var(--hover);
+}
+.profile-todo span {
+  display: block;
+  flex: 1;
+  color: var(--ter);
+  font-size: 14px;
+}
+.profile-todo b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.media-grid a {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: var(--raise);
+}
+.media-grid a:hover {
+  opacity: 0.88;
+}
+.media-grid a:focus-visible {
+  outline-offset: -2px;
+}
+.media-grid img,
+.media-grid video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-grid-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+}
+.edit-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+/* The line under a field that says what fits in it */
+.field small,
+.edit-profile small {
+  color: var(--ter);
+  font-size: 13px;
+}
+.field small.error-text,
+.edit-profile small.error-text {
+  margin: 0;
+  color: var(--danger);
+}
+.edit-profile .field input:read-only,
+.edit-profile .field :disabled {
+  border-color: var(--line);
+  color: var(--ter);
+}
+.delete-account {
+  margin-top: 12px;
+  padding: 20px;
+  border-top: 1px solid var(--line);
+}
+.delete-account h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.delete-account > p {
+  margin: 6px 0 16px;
+  color: var(--sec);
+}
+.edit-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.crop-area {
+  position: relative;
+  height: 320px;
+  background: #000;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  color: var(--sec);
+  font-size: 14px;
+}
+.crop-zoom > input {
+  flex: 1;
+  height: 28px;
+  accent-color: var(--fill);
+}
+.account-facts {
+  padding: 8px 20px 24px;
+}
+.account-facts dt {
+  margin-top: 16px;
+  color: var(--ter);
+  font-size: 14px;
+}

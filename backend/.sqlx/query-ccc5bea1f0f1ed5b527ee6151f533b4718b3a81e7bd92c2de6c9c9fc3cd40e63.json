@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH marked AS (\n                INSERT INTO post_seen (user_id, thread_id, times, opened_profile)\n                SELECT $1, p.thread_id, 0, true FROM threads t JOIN threads p\n                    ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END\n                WHERE t.thread_id = $2 AND p.user_id <> $1\n                ON CONFLICT (user_id, thread_id) DO UPDATE SET opened_profile = true WHERE NOT post_seen.opened_profile\n                RETURNING thread_id\n            )\n            UPDATE threads SET profile_visits = profile_visits + 1 WHERE thread_id IN (SELECT thread_id FROM marked)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ccc5bea1f0f1ed5b527ee6151f533b4718b3a81e7bd92c2de6c9c9fc3cd40e63"
+}

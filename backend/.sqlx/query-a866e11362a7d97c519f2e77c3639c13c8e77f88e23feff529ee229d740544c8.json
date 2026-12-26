@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH start AS (\n            SELECT (((now() AT TIME ZONE 'Asia/Jakarta')::date - $2::integer + 1)::timestamp\n                AT TIME ZONE 'Asia/Jakarta') AS at)\n        SELECT $3::timestamptz > start.at AS \"in_period!\",\n            $3::timestamptz > start.at - make_interval(days => $2) AS \"in_both!\",\n            EXISTS (SELECT 1 FROM threads WHERE user_id = $1 AND type <> 'REPOST') AS \"has_posts!\",\n            (SELECT count(DISTINCT r.user_id) FROM threads t JOIN threads r ON r.parent_id = t.thread_id\n                WHERE t.user_id = $1 AND r.user_id <> $1 AND r.created_at >= start.at) AS \"repliers!\",\n            (SELECT count(*) FROM threads t JOIN likes l ON l.thread_id = t.thread_id\n                WHERE t.user_id = $1 AND l.user_id <> $1 AND l.created_at >= start.at) AS \"likes!\",\n            (SELECT count(*) FROM threads t JOIN threads r ON r.original_thread_id = t.thread_id\n                WHERE t.user_id = $1 AND r.user_id <> $1 AND r.created_at >= start.at) AS \"reposts!\",\n            (SELECT count(*) FROM follows WHERE following_id = $1 AND created_at >= start.at) AS \"new_followers!\"\n        FROM start",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "in_period!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "in_both!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "has_posts!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "repliers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "likes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "reposts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "new_followers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a866e11362a7d97c519f2e77c3639c13c8e77f88e23feff529ee229d740544c8"
+}

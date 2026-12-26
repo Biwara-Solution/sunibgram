@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_profiles SET bio = COALESCE($2, bio),\n                birthday_date = CASE WHEN $3 THEN NULL ELSE COALESCE($4, birthday_date) END,\n                faculty_location_id = COALESCE($5, faculty_location_id),\n                avatar_object_name = COALESCE($6, avatar_object_name), updated_at = now() WHERE user_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Bool",
+        "Date",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dfb2c3e79b5ff55ed95d1adbeebbfd78e01785ef137dd2b2ec4db687f04cecae"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM verification_codes WHERE expires_at < now() - interval '7 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2eae7217f984ab77072ef0de7f6a6af39256792ac9ef6fe24e1ef89162cafdca"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH made AS (\n            INSERT INTO event_participants (user_id, event_id)\n            SELECT $1, id FROM events WHERE id = $2 AND status = 'approved' FOR NO KEY UPDATE\n            ON CONFLICT DO NOTHING RETURNING event_id\n        )\n        UPDATE events SET participant_count = participant_count + 1 WHERE id IN (SELECT event_id FROM made)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "95f8e9d24d228be6fc19f9740b44b40295718cb4e2774ccd51342691266c91f2"
+}

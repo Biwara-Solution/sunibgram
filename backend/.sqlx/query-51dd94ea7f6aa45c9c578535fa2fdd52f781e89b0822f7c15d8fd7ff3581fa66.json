@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO threads (user_id, type, content, original_thread_id, community_id) VALUES ($1, 'REPOST', '', $2, $3)\n        ON CONFLICT (user_id, original_thread_id) WHERE type = 'REPOST' DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51dd94ea7f6aa45c9c578535fa2fdd52f781e89b0822f7c15d8fd7ff3581fa66"
+}

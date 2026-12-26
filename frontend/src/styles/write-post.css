@@ -1,0 +1,387 @@
+/* Writing a post */
+.dialog.is-compose {
+  height: fit-content;
+}
+.compose {
+  padding: 18px 20px 6px;
+}
+.compose-part > :last-child {
+  padding-bottom: 6px;
+}
+.compose-where {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 24px;
+  color: var(--sec);
+  font-weight: 500;
+}
+.compose-where::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+.post-head > svg {
+  flex: none;
+  color: var(--ter);
+}
+.menu-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 7px 0;
+}
+.menu-lines small {
+  color: var(--ter);
+  font-size: 13px;
+  font-weight: 400;
+}
+.compose-more {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 44px;
+  padding-left: 8px;
+  color: var(--ter);
+}
+.compose-more:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--text);
+}
+.compose-day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.compose-day > svg {
+  flex: none;
+  color: var(--sec);
+}
+.compose-day > div {
+  flex: 1;
+  min-width: 0;
+}
+.compose-day b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.compose-day p {
+  margin: 0;
+  font-size: 13.5px;
+}
+.compose-day p:not(.error-text) {
+  color: var(--ter);
+}
+.compose-note {
+  color: var(--sec);
+  font-weight: 500;
+}
+.mention-field {
+  display: block;
+  width: 100%;
+  min-height: 31px;
+  padding: 4px 0;
+  overflow: hidden;
+  background: transparent;
+  font-size: 16px;
+  line-height: 23px;
+  resize: none;
+}
+.mention-field::placeholder {
+  color: var(--ter);
+}
+.mention-field:focus-visible {
+  /* The cursor is in the only field here, a frame around it would say nothing more. */
+  outline: none !important;
+}
+.compose .mention-field {
+  min-height: 54px;
+}
+.mention-list {
+  width: 300px;
+  max-height: 264px;
+}
+.mention-list > p {
+  padding: 10px 12px;
+  color: var(--ter);
+  font-size: 14px;
+}
+.mention-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--sec);
+  font-size: 14px;
+  cursor: pointer;
+}
+.mention-option b {
+  color: var(--text);
+  font-weight: 600;
+}
+.mention-option[aria-selected='true'] {
+  background: var(--hover);
+}
+.part-tools {
+  display: flex;
+  align-items: center;
+  margin-left: -11px;
+  color: var(--sec);
+}
+.part-count {
+  margin: 0 10px 0 auto;
+  color: var(--ter);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.part-count.error-text {
+  color: var(--danger);
+  font-weight: 600;
+}
+.part-note {
+  color: var(--ter);
+  font-size: 14px;
+}
+.attachments {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+  overflow-x: auto;
+}
+.attachments:empty {
+  display: none;
+}
+.attachment {
+  position: relative;
+  flex: none;
+  height: 210px;
+}
+.attachment > img,
+.attachment > video {
+  width: auto;
+  max-width: 300px;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--media);
+  object-fit: cover;
+}
+.attachment-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: #fff;
+}
+.attachment-remove > svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.65);
+}
+.attachment-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.attachment-problem > div {
+  min-width: 0;
+}
+.attachment-problem .error-text {
+  margin-top: 0;
+}
+.poll-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.poll-choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.poll-choice > input {
+  flex: 1;
+  min-width: 0;
+}
+.poll-choice-photo {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.poll-choice-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.poll-choice-photo > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 13px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+}
+.poll-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.poll-foot > .is-plain:last-child {
+  margin-left: auto;
+  color: var(--sec);
+}
+.emoji-panel {
+  margin: 4px 0 12px;
+}
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+.tabs > * {
+  flex: 1;
+  min-height: 48px;
+  color: var(--ter);
+  font-weight: 600;
+  text-align: center;
+}
+.tabs > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: max-content;
+  padding: 0 7px;
+}
+.tabs .count-badge {
+  margin-left: 0;
+}
+.tabs > :focus-visible {
+  outline-offset: -2px;
+}
+.tabs > :hover {
+  color: var(--text);
+}
+.tabs > [aria-pressed='true'],
+.tabs > [aria-current='page'] {
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--text);
+}
+.tabs.is-small {
+  margin-bottom: 10px;
+}
+.tabs.is-small > * {
+  min-height: 44px;
+}
+.gif-picker .search-field {
+  height: 44px;
+}
+.gif-list {
+  height: 272px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gif-list > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+.gif-list li > button {
+  display: block;
+  width: 100%;
+}
+.gif-list img {
+  width: 100%;
+  height: 100px;
+  border-radius: 8px;
+  background: var(--media);
+  object-fit: cover;
+}
+.gif-list > p,
+.gif-source {
+  padding: 10px 0;
+  color: var(--ter);
+  font-size: 13px;
+  text-align: center;
+}
+.gif-source {
+  padding-bottom: 0;
+}
+.gif-list .link {
+  color: var(--link);
+}
+.draft-list {
+  list-style: none;
+}
+.draft-list > li {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.draft-list > li > :first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 8px 12px 20px;
+  text-align: left;
+}
+.draft-list > li > :first-child:hover {
+  background: var(--hover);
+}
+.draft-list > li > :first-child > :last-child {
+  color: var(--ter);
+  font-size: 13px;
+}
+@media (max-width: 639px) {
+  .dialog.is-compose {
+    width: 100%;
+    max-width: none !important;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .is-compose .dialog-frame {
+    height: 100%;
+  }
+  .is-compose .dialog-body {
+    flex: 1;
+  }
+  .is-compose .dialog-foot {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

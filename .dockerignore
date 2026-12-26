@@ -1,0 +1,11 @@
+# Only what the image is built from. Files with secrets never go in.
+*
+!backend
+!frontend
+**/.env*
+**/target
+**/node_modules
+**/build
+**/.svelte-kit
+**/tests
+backend/loadtest

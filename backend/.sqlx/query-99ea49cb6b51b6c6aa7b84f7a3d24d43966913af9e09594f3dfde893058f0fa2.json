@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chats SET deleted_at = now(), message = NULL, gif_url = NULL, shared_thread_id = NULL\n        WHERE chat_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "99ea49cb6b51b6c6aa7b84f7a3d24d43966913af9e09594f3dfde893058f0fa2"
+}

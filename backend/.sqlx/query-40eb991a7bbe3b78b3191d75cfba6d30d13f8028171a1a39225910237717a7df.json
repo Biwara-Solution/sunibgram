@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"people!\", count(b.user_id) AS \"banned!\", count(m.user_id) AS \"members!\"\n        FROM users u\n        LEFT JOIN community_bans b ON b.community_id = $1 AND b.user_id = u.user_id\n        LEFT JOIN community_members m ON m.community_id = $1 AND m.user_id = u.user_id\n        WHERE u.user_id = ANY($2) AND u.delete_after IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "people!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "banned!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "40eb991a7bbe3b78b3191d75cfba6d30d13f8028171a1a39225910237717a7df"
+}

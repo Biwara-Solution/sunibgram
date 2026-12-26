@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO reports (reporter_id, about, reported_user_id, reported_post_id, post_text,\n                    violation_id, explanation)\n                SELECT $1, CASE WHEN parent_id IS NULL THEN 'post' ELSE 'reply' END, user_id, thread_id, content, $2, $3\n                FROM threads WHERE thread_id = $4\n                ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "221a945ac0141f87771cae89fbe21a2984f1f69d79e9cab5e6d8702094ff85bb"
+}

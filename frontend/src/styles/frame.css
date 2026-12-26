@@ -1,0 +1,311 @@
+/* Frame: left menu, one column, right column */
+.shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+.shell-main {
+  display: flex;
+  justify-content: center;
+  gap: 44px;
+  min-width: 0;
+  padding: 0 28px;
+}
+.app-main {
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+}
+.app-main.is-wide {
+  max-width: 976px;
+}
+.right-panel {
+  flex: none;
+  width: 308px;
+  padding: 16px 0 24px;
+}
+.right-panel h2 {
+  margin: 26px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100dvh;
+  padding: 18px 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 12px 12px;
+}
+.side-logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.side-item {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 13px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.side-item.is-feed {
+  font-weight: 400;
+}
+/* In line with the names above it: the icon and its gap are 34 px. */
+.side-item.is-more {
+  padding-left: 46px;
+  color: var(--ter);
+  font-weight: 400;
+}
+.side-item:hover,
+.side-item[aria-current='page'] {
+  background: var(--hover);
+}
+.side-item[aria-current='page'] {
+  font-weight: 600;
+}
+/* Stays in sight when the feeds are longer than the screen. */
+.side-new {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  margin-top: auto;
+  /* Covers the rows that scroll behind it. */
+  box-shadow: 0 10px 0 10px var(--bg);
+}
+.side-feeds {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 0 12px;
+  color: var(--ter);
+}
+.side-feeds h2 {
+  font-size: 13px;
+  font-weight: 500;
+}
+.side-feeds .icon-button,
+.feed-links .icon-button {
+  color: var(--sec);
+}
+.count-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.top-bar,
+.bottom-bar,
+.feed-links {
+  display: none;
+}
+.panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+/* The tap was heard and the next page is on its way. */
+html[data-going]::after {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  background: var(--link);
+}
+
+.column-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 62px;
+  padding: 0 6px 0 20px;
+  background: var(--bg);
+}
+.column-head.has-back {
+  padding-left: 4px;
+}
+.column-head h1,
+.column-head h2 {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A list beside a page has both: the h2 shows next to the page, the h1 when the list stands alone. */
+.column-head h1:has(+ h2) {
+  display: none;
+}
+/* The round corners of the column stay in place while the posts move under them. */
+.column-head::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 0 0 16px var(--bg);
+  clip-path: inset(0);
+  pointer-events: none;
+}
+.column {
+  min-height: calc(100dvh - 62px);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+
+/* Several feeds next to each other. The left menu shows only its icons. */
+@media (min-width: 1100px) {
+  .shell.is-columns {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .is-columns .shell-main {
+    padding: 0;
+  }
+  .is-columns .app-main {
+    max-width: none;
+  }
+  .is-columns .column-head {
+    padding: 0 20px 0 0;
+  }
+  .is-columns .column-head::after {
+    display: none;
+  }
+  .is-columns .column {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .is-columns .side {
+    align-items: center;
+  }
+  .is-columns .side-top {
+    flex-direction: column;
+    padding: 0 0 8px;
+  }
+  .is-columns .side-item {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .is-columns .side-label,
+  .is-columns .side-item.is-wide,
+  .is-columns .side-feeds {
+    display: none;
+  }
+  .is-columns .side .count-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+.board {
+  display: flex;
+  gap: 16px;
+  height: calc(100dvh - 62px);
+  padding: 0 20px 20px 0;
+  overflow-x: auto;
+}
+.board > section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 360px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.board > section > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 4px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.board h2 {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.board > section > header > h2 {
+  flex: 1;
+}
+/* The title cuts off long names, and would cut off the focus ring too. */
+.board h2 > a:focus-visible {
+  outline-offset: -2px;
+}
+.board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.board,
+.board-scroll {
+  scrollbar-color: var(--ctl) transparent;
+  scrollbar-width: thin;
+}
+.board-scroll > .new-posts {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+}
+.board > .board-add {
+  width: 230px;
+  padding: 18px 8px;
+  overflow-y: auto;
+  border: 1px dashed var(--ctl);
+}
+.board-add > h2 {
+  padding: 0 10px 8px;
+}
+.board-add > p {
+  padding: 0 10px;
+  color: var(--sec);
+  font-size: 14.5px;
+}
+.board-add > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 500;
+  text-align: left;
+}
+.board-add > button:hover {
+  background: var(--hover);
+}

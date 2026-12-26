@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM threads t JOIN users u ON u.user_id = t.user_id\n                    WHERE t.thread_id = $1 AND u.delete_after IS NULL) AS \"there!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "there!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "75e72c18349daa290fb4ca30b3e0cef7d4453d0dee7c5757b76a2f211a7239e6"
+}

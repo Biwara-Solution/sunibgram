@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE communities SET pinned_thread_id = $2\n        WHERE community_id = $1 AND pinned_thread_id IS DISTINCT FROM $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7770b6dee054ebcbc9d8c4fad3c1851e2039261cf7fc33404660fb6a93be3921"
+}

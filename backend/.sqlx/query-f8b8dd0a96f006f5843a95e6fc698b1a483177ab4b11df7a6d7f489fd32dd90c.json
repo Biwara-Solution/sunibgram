@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"others!\" FROM chat_reactions WHERE chat_id = $1 AND user_id = $2 AND emoji <> $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "others!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f8b8dd0a96f006f5843a95e6fc698b1a483177ab4b11df7a6d7f489fd32dd90c"
+}

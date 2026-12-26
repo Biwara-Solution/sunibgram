@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT other.user_id FROM chat_room_members mine\n        JOIN chat_rooms r ON r.room_id = mine.room_id AND r.type = 'private'\n        JOIN chat_room_members other ON other.room_id = mine.room_id AND other.user_id <> $1\n        WHERE mine.user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chat_room_members",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f83d6720738de34b260b4faea0723503aab90e1a541d1fcfb7ecbfad9d186089"
+}

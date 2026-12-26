@@ -1,0 +1,607 @@
+/* Public pages about the app: /about and everything under it.
+   What belongs to the site has square corners, what belongs to the app has round ones. */
+.about {
+  width: min(100%, max(75%, 1120px));
+  max-width: 1320px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-width: 0 1px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.about .button,
+.about .icon-button {
+  border-radius: 0;
+}
+/* The keyboard position: a thin line inside the button, in the colour of the text. */
+.about :focus-visible {
+  outline-color: var(--text) !important;
+  outline-offset: -2px;
+}
+.about .is-solid:focus-visible {
+  outline-offset: 2px;
+}
+.about h1,
+.about h2 {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.about h2 {
+  font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+  line-height: 1.12;
+}
+.about {
+  -webkit-tap-highlight-color: transparent;
+}
+.about :is(section, nav, .about-weeks details) {
+  scroll-margin-top: 61px;
+}
+
+/* A piece of the app itself, so it keeps the round corners of the app. */
+.about-piece {
+  position: relative;
+  width: 100%;
+}
+.about-piece > img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.about :not(.is-blue) > .about-piece > img {
+  border: 1px solid var(--line);
+}
+/* The dark square is a number of the site on top of the app. */
+.about-number {
+  display: inline-grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  place-items: center;
+}
+.about-piece > .about-number {
+  position: absolute;
+  box-shadow: 0 0 0 2px var(--bg);
+  translate: -50% -50%;
+}
+[data-theme='white'] .is-for-dark,
+:root:not([data-theme='white']) .is-for-light {
+  display: none;
+}
+
+/* The two blue places of a page */
+.about .is-blue {
+  --sec: var(--text);
+  --line: var(--blue-line);
+  background: var(--blue);
+}
+.about .is-blue .button {
+  border-color: var(--text);
+}
+[data-theme='white'] .about .is-blue .is-solid {
+  background: var(--bg);
+  color: var(--text);
+}
+@media (hover: hover) {
+  [data-theme='white'] .about .is-blue .is-solid:hover {
+    background: var(--hover);
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .about .is-blue .button:not(.is-solid):hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 88px 32px;
+  text-align: center;
+}
+.about-hero h1 {
+  max-width: 13em;
+  font-size: clamp(2.5rem, 5.5vw, 4.75rem);
+  line-height: 1.02;
+}
+.about-hero > p {
+  max-width: 34em;
+  margin-top: 24px;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  text-wrap: balance;
+}
+.about-hero.is-small {
+  padding: 72px 32px;
+}
+.about-hero.is-small h1 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+.about-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+.about .button {
+  min-height: 48px;
+  padding: 0 22px;
+}
+.about .about-header .button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+/* Sections */
+.about-section {
+  padding: 88px 32px;
+  border-top: 1px solid var(--line);
+}
+.about-hero + .about-section {
+  border-top: 0;
+}
+/* The blue goes on behind the top of the demo, so the button and the app belong together. */
+.about-hero.is-front {
+  padding-bottom: 264px;
+}
+.about-section.is-front {
+  margin-top: -208px;
+  padding: 0 32px 32px;
+}
+.about-half,
+.about-split {
+  display: grid;
+  align-items: center;
+  gap: 48px;
+}
+.about-half {
+  grid-template-columns: 1fr 1.1fr;
+}
+.about-split {
+  grid-template-columns: 1fr 2fr;
+  align-items: start;
+}
+.about-half > *,
+.about-split > * {
+  min-width: 0;
+}
+.about-half > div > p {
+  max-width: 30em;
+  margin-top: 20px;
+  color: var(--sec);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+/* What Sunibgram is: the first answer in the size of a headline, the others below it. */
+.about-facts > h2 {
+  color: var(--sec);
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+.about-facts > dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px 64px;
+  margin-top: 20px;
+}
+.about-facts dt {
+  color: var(--ter);
+  font-size: 15.5px;
+}
+.about-facts dd {
+  max-width: 24em;
+  margin-top: 6px;
+  font-size: clamp(1.1875rem, 1.9vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.about-facts div:first-child {
+  grid-column: 1 / -1;
+  margin-bottom: 16px;
+}
+.about-facts div:first-child dd {
+  max-width: 17em;
+  font-size: clamp(2.125rem, 5vw, 4rem);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+/* The headline says it already. */
+.about-facts div:first-child dt {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.about-campuses {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+.about-campuses > img {
+  width: clamp(200px, 26vw, 330px);
+  height: auto;
+}
+/* The logo is black on nothing. */
+:root:not([data-theme='white']) .about-campuses > img {
+  filter: invert(1);
+}
+
+/* A still globe: one account opens every part. */
+.about-globe {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  margin: 0 auto;
+}
+.about-globe > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.about-globe path {
+  fill: none;
+  stroke: var(--ter);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.about-globe li {
+  position: absolute;
+  padding: 7px 13px;
+  border: 1px solid var(--ctl);
+  background: var(--bg);
+  font-size: 15.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+/* Posts is what people open the app for, so its card is the wide one. */
+.about-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 40px;
+}
+.about-cards > li {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--line);
+}
+.about-cards h3 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.about-cards p {
+  margin: 8px 0 24px;
+  color: var(--sec);
+  font-size: 15.5px;
+}
+.about-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.about-icons > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  place-items: center;
+}
+.about-cards a {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  min-height: 44px;
+  margin: 12px 0 -10px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .about-cards a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+.about-cards > .is-blue {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  column-gap: 48px;
+  padding: 32px;
+}
+.about-cards > .is-blue h3 {
+  font-size: clamp(1.625rem, 2.6vw, 2.125rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.about-cards > .is-blue p {
+  grid-column: 1;
+  max-width: 32em;
+  margin-bottom: 0;
+  font-size: 17px;
+}
+.about-cards > .is-blue .about-icons {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  margin: 0;
+}
+.about-cards > .is-blue .about-icons > span {
+  width: 48px;
+  height: 48px;
+}
+
+/* Questions that open */
+.about-questions > details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.about-questions > details {
+  border-top: 1px solid var(--line);
+}
+.about-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 64px;
+  padding: 12px 0;
+  font-size: 17px;
+  font-weight: 600;
+  list-style: none;
+}
+@media (hover: hover) {
+  .about-questions summary:hover {
+    color: var(--link);
+  }
+}
+.about-questions [open] > summary > svg {
+  rotate: 45deg;
+}
+.about-questions p {
+  max-width: 38em;
+  padding: 0 44px 22px 0;
+  color: var(--sec);
+}
+/* End and footer */
+.about-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 72px 32px;
+}
+.about-end p {
+  margin-top: 12px;
+  font-size: 1.0625rem;
+}
+.about-end .about-buttons {
+  margin-top: 0;
+}
+.about-footer {
+  padding: 0 32px;
+  border-top: 1px solid var(--line);
+}
+.about-footer-top {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 40px 32px;
+  padding: 64px 0 48px;
+}
+.about-footer-top > div > p {
+  max-width: 21em;
+  margin-top: 8px;
+  color: var(--sec);
+}
+.about-footer h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ter);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.about-footer li a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.about-footer li a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .about-footer li a:hover,
+  .about-footer-end a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.about-footer-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ter);
+  font-size: 15px;
+}
+.about-footer-end > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.about-footer-end a {
+  display: grid;
+  min-width: 48px;
+  min-height: 44px;
+  place-items: center;
+}
+.about-footer-end a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.about-footer-end .icon-button {
+  width: 48px;
+  height: 48px;
+  margin-left: 8px;
+  border: 1px solid var(--line);
+}
+/* The name fills the column, whatever its width. */
+.about-name {
+  padding: 40px 0 48px;
+  container-type: inline-size;
+}
+.about-name > span {
+  display: block;
+  margin-left: -0.05em;
+  font-size: 21.3cqw;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 1160px) {
+  .about-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 860px) {
+  .about-half,
+  .about-split {
+    grid-template-columns: 1fr;
+  }
+  .about-footer-top {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .about-footer-top > :first-child {
+    grid-column: 1 / -1;
+  }
+  .about-half {
+    gap: 40px;
+  }
+  .about-split {
+    gap: 28px;
+  }
+  .about-section {
+    padding-block: 64px;
+  }
+}
+@media (max-width: 640px) {
+  .about {
+    border: 0;
+  }
+  .about-hero,
+  .about-hero.is-small,
+  .about-section,
+  .about-end,
+  .about-footer {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  .about-section.is-front {
+    padding: 0 20px 20px;
+  }
+  /* The main buttons lie under the thumb, wherever it is. */
+  .about-buttons,
+  .about-buttons > .button {
+    width: 100%;
+  }
+  .about .about-buttons > .button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .about-hero {
+    padding-block: 56px;
+  }
+  .about-hero.is-small {
+    padding-block: 48px;
+  }
+  .about-section {
+    padding-block: 48px;
+  }
+  .about-cards {
+    grid-template-columns: 1fr;
+    margin-top: 28px;
+  }
+  .about-cards > .is-blue {
+    display: flex;
+    padding: 24px;
+  }
+  .about-cards > .is-blue p {
+    margin-bottom: 24px;
+  }
+  .about-cards > .is-blue .about-icons {
+    align-self: start;
+  }
+  .about-cards > .is-blue .about-icons > span {
+    width: 40px;
+    height: 40px;
+  }
+  .about-globe li {
+    padding: 3px 7px;
+    font-size: 13px;
+  }
+  .about-end {
+    padding-block: 48px;
+  }
+  .about-facts > dl {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .about-facts div:first-child {
+    margin-bottom: 4px;
+  }
+  .about-campuses {
+    display: block;
+  }
+  .about-campuses > img {
+    margin-top: 24px;
+  }
+  .about-footer-top {
+    grid-template-columns: 1fr auto;
+    gap: 24px 12px;
+    padding: 48px 0 24px;
+  }
+  .about-footer-top > :last-child,
+  .about-footer-top > :last-child > ul {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .about-footer-end {
+    display: block;
+  }
+  .about-footer-end > div {
+    margin: 8px 0 0 -14px;
+  }
+  .about-name {
+    padding: 24px 0 32px;
+  }
+}
+@media (max-width: 350px) {
+  .about-footer li {
+    font-size: 15px;
+  }
+}

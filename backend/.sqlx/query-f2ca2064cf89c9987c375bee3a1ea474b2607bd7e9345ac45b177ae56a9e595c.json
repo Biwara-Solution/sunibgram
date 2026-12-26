@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM thread_media WHERE thread_id = $1 AND media_id <> ALL($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f2ca2064cf89c9987c375bee3a1ea474b2607bd7e9345ac45b177ae56a9e595c"
+}

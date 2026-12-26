@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE communities SET name = $2, description = $3, category_id = $4, visibility = $5,\n                banner_object_name = COALESCE($6, banner_object_name), updated_at = now()\n            WHERE community_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Text",
+        "Uuid",
+        "Varchar",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc4e707c3428b63e26112b3227f42c43395e45e2620c9a8d352310303a63fe0f"
+}

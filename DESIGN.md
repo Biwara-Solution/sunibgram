@@ -37,7 +37,7 @@ Colours are CSS variables. Never write a colour in a component.
 
 - **One accent.** Blue means a link, something unread, or yours. The main button is white on dark and black on light.
 - **Type:** DM Sans. Post text is 15 px on 21 px lines. Column title 17 px. Weights 400, 500, 600.
-- **Corners:** 2, 4, 8 or 12 px. Photos in posts 8 px.
+- **Corners:** 2, 4, 8 or 12 px, and 6 px in Admin. Photos in posts 8 px.
 - **Shadow:** only on menus, because they sit above the page.
 - **Theme:** follows the device until the student picks light or dark. Both must work on every screen.
 - **Admin** uses the Biwara Payment Gateway layout: top bar, and a left bar down to the bottom of the window.
@@ -46,10 +46,11 @@ Colours are CSS variables. Never write a colour in a component.
 
 - **Computer:** left menu 252 px, one column of at most 620 px, right column 308 px.
 - **Under 1160 px:** the right column goes away and must not load its data.
-- **Under 1000 px:** the left menu shows icons only. Feed tabs appear above the feed.
+- **Under 1000 px:** the left menu shows icons only, without the feeds of the student. Feed tabs appear above the feed.
 - **Under 640 px:** one column, top bar, and a bottom bar with Home, Messages, New post, Activity, Profile.
 - **Left menu order:** For you, Search, Messages, Activity, Communities, Events, Profile. Under it "Your feeds": Following, My faculty, own feeds, Saved, Liked, Archive.
-- The menu button sits beside the logo: Appearance, Settings, Send feedback, Log out. **New post** stays at the bottom left.
+- Every row has an icon of 21 px, and all names start on one line. After five own feeds the rest sits behind "Show more".
+- The menu button sits beside the logo: Appearance, Settings, Send feedback, Log out. **New post** stays at the bottom left, also when the list is longer than the screen.
 - Rows are 36 px high for a mouse and at least 44 px for touch.
 - The column title says where you are. No tabs above the feed on a computer.
 - **Saved and Settings:** list on the left, content on the right. On a phone, one at a time.
@@ -118,6 +119,52 @@ This is the most important part of the app. Test it on a phone before you finish
 - Dark and light, 390 px, 820 px and 1440 px wide, without sideways scrolling.
 - Keyboard use with a visible blue ring, a name on every button, a label on every field.
 - Text contrast of at least 4.5 to 1, and 3 to 1 for borders of controls.
+
+## Public pages
+
+`/`, `/id` and everything under `/about` are for people without an account. They have their own look, on top of the colours and the type above.
+
+- **Dial:** ENERGY 2 / RHYTHM 3 / MOTION 1
+- **The app is the picture.** Every demo is the real app in a frame, played by a script with made-up people. No drawings, no stock photos, no AI pictures. Change the app, and the demos change with it.
+- **One blue**, only at the top and the end of a page and in the menu. It moves slowly and follows the mouse. Text on it keeps 4.5 to 1 at the brightest spot.
+- **Parts of the site are square, parts of the app are round.** So a visitor sees where the page ends and the app begins.
+- **Three layouts:** phone up to 640 px, tablet up to 1160 px, computer. The menu fills a phone and is a panel of 400 px on a tablet.
+- **Demos have no pause button**, by decision of the owner. With reduced motion the demos and the blue stand still.
+- **No numbers about users** and no quotes until there are real ones. The numbers of the feed are the ones in `rank.rs`.
+- **Two languages:** English at the short address, Indonesian with `/id` in front. A text changes in both.
+- One campus logo, and the line that Sunibgram is not an official BINUS product.
+
+## Sign-in pages
+
+Log in, sign up and forgot password: a form in the look of the app. From 1000 px a picture stands beside it.
+
+- **The picture is the one loud part:** students on a roof under a big cloud, in white dots and dark blue on our blue. It was made with an image tool, by decision of the owner. Nowhere else.
+- One line of text on it, the same on every page. The cloud stays below the line. A phone and a tablet do not load the picture.
+- One main button for each page, as wide as the form. With a second link in its row it stands on the right.
+- "Send it again" is a link beside the label of the code, never a second button.
+- A new password is typed once, with "Show" to check it.
+- Sign up shows its steps above the title: a bar with a name for each, filled when someone reaches it, the name of the current one bold.
+- Sunibgram is for every campus and starts with BINUS. Sign up asks for the university first, with its logo, and the email follows the choice. Elsewhere it is "your university email". "Campus" means a place, such as Kemanggisan.
+- Short fields stand side by side, on a phone under each other.
+- What fits in a field stands at the end of its label. So all fields are equally high, with the same space between them. Only a problem goes under a field.
+
+## Messages and errors
+
+One look for each case, so a student knows at once what kind of message it is.
+
+| Case | Look | Part |
+|---|---|---|
+| Done | Short box at the bottom centre in the opposite colour, as wide as its text, no icon, 4 seconds | `toast` |
+| An action failed | The same box with the warning icon, 6 seconds. "Try again" only when the same try can work later | `toastError` |
+| A field is wrong | Red border and the reason under the field | `FieldProblem` |
+| A form or window failed | Red bordered box with the warning icon, on its own line above the buttons. What was typed stays | `Problem` |
+| A list or page failed | Warning icon, title, one button | `Empty` |
+| More of a list failed | One line and "Try again" under the posts already there | `.list-note` |
+| Before something is lost | Window with the question. The red button says what it does | `Ask` |
+| No internet | One line at the bottom | `.offline-note` |
+
+- An error is never only red: it always has words, and an icon when it stands alone.
+- "Try again" is not for a refusal: the same answer would come back. It is also not for an action that switches something over, because the first try may have arrived.
 
 ## Words
 

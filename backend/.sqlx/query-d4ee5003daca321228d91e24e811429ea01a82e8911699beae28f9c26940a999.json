@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.user_id FROM community_members m JOIN users u ON u.user_id = m.user_id AND u.delete_after IS NULL\n        WHERE m.community_id = $1 AND m.role = 'ADMIN' LIMIT 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "community_members",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d4ee5003daca321228d91e24e811429ea01a82e8911699beae28f9c26940a999"
+}

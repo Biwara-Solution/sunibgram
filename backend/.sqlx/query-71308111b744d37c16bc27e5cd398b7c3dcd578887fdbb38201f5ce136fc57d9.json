@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.user_id, f.created_at AS \"created_at!\" FROM (\n            SELECT follower_id AS person, created_at FROM follows WHERE following_id = $2 AND $3\n            UNION ALL SELECT following_id, created_at FROM follows WHERE follower_id = $2 AND NOT $3\n        ) f JOIN users u ON u.user_id = f.person\n        WHERE f.created_at <= $4 AND (f.created_at, u.user_id) < ($4, $5) AND u.delete_after IS NULL\n            AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = $1 AND b.blocked_id = u.user_id)\n            AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = u.user_id AND b.blocked_id = $1)\n        ORDER BY f.created_at DESC, u.user_id DESC LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Bool",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "71308111b744d37c16bc27e5cd398b7c3dcd578887fdbb38201f5ce136fc57d9"
+}

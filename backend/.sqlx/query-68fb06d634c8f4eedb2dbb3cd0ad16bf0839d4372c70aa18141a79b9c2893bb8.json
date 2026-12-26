@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reports SET status = $2::text,\n            closed_by = CASE WHEN $2::text <> 'pending' THEN $3::bigint END,\n            closed_at = CASE WHEN $2::text <> 'pending' THEN now() END, updated_at = now()\n        WHERE id = ANY($1) AND (status = 'pending') <> ($2::text = 'pending')\n        RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reports",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "68fb06d634c8f4eedb2dbb3cd0ad16bf0839d4372c70aa18141a79b9c2893bb8"
+}

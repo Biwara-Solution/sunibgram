@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT community_id FROM communities WHERE community_id IN (\n            SELECT community_id FROM community_members WHERE user_id = $1 AND role = 'ADMIN')\n        ORDER BY community_id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "communities",
+            "name": "community_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "544f273fa6161116b94f01e2f449bbd4a4f2010f8ef41c4bb74603f311ae08bd"
+}

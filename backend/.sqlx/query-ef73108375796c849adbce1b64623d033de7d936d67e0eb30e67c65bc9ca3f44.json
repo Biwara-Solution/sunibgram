@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM threads WHERE user_id = $1 AND type = 'REPOST' AND original_thread_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ef73108375796c849adbce1b64623d033de7d936d67e0eb30e67c65bc9ca3f44"
+}

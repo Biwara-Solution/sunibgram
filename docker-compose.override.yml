@@ -1,0 +1,55 @@
+# Only for your own computer. No email leaves it and no file goes to Tencent.
+services:
+  postgres:
+    ports: ["127.0.0.1:5440:5432"]
+  redis:
+    ports: ["127.0.0.1:6379:6379"]
+
+  # Speaks the same language as Tencent COS.
+  files:
+    image: chrislusf/seaweedfs:4.59
+    command: server -dir=/data -s3 -s3.config=/s3.json -master.volumeSizeLimitMB=64
+    configs: [{ source: s3, target: /s3.json }]
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: ["files:/data"]
+
+  # Every email lands here: http://127.0.0.1:8026
+  mail:
+    image: axllent/mailpit:v1.32.0
+    ports: ["127.0.0.1:1026:1025", "127.0.0.1:8026:8025"]
+
+  app:
+    depends_on: [files, mail]
+    environment:
+      APP_ENV: development
+      CORS_ALLOW_ORIGINS: http://127.0.0.1:8080,http://localhost:8080
+      COS_ENDPOINT: http://files:8333
+      COS_REGION: local
+      COS_BUCKET_MEDIA: sunib-media
+      COS_BUCKET_PRIVATE: sunib-private
+      COS_CDN_BASE_URL: http://127.0.0.1:8333/sunib-media
+      COS_SECRET_ID: development
+      COS_SECRET_KEY: development
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_TLS: "off"
+      SMTP_USERNAME: sunibgram@example.test
+      SEED_DEV: "true"
+      SEED_DEV_PASSWORD: ${SEED_DEV_PASSWORD:-Sunibgram123}
+
+configs:
+  s3:
+    content: |
+      {
+        "identities": [
+          { "name": "anonymous", "actions": ["Read:sunib-media"] },
+          {
+            "name": "app",
+            "credentials": [{ "accessKey": "development", "secretKey": "development" }],
+            "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+          }
+        ]
+      }
+
+volumes:
+  files:

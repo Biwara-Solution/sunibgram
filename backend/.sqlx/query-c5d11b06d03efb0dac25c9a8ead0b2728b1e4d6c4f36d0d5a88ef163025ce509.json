@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH looked AS (\n            SELECT p.thread_id, sum(i.seconds) AS seconds, min(i.\"from\") AS place\n            FROM jsonb_to_recordset($2) AS i (id bigint, seconds integer, \"from\" text)\n            JOIN threads t ON t.thread_id = i.id\n            JOIN threads p ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END\n            WHERE p.user_id <> $1\n            GROUP BY p.thread_id\n        ), saved AS (\n            INSERT INTO post_seen (user_id, thread_id, seconds)\n            SELECT $1, thread_id, LEAST(600, seconds) FROM looked ORDER BY thread_id\n            ON CONFLICT (user_id, thread_id) DO UPDATE SET\n                times = LEAST(post_seen.times + 1, 100),\n                seconds = LEAST(post_seen.seconds + excluded.seconds, 3600),\n                seen_at = now()\n            RETURNING thread_id, times\n        )\n        INSERT INTO new_views (thread_id, day, place)\n        SELECT thread_id, CAST(now() AT TIME ZONE 'Asia/Jakarta' AS date), place\n        FROM saved JOIN looked USING (thread_id) WHERE times = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5d11b06d03efb0dac25c9a8ead0b2728b1e4d6c4f36d0d5a88ef163025ce509"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH gone AS (\n                    DELETE FROM community_event_invitees WHERE community_event_id = $1 AND user_id <> ALL($2)\n                    RETURNING user_id\n                )\n                DELETE FROM notifications n USING gone\n                WHERE n.recipient_user_id = gone.user_id AND n.type = 'community_event_invite' AND n.reference_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "789ea3e19b83f1b1708e6340eb21e65586397af8b14e8e227e1b96fb00d79608"
+}

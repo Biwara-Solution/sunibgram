@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO thread_poll_options (poll_id, label, object_name, position)\n        SELECT $1, option.label, COALESCE(option.image, ''), option.place - 1\n        FROM unnest($2::text[], $3::text[]) WITH ORDINALITY AS option (label, image, place)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51827db56399a4ca13b1f82e87be4cfd345723c7943b175a659e2a5c4d91986a"
+}

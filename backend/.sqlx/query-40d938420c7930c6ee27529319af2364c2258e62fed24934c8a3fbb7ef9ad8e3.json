@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.user_id, b.reason, b.created_at, b.banned_by\n        FROM community_bans b JOIN users u ON u.user_id = b.user_id AND u.delete_after IS NULL\n        WHERE b.community_id = $1 ORDER BY b.created_at DESC, b.user_id LIMIT $2 OFFSET $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "community_bans",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "reason",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "community_bans",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "community_bans",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "banned_by",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "community_bans",
+            "name": "banned_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "40d938420c7930c6ee27529319af2364c2258e62fed24934c8a3fbb7ef9ad8e3"
+}

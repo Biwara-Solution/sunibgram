@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO deletions (kind, name, actor_user_id) VALUES ('event', $1, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ae99e173765dddf22dfcbdbef45c5f07bff2eefad7fb9a4afcae88b9f9e14a9f"
+}

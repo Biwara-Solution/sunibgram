@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH waited AS (DELETE FROM follow_requests WHERE target_id = $1 RETURNING requester_id)\n            INSERT INTO follows (follower_id, following_id) SELECT requester_id, $1 FROM waited\n            ON CONFLICT DO NOTHING RETURNING follower_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "follower_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "follows",
+            "name": "follower_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2132c9ce58cca1e8a3bfadc9d2bbca00a0010a07f6bb01ff595c53b6dcdaa7f5"
+}

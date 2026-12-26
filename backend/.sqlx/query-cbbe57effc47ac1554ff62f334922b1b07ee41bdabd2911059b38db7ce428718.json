@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE faculties SET faculty_name = $2 WHERE faculty_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cbbe57effc47ac1554ff62f334922b1b07ee41bdabd2911059b38db7ce428718"
+}

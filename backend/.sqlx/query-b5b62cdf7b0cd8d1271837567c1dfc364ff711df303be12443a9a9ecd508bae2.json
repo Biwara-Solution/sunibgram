@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_rooms SET name = $2, description = $3,\n            avatar_object_name = COALESCE($4, avatar_object_name), updated_at = now()\n        WHERE room_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5b62cdf7b0cd8d1271837567c1dfc364ff711df303be12443a9a9ecd508bae2"
+}

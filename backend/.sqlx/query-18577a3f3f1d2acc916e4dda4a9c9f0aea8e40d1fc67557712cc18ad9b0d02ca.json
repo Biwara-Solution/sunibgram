@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO profile_field_changes (user_id, field, old_value, new_value) VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18577a3f3f1d2acc916e4dda4a9c9f0aea8e40d1fc67557712cc18ad9b0d02ca"
+}

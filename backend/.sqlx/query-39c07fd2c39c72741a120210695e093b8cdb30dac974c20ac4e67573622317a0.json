@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.visibility = 'PUBLIC' AS \"public!\", m.user_id IS NOT NULL AS \"member!\",\n            COALESCE(m.role = 'ADMIN', false) AS \"admin!\",\n            EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = c.community_id AND b.user_id = $2)\n                AS \"banned!\"\n        FROM communities c LEFT JOIN community_members m ON m.community_id = c.community_id AND m.user_id = $2\n        WHERE c.community_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "public!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "admin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "banned!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "39c07fd2c39c72741a120210695e093b8cdb30dac974c20ac4e67573622317a0"
+}

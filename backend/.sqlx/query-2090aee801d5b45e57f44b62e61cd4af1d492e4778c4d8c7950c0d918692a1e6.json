@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE chat_rooms SET updated_at = now() WHERE room_id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2090aee801d5b45e57f44b62e61cd4af1d492e4778c4d8c7950c0d918692a1e6"
+}

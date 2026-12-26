@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE threads SET archived_at = CASE WHEN archive_rule = 'day' THEN created_at + interval '24 hours' END,\n            archive_rule = CASE WHEN archive_rule = 'day' THEN 'day' ELSE 'never' END WHERE thread_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "22b2a2af1c27042d94530cad4f9f187fff4d17cdc7e861afc382251ef255495f"
+}

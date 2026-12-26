@@ -1,0 +1,10 @@
+# More at once needs so much memory that Windows fills the disk with its page file.
+[build]
+jobs = 8
+
+# Building needs no database: .sqlx has the checked queries. `cargo sqlx prepare` makes them again.
+[env]
+SQLX_OFFLINE = "true"
+# sqlx gives all tests together 20 connections, and one test takes up to 5. With more than 4 at once they
+# wait for each other until they fail.
+RUST_TEST_THREADS = "4"

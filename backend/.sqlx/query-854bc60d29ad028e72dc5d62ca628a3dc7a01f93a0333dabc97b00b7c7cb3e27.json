@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO chat_reactions (chat_id, user_id, emoji)\n        SELECT chat_id, $2::bigint, $3::text FROM chats WHERE chat_id = $1 AND deleted_at IS NULL\n            AND (SELECT count(*) FROM chat_reactions r WHERE r.chat_id = $1 AND r.user_id = $2 AND r.emoji <> $3) < $4\n        ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "854bc60d29ad028e72dc5d62ca628a3dc7a01f93a0333dabc97b00b7c7cb3e27"
+}

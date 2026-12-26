@@ -1,0 +1,282 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.thread_id AS \"id!\", t.user_id AS \"user_id!\", t.type AS \"kind!\", t.content AS \"content!\",\n            t.reply_permission AS \"reply_permission!\", t.parent_id, t.root_id, t.original_thread_id AS original_id,\n            t.community_id, c.name AS \"community_name?\", t.event_id, e.title AS \"event_name?\",\n            t.like_count AS \"likes!\", t.repost_count AS \"reposts!\", t.bookmark_count AS \"bookmarks!\",\n            t.comment_count AS \"comments!\", t.share_count AS \"shares!\", t.archived_at, t.archive_rule,\n            t.created_at AS \"created_at!\", t.updated_at AS \"updated_at!\",\n            (SELECT COALESCE(json_agg(json_build_object('id', m.media_id, 'name', m.object_name, 'gif', m.gif_url,\n                    'width', m.width, 'height', m.height) ORDER BY m.media_id), '[]')\n                FROM thread_media m WHERE m.thread_id = t.thread_id) AS \"media!: Json<Vec<Media>>\",\n            (SELECT json_build_object('id', p.poll_id, 'question', p.question, 'ends_at', p.ends_at,\n                    'votes', p.total_votes, 'options', (SELECT json_agg(json_build_object('id', o.option_id,\n                        'label', o.label, 'image', o.object_name, 'votes', o.vote_count) ORDER BY o.position)\n                        FROM thread_poll_options o WHERE o.poll_id = p.poll_id))\n                FROM thread_polls p WHERE p.thread_id = t.thread_id) AS \"poll: Json<Poll>\"\n        FROM threads t\n        LEFT JOIN communities c ON c.community_id = t.community_id\n        LEFT JOIN events e ON e.id = t.event_id\n        WHERE t.thread_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "thread_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "content!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "reply_permission!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "reply_permission"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "parent_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "parent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "root_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "root_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "original_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "original_thread_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "community_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "community_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "community_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "communities",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "event_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "event_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "event_name?",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "events",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "likes!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "like_count"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "reposts!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "repost_count"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "bookmarks!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "bookmark_count"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "comments!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "comment_count"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "shares!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "share_count"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "archived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "archived_at"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "archive_rule",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "archive_rule"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "updated_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "threads",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "media!: Json<Vec<Media>>",
+        "type_info": "Json",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 22,
+        "name": "poll: Json<Poll>",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "98eb3d7a3528296c4ab04928158625d6c014f2b718773b283b9ed3b45927b3e1"
+}

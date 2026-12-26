@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notifications (type, sender_user_id, recipient_user_id, event_id)\n        SELECT $2, e.user_id, who.id, e.id FROM events e\n        CROSS JOIN LATERAL (\n            SELECT e.user_id AS id WHERE $2 <> 'event_cancelled'\n            UNION ALL SELECT p.user_id FROM event_participants p\n                WHERE $2 = 'event_cancelled' AND p.event_id = e.id AND p.user_id <> e.user_id\n        ) who\n        WHERE e.id = $1\n        ON CONFLICT (event_id, type, recipient_user_id) WHERE event_id IS NOT NULL\n            DO UPDATE SET created_at = EXCLUDED.created_at\n        RETURNING recipient_user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipient_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "notifications",
+            "name": "recipient_user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3db59ea13412af3882f7a28bb883ce63d04a082b31af10d97f3e867d4dbb9cd6"
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE events SET title = $3, description = $4, location = $5, type = $6, start_time = $7, end_time = $8,\n            status = CASE WHEN status = 'approved' AND type = 'unofficial' AND $12\n                THEN status ELSE 'pending' END,\n            banner_object_name = COALESCE($9, banner_object_name),\n            document_object_name = COALESCE($10, document_object_name),\n            document_name = COALESCE($11, document_name),\n            updated_at = now()\n        WHERE id = $1 AND status = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Varchar",
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Timestamptz",
+        "Timestamptz",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d1bc6ce254a687bbbbec4dfbeb9cfb0023d26ad2f13909407eb62f5226039992"
+}

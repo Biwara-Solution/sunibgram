@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO chat_rooms (type, name, description, encrypted_key, member_count)\n        VALUES ('group', $1, $2, $3, $4) RETURNING room_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "room_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "chat_rooms",
+            "name": "room_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5d9e8245b53883e84d1233a2aa931b1124b9fdf848550c3415c18e3345b0505f"
+}

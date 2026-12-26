@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM threads t WHERE t.user_id = $1 AND t.type = 'POST'\n            AND t.archived_at IS NULL AND t.archive_rule IS NULL\n            AND t.created_at < now() - make_interval(days => $2) AND NOT is_pinned(t)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a2b94185c83dc4b209ce4a9274a0d163225611342dd6bc61e922e1e052575a57"
+}

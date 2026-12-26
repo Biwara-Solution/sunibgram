@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE deleted_files SET tries = tries + 1 WHERE object_name = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "140187e881776b997df5169f23f0dd5fff0974efc4edf47a19adba084b3cd312"
+}

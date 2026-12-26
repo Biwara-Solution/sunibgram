@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM community_members m\n            WHERE m.community_id = c.community_id AND m.user_id = $2) AS \"member!\"\n        FROM communities c WHERE c.community_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "fdd3ef38f107675a5a15b19e65e9ff0f5002f08103c143b25b59effcdfb57212"
+}

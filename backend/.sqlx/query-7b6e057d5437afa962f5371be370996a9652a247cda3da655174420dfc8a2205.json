@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH marked AS (\n                INSERT INTO post_seen (user_id, thread_id, times, followed)\n                SELECT $1, p.thread_id, 0, true FROM threads t JOIN threads p\n                    ON p.thread_id = CASE WHEN t.type = 'REPOST' THEN t.original_thread_id ELSE t.thread_id END\n                WHERE t.thread_id = $2 AND p.user_id <> $1\n                    AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.following_id = p.user_id)\n                ON CONFLICT (user_id, thread_id) DO UPDATE SET followed = true WHERE NOT post_seen.followed\n                RETURNING thread_id\n            )\n            UPDATE threads SET follows_from = follows_from + 1 WHERE thread_id IN (SELECT thread_id FROM marked)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b6e057d5437afa962f5371be370996a9652a247cda3da655174420dfc8a2205"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notifications (type, sender_user_id, recipient_user_id, reference_id)\n        SELECT $3, $1, $2, $2\n        WHERE NOT EXISTS (SELECT 1 FROM user_mutes WHERE user_id = $2 AND muted_user_id = $1)\n        ON CONFLICT (recipient_user_id, type, reference_id, sender_user_id) WHERE type NOT IN ('like', 'repost')\n            DO UPDATE SET created_at = EXCLUDED.created_at\n        RETURNING recipient_user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recipient_user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "notifications",
+            "name": "recipient_user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Varchar"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "acb8c74177a8b37dcd851a090b2e16c32fcee35ed9270d70d967db36216d144e"
+}

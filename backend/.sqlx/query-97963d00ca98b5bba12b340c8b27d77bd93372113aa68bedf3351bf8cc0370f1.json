@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO thread_poll_votes (poll_id, user_id, option_id) VALUES ($1, $2, $3)\n            ON CONFLICT (poll_id, user_id) DO UPDATE SET option_id = excluded.option_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97963d00ca98b5bba12b340c8b27d77bd93372113aa68bedf3351bf8cc0370f1"
+}
