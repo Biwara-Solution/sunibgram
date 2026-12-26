@@ -53,6 +53,7 @@ There is no example file. The server reads `backend/.env`, and `backend/.env.doc
 
 | Names | Use |
 |---|---|
+| `APP_ENV` | `development` (also when empty) or `production`. It picks the payment key, and production refuses what is only right on your own computer: `SEED_DEV=true`, `SMTP_TLS=off`, `COS_ENDPOINT` and an address without https |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSLMODE` | Postgres |
 | `DB_MAX_CONNS` | Optional: connections of one server, 40 when empty. All servers together must stay below the limit of Postgres |
 | `DATABASE_URL` | Only for tests and `cargo sqlx`: the same database as an address |
@@ -65,6 +66,7 @@ There is no example file. The server reads `backend/.env`, and `backend/.env.doc
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |
 | `SMTP_FROM` | Optional: the sender, when `SMTP_USERNAME` is not an address |
 | `SMTP_TLS` | Only for development: `off` for a mailbox without encryption, such as Mailpit |
+| `PAYMENT_API_URL`, `PAYMENT_TEST_API_KEY`, `PAYMENT_LIVE_API_KEY`, `PAYMENT_WEBHOOK_SECRET` | Optional, no feature uses them yet: the payment gateway of Biwara. Development uses the test key and production the live one. The address and the webhook secret are the same for both |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start |
 | `CORS_ALLOW_ORIGINS`, `TRUSTED_PROXIES` | Address of the site, and of the load balancer in front |
 | `HOST`, `PORT`, `WEB_DIR` | Optional: the address and port where the server listens, 8080 when empty, and the folder with the built website (set in the image) |

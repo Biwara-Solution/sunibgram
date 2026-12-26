@@ -52,6 +52,8 @@ const PLACES: usize = 512;
 
 pub async fn run() -> Result<(), String> {
     let config = Config::from_env()?;
+    let payment_key = if config.payment.api_key.is_empty() { "not set" } else { "set" };
+    tracing::info!("mode: {:?}, payment key: {payment_key}", config.mode);
     db::migrate(&config.db).await?;
     let address = SocketAddr::new(config.host, config.port);
     let app = build(config)?;

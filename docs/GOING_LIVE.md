@@ -6,6 +6,7 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 
 | Setting | Live value |
 |---|---|
+| `APP_ENV` | `production`. When it is empty the server runs in development, with the test key for payments |
 | `DB_*` | A new, empty database, Postgres 19. One from the old version is refused at the start |
 | `DB_PASSWORD` | New, and the same value as `POSTGRES_PASSWORD` when Postgres runs in Docker (see below) |
 | `DB_MAX_CONNS` | Connections of one server, 40 when empty. All servers together stay below the limit of Postgres, which is 100 when nobody changed it |
@@ -20,6 +21,7 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `CODES_PER_DAY` | How many codes go out in a day at most, 1800 when empty. Emails about a new login stop at a tenth of it. Keep it a little under the limit of the email account |
 | `REDIS_ADDR`, `REDIS_PASSWORD` | Redis 8, started with the same command as in `docker-compose.yml`. The rule for a full Redis must be `volatile-lru`: `volatile-ttl` can bring old copies back. It must not be open to the internet. With `docker-compose.yml`, write the same `REDIS_PASSWORD` in the file `.env` next to it, or leave both empty |
 | `COS_*` | See step 3 |
+| `PAYMENT_*` | Optional, no feature uses them yet. `PAYMENT_API_URL` is `https://payments.biwarasolution.com`. `PAYMENT_LIVE_API_KEY` and `PAYMENT_WEBHOOK_SECRET` come from the page Apps there, which shows each only once |
 
 Leave `COS_ENDPOINT` and `SMTP_TLS` out. They are only for the storage and the mailbox on your own computer.
 

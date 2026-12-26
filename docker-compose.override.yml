@@ -21,6 +21,7 @@ services:
   app:
     depends_on: [files, mail]
     environment:
+      APP_ENV: development
       CORS_ALLOW_ORIGINS: http://127.0.0.1:8080,http://localhost:8080
       COS_ENDPOINT: http://files:8333
       COS_REGION: local

@@ -28,7 +28,7 @@ use sunibgram::{
     features::auth::account::{NewAccount, add_account},
     platform::{
         cache::Cache,
-        config::{Admin, Config, Database, Smtp, Storage},
+        config::{Admin, Config, Database, Mode, Payment, Smtp, Storage},
         files::Files,
         live::Live,
         mail::Mail,
@@ -346,6 +346,7 @@ pub fn photo() -> Vec<u8> {
 
 fn config(redis_addr: String, storage: Storage) -> Config {
     Config {
+        mode: Mode::Development,
         host: std::net::Ipv4Addr::LOCALHOST.into(),
         port: 0,
         db: Database {
@@ -374,6 +375,7 @@ fn config(redis_addr: String, storage: Storage) -> Config {
             password: String::new(),
             from: String::new(),
         },
+        payment: Payment { url: String::new(), api_key: String::new(), webhook_secret: String::new() },
         allowed_origins: vec![ORIGIN.into()],
         trusted_proxies: Vec::new(),
         secure_cookie: false,
