@@ -43,10 +43,7 @@ services:
   app:
     # A release has a name of its own, so the one before can be started again.
     image: ${APP_IMAGE:-sunibgram}:${APP_VERSION:-latest}
-    build:
-      context: .
-      args:
-        PUBLIC_KLIPY_API_KEY: ${PUBLIC_KLIPY_API_KEY:-}
+    build: .
     restart: unless-stopped
     env_file:
       - ./backend/.env.docker

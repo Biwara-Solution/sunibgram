@@ -16,6 +16,7 @@ mod explore;
 mod feed;
 mod feedback;
 mod feeds;
+mod gifs;
 mod insights;
 mod messages;
 mod people;

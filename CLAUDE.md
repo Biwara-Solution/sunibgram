@@ -66,12 +66,13 @@ There is no example file. The server reads `backend/.env`, and `backend/.env.doc
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Email |
 | `SMTP_FROM` | Optional: the sender, when `SMTP_USERNAME` is not an address |
 | `SMTP_TLS` | Only for development: `off` for a mailbox without encryption, such as Mailpit |
+| `KLIPY_API_KEY` | Optional: GIFs. Without it the list of GIFs does not load |
 | `PAYMENT_API_URL`, `PAYMENT_TEST_API_KEY`, `PAYMENT_LIVE_API_KEY`, `PAYMENT_WEBHOOK_SECRET` | Optional, no feature uses them yet: the payment gateway of Biwara. Development uses the test key and production the live one. The address and the webhook secret are the same for both |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_USERNAME` | The first admin, made at the first start |
 | `CORS_ALLOW_ORIGINS`, `TRUSTED_PROXIES` | Address of the site, and of the load balancer in front |
 | `HOST`, `PORT`, `WEB_DIR` | Optional: the address and port where the server listens, 8080 when empty, and the folder with the built website (set in the image) |
 | `SEED_DEV`, `SEED_DEV_PASSWORD` | Demo data, for development only |
 
-The website has one: `PUBLIC_KLIPY_API_KEY`, optional, for GIFs.
+The website has none.
 
 A database from before the rewrite is refused at the start: begin with an empty one.

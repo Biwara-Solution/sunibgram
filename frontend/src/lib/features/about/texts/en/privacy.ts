@@ -83,7 +83,7 @@ export const privacy: ReadingText = {
           '**Photos, videos and documents** are stored by Tencent Cloud in Jakarta.',
           '**Everything else** is in our own database, on a server that we rent from a hosting company.',
           '**Emails** that we send you, and that you send us, go through Google. They can be stored outside Indonesia.',
-          '**GIFs** in posts and messages come from KLIPY. When you search for one, or look at one in a message, KLIPY receives your IP address and the words you searched for, but not your name.',
+          '**GIFs** in posts and messages come from KLIPY. When you search for one, our server passes on the words, without your name or IP address. The pictures load from KLIPY itself, so KLIPY receives your IP address when you look at them.',
         ],
         'We give these companies only what they need for this. We give data to an authority only when a law asks for it.',
       ],

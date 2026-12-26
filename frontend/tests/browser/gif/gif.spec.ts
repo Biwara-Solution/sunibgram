@@ -3,19 +3,19 @@ import { signIn, unique } from '../people.ts';
 
 const picture = Buffer.from('R0lGODlhAQABAIAAAP8AAP///ywAAAAAAQABAAACAkQBADs=', 'base64');
 
-/** Answers in place of KLIPY, so the test needs no key and no internet. */
+/** Answers in place of our server and of KLIPY, so the test needs no key and no internet. */
 async function fakeKlipy(page: Page) {
   let broken = true;
-  await page.route('https://api.klipy.com/**', (route) => {
-    const { pathname, searchParams } = new URL(route.request().url());
+  await page.route('**/api/gifs?*', (route) => {
+    const { searchParams } = new URL(route.request().url());
     if (broken) {
       broken = false;
-      return route.fulfill({ json: { result: false } });
+      return route.fulfill({ status: 503, json: { code: 'try_again', message: 'try again in a moment' } });
     }
-    const name = pathname.endsWith('/search') ? searchParams.get('q')! : 'trending';
+    const name = searchParams.get('q') || 'trending';
     const url = `https://static.klipy.com/${name}.gif`;
     const data = name === 'nothing' ? [] : [{ slug: name, title: name, file: { md: { gif: { url } } } }];
-    return route.fulfill({ json: { result: true, data: { data, current_page: 1, has_next: false } } });
+    return route.fulfill({ json: { data, has_next: false } });
   });
   await page.route('https://static.klipy.com/**', (route) =>
     route.fulfill({ contentType: 'image/gif', headers: { 'access-control-allow-origin': '*' }, body: picture }),
@@ -28,7 +28,6 @@ async function openGifs(page: Page) {
 }
 
 test('a GIF is searched, sent in a message and put in a post', async ({ browser }) => {
-  test.skip(!process.env.PUBLIC_KLIPY_API_KEY, 'The website was built without a key, so it has no GIFs.');
   const devin = await signIn(browser, 'devin');
   await fakeKlipy(devin);
   await devin.goto('/messages');

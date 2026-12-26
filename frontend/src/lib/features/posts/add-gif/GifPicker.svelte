@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createInfiniteQuery } from '@tanstack/svelte-query';
+  import { auth } from '#lib/platform/session/auth.svelte.ts';
   import Icon from '#lib/ui/icon/Icon.svelte';
   import { loadGifs, mediaUrl } from './gifs.ts';
 
@@ -17,9 +18,9 @@
   });
   const infiniteQueryResult = createInfiniteQuery(() => ({
     queryKey: ['klipy', query],
-    queryFn: ({ pageParam }) => loadGifs(query, pageParam),
+    queryFn: ({ pageParam }) => loadGifs(auth.token ?? '', query, pageParam),
     initialPageParam: 1,
-    getNextPageParam: (last) => (last.data?.has_next ? (last.data.current_page ?? 0) + 1 : undefined),
+    getNextPageParam: (last, _all, page) => (last.has_next ? page + 1 : undefined),
     refetchOnWindowFocus: false,
     retry: false,
     // Switching between Emoji and GIF mounts this again, and every student shares one KLIPY key.
@@ -39,7 +40,7 @@
   });
   const gifs = $derived(
     (data?.pages ?? []).flatMap((page) =>
-      (page.data?.data ?? []).flatMap((gif) => {
+      page.data.flatMap((gif) => {
         const url = mediaUrl(gif);
         return url ? [{ url, title: gif.title || 'GIF', key: gif.slug ?? url }] : [];
       }),
@@ -53,7 +54,7 @@
     <input
       value={typed}
       aria-label="Search GIFs"
-      placeholder="Search GIFs"
+      placeholder="Search KLIPY"
       oninput={(e) => (typed = e.currentTarget.value)}
       // Enter would send the post that this sits in.
       onkeydown={(e) => e.key === 'Enter' && e.preventDefault()}

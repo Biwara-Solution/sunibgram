@@ -5,8 +5,8 @@ use axum::{Router, middleware::from_fn_with_state};
 use crate::{
     app::App,
     features::{
-        activity, admin, auth, collections, communities, community_events, events, explore, feedback, feeds, insights,
-        messages, people, posts, reports,
+        activity, admin, auth, collections, communities, community_events, events, explore, feedback, feeds, gifs,
+        insights, messages, people, posts, reports,
     },
     platform::http::signed_in,
 };
@@ -25,6 +25,7 @@ pub fn routes(app: &App) -> Router<App> {
         .merge(collections::routes())
         .merge(feedback::routes(app))
         .merge(feeds::routes())
+        .merge(gifs::routes())
         .merge(insights::routes())
         .merge(people::routes())
         .merge(posts::routes(app))

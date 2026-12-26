@@ -2,7 +2,6 @@
   // From our own files: without this the picker asks another website for its emoji.
   import dataSource from 'emoji-picker-element-data/en/emojibase/data.json?url';
   import GifPicker from '#lib/features/posts/add-gif/GifPicker.svelte';
-  import { hasGifs } from '#lib/features/posts/add-gif/gifs.ts';
 
   interface EmojiPanelProps {
     onEmoji: (emoji: string) => void;
@@ -14,7 +13,7 @@
 </script>
 
 <div class="emoji-panel">
-  {#if onGif && hasGifs}
+  {#if onGif}
     <div class="tabs is-small">
       <button type="button" aria-pressed={!showGifs} onclick={() => (showGifs = false)}>Emoji</button>
       <button type="button" aria-pressed={showGifs} onclick={() => (showGifs = true)}>GIF</button>

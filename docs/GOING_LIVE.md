@@ -21,6 +21,7 @@ Everything the live site needs, in order. Values with a secret are typed on the 
 | `CODES_PER_DAY` | How many codes go out in a day at most, 1800 when empty. Emails about a new login stop at a tenth of it. Keep it a little under the limit of the email account |
 | `REDIS_ADDR`, `REDIS_PASSWORD` | Redis 8, started with the same command as in `docker-compose.yml`. The rule for a full Redis must be `volatile-lru`: `volatile-ttl` can bring old copies back. It must not be open to the internet. With `docker-compose.yml`, write the same `REDIS_PASSWORD` in the file `.env` next to it, or leave both empty |
 | `COS_*` | See step 3 |
+| `KLIPY_API_KEY` | Optional, for GIFs: a key from the KLIPY partner page. A test key stops at 100 calls an hour, so ask KLIPY for a production key before the launch |
 | `PAYMENT_*` | Optional, no feature uses them yet. `PAYMENT_API_URL` is `https://payments.biwarasolution.com`. `PAYMENT_LIVE_API_KEY` and `PAYMENT_WEBHOOK_SECRET` come from the page Apps there, which shows each only once |
 
 Leave `COS_ENDPOINT` and `SMTP_TLS` out. They are only for the storage and the mailbox on your own computer.
@@ -33,7 +34,6 @@ Build each release on your own computer or on GitHub, not on the live server: bu
 
 ```bash
 export APP_IMAGE=<registry>/<name>/sunibgram APP_VERSION=2027-01-10
-export PUBLIC_KLIPY_API_KEY=<key>   # optional, for GIFs: it becomes part of the website when it is built
 docker compose -f docker-compose.yml build app
 docker compose -f docker-compose.yml push app
 ```

@@ -34,6 +34,7 @@ pub struct Config {
     pub storage: Storage,
     pub smtp: Smtp,
     pub payment: Payment,
+    pub gifs: Gifs,
     pub allowed_origins: Vec<String>,
     pub trusted_proxies: Vec<IpNet>,
     /// The cookie of the session is only sent over https, except in development.
@@ -83,6 +84,12 @@ pub struct Payment {
     pub api_key: String,
     /// Signs the events of both.
     pub webhook_secret: String,
+}
+
+/// KLIPY, where the GIFs come from.
+pub struct Gifs {
+    pub url: String,
+    pub key: String,
 }
 
 pub struct Admin {
@@ -227,6 +234,7 @@ impl Config {
                 api_key: payment_key(mode, text("PAYMENT_TEST_API_KEY"), text("PAYMENT_LIVE_API_KEY"))?,
                 webhook_secret: text("PAYMENT_WEBHOOK_SECRET"),
             },
+            gifs: Gifs { url: "https://api.klipy.com/api/v1".into(), key: text("KLIPY_API_KEY") },
             secure_cookie: allowed_origins.iter().all(|origin| origin.starts_with("https://")),
             allowed_origins,
             trusted_proxies: proxies(&text("TRUSTED_PROXIES"))?,

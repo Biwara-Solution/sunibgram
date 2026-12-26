@@ -28,7 +28,7 @@ use sunibgram::{
     features::auth::account::{NewAccount, add_account},
     platform::{
         cache::Cache,
-        config::{Admin, Config, Database, Mode, Payment, Smtp, Storage},
+        config::{Admin, Config, Database, Gifs, Mode, Payment, Smtp, Storage},
         files::Files,
         live::Live,
         mail::Mail,
@@ -376,6 +376,7 @@ fn config(redis_addr: String, storage: Storage) -> Config {
             from: String::new(),
         },
         payment: Payment { url: String::new(), api_key: String::new(), webhook_secret: String::new() },
+        gifs: Gifs { url: String::new(), key: String::new() },
         allowed_origins: vec![ORIGIN.into()],
         trusted_proxies: Vec::new(),
         secure_cookie: false,

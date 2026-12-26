@@ -71,4 +71,4 @@ npm run build && npm run size
 npm run test:browser   # needs the whole app: docker compose up --build
 ```
 
-`PUBLIC_KLIPY_API_KEY` is the only setting, in `.env` or as a build argument of Docker. Without it there is no button for GIFs. It is fixed when the website is built.
+The website has no settings of its own. GIFs come through the server, which has the key of KLIPY.

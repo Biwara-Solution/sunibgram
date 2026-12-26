@@ -8,6 +8,7 @@ pub mod events;
 pub mod explore;
 pub mod feedback;
 pub mod feeds;
+pub mod gifs;
 pub mod insights;
 pub mod messages;
 pub mod people;

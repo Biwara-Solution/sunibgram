@@ -33,6 +33,7 @@ lettre = { version = "0.11.26", default-features = false, features = ["aws-lc-rs
 rand = "0.10.5"
 redis = { version = "1.8.5", features = ["connection-manager", "script", "tokio-comp"] }
 regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"

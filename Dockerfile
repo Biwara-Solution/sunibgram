@@ -6,9 +6,6 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-# For the GIFs in posts. The website has no other setting.
-ARG PUBLIC_KLIPY_API_KEY=
-ENV PUBLIC_KLIPY_API_KEY=$PUBLIC_KLIPY_API_KEY
 RUN npm run build
 
 FROM rust:1-slim-trixie AS server
