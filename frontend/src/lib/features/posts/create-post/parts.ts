@@ -1,5 +1,6 @@
 import { compressImage, UNREADABLE } from '#lib/platform/photos/compressImage.ts';
 import { THREAD_CONTENT_MAX } from '#lib/features/posts/post.ts';
+import type { GifInPost } from '#lib/features/posts/postForm.ts';
 
 export const MAX_FILES = 4;
 
@@ -15,6 +16,9 @@ export interface Attachment {
   /** Why this file cannot be sent. */
   problem?: string;
 }
+
+/** What a post shows: a file, or a GIF that stays at KLIPY and has only an address. */
+export type PartFile = Omit<Attachment, 'file'> & { file?: File; width?: number; height?: number };
 
 export interface PollChoice {
   id: string;
@@ -34,7 +38,7 @@ export interface PollDraft {
 export interface Part {
   id: string;
   text: string;
-  files: Attachment[];
+  files: PartFile[];
   poll?: PollDraft;
   /** Files still being made ready. */
   preparing?: number;
@@ -89,6 +93,22 @@ export async function prepareFiles(files: File[], maxMb = POST_MB): Promise<Atta
       return { id: newId(), file, url: URL.createObjectURL(file), isVideo: file.type.startsWith('video/'), problem };
     }),
   );
+}
+
+export const gifFile = (url: string, width = 0, height = 0): PartFile => ({
+  id: newId(),
+  url,
+  width,
+  height,
+  isVideo: false,
+});
+
+/** What the server gets: files to store, and the addresses of GIFs with their place between them. */
+export function toSend(all: PartFile[]): { files: File[]; gifs: GifInPost[] } {
+  return {
+    files: all.flatMap((f) => f.file ?? []),
+    gifs: all.flatMap(({ file, url, width = 0, height = 0 }, place) => (file ? [] : { url, width, height, place })),
+  };
 }
 
 /** Previews stay in memory until they are given back. */

@@ -58,5 +58,5 @@ test('a GIF is searched, sent in a message and put in a post', async ({ browser 
   await devin.getByRole('dialog').getByRole('button', { name: 'Post', exact: true }).click();
   await devin.locator('[data-sonner-toast]').getByRole('button').click();
   await devin.waitForURL('**/thread/*');
-  await expect(devin.locator('article', { hasText: text }).locator('img[src*="media"]').first()).toBeVisible();
+  await expect(devin.locator('article', { hasText: text }).locator('img[src="https://static.klipy.com/trending.gif"]').first()).toBeVisible();
 });

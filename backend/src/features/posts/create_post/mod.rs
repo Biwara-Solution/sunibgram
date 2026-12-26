@@ -1,7 +1,8 @@
 use super::{
     archive_old::DAY_POST_LASTS,
     content::{
-        EVERYONE, check_content, check_media, check_media_count, check_reply_permission, save_hashtags, save_media,
+        EVERYONE, check_content, check_media, check_media_count, check_reply_permission, read_gifs, save_hashtags,
+        save_media,
     },
     poll::{read_poll, save_poll},
     post::{POST, Post, REPLY, add_to, find, forget, hold},
@@ -133,11 +134,12 @@ pub(super) async fn new_post(State(app): State<App>, me: Me, form: Form) -> Resu
 /// Answers a form with a new post, reply or quote. Everything is checked before the files are stored.
 pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> Result<Response> {
     let files = form.files("files");
-    check_media_count(files.len())?;
+    let gifs = read_gifs(&form)?;
+    check_media_count(files.len() + gifs.len())?;
     files.iter().try_for_each(check_media)?;
     let poll = read_poll(&form)?;
     let content = form.text("content").trim();
-    if content.is_empty() && files.is_empty() && poll.is_none() {
+    if content.is_empty() && files.is_empty() && gifs.is_empty() && poll.is_none() {
         return Err(invalid("post_empty", "post is empty"));
     }
     check_content(content)?;
@@ -254,7 +256,7 @@ pub async fn create(app: &App, me: i64, form: Form, community: Option<i64>) -> R
         )
         .fetch_one(&mut *change)
         .await?;
-        save_media(&mut change, id, &files, &stored).await?;
+        save_media(&mut change, id, &files, &stored, &gifs).await?;
         save_hashtags(&mut change, id, content).await?;
         if let Some(poll) = &poll {
             save_poll(&mut change, id, poll, &images).await?;

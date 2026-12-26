@@ -1,5 +1,5 @@
 use super::{
-    content::{check_content, check_media, check_media_count, save_hashtags, save_media},
+    content::{check_content, check_media, check_media_count, read_gifs, save_hashtags, save_media},
     create_post::may_write_in,
     poll::POLL_FIELDS,
     post::{find_own, forget},
@@ -41,17 +41,18 @@ pub(super) async fn edit(State(app): State<App>, me: Me, Path(id): Path<i64>, fo
     }
     let files = form.files("files");
     files.iter().try_for_each(check_media)?;
+    let gifs = read_gifs(&form)?;
     let had: BTreeSet<i64> = own.media.iter().map(|media| media.id).collect();
     let keep = match read_kept(&form)? {
         Some(keep) => keep,
-        None if files.is_empty() => had.clone(),
+        None if files.is_empty() && gifs.is_empty() => had.clone(),
         None => BTreeSet::new(),
     };
-    check_media_count(keep.len() + files.len())?;
+    check_media_count(keep.len() + files.len() + gifs.len())?;
     if !keep.is_subset(&had) {
         return Err(not_found("media_not_found", "media not found"));
     }
-    if content.is_empty() && keep.is_empty() && files.is_empty() && own.poll.is_none() {
+    if content.is_empty() && keep.is_empty() && files.is_empty() && gifs.is_empty() && own.poll.is_none() {
         return Err(invalid("post_empty", "post is empty"));
     }
     let stored = app.files.store_all(Place::Post, &files).await?;
@@ -64,7 +65,7 @@ pub(super) async fn edit(State(app): State<App>, me: Me, Path(id): Path<i64>, fo
         sqlx::query!("DELETE FROM thread_media WHERE thread_id = $1 AND media_id <> ALL($2)", id, &keep)
             .execute(&mut *change)
             .await?;
-        save_media(&mut change, id, &files, &stored).await?;
+        save_media(&mut change, id, &files, &stored, &gifs).await?;
         sqlx::query!("DELETE FROM thread_hashtags WHERE thread_id = $1", id).execute(&mut *change).await?;
         save_hashtags(&mut change, id, content).await?;
         change.commit().await?;

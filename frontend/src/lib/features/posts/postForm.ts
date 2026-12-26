@@ -9,9 +9,17 @@ export interface ThreadPollInput {
   durationSeconds: number;
 }
 
+export interface GifInPost {
+  url: string;
+  width: number;
+  height: number;
+  place: number;
+}
+
 export interface ThreadMutationParams {
   content: string;
   files?: File[];
+  gifs?: GifInPost[];
   parentId?: number | string;
   quoteId?: number;
   keepMediaIds?: number[];
@@ -48,6 +56,7 @@ export function buildThreadFormData(params: ThreadMutationParams): FormData {
   params.files?.forEach((file) => {
     formData.append('files', file);
   });
+  if (params.gifs?.length) formData.append('gifs', JSON.stringify(params.gifs));
   if (params.poll) {
     formData.append('poll_question', params.poll.question?.trim() ?? '');
     formData.append('poll_duration_seconds', String(params.poll.durationSeconds));

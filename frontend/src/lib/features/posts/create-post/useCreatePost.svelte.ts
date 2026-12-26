@@ -1,5 +1,5 @@
 import { useQueryClient, createMutation } from '@tanstack/svelte-query';
-import type { Part } from './parts.ts';
+import { toSend, type Part } from './parts.ts';
 import { encodeMentions } from '#lib/features/people/mention/mentions.ts';
 import { createPost } from './api.ts';
 import type { ThreadItem } from '#lib/features/posts/post.ts';
@@ -48,13 +48,13 @@ export function useCreatePost() {
           event?.id,
           part.text,
           part.poll,
-          part.files.map(({ file }) => file),
+          part.files.map(({ file, url }) => file ?? url),
           replyPermission,
           day,
         ];
         const post = {
           content: encodeMentions(part.text.trim(), mentions),
-          files: part.files.map((f) => f.file),
+          ...toSend(part.files),
           poll: part.poll && {
             options: part.poll.choices.map((c) => ({ label: c.label.trim(), image: c.image })),
             durationSeconds: part.poll.hours * 3600,

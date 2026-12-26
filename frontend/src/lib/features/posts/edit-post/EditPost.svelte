@@ -9,7 +9,7 @@
   import type { ThreadItem } from '#lib/features/posts/post.ts';
   import AttachmentTile from '#lib/features/posts/create-post/AttachmentTile.svelte';
   import PartFields from '#lib/features/posts/create-post/PartFields.svelte';
-  import { charsLeft, forgetPreviews, newPart } from '#lib/features/posts/create-post/parts.ts';
+  import { charsLeft, forgetPreviews, newPart, toSend } from '#lib/features/posts/create-post/parts.ts';
 
   /** Changes a post in the place where it is read. A poll stays as it is, because people voted on it. */
   let { post, onClose }: { post: ThreadItem; onClose: () => void } = $props();
@@ -62,7 +62,7 @@
         edit.mutate(
           {
             content: encodeMentions(part.text.trim(), mentionMap),
-            files: part.files.map((f) => f.file),
+            ...toSend(part.files),
             keepMediaIds: media.map((m) => m.media_id),
           },
           { onSuccess: close },

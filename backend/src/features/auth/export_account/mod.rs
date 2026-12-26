@@ -147,6 +147,11 @@ pub const PARTS: &[(&str, &str)] = &[
     ),
     ("deleted_by_you", "SELECT kind, name, created_at FROM deletions WHERE actor_user_id = $1 ORDER BY id"),
     (
+        "gifs_in_posts",
+        "SELECT m.thread_id AS post, m.gif_url, m.created_at FROM thread_media m JOIN threads t USING (thread_id)
+        WHERE t.user_id = $1 AND m.gif_url <> '' ORDER BY m.media_id",
+    ),
+    (
         "chats",
         "SELECT m.room_id, r.type, r.name, m.joined_at, m.is_muted FROM chat_room_members m
         JOIN chat_rooms r USING (room_id) WHERE m.user_id = $1 ORDER BY m.joined_at",

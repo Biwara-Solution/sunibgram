@@ -1,10 +1,14 @@
-use crate::platform::{
-    error::{Error, Result, invalid},
-    files::check_size,
-    http::Upload,
-    photos, text,
+use crate::{
+    features::gifs::address::check_gif,
+    platform::{
+        error::{Error, Result, invalid},
+        files::check_size,
+        http::{Form, Upload},
+        photos, text,
+    },
 };
 use axum::http::StatusCode;
+use serde::Deserialize;
 use sqlx::PgConnection;
 
 pub const CONTENT_MOST: usize = 500;
@@ -45,6 +49,26 @@ pub(super) fn check_media(file: &Upload) -> Result<()> {
     }
 }
 
+/// A GIF of KLIPY that was chosen for a post. Only its address is kept.
+#[derive(Deserialize)]
+pub(super) struct Gif {
+    url: String,
+    /// The app reserves the space with these. A wrong size only looks odd.
+    width: u16,
+    height: u16,
+    /// Where it stands between the new files.
+    place: usize,
+}
+
+pub(super) fn read_gifs(form: &Form) -> Result<Vec<Gif>> {
+    let gifs: Vec<Gif> = match form.text("gifs").trim() {
+        "" => Vec::new(),
+        gifs => serde_json::from_str(gifs).map_err(|_| invalid("bad_request", "invalid gifs"))?,
+    };
+    gifs.iter().try_for_each(|gif| check_gif(&gif.url))?;
+    Ok(gifs)
+}
+
 pub(super) fn check_reply_permission(permission: &str) -> Result<()> {
     if matches!(permission, EVERYONE | "FOLLOWING" | "MUTUAL") {
         return Ok(());
@@ -52,15 +76,36 @@ pub(super) fn check_reply_permission(permission: &str) -> Result<()> {
     Err(invalid("bad_request", "invalid reply_permission"))
 }
 
-pub(super) async fn save_media(change: &mut PgConnection, post: i64, files: &[Upload], names: &[String]) -> Result<()> {
-    let (widths, heights): (Vec<i32>, Vec<i32>) = files.iter().map(|file| photos::size(&file.data)).unzip();
+pub(super) async fn save_media(
+    change: &mut PgConnection,
+    post: i64,
+    files: &[Upload],
+    names: &[String],
+    gifs: &[Gif],
+) -> Result<()> {
+    let mut rows: Vec<(&str, &str, i32, i32)> = files
+        .iter()
+        .zip(names)
+        .map(|(file, name)| {
+            let (width, height) = photos::size(&file.data);
+            (name.as_str(), "", width, height)
+        })
+        .collect();
+    for gif in gifs {
+        rows.insert(gif.place.min(rows.len()), ("", &gif.url, gif.width.into(), gif.height.into()));
+    }
+    let names: Vec<String> = rows.iter().map(|row| row.0.into()).collect();
+    let gifs: Vec<String> = rows.iter().map(|row| row.1.into()).collect();
+    let (widths, heights): (Vec<i32>, Vec<i32>) = rows.iter().map(|row| (row.2, row.3)).unzip();
     sqlx::query!(
-        "INSERT INTO thread_media (thread_id, object_name, width, height)
-        SELECT $1, file.name, file.width, file.height
-        FROM unnest($2::text[], $3::integer[], $4::integer[]) WITH ORDINALITY AS file (name, width, height, place)
+        "INSERT INTO thread_media (thread_id, object_name, gif_url, width, height)
+        SELECT $1, file.name, file.gif, file.width, file.height
+        FROM unnest($2::text[], $3::text[], $4::integer[], $5::integer[])
+            WITH ORDINALITY AS file (name, gif, width, height, place)
         ORDER BY place",
         post,
-        names,
+        &names,
+        &gifs,
         &widths,
         &heights
     )

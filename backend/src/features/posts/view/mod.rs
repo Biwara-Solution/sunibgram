@@ -195,7 +195,7 @@ pub fn media(app: &App, post: &Post) -> Vec<MediaView> {
         .iter()
         .map(|media| MediaView {
             media_id: media.id,
-            url: app.files.url(&media.name),
+            url: if media.gif.is_empty() { app.files.url(&media.name) } else { media.gif.clone() },
             width: media.width,
             height: media.height,
         })

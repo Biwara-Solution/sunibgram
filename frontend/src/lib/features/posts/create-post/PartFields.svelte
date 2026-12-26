@@ -1,14 +1,22 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from '#lib/ui/icon/Icon.svelte';
-  import { fetchFile } from '#lib/platform/files/fetchFile.ts';
   import { offWhile } from '#lib/ui/form/offWhile.ts';
   import Attachments from './Attachments.svelte';
   import EmojiPanel from './EmojiPanel.svelte';
   import MentionField from './MentionField.svelte';
   import PollFields from './PollFields.svelte';
   import type { MentionFieldHandle } from './mentionField.ts';
-  import { charsLeft, MAX_FILES, newChoice, prepareFiles, type ChangePart, type Part } from './parts.ts';
+  import {
+    charsLeft,
+    gifFile,
+    MAX_FILES,
+    newChoice,
+    prepareFiles,
+    type ChangePart,
+    type Part,
+    type PartFile,
+  } from './parts.ts';
 
   interface PartFieldsProps {
     part: Part;
@@ -55,11 +63,11 @@
   const preparing = $derived(part.preparing ?? 0);
   const room = $derived(MAX_FILES - keptFiles - part.files.length - preparing);
   /** Files on their way already take their places, and the post waits for them. */
-  const attach = async (count: number, load: () => Promise<File[]>) => {
+  const attach = async (count: number, load: () => Promise<PartFile[]>) => {
     const count_ = (by: number) => onChange((p) => ({ ...p, preparing: Math.max(0, (p.preparing ?? 0) + by) }));
     count_(count);
     try {
-      const files = await prepareFiles(await load());
+      const files = await load();
       onChange((p) => ({ ...p, files: [...p.files, ...files] }));
     } finally {
       count_(-count);
@@ -69,13 +77,18 @@
     note = chosen.length > room ? `Up to ${MAX_FILES} photos or videos.` : '';
     if (room <= 0 || chosen.length === 0) return;
     const taken = chosen.slice(0, room);
-    await attach(taken.length, async () => taken);
+    await attach(taken.length, () => prepareFiles(taken));
   };
   const addGif = async (url: string) => {
     showEmoji = false;
     note = '';
     try {
-      await attach(1, async () => [await fetchFile(url)]);
+      await attach(1, async () => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return [gifFile(url, image.naturalWidth, image.naturalHeight)];
+      });
     } catch {
       note = "Couldn't add that GIF.";
     }

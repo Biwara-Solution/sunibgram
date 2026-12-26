@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO thread_media (thread_id, object_name, gif_url, width, height)\n        SELECT $1, file.name, file.gif, file.width, file.height\n        FROM unnest($2::text[], $3::text[], $4::integer[], $5::integer[])\n            WITH ORDINALITY AS file (name, gif, width, height, place)\n        ORDER BY place",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray",
+        "TextArray",
+        "Int4Array",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3f56870ed2cf465d4c56f1b36d83aff76008b4f781fc164b97b3f2063c8d5fa3"
+}

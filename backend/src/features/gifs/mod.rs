@@ -1,3 +1,4 @@
+pub mod address;
 mod search_gifs;
 
 use crate::app::App;

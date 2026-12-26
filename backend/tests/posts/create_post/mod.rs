@@ -125,3 +125,46 @@ async fn a_community_has_no_24_hour_posts(db: PgPool) {
     let path = format!("/api/communities/{community}/threads");
     site.form(Method::POST, &path, Some(&admin), &form, &[]).await.refused(400, "day_post_in_community");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_gif_stays_at_klipy(db: PgPool) {
+    let site = Site::new(db).await;
+    let one = site.student("one").await;
+    let gif = |url: &str| json!([{ "url": url, "width": 480, "height": 270, "place": 0 }]).to_string();
+    let cat = gif("https://static.klipy.com/cat.gif");
+    let picture = photo();
+
+    // The GIF was chosen before the photo, so it comes first.
+    let both = site
+        .form(
+            Method::POST,
+            "/api/threads",
+            Some(&one),
+            &[("content", ""), ("gifs", &cat)],
+            &[("files", "a.png", &picture)],
+        )
+        .await
+        .ok();
+    assert_eq!(both["media"][0]["url"], "https://static.klipy.com/cat.gif");
+    assert_eq!((&both["media"][0]["width"], &both["media"][0]["height"]), (&json!(480), &json!(270)));
+    assert!(both["media"][1]["url"].as_str().unwrap().contains("/media/"));
+
+    let alone = site.form(Method::POST, "/api/threads", Some(&one), &[("gifs", &cat)], &[]).await.ok();
+    let at = format!("/api/threads/{}", post_id(&alone));
+    let dog = gif("https://static.klipy.com/dog.gif");
+    let kept = alone["media"][0]["media_id"].to_string();
+    let fields = [("content", ""), ("keep_media_ids", kept.as_str()), ("gifs", &dog)];
+    site.form(Method::PUT, &at, Some(&one), &fields, &[]).await.ok();
+    let now = site.get(&at, &one).await.ok();
+    let urls: Vec<&str> = now["media"].as_array().unwrap().iter().map(|m| m["url"].as_str().unwrap()).collect();
+    assert_eq!(urls, ["https://static.klipy.com/cat.gif", "https://static.klipy.com/dog.gif"]);
+
+    site.delete(&at, &one).await.ok();
+    assert_eq!(number(&site, "SELECT count(*) FROM deleted_files").await, 0);
+
+    let wrong = gif("https://evil.com/cat.gif");
+    site.form(Method::POST, "/api/threads", Some(&one), &[("gifs", &wrong)], &[]).await.refused(400, "bad_gif");
+    let five =
+        json!(vec![json!({ "url": "https://klipy.com/a.gif", "width": 1, "height": 1, "place": 9 }); 5]).to_string();
+    site.form(Method::POST, "/api/threads", Some(&one), &[("gifs", &five)], &[]).await.refused(422, "too_many_files");
+}

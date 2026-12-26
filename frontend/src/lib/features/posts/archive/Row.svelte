@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  import { newPart, prepareFiles } from '#lib/features/posts/create-post/parts.ts';
+  import { gifFile, newPart, prepareFiles } from '#lib/features/posts/create-post/parts.ts';
+  import { isGif } from '#lib/features/posts/add-gif/gifs.ts';
   import PostText from '#lib/features/posts/view/PostText.svelte';
   import Ask from '#lib/ui/dialog/Ask.svelte';
   import Icon from '#lib/ui/icon/Icon.svelte';
@@ -32,7 +33,10 @@ const isDay = $derived(post.archive_rule === 'day');
 const postAgain = async () => {
     try {
       const { text, mentionMap } = decodeMentionsForEditing(post.content);
-      const files = await prepareFiles(await Promise.all(post.media.map((m) => fetchFile(m.url))));
+      const media = post.media.map(async ({ url, width, height }) =>
+        isGif(url) ? [gifFile(url, width, height)] : prepareFiles([await fetchFile(url)]),
+      );
+      const files = (await Promise.all(media)).flat();
       compose.open({ again: { part: { ...newPart(text), files }, mentions: mentionMap } });
     } catch (error) {
       toastError(error, "Couldn't load the photos.", () => void postAgain());

@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import AttachmentTile from './AttachmentTile.svelte';
-  import type { Attachment } from './parts.ts';
+  import type { PartFile } from './parts.ts';
 
   interface AttachmentsProps {
-    files: Attachment[];
+    files: PartFile[];
     onRemove: (id: string) => void;
     /** Photos that are already in the post, when it is being edited. */
     children?: Snippet;
@@ -23,7 +23,7 @@
 {#each bad as { id, file, problem } (id)}
   <div class="attachment-problem">
     <div>
-      <p class="truncate">{file.name}</p>
+      <p class="truncate">{file?.name}</p>
       <p role="alert" class="error-text">
         {problem}
       </p>

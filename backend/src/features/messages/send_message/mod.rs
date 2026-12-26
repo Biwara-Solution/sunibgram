@@ -7,11 +7,12 @@ use super::{
 };
 use crate::{
     app::App,
+    features::gifs::address::check_gif,
     platform::{
         error::{Error, Result, invalid},
         files::{Place, check_size},
         http::{Form, Me, Path, Upload},
-        photos, text,
+        photos,
     },
 };
 use axum::{Json, extract::State, http::StatusCode};
@@ -20,27 +21,6 @@ use serde_json::{Value, json};
 const FILES_MOST: usize = 4;
 
 const FILE_MB: usize = 20;
-
-const GIF_MOST: usize = 2000;
-
-/// Only GIFs from Klipy. Every reader's app loads this address, so nothing that a browser could read as
-/// another server gets through.
-fn check_gif(url: &str) -> Result<()> {
-    let wrong = |message: &str| invalid("bad_gif", message);
-    if text::length(url) > GIF_MOST {
-        return Err(wrong("gifURL must be 2000 characters or less"));
-    }
-    let rest = url.strip_prefix("https://").filter(|_| !url.contains(|c: char| c.is_whitespace() || c.is_control()));
-    let host = rest.and_then(|rest| rest.split(['/', '?', '#']).next()).filter(|host| {
-        !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':'))
-    });
-    let Some(host) = host else { return Err(wrong("gif_url must be a valid HTTPS URL")) };
-    let host = host.split(':').next().unwrap_or_default().to_ascii_lowercase();
-    if host == "klipy.com" || host.ends_with(".klipy.com") {
-        return Ok(());
-    }
-    Err(wrong("gif_url must be from Klipy"))
-}
 
 /// The type of a file, by its first bytes. A voice note starts like a video, so its name, and for WebM
 /// the codecs inside, tell which of the two it is.
@@ -165,26 +145,6 @@ pub(super) async fn send(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_gif_comes_from_klipy_only() {
-        for url in ["https://klipy.com/a.gif", "https://Static.KLIPY.com:443/a.gif?x=1"] {
-            assert!(check_gif(url).is_ok(), "{url}");
-        }
-        for url in [
-            "http://klipy.com/a.gif",
-            "https://evil.com/klipy.com",
-            "https://evilklipy.com/a.gif",
-            "https://klipy.com.evil.com/a.gif",
-            "https://evil.com\\.klipy.com/a.gif",
-            "https://evil.com\\@media.klipy.com/a.gif",
-            "https://klipy.com@evil.com/a.gif",
-            "https://evil.com#.klipy.com",
-            "https://",
-        ] {
-            assert!(check_gif(url).is_err(), "{url}");
-        }
-    }
 
     #[test]
     fn a_voice_note_is_not_a_video() {

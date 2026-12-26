@@ -23,6 +23,8 @@ export function mediaUrl(node: unknown, depth = 0): string | undefined {
   }
 }
 
+export const isGif = (url: string) => /^https:\/\/([\w-]+\.)*klipy\.com\//i.test(url);
+
 export function loadGifs(token: string, query: string, page: number): Promise<GifPage> {
   return api.get(`/api/gifs?${new URLSearchParams({ q: query, page: String(page) })}`, token);
 }

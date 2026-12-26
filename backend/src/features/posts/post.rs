@@ -52,7 +52,9 @@ pub struct Post {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Media {
     pub id: i64,
+    /// The file in storage. Empty for a GIF, which has an address at KLIPY.
     pub name: String,
+    pub gif: String,
     pub width: i32,
     pub height: i32,
 }
@@ -154,7 +156,7 @@ async fn read(app: &App, ids: &[i64]) -> Result<Vec<Post>> {
             t.like_count AS "likes!", t.repost_count AS "reposts!", t.bookmark_count AS "bookmarks!",
             t.comment_count AS "comments!", t.share_count AS "shares!", t.archived_at, t.archive_rule,
             t.created_at AS "created_at!", t.updated_at AS "updated_at!",
-            (SELECT COALESCE(json_agg(json_build_object('id', m.media_id, 'name', m.object_name,
+            (SELECT COALESCE(json_agg(json_build_object('id', m.media_id, 'name', m.object_name, 'gif', m.gif_url,
                     'width', m.width, 'height', m.height) ORDER BY m.media_id), '[]')
                 FROM thread_media m WHERE m.thread_id = t.thread_id) AS "media!: Json<Vec<Media>>",
             (SELECT json_build_object('id', p.poll_id, 'question', p.question, 'ends_at', p.ends_at,
