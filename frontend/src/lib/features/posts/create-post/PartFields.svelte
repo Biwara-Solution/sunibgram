@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from '#lib/ui/icon/Icon.svelte';
+  import type { ChooseGif } from '#lib/features/posts/add-gif/gifs.ts';
   import { offWhile } from '#lib/ui/form/offWhile.ts';
   import Attachments from './Attachments.svelte';
   import EmojiPanel from './EmojiPanel.svelte';
@@ -15,7 +16,6 @@
     prepareFiles,
     type ChangePart,
     type Part,
-    type PartFile,
   } from './parts.ts';
 
   interface PartFieldsProps {
@@ -63,35 +63,26 @@
   const preparing = $derived(part.preparing ?? 0);
   const room = $derived(MAX_FILES - keptFiles - part.files.length - preparing);
   /** Files on their way already take their places, and the post waits for them. */
-  const attach = async (count: number, load: () => Promise<PartFile[]>) => {
+  const attach = async (chosen: File[]) => {
     const count_ = (by: number) => onChange((p) => ({ ...p, preparing: Math.max(0, (p.preparing ?? 0) + by) }));
-    count_(count);
+    count_(chosen.length);
     try {
-      const files = await load();
+      const files = await prepareFiles(chosen);
       onChange((p) => ({ ...p, files: [...p.files, ...files] }));
     } finally {
-      count_(-count);
+      count_(-chosen.length);
     }
   };
   const addFiles = async (chosen: File[]) => {
     note = chosen.length > room ? `Up to ${MAX_FILES} photos or videos.` : '';
     if (room <= 0 || chosen.length === 0) return;
     const taken = chosen.slice(0, room);
-    await attach(taken.length, () => prepareFiles(taken));
+    await attach(taken);
   };
-  const addGif = async (url: string) => {
+  const addGif: ChooseGif = ({ url, width, height }) => {
     showEmoji = false;
     note = '';
-    try {
-      await attach(1, async () => {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        return [gifFile(url, image.naturalWidth, image.naturalHeight)];
-      });
-    } catch {
-      note = "Couldn't add that GIF.";
-    }
+    onChange((p) => ({ ...p, files: [...p.files, gifFile(url, width, height)] }));
   };
 </script>
 
@@ -183,6 +174,6 @@
 {#if showEmoji}
   <EmojiPanel
     onEmoji={insert}
-    onGif={part.poll || room <= 0 ? undefined : (url) => void addGif(url)}
+    onGif={part.poll || room <= 0 ? undefined : addGif}
   />
 {/if}

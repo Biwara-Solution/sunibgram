@@ -13,12 +13,22 @@ interface GifPage {
   has_next: boolean;
 }
 
-/** Klipy puts the picture under a different name per size, so this takes the first address that is one. */
-export function mediaUrl(node: unknown, depth = 0): string | undefined {
-  if (typeof node === 'string') return MEDIA_URL.test(node) ? node : undefined;
+export interface Picture {
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+/** Called with the GIF that was chosen. */
+export type ChooseGif = (gif: Picture) => void;
+
+/** Klipy puts the picture under a different name per size, so this takes the first one with an address. */
+export function pictureOf(node: unknown, depth = 0): Picture | undefined {
   if (depth > 6 || typeof node !== 'object' || node === null) return undefined;
+  const { width, height } = node as Partial<Picture>;
   for (const value of Object.values(node)) {
-    const found = mediaUrl(value, depth + 1);
+    if (typeof value === 'string' && MEDIA_URL.test(value)) return { url: value, width, height };
+    const found = pictureOf(value, depth + 1);
     if (found) return found;
   }
 }

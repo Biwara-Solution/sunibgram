@@ -2,10 +2,10 @@
   import { createInfiniteQuery } from '@tanstack/svelte-query';
   import { auth } from '#lib/platform/session/auth.svelte.ts';
   import Icon from '#lib/ui/icon/Icon.svelte';
-  import { loadGifs, mediaUrl } from './gifs.ts';
+  import { loadGifs, pictureOf, type ChooseGif } from './gifs.ts';
 
   interface GifPickerProps {
-    onSelect: (gifUrl: string) => void;
+    onSelect: ChooseGif;
   }
   let { onSelect }: GifPickerProps = $props();
   let typed = $state('');
@@ -41,8 +41,8 @@
   const gifs = $derived(
     (data?.pages ?? []).flatMap((page) =>
       page.data.flatMap((gif) => {
-        const url = mediaUrl(gif);
-        return url ? [{ url, title: gif.title || 'GIF', key: gif.slug ?? url }] : [];
+        const picture = pictureOf(gif);
+        return picture ? [{ picture, title: gif.title || 'GIF', key: gif.slug ?? picture.url }] : [];
       }),
     ),
   );
@@ -62,10 +62,10 @@
   </label>
   <div class="gif-list">
     <ul>
-      {#each gifs as { url, title, key }, i (`${key}-${i}`)}
+      {#each gifs as { picture, title, key }, i (`${key}-${i}`)}
         <li>
-          <button type="button" aria-label={`Add ${title}`} onclick={() => onSelect(url)}>
-            <img src={url} alt="" loading="lazy" width={160} height={120} />
+          <button type="button" aria-label={`Add ${title}`} onclick={() => onSelect(picture)}>
+            <img src={picture.url} alt="" loading="lazy" width={160} height={120} />
           </button>
         </li>
       {/each}
