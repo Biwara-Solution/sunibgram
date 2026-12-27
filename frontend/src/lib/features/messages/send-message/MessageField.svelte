@@ -185,9 +185,9 @@
         onEmoji={insert}
         onGif={editing
           ? undefined
-          : (gif) => {
+          : ({ url }) => {
               showEmoji = false;
-              onSend({ gif });
+              onSend({ gif: url });
             }}
       />
     {/if}

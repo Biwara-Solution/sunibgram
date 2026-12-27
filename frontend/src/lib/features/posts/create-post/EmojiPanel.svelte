@@ -2,10 +2,11 @@
   // From our own files: without this the picker asks another website for its emoji.
   import dataSource from 'emoji-picker-element-data/en/emojibase/data.json?url';
   import GifPicker from '#lib/features/posts/add-gif/GifPicker.svelte';
+  import type { ChooseGif } from '#lib/features/posts/add-gif/gifs.ts';
 
   interface EmojiPanelProps {
     onEmoji: (emoji: string) => void;
-    onGif?: (url: string) => void;
+    onGif?: ChooseGif;
   }
   /** Emoji and GIFs in one panel. */
   let { onEmoji, onGif }: EmojiPanelProps = $props();
